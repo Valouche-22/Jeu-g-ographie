@@ -10,14 +10,14 @@
       this.ctx = null;
       this.muted = false;
       this.volume = 0.5;
-      this.musicVolume = 0.5; // 50% default
+      this.musicVolume = 0.3; // 30% default
       this.bgmEl = null;
       this.bgmSuspended = false;
       this._bgmFadeRaf = null;
       this._bgmUnlockBound = false;
       try {
         if (localStorage.getItem('tb3d_muted') === '1') this.muted = true;
-        const savedVol = localStorage.getItem('tb3d_music_vol');
+        const savedVol = localStorage.getItem('tb3d_music_vol_v2');
         if (savedVol !== null && !Number.isNaN(parseFloat(savedVol))) {
           this.musicVolume = Math.max(0, Math.min(1, parseFloat(savedVol)));
         }
@@ -92,8 +92,8 @@
 
     setMusicVolume(vol01) {
       const v = Math.max(0, Math.min(1, Number(vol01)));
-      this.musicVolume = Number.isFinite(v) ? v : 0.5;
-      try { localStorage.setItem('tb3d_music_vol', String(this.musicVolume)); } catch {}
+      this.musicVolume = Number.isFinite(v) ? v : 0.3;
+      try { localStorage.setItem('tb3d_music_vol_v2', String(this.musicVolume)); } catch {}
       if (!this.bgmEl) return;
       if (this._bgmFadeRaf) {
         cancelAnimationFrame(this._bgmFadeRaf);
