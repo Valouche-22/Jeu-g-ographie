@@ -10487,8 +10487,8 @@ button, input, select {
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '4.0.0';
-  const STATUS_URL = 'https://raw.githubusercontent.com/Valouche-22/Jeu-g-ographie/main/status.json';
+  const APP_VERSION = '4.0.1';
+  const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {
     if (!canvas || canvas._running) return;
@@ -10586,8 +10586,22 @@ button, input, select {
             startMaintenanceCanvas(canvas);
           }
         } else if (data.maintenance === false) {
-          if (inMaint || (data.version && data.version !== APP_VERSION)) {
-            location.replace(location.pathname + '?v=' + encodeURIComponent(data.version || Date.now()));
+          const needsVersionReload = Boolean(data.version && data.version !== APP_VERSION);
+          if (inMaint || needsVersionReload) {
+            const targetVer = String(data.version || Date.now());
+            const reloadKey = 'tb3d_reloaded_' + targetVer;
+            let alreadyReloaded = false;
+            try { alreadyReloaded = sessionStorage.getItem(reloadKey) === '1'; } catch {}
+            if (!alreadyReloaded) {
+              try { sessionStorage.setItem(reloadKey, '1'); } catch {}
+              location.replace(location.pathname + '?v=' + encodeURIComponent(targetVer));
+              return;
+            }
+            if (inMaint && overlay) {
+              inMaint = false;
+              overlay.classList.add('hidden');
+              if (canvas) canvas._running = false;
+            }
           }
         }
       } catch {}
