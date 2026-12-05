@@ -202,11 +202,16 @@
     spine.position.y = 0.036;
     g.add(spine);
 
-    // Tinted reflective cockpit canopy
-    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.065, 18, 12), mats.glass);
-    canopy.scale.set(0.82, 0.65, 2.35);
+    // Tinted reflective cockpit canopy + sculpted armored canopy frame rib
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.066, 22, 16), mats.glass);
+    canopy.scale.set(0.82, 0.66, 2.38);
     canopy.position.set(0, 0.058, 0.11);
-    g.add(canopy);
+    const canopyArch = new THREE.Mesh(new THREE.TorusGeometry(0.054, 0.0065, 8, 18, Math.PI), mats.armor);
+    canopyArch.position.set(0, 0.054, 0.14);
+    const noseNeedle = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.008, 0.11, 8), mats.gold);
+    noseNeedle.rotation.x = Math.PI / 2;
+    noseNeedle.position.set(0, 0.0, 0.56);
+    g.add(canopy, canopyArch, noseNeedle);
 
     // Sculpted swept delta wings + glowing energy leading edges
     for (const side of [-1, 1]) {
@@ -232,13 +237,19 @@
       vein.rotation.y = side * 0.48;
       g.add(vein);
 
-      // Wingtip laser cannon + strobe
-      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.22, 8), mats.hull);
+      // Wingtip laser cannon + aviation navigation strobe (port red / starboard emerald)
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.24, 10), mats.hull);
       pod.rotation.x = Math.PI / 2;
       pod.position.set(side * 0.52, -0.006, -0.18);
-      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), mats.accent);
-      tip.position.set(side * 0.52, -0.006, -0.06);
-      g.add(pod, tip);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.007, 0.10, 8), mats.armor);
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(side * 0.52, -0.006, -0.02);
+      const tip = new THREE.Mesh(
+        new THREE.SphereGeometry(0.014, 10, 10),
+        new THREE.MeshBasicMaterial({ color: side < 0 ? 0xff4b4b : 0x34d399 })
+      );
+      tip.position.set(side * 0.52, 0.008, -0.22);
+      g.add(pod, barrel, tip);
 
       // Canted twin vertical tail stabilizers!
       const finGeo = extrudeShape(
@@ -573,6 +584,12 @@
     else ship = buildValkyrieX9(mats, anim);
 
     ship.scale.setScalar(targetScale);
+    ship.traverse((obj) => {
+      if (obj.isMesh && obj.material && !obj.material.transparent) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
     ship.userData.shipAnim = anim;
     return ship;
   }
@@ -622,6 +639,8 @@
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(size, size);
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       if (THREE.ACESFilmicToneMapping) {
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
         this.renderer.toneMappingExposure = 1.0;
@@ -636,34 +655,99 @@
           : null;
       if (this._studioEnv) this.scene.environment = this._studioEnv.envMap;
 
-      // Balanced Natural 3-Point Studio Lighting (crisp detail, zero glare!)
-      this.scene.add(new THREE.AmbientLight(0xdce8ff, 0.65));
-      const key = new THREE.DirectionalLight(0xfff6e5, 1.38);
-      key.position.set(3.2, 4.2, 3.2);
+      // Balanced Natural 3-Point Studio Lighting + Real Soft Shadows!
+      this.scene.add(new THREE.AmbientLight(0xdce8ff, 0.62));
+      const key = new THREE.DirectionalLight(0xfff6e5, 1.42);
+      key.position.set(2.4, 3.8, 2.4);
+      key.castShadow = true;
+      key.shadow.mapSize.width = 512;
+      key.shadow.mapSize.height = 512;
+      key.shadow.camera.near = 0.5;
+      key.shadow.camera.far = 10;
+      key.shadow.camera.left = -1.2;
+      key.shadow.camera.right = 1.2;
+      key.shadow.camera.top = 1.2;
+      key.shadow.camera.bottom = -1.2;
+      key.shadow.bias = -0.002;
+
       const rim = new THREE.DirectionalLight(0x38bdf8, 0.95);
       rim.position.set(-4, 1.8, -3);
       const backGold = new THREE.DirectionalLight(0xe8c468, 0.45);
       backGold.position.set(1.5, -1.2, -3.5);
-      this.accentLight = new THREE.PointLight(0xccff00, 0.95, 5.5);
-      this.accentLight.position.set(0, -0.65, 0.95);
+      this.accentLight = new THREE.PointLight(0xccff00, 0.9, 5.5);
+      this.accentLight.position.set(0, -0.55, 0.95);
       this.scene.add(key, rim, backGold, this.accentLight);
 
       if (pedestal) {
-        const ringA = new THREE.Mesh(
-          new THREE.RingGeometry(0.46, 0.49, 48),
-          new THREE.MeshBasicMaterial({ color: 0xe6c167, side: THREE.DoubleSide, transparent: true, opacity: 0.48 })
-        );
-        ringA.rotation.x = -Math.PI / 2;
-        ringA.position.y = -0.34;
-        const ringB = new THREE.Mesh(
-          new THREE.RingGeometry(0.32, 0.335, 36),
-          new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true, opacity: 0.32 })
-        );
-        ringB.rotation.x = -Math.PI / 2;
-        ringB.position.y = -0.34;
         this.pedestalGroup = new THREE.Group();
-        this.pedestalGroup.add(ringA, ringB);
+        this.pedestalGroup.position.y = -0.36;
+
+        // Real Sculpted Brushed-Titanium Turntable Plinth (receives ship soft shadow!)
+        const deckTex = global.TBAssets3D && global.TBAssets3D.getStadiumDeckTextures
+          ? global.TBAssets3D.getStadiumDeckTextures()
+          : null;
+        const MatClass = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
+        const baseMat = new MatClass({
+          color: 0x121b2e,
+          metalness: 0.78,
+          roughness: 0.34,
+          clearcoat: 0.42,
+          clearcoatRoughness: 0.24,
+          envMapIntensity: 0.85
+        });
+        if (deckTex) {
+          baseMat.map = deckTex.map;
+          baseMat.normalMap = deckTex.normalMap;
+          baseMat.normalScale = new THREE.Vector2(0.25, 0.25);
+        }
+        const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.60, 0.055, 48), baseMat);
+        plinth.position.y = -0.028;
+        plinth.receiveShadow = true;
+
+        const goldBevel = new THREE.Mesh(
+          new THREE.TorusGeometry(0.55, 0.010, 10, 56),
+          new THREE.MeshStandardMaterial({ color: 0xdcb858, metalness: 0.90, roughness: 0.20 })
+        );
+        goldBevel.rotation.x = Math.PI / 2;
+
+        const holoRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.36, 0.38, 48),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.32 })
+        );
+        holoRing.rotation.x = -Math.PI / 2;
+        holoRing.position.y = 0.004;
+
+        this.pedestalGroup.add(plinth, goldBevel, holoRing);
         this.scene.add(this.pedestalGroup);
+
+        // Subtle floating optical dust motes around the studio turntable
+        const mCount = 26;
+        const mPos = new Float32Array(mCount * 3);
+        for (let i = 0; i < mCount; i++) {
+          const a = (i / mCount) * Math.PI * 2;
+          const r = 0.32 + (i % 5) * 0.09;
+          mPos[i * 3] = Math.cos(a) * r;
+          mPos[i * 3 + 1] = -0.25 + ((i * 7) % 10) * 0.07;
+          mPos[i * 3 + 2] = Math.sin(a) * r;
+        }
+        const mGeo = new THREE.BufferGeometry();
+        mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
+        const sparkTex = global.TBAssets3D && global.TBAssets3D.getSoftSparkTexture
+          ? global.TBAssets3D.getSoftSparkTexture()
+          : null;
+        this.dustMotes = new THREE.Points(
+          mGeo,
+          new THREE.PointsMaterial({
+            color: 0xbae6fd,
+            size: 0.045,
+            map: sparkTex || null,
+            transparent: true,
+            opacity: 0.42,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        this.scene.add(this.dustMotes);
       }
 
       if (interactive) {
@@ -733,7 +817,10 @@
         animateShip(this.ship, t);
       }
       if (this.pedestalGroup) {
-        this.pedestalGroup.rotation.y = -t * 0.5;
+        this.pedestalGroup.rotation.y = -t * 0.35;
+      }
+      if (this.dustMotes) {
+        this.dustMotes.rotation.y = t * 0.22;
       }
       if (this.renderer && this.scene && this.camera) {
         this.renderer.render(this.scene, this.camera);

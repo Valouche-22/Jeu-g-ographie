@@ -19,6 +19,8 @@
   const _modelCache = new Map();
   let _preloadStarted = false;
   let _shipTextures = null;
+  let _softSparkTex = null;
+  let _deckTextures = null;
 
   // ==========================================================================
   // 1. BLENDER-COMPATIBLE glTF 2.0 (.glb) LOADER & CLONER
@@ -453,6 +455,253 @@
     }
   }
 
+  // ==========================================================================
+  // 6. SOFT OPTICAL PARTICLE TEXTURE, MILKY WAY SKY DOME & TWINKLING STARS
+  // ==========================================================================
+  function getSoftSparkTexture() {
+    if (_softSparkTex || typeof THREE === 'undefined') return _softSparkTex;
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+    g.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+    g.addColorStop(0.22, 'rgba(255,255,255,0.85)');
+    g.addColorStop(0.55, 'rgba(220,238,255,0.28)');
+    g.addColorStop(1.0, 'rgba(0,0,0,0.0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    _softSparkTex = new THREE.CanvasTexture(c);
+    return _softSparkTex;
+  }
+
+  function createDeepSpaceSkyDome(radius = 180) {
+    if (typeof THREE === 'undefined') return null;
+    const geo = new THREE.SphereGeometry(radius, 40, 28);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 }
+      },
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec3 vDir;
+
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+        float vnoise(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
+                mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+                mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
+        float fbm(vec3 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * vnoise(p);
+            p = p * 2.05 + vec3(13.1, 7.7, 5.3);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          vec3 d = normalize(vDir);
+          // Deep abyssal space gradient
+          vec3 base = mix(vec3(0.012, 0.020, 0.045), vec3(0.028, 0.046, 0.095), smoothstep(-0.8, 0.9, d.y));
+
+          // Tilted Milky Way galactic plane
+          float galactic = exp(-pow((d.y * 0.82 + d.x * 0.42 - d.z * 0.36) * 2.4, 2.0));
+          float n1 = fbm(d * 3.4 + vec3(0.0, uTime * 0.008, 0.0));
+          float n2 = fbm(d * 6.8 + vec3(4.2, -2.1, 1.7));
+          float dustRift = smoothstep(0.42, 0.72, n2);
+
+          vec3 nebSapphire = vec3(0.06, 0.16, 0.34) * smoothstep(0.32, 0.85, n1) * galactic;
+          vec3 nebIndigo = vec3(0.10, 0.07, 0.24) * smoothstep(0.40, 0.88, n2) * galactic * 0.75;
+          vec3 nebGold = vec3(0.14, 0.10, 0.06) * smoothstep(0.55, 0.90, n1 * n2) * galactic * 0.55;
+
+          vec3 col = base + (nebSapphire + nebIndigo + nebGold) * (1.0 - dustRift * 0.38);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+      side: THREE.BackSide,
+      depthWrite: false
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = -10;
+    return { mesh, uniforms: mat.uniforms };
+  }
+
+  function createTwinklingStarfield(count = 1800, minR = 26, maxR = 105) {
+    if (typeof THREE === 'undefined') return null;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const phases = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const r = minR + Math.random() * (maxR - minR);
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = r * Math.cos(phi);
+      positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+      // Realistic stellar spectral classes (O/B blue-white, A/F crisp white, G/K warm amber)
+      const c = Math.random();
+      if (c < 0.52) {
+        colors[i * 3] = 0.86; colors[i * 3 + 1] = 0.92; colors[i * 3 + 2] = 1.0;
+      } else if (c < 0.76) {
+        colors[i * 3] = 0.65; colors[i * 3 + 1] = 0.84; colors[i * 3 + 2] = 1.0;
+      } else if (c < 0.92) {
+        colors[i * 3] = 1.0; colors[i * 3 + 1] = 0.90; colors[i * 3 + 2] = 0.72;
+      } else {
+        colors[i * 3] = 1.0; colors[i * 3 + 1] = 0.76; colors[i * 3 + 2] = 0.54;
+      }
+
+      const hero = Math.random() < 0.08;
+      sizes[i] = hero ? 2.4 + Math.random() * 1.8 : 0.85 + Math.random() * 1.35;
+      phases[i] = Math.random() * 6.2831;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+
+    const uniforms = {
+      uTime: { value: 0 },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) }
+    };
+    const mat = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: `
+        attribute vec3 aColor;
+        attribute float aSize;
+        attribute float aPhase;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        varying vec3 vColor;
+        varying float vTwinkle;
+        void main() {
+          vColor = aColor;
+          vTwinkle = 0.74 + 0.26 * sin(uTime * (1.2 + fract(aPhase) * 2.2) + aPhase);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = clamp(aSize * uPixelRatio * (92.0 / max(10.0, -mv.z)), 1.2, 7.5);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vTwinkle;
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float d = length(uv) * 2.0;
+          if (d > 1.0) discard;
+          // Crisp pinpoint optical core + soft Airy halo
+          float core = exp(-d * d * 7.5);
+          float halo = exp(-d * d * 2.4) * 0.42;
+          float alpha = clamp((core + halo) * vTwinkle * 0.92, 0.0, 1.0);
+          gl_FragColor = vec4(vColor, alpha);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const points = new THREE.Points(geo, mat);
+    return { points, uniforms };
+  }
+
+  function getStadiumDeckTextures() {
+    if (_deckTextures || typeof THREE === 'undefined') return _deckTextures;
+    const S = 1024;
+    const colCan = document.createElement('canvas');
+    colCan.width = S;
+    colCan.height = S;
+    const ctx = colCan.getContext('2d');
+
+    const hCan = document.createElement('canvas');
+    hCan.width = S;
+    hCan.height = S;
+    const hc = hCan.getContext('2d');
+
+    const cx = S * 0.5;
+    const cy = S * 0.5;
+    const radGrad = ctx.createRadialGradient(cx, cy, 24, cx, cy, S * 0.5);
+    radGrad.addColorStop(0.0, '#18243d');
+    radGrad.addColorStop(0.45, '#10192e');
+    radGrad.addColorStop(0.85, '#0b1224');
+    radGrad.addColorStop(1.0, '#070c18');
+    ctx.fillStyle = radGrad;
+    ctx.fillRect(0, 0, S, S);
+
+    hc.fillStyle = '#909090';
+    hc.fillRect(0, 0, S, S);
+
+    // Concentric machined titanium landing rings & recessed seam grooves
+    const rings = [110, 195, 295, 395, 475];
+    for (const r of rings) {
+      ctx.strokeStyle = 'rgba(148, 197, 255, 0.14)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      hc.strokeStyle = '#303030';
+      hc.lineWidth = 6;
+      hc.beginPath();
+      hc.arc(cx, cy, r, 0, Math.PI * 2);
+      hc.stroke();
+    }
+
+    // 16 Radial aerospace panel wedges + chamfered bolts
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const x1 = cx + Math.cos(a) * 110;
+      const y1 = cy + Math.sin(a) * 110;
+      const x2 = cx + Math.cos(a) * 490;
+      const y2 = cy + Math.sin(a) * 490;
+
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(220, 184, 88, 0.16)' : 'rgba(100, 150, 210, 0.10)';
+      ctx.lineWidth = i % 2 === 0 ? 3 : 2;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      hc.strokeStyle = '#2a2a2a';
+      hc.lineWidth = 5;
+      hc.beginPath();
+      hc.moveTo(x1, y1);
+      hc.lineTo(x2, y2);
+      hc.stroke();
+    }
+
+    const map = new THREE.CanvasTexture(colCan);
+    map.anisotropy = 4;
+    const normalMap = heightToNormalTexture(hCan, 2.5, 1, 1);
+    _deckTextures = { map, normalMap };
+    return _deckTextures;
+  }
+
   // Kick off background .glb preloading automatically on load
   if (typeof window !== 'undefined') {
     if (document.readyState === 'loading') {
@@ -468,6 +717,10 @@
     createStudioEnvMap,
     getShipPBRTextures,
     createPlasmaFlameMaterial,
-    createCinemaComposer
+    createCinemaComposer,
+    getSoftSparkTexture,
+    createDeepSpaceSkyDome,
+    createTwinklingStarfield,
+    getStadiumDeckTextures
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -237,39 +237,42 @@
     }
 
     _initSpaceEnvironment() {
-      // 2-layer parallax starfield (colored giant stars + deep dust stars)
-      const starCount = 1500;
-      const positions = new Float32Array(starCount * 3);
-      const colors = new Float32Array(starCount * 3);
-      for (let i = 0; i < starCount; i++) {
-        const r = 24 + Math.random() * 75;
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(2 * Math.random() - 1);
-        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-        positions[i * 3 + 1] = r * Math.cos(phi);
-        positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      // 1. Procedural GLSL Deep-Space Milky Way & Cosmic Dust Skybox Dome!
+      this.skyDomeWrap =
+        global.TBAssets3D && global.TBAssets3D.createDeepSpaceSkyDome
+          ? global.TBAssets3D.createDeepSpaceSkyDome(165)
+          : null;
+      if (this.skyDomeWrap) this.scene.add(this.skyDomeWrap.mesh);
 
-        const c = Math.random();
-        if (c < 0.7) { colors[i * 3] = 0.88; colors[i * 3 + 1] = 0.93; colors[i * 3 + 2] = 1.0; }
-        else if (c < 0.86) { colors[i * 3] = 1.0; colors[i * 3 + 1] = 0.82; colors[i * 3 + 2] = 0.56; }
-        else { colors[i * 3] = 0.72; colors[i * 3 + 1] = 1.0; colors[i * 3 + 2] = 0.65; }
+      // 2. Optical GLSL Circular Twinkling Multi-Size Starfield (zero square pixels!)
+      const tw =
+        global.TBAssets3D && global.TBAssets3D.createTwinklingStarfield
+          ? global.TBAssets3D.createTwinklingStarfield(2200, 26, 115)
+          : null;
+      if (tw) {
+        this.starfield = tw.points;
+        this.starUniforms = tw.uniforms;
+        this.scene.add(this.starfield);
+      } else {
+        const starCount = 1500;
+        const positions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+          const r = 24 + Math.random() * 75;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+          positions[i * 3 + 1] = r * Math.cos(phi);
+          positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        }
+        const starGeo = new THREE.BufferGeometry();
+        starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        this.starfield = new THREE.Points(
+          starGeo,
+          new THREE.PointsMaterial({ size: 0.16, color: 0xdceeff, transparent: true, opacity: 0.72 })
+        );
+        this.scene.add(this.starfield);
       }
-      const starGeo = new THREE.BufferGeometry();
-      starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      this.starfield = new THREE.Points(
-        starGeo,
-        new THREE.PointsMaterial({
-          size: 0.16,
-          vertexColors: true,
-          transparent: true,
-          opacity: 0.68,
-          sizeAttenuation: true
-        })
-      );
-      this.scene.add(this.starfield);
 
-      // Clean deep-space starfield only (zero distracting metal rings around the planet!)
       this.outerGyro = null;
       this.innerGyro = null;
     }
@@ -347,11 +350,18 @@
         }
       };
 
-      // Pass 0: Coastal bathymetry outer luminous shelf halo!
+      // Pass 0: Multi-tier Ocean Bathymetry Shelf Halo (wide deep shelf + crisp shallow coastal contour!)
       ctx.save();
-      ctx.strokeStyle = t.shelfGlow;
-      ctx.lineWidth = 14;
       ctx.lineJoin = 'round';
+      ctx.strokeStyle = t.shelfGlow;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 34;
+      ctx.beginPath();
+      for (const geom of this.worldMap.values()) traceCountry(ctx, W, H, geom);
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 12;
       ctx.beginPath();
       for (const geom of this.worldMap.values()) traceCountry(ctx, W, H, geom);
       ctx.stroke();
@@ -396,7 +406,7 @@
       }
 
       rctx.fillStyle = '#d4d4d4';
-      bctx.fillStyle = '#c8c8c8';
+      bctx.fillStyle = '#a8a8a8';
       for (const geom of this.worldMap.values()) {
         for (const rings of geom.polygons) {
           rctx.beginPath();
@@ -408,6 +418,29 @@
           bctx.fill();
         }
       }
+
+      // Sculpt subtle continental mountain/ridge micro-topography inside landmass bump mask!
+      bctx.save();
+      bctx.globalCompositeOperation = 'source-atop';
+      for (let i = 0; i < 420; i++) {
+        const mx = (i * 173 + 31) % 1024;
+        const my = 45 + ((i * 97 + 19) % 422);
+        const rx = 8 + (i % 24);
+        const ry = 4 + (i % 12);
+        const g = bctx.createRadialGradient(mx, my, 1, mx, my, rx);
+        g.addColorStop(0, i % 3 === 0 ? 'rgba(255,255,255,0.42)' : 'rgba(225,225,225,0.26)');
+        g.addColorStop(1, 'rgba(168,168,168,0)');
+        bctx.save();
+        bctx.translate(mx, my);
+        bctx.rotate(((i * 37) % 314) / 100);
+        bctx.scale(1, ry / rx);
+        bctx.fillStyle = g;
+        bctx.beginPath();
+        bctx.arc(0, 0, rx, 0, Math.PI * 2);
+        bctx.fill();
+        bctx.restore();
+      }
+      bctx.restore();
 
       // Pass 2: Ultra-crisp borders & coastlines
       ctx.save();
@@ -439,21 +472,23 @@
     }
 
     _bakeCloudTexture() {
-      const W = 1024, H = 512;
+      const W = 2048, H = 1024;
       const c = document.createElement('canvas');
       c.width = W; c.height = H;
       const ctx = c.getContext('2d');
-      for (let i = 0; i < 140; i++) {
-        const x = Math.random() * W;
-        const y = 40 + Math.random() * (H - 80);
-        const rx = 28 + Math.random() * 88;
-        const ry = 7 + Math.random() * 20;
-        const grad = ctx.createRadialGradient(x, y, 2, x, y, rx);
-        grad.addColorStop(0, 'rgba(244, 248, 255, 0.12)');
-        grad.addColorStop(0.55, 'rgba(244, 248, 255, 0.04)');
-        grad.addColorStop(1, 'rgba(244, 248, 255, 0)');
+      // Realistic jet-stream wisps + swirling subtropical storm bands
+      for (let i = 0; i < 320; i++) {
+        const x = (i * 211 + 47) % W;
+        const y = 70 + ((i * 137) % (H - 140));
+        const rx = 45 + (i % 130);
+        const ry = 8 + (i % 26);
+        const grad = ctx.createRadialGradient(x, y, 3, x, y, rx);
+        grad.addColorStop(0, 'rgba(242, 248, 255, 0.14)');
+        grad.addColorStop(0.5, 'rgba(232, 242, 255, 0.055)');
+        grad.addColorStop(1, 'rgba(242, 248, 255, 0)');
         ctx.save();
         ctx.translate(x, y);
+        ctx.rotate((((i * 29) % 40) - 20) * 0.014);
         ctx.scale(1, ry / rx);
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -1388,7 +1423,11 @@
       if (this.cloudMesh && this.cloudsEnabled) this.cloudMesh.rotation.y += dt * 0.01;
       if (this.outerGyro) this.outerGyro.rotation.y += dt * 0.06;
       if (this.innerGyro) this.innerGyro.rotation.y -= dt * 0.095;
-      if (this.starfield) this.starfield.rotation.y -= dt * 0.003;
+      if (this.starfield) this.starfield.rotation.y -= dt * 0.0025;
+      if (this.starUniforms) this.starUniforms.uTime.value = now * 0.001;
+      if (this.skyDomeWrap && this.skyDomeWrap.uniforms) {
+        this.skyDomeWrap.uniforms.uTime.value = now * 0.001;
+      }
       if (this.reticleGroup && this.reticleGroup.visible) {
         this.reticleGroup.children[0].rotation.z += dt * 1.2;
         this.reticleGroup.children[1].rotation.z -= dt * 1.8;

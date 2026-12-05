@@ -434,8 +434,17 @@
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(w, h);
       this.renderer.setClearColor(0x030612, 1);
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
+
+      // Deep-Space Milky Way & Cosmic Dust Skybox Dome (follows camera seamlessly!)
+      this.skyDomeWrap =
+        global.TBAssets3D && global.TBAssets3D.createDeepSpaceSkyDome
+          ? global.TBAssets3D.createDeepSpaceSkyDome(520)
+          : null;
+      if (this.skyDomeWrap) this.scene.add(this.skyDomeWrap.mesh);
 
       // Balanced Cosmic Studio Reflections (natural metallic sheen, zero glare!)
       this.envWrap =
@@ -672,6 +681,22 @@
       this.podFill = new THREE.PointLight(0x38bdf8, 1.15, 42);
       this.podFill.position.set(0, 6, -326);
       this.scene.add(this.podKey, this.podFill);
+
+      // Dedicated Podium Shadow-Casting Hero Spotlight (ships & trophy cast soft 3D shadows!)
+      const podShadowLight = new THREE.DirectionalLight(0xfff3dc, 1.15);
+      podShadowLight.position.set(10, 18, -330);
+      podShadowLight.target.position.set(0, 0, -344);
+      podShadowLight.castShadow = true;
+      podShadowLight.shadow.mapSize.width = 1024;
+      podShadowLight.shadow.mapSize.height = 1024;
+      podShadowLight.shadow.camera.near = 4;
+      podShadowLight.shadow.camera.far = 48;
+      podShadowLight.shadow.camera.left = -16;
+      podShadowLight.shadow.camera.right = 16;
+      podShadowLight.shadow.camera.top = 16;
+      podShadowLight.shadow.camera.bottom = -16;
+      podShadowLight.shadow.bias = -0.0012;
+      this.scene.add(podShadowLight, podShadowLight.target);
     }
 
     _buildNebulaClouds() {
@@ -841,13 +866,15 @@
       this.planets.push({ obj: p1Mesh, spin: 0.12 });
       this.planetClouds.push({ obj: p1Cloud, spin: 0.18 });
 
-      // 2. Molten Volcanic Exoplanet (natural glowing lava veins, zero blowout!)
+      // 2. Molten Volcanic Exoplanet (natural glowing lava veins + 3D surface relief!)
       const p2Group = new THREE.Group();
       const moltenTex = makePlanetTexture('molten');
       const p2 = new THREE.Mesh(
         new THREE.SphereGeometry(14, 48, 36),
         new THREE.MeshStandardMaterial({
           map: moltenTex,
+          bumpMap: moltenTex,
+          bumpScale: 0.42,
           emissiveMap: moltenTex,
           emissive: 0xc2481a,
           emissiveIntensity: 0.52,
@@ -860,11 +887,18 @@
       this.scene.add(p2Group);
       this.planets.push({ obj: p2, spin: -0.18 });
 
-      // 3. Aurora Ice Moon
+      // 3. Aurora Ice Moon (cratered glacial relief!)
       const p3Group = new THREE.Group();
+      const iceTex = makePlanetTexture('ice');
       const p3 = new THREE.Mesh(
         new THREE.SphereGeometry(9.5, 40, 30),
-        new THREE.MeshStandardMaterial({ map: makePlanetTexture('ice'), roughness: 0.46, metalness: 0.18 })
+        new THREE.MeshStandardMaterial({
+          map: iceTex,
+          bumpMap: iceTex,
+          bumpScale: 0.28,
+          roughness: 0.46,
+          metalness: 0.18
+        })
       );
       p3Group.add(p3, makeFresnelAtmosphere(9.5, '#7DD3FC', 0.52));
       p3Group.position.set(30, 13, -276);
@@ -971,24 +1005,65 @@
       const pbrTex = global.TBAssets3D && global.TBAssets3D.getShipPBRTextures
         ? global.TBAssets3D.getShipPBRTextures()
         : null;
+      const deckTex = global.TBAssets3D && global.TBAssets3D.getStadiumDeckTextures
+        ? global.TBAssets3D.getStadiumDeckTextures()
+        : null;
       const MatClass = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
 
-      // PBR Metallic Orbital Stadium Floor Deck (clean satin reflections)
+      // PBR Machined Radial Orbital Stadium Floor Deck (receives real soft 3D shadows!)
       const deckMat = new MatClass({
-        color: 0x0c1426,
-        metalness: 0.78,
-        roughness: 0.32,
+        color: 0x10192e,
+        metalness: 0.76,
+        roughness: 0.34,
         clearcoat: 0.38,
         clearcoatRoughness: 0.24,
-        envMapIntensity: 0.88
+        envMapIntensity: 0.85
       });
-      if (pbrTex) {
+      if (deckTex) {
+        deckMat.map = deckTex.map;
+        deckMat.normalMap = deckTex.normalMap;
+        deckMat.normalScale = new THREE.Vector2(0.32, 0.32);
+      } else if (pbrTex) {
         deckMat.normalMap = pbrTex.hullNormalMap;
         deckMat.normalScale = new THREE.Vector2(0.28, 0.28);
       }
-      const deck = new THREE.Mesh(new THREE.CylinderGeometry(16.0, 17.6, 0.85, 24), deckMat);
+      const deck = new THREE.Mesh(new THREE.CylinderGeometry(16.0, 17.8, 0.9, 48), deckMat);
       deck.position.y = -0.45;
+      deck.receiveShadow = true;
       arena.add(deck);
+
+      // Sculpted Beveled Metallic Arena Rim & 8 Structural Titanium Pylons!
+      const rimMetalMat = new MatClass({
+        color: 0x1a2640,
+        metalness: 0.86,
+        roughness: 0.26,
+        clearcoat: 0.45,
+        envMapIntensity: 0.95
+      });
+      const outerRim = new THREE.Mesh(new THREE.TorusGeometry(16.2, 0.36, 14, 64), rimMetalMat);
+      outerRim.rotation.x = Math.PI / 2;
+      outerRim.position.y = 0.02;
+      outerRim.receiveShadow = true;
+      arena.add(outerRim);
+
+      const goldRimTrim = new THREE.Mesh(
+        new THREE.TorusGeometry(15.75, 0.09, 10, 64),
+        new THREE.MeshStandardMaterial({ color: 0xdcb858, metalness: 0.90, roughness: 0.22 })
+      );
+      goldRimTrim.rotation.x = Math.PI / 2;
+      goldRimTrim.position.y = 0.16;
+      arena.add(goldRimTrim);
+
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.6, 1.3), rimMetalMat);
+        pylon.position.set(Math.cos(a) * 16.4, 1.4, Math.sin(a) * 16.4);
+        pylon.lookAt(0, 1.4, 0);
+        pylon.rotateX(-0.22);
+        pylon.castShadow = true;
+        pylon.receiveShadow = true;
+        arena.add(pylon);
+      }
 
       // 3 Subtle Tilted Orbital Stadium Arches
       for (let i = 0; i < 3; i++) {
@@ -1067,6 +1142,8 @@
 
         const body = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 2.30, h, 8), pedBodyMat);
         body.position.y = h * 0.5;
+        body.castShadow = true;
+        body.receiveShadow = true;
 
         const topCap = new THREE.Mesh(
           new THREE.CylinderGeometry(2.05, 2.05, 0.16, 8),
@@ -1081,6 +1158,8 @@
           })
         );
         topCap.position.y = h + 0.08;
+        topCap.castShadow = true;
+        topCap.receiveShadow = true;
 
         const holoHalo = new THREE.Mesh(
           new THREE.RingGeometry(2.14, 2.34, 48),
@@ -1146,6 +1225,9 @@
 
       // High-Poly Sculpted .glb Championship Trophy & Crown hovering above #1!
       this.crown3D = buildGoldenCrown3D();
+      this.crown3D.traverse((ch) => {
+        if (ch.isMesh) { ch.castShadow = true; ch.receiveShadow = true; }
+      });
       this.crown3D.position.set(0, 8.2, 0);
       this.crown3D.visible = false;
       arena.add(this.crown3D);
@@ -1257,15 +1339,47 @@
       const pGeo = new THREE.BufferGeometry();
       pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
       pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+      const sparkTex = global.TBAssets3D && global.TBAssets3D.getSoftSparkTexture
+        ? global.TBAssets3D.getSoftSparkTexture()
+        : null;
       const pMat = new THREE.PointsMaterial({
-        size: 0.30 * scaleMult,
+        size: 0.44 * scaleMult,
+        map: sparkTex || null,
         vertexColors: true,
         transparent: true,
-        opacity: 0.82,
+        opacity: 0.86,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
       const sparks = new THREE.Points(pGeo, pMat);
+
+      // 10 Tumbling 3D Rocky Asteroid Shrapnel Chunks spinning out of the detonation!
+      const debris = [];
+      const rockShardGeo = new THREE.DodecahedronGeometry(0.28 * scaleMult, 0);
+      const rockShardMat = new THREE.MeshStandardMaterial({
+        color: 0x4b5568,
+        emissive: new THREE.Color(colorA),
+        emissiveIntensity: 0.35,
+        roughness: 0.82,
+        metalness: 0.25,
+        flatShading: true,
+        transparent: true,
+        opacity: 1
+      });
+      for (let d = 0; d < 10; d++) {
+        const shard = new THREE.Mesh(rockShardGeo, rockShardMat);
+        shard.scale.set(0.7 + Math.random() * 0.9, 0.5 + Math.random() * 0.7, 0.7 + Math.random() * 0.8);
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const spd = (7 + Math.random() * 11) * scaleMult;
+        group.add(shard);
+        debris.push({
+          mesh: shard,
+          vel: new THREE.Vector3(Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd, Math.sin(phi) * Math.sin(theta) * spd),
+          rx: (Math.random() - 0.5) * 9,
+          ry: (Math.random() - 0.5) * 9
+        });
+      }
 
       group.add(core, outer, ring1, ring2, sparks);
       this.scene.add(group);
@@ -1281,6 +1395,8 @@
         sparks,
         pMat,
         vels,
+        debris,
+        debrisMat: rockShardMat,
         age: 0,
         maxAge: 1.8
       });
@@ -1335,11 +1451,15 @@
       const pGeo = new THREE.BufferGeometry();
       pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
       pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+      const sparkTex = global.TBAssets3D && global.TBAssets3D.getSoftSparkTexture
+        ? global.TBAssets3D.getSoftSparkTexture()
+        : null;
       const pMat = new THREE.PointsMaterial({
-        size: 0.20,
+        size: 0.34,
+        map: sparkTex || null,
         vertexColors: true,
         transparent: true,
-        opacity: 0.62,
+        opacity: 0.68,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
@@ -1716,7 +1836,12 @@
       }
       starAttr.needsUpdate = true;
 
-      // Update Explosions & Distant Sky Fireworks
+      if (this.skyDomeWrap) {
+        this.skyDomeWrap.mesh.position.copy(this.camera.position);
+        this.skyDomeWrap.uniforms.uTime.value = t;
+      }
+
+      // Update Explosions, 3D Asteroid Shrapnel & Distant Sky Fireworks
       for (let i = this.explosions.length - 1; i >= 0; i--) {
         const ex = this.explosions[i];
         ex.age += dt;
@@ -1739,6 +1864,15 @@
             ex.ring2.scale.setScalar(1 + easeOut * 5.8);
             ex.ring1.material.opacity = (1 - p) * 0.62;
             ex.ring2.material.opacity = (1 - p) * 0.62;
+            if (ex.debris) {
+              ex.debrisMat.opacity = Math.max(0, 1 - p * 1.15);
+              for (const db of ex.debris) {
+                db.mesh.position.addScaledVector(db.vel, dt);
+                db.vel.multiplyScalar(Math.pow(0.45, dt));
+                db.mesh.rotation.x += db.rx * dt;
+                db.mesh.rotation.y += db.ry * dt;
+              }
+            }
           }
 
           const pAttr = ex.sparks.geometry.attributes.position;

@@ -4393,6 +4393,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   const _modelCache = new Map();
   let _preloadStarted = false;
   let _shipTextures = null;
+  let _softSparkTex = null;
+  let _deckTextures = null;
 
   // ==========================================================================
   // 1. BLENDER-COMPATIBLE glTF 2.0 (.glb) LOADER & CLONER
@@ -4827,6 +4829,253 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
   }
 
+  // ==========================================================================
+  // 6. SOFT OPTICAL PARTICLE TEXTURE, MILKY WAY SKY DOME & TWINKLING STARS
+  // ==========================================================================
+  function getSoftSparkTexture() {
+    if (_softSparkTex || typeof THREE === 'undefined') return _softSparkTex;
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+    g.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+    g.addColorStop(0.22, 'rgba(255,255,255,0.85)');
+    g.addColorStop(0.55, 'rgba(220,238,255,0.28)');
+    g.addColorStop(1.0, 'rgba(0,0,0,0.0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    _softSparkTex = new THREE.CanvasTexture(c);
+    return _softSparkTex;
+  }
+
+  function createDeepSpaceSkyDome(radius = 180) {
+    if (typeof THREE === 'undefined') return null;
+    const geo = new THREE.SphereGeometry(radius, 40, 28);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 }
+      },
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec3 vDir;
+
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+        float vnoise(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
+                mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+                mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
+        float fbm(vec3 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * vnoise(p);
+            p = p * 2.05 + vec3(13.1, 7.7, 5.3);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          vec3 d = normalize(vDir);
+          // Deep abyssal space gradient
+          vec3 base = mix(vec3(0.012, 0.020, 0.045), vec3(0.028, 0.046, 0.095), smoothstep(-0.8, 0.9, d.y));
+
+          // Tilted Milky Way galactic plane
+          float galactic = exp(-pow((d.y * 0.82 + d.x * 0.42 - d.z * 0.36) * 2.4, 2.0));
+          float n1 = fbm(d * 3.4 + vec3(0.0, uTime * 0.008, 0.0));
+          float n2 = fbm(d * 6.8 + vec3(4.2, -2.1, 1.7));
+          float dustRift = smoothstep(0.42, 0.72, n2);
+
+          vec3 nebSapphire = vec3(0.06, 0.16, 0.34) * smoothstep(0.32, 0.85, n1) * galactic;
+          vec3 nebIndigo = vec3(0.10, 0.07, 0.24) * smoothstep(0.40, 0.88, n2) * galactic * 0.75;
+          vec3 nebGold = vec3(0.14, 0.10, 0.06) * smoothstep(0.55, 0.90, n1 * n2) * galactic * 0.55;
+
+          vec3 col = base + (nebSapphire + nebIndigo + nebGold) * (1.0 - dustRift * 0.38);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+      side: THREE.BackSide,
+      depthWrite: false
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = -10;
+    return { mesh, uniforms: mat.uniforms };
+  }
+
+  function createTwinklingStarfield(count = 1800, minR = 26, maxR = 105) {
+    if (typeof THREE === 'undefined') return null;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const phases = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const r = minR + Math.random() * (maxR - minR);
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = r * Math.cos(phi);
+      positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+      // Realistic stellar spectral classes (O/B blue-white, A/F crisp white, G/K warm amber)
+      const c = Math.random();
+      if (c < 0.52) {
+        colors[i * 3] = 0.86; colors[i * 3 + 1] = 0.92; colors[i * 3 + 2] = 1.0;
+      } else if (c < 0.76) {
+        colors[i * 3] = 0.65; colors[i * 3 + 1] = 0.84; colors[i * 3 + 2] = 1.0;
+      } else if (c < 0.92) {
+        colors[i * 3] = 1.0; colors[i * 3 + 1] = 0.90; colors[i * 3 + 2] = 0.72;
+      } else {
+        colors[i * 3] = 1.0; colors[i * 3 + 1] = 0.76; colors[i * 3 + 2] = 0.54;
+      }
+
+      const hero = Math.random() < 0.08;
+      sizes[i] = hero ? 2.4 + Math.random() * 1.8 : 0.85 + Math.random() * 1.35;
+      phases[i] = Math.random() * 6.2831;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+
+    const uniforms = {
+      uTime: { value: 0 },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) }
+    };
+    const mat = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: `
+        attribute vec3 aColor;
+        attribute float aSize;
+        attribute float aPhase;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        varying vec3 vColor;
+        varying float vTwinkle;
+        void main() {
+          vColor = aColor;
+          vTwinkle = 0.74 + 0.26 * sin(uTime * (1.2 + fract(aPhase) * 2.2) + aPhase);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = clamp(aSize * uPixelRatio * (92.0 / max(10.0, -mv.z)), 1.2, 7.5);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vTwinkle;
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float d = length(uv) * 2.0;
+          if (d > 1.0) discard;
+          // Crisp pinpoint optical core + soft Airy halo
+          float core = exp(-d * d * 7.5);
+          float halo = exp(-d * d * 2.4) * 0.42;
+          float alpha = clamp((core + halo) * vTwinkle * 0.92, 0.0, 1.0);
+          gl_FragColor = vec4(vColor, alpha);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const points = new THREE.Points(geo, mat);
+    return { points, uniforms };
+  }
+
+  function getStadiumDeckTextures() {
+    if (_deckTextures || typeof THREE === 'undefined') return _deckTextures;
+    const S = 1024;
+    const colCan = document.createElement('canvas');
+    colCan.width = S;
+    colCan.height = S;
+    const ctx = colCan.getContext('2d');
+
+    const hCan = document.createElement('canvas');
+    hCan.width = S;
+    hCan.height = S;
+    const hc = hCan.getContext('2d');
+
+    const cx = S * 0.5;
+    const cy = S * 0.5;
+    const radGrad = ctx.createRadialGradient(cx, cy, 24, cx, cy, S * 0.5);
+    radGrad.addColorStop(0.0, '#18243d');
+    radGrad.addColorStop(0.45, '#10192e');
+    radGrad.addColorStop(0.85, '#0b1224');
+    radGrad.addColorStop(1.0, '#070c18');
+    ctx.fillStyle = radGrad;
+    ctx.fillRect(0, 0, S, S);
+
+    hc.fillStyle = '#909090';
+    hc.fillRect(0, 0, S, S);
+
+    // Concentric machined titanium landing rings & recessed seam grooves
+    const rings = [110, 195, 295, 395, 475];
+    for (const r of rings) {
+      ctx.strokeStyle = 'rgba(148, 197, 255, 0.14)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      hc.strokeStyle = '#303030';
+      hc.lineWidth = 6;
+      hc.beginPath();
+      hc.arc(cx, cy, r, 0, Math.PI * 2);
+      hc.stroke();
+    }
+
+    // 16 Radial aerospace panel wedges + chamfered bolts
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const x1 = cx + Math.cos(a) * 110;
+      const y1 = cy + Math.sin(a) * 110;
+      const x2 = cx + Math.cos(a) * 490;
+      const y2 = cy + Math.sin(a) * 490;
+
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(220, 184, 88, 0.16)' : 'rgba(100, 150, 210, 0.10)';
+      ctx.lineWidth = i % 2 === 0 ? 3 : 2;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      hc.strokeStyle = '#2a2a2a';
+      hc.lineWidth = 5;
+      hc.beginPath();
+      hc.moveTo(x1, y1);
+      hc.lineTo(x2, y2);
+      hc.stroke();
+    }
+
+    const map = new THREE.CanvasTexture(colCan);
+    map.anisotropy = 4;
+    const normalMap = heightToNormalTexture(hCan, 2.5, 1, 1);
+    _deckTextures = { map, normalMap };
+    return _deckTextures;
+  }
+
   // Kick off background .glb preloading automatically on load
   if (typeof window !== 'undefined') {
     if (document.readyState === 'loading') {
@@ -4842,7 +5091,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     createStudioEnvMap,
     getShipPBRTextures,
     createPlasmaFlameMaterial,
-    createCinemaComposer
+    createCinemaComposer,
+    getSoftSparkTexture,
+    createDeepSpaceSkyDome,
+    createTwinklingStarfield,
+    getStadiumDeckTextures
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -5052,11 +5305,16 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     spine.position.y = 0.036;
     g.add(spine);
 
-    // Tinted reflective cockpit canopy
-    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.065, 18, 12), mats.glass);
-    canopy.scale.set(0.82, 0.65, 2.35);
+    // Tinted reflective cockpit canopy + sculpted armored canopy frame rib
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.066, 22, 16), mats.glass);
+    canopy.scale.set(0.82, 0.66, 2.38);
     canopy.position.set(0, 0.058, 0.11);
-    g.add(canopy);
+    const canopyArch = new THREE.Mesh(new THREE.TorusGeometry(0.054, 0.0065, 8, 18, Math.PI), mats.armor);
+    canopyArch.position.set(0, 0.054, 0.14);
+    const noseNeedle = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.008, 0.11, 8), mats.gold);
+    noseNeedle.rotation.x = Math.PI / 2;
+    noseNeedle.position.set(0, 0.0, 0.56);
+    g.add(canopy, canopyArch, noseNeedle);
 
     // Sculpted swept delta wings + glowing energy leading edges
     for (const side of [-1, 1]) {
@@ -5082,13 +5340,19 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       vein.rotation.y = side * 0.48;
       g.add(vein);
 
-      // Wingtip laser cannon + strobe
-      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.22, 8), mats.hull);
+      // Wingtip laser cannon + aviation navigation strobe (port red / starboard emerald)
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.24, 10), mats.hull);
       pod.rotation.x = Math.PI / 2;
       pod.position.set(side * 0.52, -0.006, -0.18);
-      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), mats.accent);
-      tip.position.set(side * 0.52, -0.006, -0.06);
-      g.add(pod, tip);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.007, 0.10, 8), mats.armor);
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(side * 0.52, -0.006, -0.02);
+      const tip = new THREE.Mesh(
+        new THREE.SphereGeometry(0.014, 10, 10),
+        new THREE.MeshBasicMaterial({ color: side < 0 ? 0xff4b4b : 0x34d399 })
+      );
+      tip.position.set(side * 0.52, 0.008, -0.22);
+      g.add(pod, barrel, tip);
 
       // Canted twin vertical tail stabilizers!
       const finGeo = extrudeShape(
@@ -5423,6 +5687,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     else ship = buildValkyrieX9(mats, anim);
 
     ship.scale.setScalar(targetScale);
+    ship.traverse((obj) => {
+      if (obj.isMesh && obj.material && !obj.material.transparent) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
     ship.userData.shipAnim = anim;
     return ship;
   }
@@ -5472,6 +5742,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(size, size);
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       if (THREE.ACESFilmicToneMapping) {
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
         this.renderer.toneMappingExposure = 1.0;
@@ -5486,34 +5758,99 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           : null;
       if (this._studioEnv) this.scene.environment = this._studioEnv.envMap;
 
-      // Balanced Natural 3-Point Studio Lighting (crisp detail, zero glare!)
-      this.scene.add(new THREE.AmbientLight(0xdce8ff, 0.65));
-      const key = new THREE.DirectionalLight(0xfff6e5, 1.38);
-      key.position.set(3.2, 4.2, 3.2);
+      // Balanced Natural 3-Point Studio Lighting + Real Soft Shadows!
+      this.scene.add(new THREE.AmbientLight(0xdce8ff, 0.62));
+      const key = new THREE.DirectionalLight(0xfff6e5, 1.42);
+      key.position.set(2.4, 3.8, 2.4);
+      key.castShadow = true;
+      key.shadow.mapSize.width = 512;
+      key.shadow.mapSize.height = 512;
+      key.shadow.camera.near = 0.5;
+      key.shadow.camera.far = 10;
+      key.shadow.camera.left = -1.2;
+      key.shadow.camera.right = 1.2;
+      key.shadow.camera.top = 1.2;
+      key.shadow.camera.bottom = -1.2;
+      key.shadow.bias = -0.002;
+
       const rim = new THREE.DirectionalLight(0x38bdf8, 0.95);
       rim.position.set(-4, 1.8, -3);
       const backGold = new THREE.DirectionalLight(0xe8c468, 0.45);
       backGold.position.set(1.5, -1.2, -3.5);
-      this.accentLight = new THREE.PointLight(0xccff00, 0.95, 5.5);
-      this.accentLight.position.set(0, -0.65, 0.95);
+      this.accentLight = new THREE.PointLight(0xccff00, 0.9, 5.5);
+      this.accentLight.position.set(0, -0.55, 0.95);
       this.scene.add(key, rim, backGold, this.accentLight);
 
       if (pedestal) {
-        const ringA = new THREE.Mesh(
-          new THREE.RingGeometry(0.46, 0.49, 48),
-          new THREE.MeshBasicMaterial({ color: 0xe6c167, side: THREE.DoubleSide, transparent: true, opacity: 0.48 })
-        );
-        ringA.rotation.x = -Math.PI / 2;
-        ringA.position.y = -0.34;
-        const ringB = new THREE.Mesh(
-          new THREE.RingGeometry(0.32, 0.335, 36),
-          new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true, opacity: 0.32 })
-        );
-        ringB.rotation.x = -Math.PI / 2;
-        ringB.position.y = -0.34;
         this.pedestalGroup = new THREE.Group();
-        this.pedestalGroup.add(ringA, ringB);
+        this.pedestalGroup.position.y = -0.36;
+
+        // Real Sculpted Brushed-Titanium Turntable Plinth (receives ship soft shadow!)
+        const deckTex = global.TBAssets3D && global.TBAssets3D.getStadiumDeckTextures
+          ? global.TBAssets3D.getStadiumDeckTextures()
+          : null;
+        const MatClass = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
+        const baseMat = new MatClass({
+          color: 0x121b2e,
+          metalness: 0.78,
+          roughness: 0.34,
+          clearcoat: 0.42,
+          clearcoatRoughness: 0.24,
+          envMapIntensity: 0.85
+        });
+        if (deckTex) {
+          baseMat.map = deckTex.map;
+          baseMat.normalMap = deckTex.normalMap;
+          baseMat.normalScale = new THREE.Vector2(0.25, 0.25);
+        }
+        const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.60, 0.055, 48), baseMat);
+        plinth.position.y = -0.028;
+        plinth.receiveShadow = true;
+
+        const goldBevel = new THREE.Mesh(
+          new THREE.TorusGeometry(0.55, 0.010, 10, 56),
+          new THREE.MeshStandardMaterial({ color: 0xdcb858, metalness: 0.90, roughness: 0.20 })
+        );
+        goldBevel.rotation.x = Math.PI / 2;
+
+        const holoRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.36, 0.38, 48),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.32 })
+        );
+        holoRing.rotation.x = -Math.PI / 2;
+        holoRing.position.y = 0.004;
+
+        this.pedestalGroup.add(plinth, goldBevel, holoRing);
         this.scene.add(this.pedestalGroup);
+
+        // Subtle floating optical dust motes around the studio turntable
+        const mCount = 26;
+        const mPos = new Float32Array(mCount * 3);
+        for (let i = 0; i < mCount; i++) {
+          const a = (i / mCount) * Math.PI * 2;
+          const r = 0.32 + (i % 5) * 0.09;
+          mPos[i * 3] = Math.cos(a) * r;
+          mPos[i * 3 + 1] = -0.25 + ((i * 7) % 10) * 0.07;
+          mPos[i * 3 + 2] = Math.sin(a) * r;
+        }
+        const mGeo = new THREE.BufferGeometry();
+        mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
+        const sparkTex = global.TBAssets3D && global.TBAssets3D.getSoftSparkTexture
+          ? global.TBAssets3D.getSoftSparkTexture()
+          : null;
+        this.dustMotes = new THREE.Points(
+          mGeo,
+          new THREE.PointsMaterial({
+            color: 0xbae6fd,
+            size: 0.045,
+            map: sparkTex || null,
+            transparent: true,
+            opacity: 0.42,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        this.scene.add(this.dustMotes);
       }
 
       if (interactive) {
@@ -5583,7 +5920,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         animateShip(this.ship, t);
       }
       if (this.pedestalGroup) {
-        this.pedestalGroup.rotation.y = -t * 0.5;
+        this.pedestalGroup.rotation.y = -t * 0.35;
+      }
+      if (this.dustMotes) {
+        this.dustMotes.rotation.y = t * 0.22;
       }
       if (this.renderer && this.scene && this.camera) {
         this.renderer.render(this.scene, this.camera);
@@ -6037,8 +6377,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(w, h);
       this.renderer.setClearColor(0x030612, 1);
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
+
+      // Deep-Space Milky Way & Cosmic Dust Skybox Dome (follows camera seamlessly!)
+      this.skyDomeWrap =
+        global.TBAssets3D && global.TBAssets3D.createDeepSpaceSkyDome
+          ? global.TBAssets3D.createDeepSpaceSkyDome(520)
+          : null;
+      if (this.skyDomeWrap) this.scene.add(this.skyDomeWrap.mesh);
 
       // Balanced Cosmic Studio Reflections (natural metallic sheen, zero glare!)
       this.envWrap =
@@ -6275,6 +6624,22 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.podFill = new THREE.PointLight(0x38bdf8, 1.15, 42);
       this.podFill.position.set(0, 6, -326);
       this.scene.add(this.podKey, this.podFill);
+
+      // Dedicated Podium Shadow-Casting Hero Spotlight (ships & trophy cast soft 3D shadows!)
+      const podShadowLight = new THREE.DirectionalLight(0xfff3dc, 1.15);
+      podShadowLight.position.set(10, 18, -330);
+      podShadowLight.target.position.set(0, 0, -344);
+      podShadowLight.castShadow = true;
+      podShadowLight.shadow.mapSize.width = 1024;
+      podShadowLight.shadow.mapSize.height = 1024;
+      podShadowLight.shadow.camera.near = 4;
+      podShadowLight.shadow.camera.far = 48;
+      podShadowLight.shadow.camera.left = -16;
+      podShadowLight.shadow.camera.right = 16;
+      podShadowLight.shadow.camera.top = 16;
+      podShadowLight.shadow.camera.bottom = -16;
+      podShadowLight.shadow.bias = -0.0012;
+      this.scene.add(podShadowLight, podShadowLight.target);
     }
 
     _buildNebulaClouds() {
@@ -6444,13 +6809,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.planets.push({ obj: p1Mesh, spin: 0.12 });
       this.planetClouds.push({ obj: p1Cloud, spin: 0.18 });
 
-      // 2. Molten Volcanic Exoplanet (natural glowing lava veins, zero blowout!)
+      // 2. Molten Volcanic Exoplanet (natural glowing lava veins + 3D surface relief!)
       const p2Group = new THREE.Group();
       const moltenTex = makePlanetTexture('molten');
       const p2 = new THREE.Mesh(
         new THREE.SphereGeometry(14, 48, 36),
         new THREE.MeshStandardMaterial({
           map: moltenTex,
+          bumpMap: moltenTex,
+          bumpScale: 0.42,
           emissiveMap: moltenTex,
           emissive: 0xc2481a,
           emissiveIntensity: 0.52,
@@ -6463,11 +6830,18 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.scene.add(p2Group);
       this.planets.push({ obj: p2, spin: -0.18 });
 
-      // 3. Aurora Ice Moon
+      // 3. Aurora Ice Moon (cratered glacial relief!)
       const p3Group = new THREE.Group();
+      const iceTex = makePlanetTexture('ice');
       const p3 = new THREE.Mesh(
         new THREE.SphereGeometry(9.5, 40, 30),
-        new THREE.MeshStandardMaterial({ map: makePlanetTexture('ice'), roughness: 0.46, metalness: 0.18 })
+        new THREE.MeshStandardMaterial({
+          map: iceTex,
+          bumpMap: iceTex,
+          bumpScale: 0.28,
+          roughness: 0.46,
+          metalness: 0.18
+        })
       );
       p3Group.add(p3, makeFresnelAtmosphere(9.5, '#7DD3FC', 0.52));
       p3Group.position.set(30, 13, -276);
@@ -6574,24 +6948,65 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const pbrTex = global.TBAssets3D && global.TBAssets3D.getShipPBRTextures
         ? global.TBAssets3D.getShipPBRTextures()
         : null;
+      const deckTex = global.TBAssets3D && global.TBAssets3D.getStadiumDeckTextures
+        ? global.TBAssets3D.getStadiumDeckTextures()
+        : null;
       const MatClass = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
 
-      // PBR Metallic Orbital Stadium Floor Deck (clean satin reflections)
+      // PBR Machined Radial Orbital Stadium Floor Deck (receives real soft 3D shadows!)
       const deckMat = new MatClass({
-        color: 0x0c1426,
-        metalness: 0.78,
-        roughness: 0.32,
+        color: 0x10192e,
+        metalness: 0.76,
+        roughness: 0.34,
         clearcoat: 0.38,
         clearcoatRoughness: 0.24,
-        envMapIntensity: 0.88
+        envMapIntensity: 0.85
       });
-      if (pbrTex) {
+      if (deckTex) {
+        deckMat.map = deckTex.map;
+        deckMat.normalMap = deckTex.normalMap;
+        deckMat.normalScale = new THREE.Vector2(0.32, 0.32);
+      } else if (pbrTex) {
         deckMat.normalMap = pbrTex.hullNormalMap;
         deckMat.normalScale = new THREE.Vector2(0.28, 0.28);
       }
-      const deck = new THREE.Mesh(new THREE.CylinderGeometry(16.0, 17.6, 0.85, 24), deckMat);
+      const deck = new THREE.Mesh(new THREE.CylinderGeometry(16.0, 17.8, 0.9, 48), deckMat);
       deck.position.y = -0.45;
+      deck.receiveShadow = true;
       arena.add(deck);
+
+      // Sculpted Beveled Metallic Arena Rim & 8 Structural Titanium Pylons!
+      const rimMetalMat = new MatClass({
+        color: 0x1a2640,
+        metalness: 0.86,
+        roughness: 0.26,
+        clearcoat: 0.45,
+        envMapIntensity: 0.95
+      });
+      const outerRim = new THREE.Mesh(new THREE.TorusGeometry(16.2, 0.36, 14, 64), rimMetalMat);
+      outerRim.rotation.x = Math.PI / 2;
+      outerRim.position.y = 0.02;
+      outerRim.receiveShadow = true;
+      arena.add(outerRim);
+
+      const goldRimTrim = new THREE.Mesh(
+        new THREE.TorusGeometry(15.75, 0.09, 10, 64),
+        new THREE.MeshStandardMaterial({ color: 0xdcb858, metalness: 0.90, roughness: 0.22 })
+      );
+      goldRimTrim.rotation.x = Math.PI / 2;
+      goldRimTrim.position.y = 0.16;
+      arena.add(goldRimTrim);
+
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.6, 1.3), rimMetalMat);
+        pylon.position.set(Math.cos(a) * 16.4, 1.4, Math.sin(a) * 16.4);
+        pylon.lookAt(0, 1.4, 0);
+        pylon.rotateX(-0.22);
+        pylon.castShadow = true;
+        pylon.receiveShadow = true;
+        arena.add(pylon);
+      }
 
       // 3 Subtle Tilted Orbital Stadium Arches
       for (let i = 0; i < 3; i++) {
@@ -6670,6 +7085,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
         const body = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 2.30, h, 8), pedBodyMat);
         body.position.y = h * 0.5;
+        body.castShadow = true;
+        body.receiveShadow = true;
 
         const topCap = new THREE.Mesh(
           new THREE.CylinderGeometry(2.05, 2.05, 0.16, 8),
@@ -6684,6 +7101,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           })
         );
         topCap.position.y = h + 0.08;
+        topCap.castShadow = true;
+        topCap.receiveShadow = true;
 
         const holoHalo = new THREE.Mesh(
           new THREE.RingGeometry(2.14, 2.34, 48),
@@ -6749,6 +7168,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       // High-Poly Sculpted .glb Championship Trophy & Crown hovering above #1!
       this.crown3D = buildGoldenCrown3D();
+      this.crown3D.traverse((ch) => {
+        if (ch.isMesh) { ch.castShadow = true; ch.receiveShadow = true; }
+      });
       this.crown3D.position.set(0, 8.2, 0);
       this.crown3D.visible = false;
       arena.add(this.crown3D);
@@ -6860,15 +7282,47 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const pGeo = new THREE.BufferGeometry();
       pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
       pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+      const sparkTex = global.TBAssets3D && global.TBAssets3D.getSoftSparkTexture
+        ? global.TBAssets3D.getSoftSparkTexture()
+        : null;
       const pMat = new THREE.PointsMaterial({
-        size: 0.30 * scaleMult,
+        size: 0.44 * scaleMult,
+        map: sparkTex || null,
         vertexColors: true,
         transparent: true,
-        opacity: 0.82,
+        opacity: 0.86,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
       const sparks = new THREE.Points(pGeo, pMat);
+
+      // 10 Tumbling 3D Rocky Asteroid Shrapnel Chunks spinning out of the detonation!
+      const debris = [];
+      const rockShardGeo = new THREE.DodecahedronGeometry(0.28 * scaleMult, 0);
+      const rockShardMat = new THREE.MeshStandardMaterial({
+        color: 0x4b5568,
+        emissive: new THREE.Color(colorA),
+        emissiveIntensity: 0.35,
+        roughness: 0.82,
+        metalness: 0.25,
+        flatShading: true,
+        transparent: true,
+        opacity: 1
+      });
+      for (let d = 0; d < 10; d++) {
+        const shard = new THREE.Mesh(rockShardGeo, rockShardMat);
+        shard.scale.set(0.7 + Math.random() * 0.9, 0.5 + Math.random() * 0.7, 0.7 + Math.random() * 0.8);
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const spd = (7 + Math.random() * 11) * scaleMult;
+        group.add(shard);
+        debris.push({
+          mesh: shard,
+          vel: new THREE.Vector3(Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd, Math.sin(phi) * Math.sin(theta) * spd),
+          rx: (Math.random() - 0.5) * 9,
+          ry: (Math.random() - 0.5) * 9
+        });
+      }
 
       group.add(core, outer, ring1, ring2, sparks);
       this.scene.add(group);
@@ -6884,6 +7338,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         sparks,
         pMat,
         vels,
+        debris,
+        debrisMat: rockShardMat,
         age: 0,
         maxAge: 1.8
       });
@@ -6938,11 +7394,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const pGeo = new THREE.BufferGeometry();
       pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
       pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+      const sparkTex = global.TBAssets3D && global.TBAssets3D.getSoftSparkTexture
+        ? global.TBAssets3D.getSoftSparkTexture()
+        : null;
       const pMat = new THREE.PointsMaterial({
-        size: 0.20,
+        size: 0.34,
+        map: sparkTex || null,
         vertexColors: true,
         transparent: true,
-        opacity: 0.62,
+        opacity: 0.68,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
@@ -7319,7 +7779,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
       starAttr.needsUpdate = true;
 
-      // Update Explosions & Distant Sky Fireworks
+      if (this.skyDomeWrap) {
+        this.skyDomeWrap.mesh.position.copy(this.camera.position);
+        this.skyDomeWrap.uniforms.uTime.value = t;
+      }
+
+      // Update Explosions, 3D Asteroid Shrapnel & Distant Sky Fireworks
       for (let i = this.explosions.length - 1; i >= 0; i--) {
         const ex = this.explosions[i];
         ex.age += dt;
@@ -7342,6 +7807,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             ex.ring2.scale.setScalar(1 + easeOut * 5.8);
             ex.ring1.material.opacity = (1 - p) * 0.62;
             ex.ring2.material.opacity = (1 - p) * 0.62;
+            if (ex.debris) {
+              ex.debrisMat.opacity = Math.max(0, 1 - p * 1.15);
+              for (const db of ex.debris) {
+                db.mesh.position.addScaledVector(db.vel, dt);
+                db.vel.multiplyScalar(Math.pow(0.45, dt));
+                db.mesh.rotation.x += db.rx * dt;
+                db.mesh.rotation.y += db.ry * dt;
+              }
+            }
           }
 
           const pAttr = ex.sparks.geometry.attributes.position;
@@ -7610,39 +8084,42 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
 
     _initSpaceEnvironment() {
-      // 2-layer parallax starfield (colored giant stars + deep dust stars)
-      const starCount = 1500;
-      const positions = new Float32Array(starCount * 3);
-      const colors = new Float32Array(starCount * 3);
-      for (let i = 0; i < starCount; i++) {
-        const r = 24 + Math.random() * 75;
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(2 * Math.random() - 1);
-        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-        positions[i * 3 + 1] = r * Math.cos(phi);
-        positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      // 1. Procedural GLSL Deep-Space Milky Way & Cosmic Dust Skybox Dome!
+      this.skyDomeWrap =
+        global.TBAssets3D && global.TBAssets3D.createDeepSpaceSkyDome
+          ? global.TBAssets3D.createDeepSpaceSkyDome(165)
+          : null;
+      if (this.skyDomeWrap) this.scene.add(this.skyDomeWrap.mesh);
 
-        const c = Math.random();
-        if (c < 0.7) { colors[i * 3] = 0.88; colors[i * 3 + 1] = 0.93; colors[i * 3 + 2] = 1.0; }
-        else if (c < 0.86) { colors[i * 3] = 1.0; colors[i * 3 + 1] = 0.82; colors[i * 3 + 2] = 0.56; }
-        else { colors[i * 3] = 0.72; colors[i * 3 + 1] = 1.0; colors[i * 3 + 2] = 0.65; }
+      // 2. Optical GLSL Circular Twinkling Multi-Size Starfield (zero square pixels!)
+      const tw =
+        global.TBAssets3D && global.TBAssets3D.createTwinklingStarfield
+          ? global.TBAssets3D.createTwinklingStarfield(2200, 26, 115)
+          : null;
+      if (tw) {
+        this.starfield = tw.points;
+        this.starUniforms = tw.uniforms;
+        this.scene.add(this.starfield);
+      } else {
+        const starCount = 1500;
+        const positions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+          const r = 24 + Math.random() * 75;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+          positions[i * 3 + 1] = r * Math.cos(phi);
+          positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        }
+        const starGeo = new THREE.BufferGeometry();
+        starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        this.starfield = new THREE.Points(
+          starGeo,
+          new THREE.PointsMaterial({ size: 0.16, color: 0xdceeff, transparent: true, opacity: 0.72 })
+        );
+        this.scene.add(this.starfield);
       }
-      const starGeo = new THREE.BufferGeometry();
-      starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      this.starfield = new THREE.Points(
-        starGeo,
-        new THREE.PointsMaterial({
-          size: 0.16,
-          vertexColors: true,
-          transparent: true,
-          opacity: 0.68,
-          sizeAttenuation: true
-        })
-      );
-      this.scene.add(this.starfield);
 
-      // Clean deep-space starfield only (zero distracting metal rings around the planet!)
       this.outerGyro = null;
       this.innerGyro = null;
     }
@@ -7720,11 +8197,18 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       };
 
-      // Pass 0: Coastal bathymetry outer luminous shelf halo!
+      // Pass 0: Multi-tier Ocean Bathymetry Shelf Halo (wide deep shelf + crisp shallow coastal contour!)
       ctx.save();
-      ctx.strokeStyle = t.shelfGlow;
-      ctx.lineWidth = 14;
       ctx.lineJoin = 'round';
+      ctx.strokeStyle = t.shelfGlow;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 34;
+      ctx.beginPath();
+      for (const geom of this.worldMap.values()) traceCountry(ctx, W, H, geom);
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 12;
       ctx.beginPath();
       for (const geom of this.worldMap.values()) traceCountry(ctx, W, H, geom);
       ctx.stroke();
@@ -7769,7 +8253,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
 
       rctx.fillStyle = '#d4d4d4';
-      bctx.fillStyle = '#c8c8c8';
+      bctx.fillStyle = '#a8a8a8';
       for (const geom of this.worldMap.values()) {
         for (const rings of geom.polygons) {
           rctx.beginPath();
@@ -7781,6 +8265,29 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           bctx.fill();
         }
       }
+
+      // Sculpt subtle continental mountain/ridge micro-topography inside landmass bump mask!
+      bctx.save();
+      bctx.globalCompositeOperation = 'source-atop';
+      for (let i = 0; i < 420; i++) {
+        const mx = (i * 173 + 31) % 1024;
+        const my = 45 + ((i * 97 + 19) % 422);
+        const rx = 8 + (i % 24);
+        const ry = 4 + (i % 12);
+        const g = bctx.createRadialGradient(mx, my, 1, mx, my, rx);
+        g.addColorStop(0, i % 3 === 0 ? 'rgba(255,255,255,0.42)' : 'rgba(225,225,225,0.26)');
+        g.addColorStop(1, 'rgba(168,168,168,0)');
+        bctx.save();
+        bctx.translate(mx, my);
+        bctx.rotate(((i * 37) % 314) / 100);
+        bctx.scale(1, ry / rx);
+        bctx.fillStyle = g;
+        bctx.beginPath();
+        bctx.arc(0, 0, rx, 0, Math.PI * 2);
+        bctx.fill();
+        bctx.restore();
+      }
+      bctx.restore();
 
       // Pass 2: Ultra-crisp borders & coastlines
       ctx.save();
@@ -7812,21 +8319,23 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
 
     _bakeCloudTexture() {
-      const W = 1024, H = 512;
+      const W = 2048, H = 1024;
       const c = document.createElement('canvas');
       c.width = W; c.height = H;
       const ctx = c.getContext('2d');
-      for (let i = 0; i < 140; i++) {
-        const x = Math.random() * W;
-        const y = 40 + Math.random() * (H - 80);
-        const rx = 28 + Math.random() * 88;
-        const ry = 7 + Math.random() * 20;
-        const grad = ctx.createRadialGradient(x, y, 2, x, y, rx);
-        grad.addColorStop(0, 'rgba(244, 248, 255, 0.12)');
-        grad.addColorStop(0.55, 'rgba(244, 248, 255, 0.04)');
-        grad.addColorStop(1, 'rgba(244, 248, 255, 0)');
+      // Realistic jet-stream wisps + swirling subtropical storm bands
+      for (let i = 0; i < 320; i++) {
+        const x = (i * 211 + 47) % W;
+        const y = 70 + ((i * 137) % (H - 140));
+        const rx = 45 + (i % 130);
+        const ry = 8 + (i % 26);
+        const grad = ctx.createRadialGradient(x, y, 3, x, y, rx);
+        grad.addColorStop(0, 'rgba(242, 248, 255, 0.14)');
+        grad.addColorStop(0.5, 'rgba(232, 242, 255, 0.055)');
+        grad.addColorStop(1, 'rgba(242, 248, 255, 0)');
         ctx.save();
         ctx.translate(x, y);
+        ctx.rotate((((i * 29) % 40) - 20) * 0.014);
         ctx.scale(1, ry / rx);
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -8761,7 +9270,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (this.cloudMesh && this.cloudsEnabled) this.cloudMesh.rotation.y += dt * 0.01;
       if (this.outerGyro) this.outerGyro.rotation.y += dt * 0.06;
       if (this.innerGyro) this.innerGyro.rotation.y -= dt * 0.095;
-      if (this.starfield) this.starfield.rotation.y -= dt * 0.003;
+      if (this.starfield) this.starfield.rotation.y -= dt * 0.0025;
+      if (this.starUniforms) this.starUniforms.uTime.value = now * 0.001;
+      if (this.skyDomeWrap && this.skyDomeWrap.uniforms) {
+        this.skyDomeWrap.uniforms.uTime.value = now * 0.001;
+      }
       if (this.reticleGroup && this.reticleGroup.visible) {
         this.reticleGroup.children[0].rotation.z += dt * 1.2;
         this.reticleGroup.children[1].rotation.z -= dt * 1.8;
@@ -12555,7 +13068,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '9.0.1';
+  const APP_VERSION = '9.1.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {
