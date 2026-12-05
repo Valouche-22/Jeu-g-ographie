@@ -344,10 +344,10 @@
       this.net.broadcastFromHost(introPayload);
       this._clientHandleMessage(introPayload);
 
-      // Clean 3.05s transparent broadcast matchup intro over the live 3D Earth
+      // Cinema 4.4s transparent broadcast matchup intro over the live 3D Earth
       this._revealTimeout = setTimeout(() => {
         if (this.state.phase === 'INTRO') this._hostStartNextRound();
-      }, 3050);
+      }, 4550);
     }
 
     returnToLobbyInRoom() {
@@ -410,8 +410,8 @@
       this.net.broadcastFromHost(payload);
       this._clientHandleMessage(payload);
 
-      // Account for silky 1.5s luxury broadcast stinger sweep + full round duration + network grace
-      this._hostRoundDeadlineMs = Date.now() + (this.state.roundDurationSec + 2.8) * 1000;
+      // Account for silky 2.15s cinema broadcast stinger sweep + full round duration + network grace
+      this._hostRoundDeadlineMs = Date.now() + (this.state.roundDurationSec + 3.4) * 1000;
       this._hostDeadlineChecker = setInterval(() => {
         if (this.state.phase !== 'PLAYING') {
           clearInterval(this._hostDeadlineChecker);
@@ -884,14 +884,14 @@
           applyRoundVisuals();
         }
 
-        // Open clicks & start clock right as the silky broadcast stinger clears the 3D Earth!
+        // Open clicks & start clock right as the cinema broadcast stinger clears the 3D Earth!
         this._stingerDelayTimer = setTimeout(() => {
           if (this.state.phase !== 'PLAYING') return;
           this.localRoundState.roundStartLocalMs = performance.now();
           this.localRoundState.canAcceptClick = true;
           this.globe.setInteractive(canPlay);
           this._startClientCountdown();
-        }, 1520);
+        }, 2120);
         return;
       }
 

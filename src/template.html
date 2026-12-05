@@ -281,6 +281,7 @@
   <!-- SCREEN 4 : CLEAN PODIUM -->
   <section id="screen-gameover" class="gameover-overlay hidden">
     <div class="gameover-card">
+      <div class="go-top-beam"></div>
       <div id="go-kicker" class="go-kicker anim-stagger">FIN DE PARTIE</div>
       <h2 id="go-winner" class="go-winner anim-stagger">VICTOIRE</h2>
       <div id="go-table" class="go-table anim-stagger"></div>
@@ -296,7 +297,7 @@
   </section>
 
   <!-- ======================================================================
-       LUXURY BROADCAST ESPORT STINGER SWEEP OVERLAYS (GSAP 3 — SILKY 60FPS GPU)
+       CINEMA BROADCAST ESPORT STINGER SWEEP OVERLAYS (GSAP 3 — SILKY 60FPS GPU)
        ====================================================================== -->
   <!-- 1. Iridescent 3-Blade Left->Right Broadcast Stinger Sweep (Screens, Rounds & Replay!) -->
   <div id="es-stinger-wipe" class="es-overlay es-stinger-wipe hidden" data-variant="brand" aria-hidden="true">
@@ -310,52 +311,104 @@
         <span class="sw-streak s3"></span>
         <span class="sw-streak s4"></span>
       </div>
+      <div class="sw-motes">
+        <span class="sw-mote m1"></span>
+        <span class="sw-mote m2"></span>
+        <span class="sw-mote m3"></span>
+        <span class="sw-mote m4"></span>
+        <span class="sw-mote m5"></span>
+        <span class="sw-mote m6"></span>
+        <span class="sw-mote m7"></span>
+        <span class="sw-mote m8"></span>
+        <span class="sw-mote m9"></span>
+        <span class="sw-mote m10"></span>
+      </div>
       <div class="sw-sheen"></div>
     </div>
+
+    <!-- Broadcast Viewfinder Frame & Micro Telemetry -->
+    <div class="sw-frame">
+      <span class="sw-corner tl"></span>
+      <span class="sw-corner tr"></span>
+      <span class="sw-corner bl"></span>
+      <span class="sw-corner br"></span>
+      <div class="sw-meta-top">TERRA BREAKER 3D // LIVE BROADCAST</div>
+      <div class="sw-meta-bot">ORBITAL GEOGRAPHY ARENA</div>
+    </div>
+
+    <!-- Center Hero Stage (Ghost Watermark + Dual Orbital Telemetry Rings + Drawn Globe Crest + Silk Type) -->
     <div class="sw-stamp">
+      <div id="sw-ghost" class="sw-ghost">TERRA BREAKER</div>
+
+      <div class="sw-rings" aria-hidden="true">
+        <div class="sw-pulse-ring"></div>
+        <svg class="sw-ring-outer" viewBox="0 0 320 320" width="320" height="320" fill="none">
+          <circle cx="160" cy="160" r="146" stroke="currentColor" stroke-width="1" stroke-dasharray="58 24 14 24" opacity="0.38" />
+          <circle cx="160" cy="160" r="134" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="2 10" />
+        </svg>
+        <svg class="sw-ring-inner" viewBox="0 0 240 240" width="240" height="240" fill="none">
+          <circle cx="120" cy="120" r="102" stroke="currentColor" stroke-width="1.2" stroke-dasharray="36 44" opacity="0.45" />
+          <polygon points="120,10 124,18 116,18" fill="currentColor" opacity="0.7" />
+          <polygon points="120,230 124,222 116,222" fill="currentColor" opacity="0.7" />
+        </svg>
+      </div>
+
       <div class="sw-crest-wrap">
         <div class="sw-crest-glow"></div>
-        <svg class="sw-emblem" viewBox="0 0 120 72" width="108" height="64" fill="none">
+        <svg class="sw-emblem" viewBox="0 0 120 72" width="114" height="68" fill="none">
           <!-- Left Wing Chevrons -->
           <path class="sw-draw" d="M26 18L10 36L26 54" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-          <path class="sw-draw" d="M36 24L24 36L36 48" stroke="rgba(255,255,255,0.75)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          <path class="sw-draw" d="M36 24L24 36L36 48" stroke="rgba(255,255,255,0.8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           <!-- Center Orbital Globe Meridian Crest -->
           <circle class="sw-draw" cx="60" cy="36" r="22" stroke="currentColor" stroke-width="2.2" />
-          <ellipse class="sw-draw" cx="60" cy="36" rx="10" ry="22" stroke="rgba(255,255,255,0.72)" stroke-width="1.6" />
-          <line class="sw-draw" x1="38" y1="36" x2="82" y2="36" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" />
-          <polygon class="sw-draw" points="60,26 70,36 60,46 50,36" stroke="#FFFFFF" stroke-width="1.8" fill="rgba(255,255,255,0.12)" />
+          <ellipse class="sw-draw" cx="60" cy="36" rx="10" ry="22" stroke="rgba(255,255,255,0.75)" stroke-width="1.6" />
+          <line class="sw-draw" x1="38" y1="36" x2="82" y2="36" stroke="rgba(255,255,255,0.58)" stroke-width="1.5" />
+          <polygon class="sw-draw" points="60,26 70,36 60,46 50,36" stroke="#FFFFFF" stroke-width="1.8" fill="rgba(255,255,255,0.14)" />
           <!-- Right Wing Chevrons -->
-          <path class="sw-draw" d="M84 24L96 36L84 48" stroke="rgba(255,255,255,0.75)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          <path class="sw-draw" d="M84 24L96 36L84 48" stroke="rgba(255,255,255,0.8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           <path class="sw-draw" d="M94 18L110 36L94 54" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </div>
       <div class="sw-mask"><div id="sw-kicker" class="sw-kicker">CATÉGORIE</div></div>
       <div class="sw-mask"><div id="sw-title" class="sw-title">TERRA BREAKER</div></div>
-      <div class="sw-bar"></div>
+      <div class="sw-bar-wrap">
+        <div class="sw-bar"></div>
+        <div class="sw-bar-flare"></div>
+      </div>
     </div>
   </div>
 
-  <!-- 2. Luxury Transparent Broadcast VERSUS Intro (Live 3D Earth stays visible!) -->
+  <!-- 2. Cinema Transparent Broadcast VERSUS Intro (Live 3D Earth stays visible!) -->
   <div id="es-versus" class="es-overlay es-versus hidden" aria-hidden="true">
     <div class="esv-scrim"></div>
+    <div class="esv-horizon"></div>
     <div class="esv-letterbox esv-letterbox-top"></div>
     <div class="esv-letterbox esv-letterbox-bot"></div>
     <div class="esv-content">
       <div class="esv-head">
         <div class="esv-kicker">MATCH OFFICIEL</div>
         <div id="esv-mode" class="esv-mode">CHAOS TOTAL</div>
+        <div class="esv-head-rule"></div>
       </div>
       <div id="esv-roster" class="esv-roster"></div>
-      <div id="esv-cd" class="esv-cd"></div>
+      <div class="esv-cd-wrap">
+        <div class="esv-cd-ring"></div>
+        <div id="esv-cd" class="esv-cd"></div>
+      </div>
     </div>
   </div>
 
-  <!-- 3. Luxury Top Broadcast Callout Bar (F1 / VCT / Worlds — NEVER covers center globe!) -->
+  <!-- 3. Cinema Top Broadcast Callout Bar (F1 / Worlds — drawn crest + shimmer, non-blocking!) -->
   <div id="es-impact" class="es-impact hidden" aria-hidden="true">
     <div class="esi-bar">
       <div class="esi-top-glow"></div>
+      <div class="esi-bottom-glow"></div>
       <div class="esi-accent"></div>
       <div class="esi-sheen"></div>
+      <svg class="esi-star" viewBox="0 0 36 36" width="28" height="28" fill="none">
+        <polygon class="esi-star-draw" points="18,3 33,18 18,33 3,18" stroke="currentColor" stroke-width="2.2" />
+        <polygon class="esi-star-draw" points="18,10 26,18 18,26 10,18" stroke="#FFFFFF" stroke-width="1.6" fill="rgba(255,255,255,0.16)" />
+      </svg>
       <div id="esi-title" class="esi-title">BULLSEYE</div>
       <div class="esi-sep"></div>
       <div id="esi-sub" class="esi-sub">IMPACT DIRECT • +2 400 PTS</div>

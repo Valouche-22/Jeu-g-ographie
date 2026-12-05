@@ -165,11 +165,12 @@
       const parts = [];
       players.forEach((p, idx) => {
         if (idx > 0) {
-          parts.push(`<div class="esv-vs">VS</div>`);
+          parts.push(`<div class="esv-vs-wrap"><div class="esv-vs-diamond"></div><div class="esv-vs-pulse"></div><div class="esv-vs">VS</div></div>`);
         }
         const avName = (models.find((m) => m.id === p.avatar) || models[0]).name;
         parts.push(`
           <div class="esv-plate" style="--vs-color:${escHtml(p.color)}">
+            <div class="esv-plate-sheen"></div>
             <div class="esv-ship-mini" id="vs-ship-${idx}"></div>
             <div class="esv-plate-info">
               <div class="esv-name">${escHtml(p.name)}</div>
@@ -937,7 +938,6 @@
       const q = state.question;
       const panel = document.getElementById('reveal-panel');
       panel.classList.remove('hidden');
-      if (this.motion) this.motion.animatePanelIn(panel);
 
       const flagImg = document.getElementById('reveal-flag');
       if (flagImg && q.iso2) {
@@ -974,6 +974,8 @@
             </div>`;
         })
         .join('');
+
+      if (this.motion) this.motion.animateRevealCard(panel);
 
       (state.revealResults || []).forEach((r, i) => {
         const el = document.getElementById(`rollup-pts-${i}`);
@@ -1057,11 +1059,12 @@
       if (!stack) return;
       const el = document.createElement('div');
       el.className = 'subtle-notice';
-      el.style.setProperty('--n-color', colorHex || '#CCFF00');
+      el.style.setProperty('--n-color', colorHex || '#38BDF8');
       el.textContent = text;
       stack.prepend(el);
+      if (this.motion) this.motion.animateFloatingPop(el, 28);
       while (stack.children.length > 2) stack.lastElementChild.remove();
-      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.35s'; setTimeout(() => el.remove(), 380); }, 2600);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.45s'; setTimeout(() => el.remove(), 480); }, 2800);
     }
 
     showBroadcastEmote(senderName, senderColor, emote) {
@@ -1077,7 +1080,8 @@
           <div class="emote-pop-sender" style="color:${escHtml(senderColor)}">${escHtml(senderName)}</div>
         </div>`;
       layer.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.35s'; setTimeout(() => el.remove(), 380); }, 2600);
+      if (this.motion) this.motion.animateFloatingPop(el, 32);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.45s'; setTimeout(() => el.remove(), 480); }, 2800);
     }
 
     showToast(message, variant = 'success') {
@@ -1087,7 +1091,8 @@
       el.className = `toast-item ${variant}`;
       el.textContent = message;
       stack.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.35s'; setTimeout(() => el.remove(), 380); }, 3600);
+      if (this.motion) this.motion.animateFloatingPop(el, 26);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.45s'; setTimeout(() => el.remove(), 480); }, 3800);
     }
 
     showApprovalPopup(playerId, profile) {
