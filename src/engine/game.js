@@ -326,6 +326,13 @@
       this.state.revealResults = null;
       this.state.roundWinnerName = null;
       this.state.matchSummary = null;
+
+      // Solo starts immediately into Round 1 (no empty VERSUS screen!)
+      if (this.state.players.length <= 1) {
+        this._hostStartNextRound();
+        return;
+      }
+
       this.state.phase = 'INTRO';
       this._syncStateEverywhere();
 
@@ -337,10 +344,10 @@
       this.net.broadcastFromHost(introPayload);
       this._clientHandleMessage(introPayload);
 
-      // Majestic 4.1s Esport broadcast VERSUS intro!
+      // Clean 3.05s transparent broadcast matchup intro over the live 3D Earth
       this._revealTimeout = setTimeout(() => {
         if (this.state.phase === 'INTRO') this._hostStartNextRound();
-      }, 4100);
+      }, 3050);
     }
 
     returnToLobbyInRoom() {
@@ -403,8 +410,8 @@
       this.net.broadcastFromHost(payload);
       this._clientHandleMessage(payload);
 
-      // Account for deliberate 1.45s broadcast stinger + base round duration + network grace
-      this._hostRoundDeadlineMs = Date.now() + (this.state.roundDurationSec + 2.6) * 1000;
+      // Account for sleek 0.6s non-blocking round ribbon + round duration + network grace
+      this._hostRoundDeadlineMs = Date.now() + (this.state.roundDurationSec + 1.8) * 1000;
       this._hostDeadlineChecker = setInterval(() => {
         if (this.state.phase !== 'PLAYING') {
           clearInterval(this._hostDeadlineChecker);
@@ -869,14 +876,14 @@
         this.ui.playStinger(stingerTitle, msg.question.typeLabel, msg.isBoss || msg.isMatchPoint);
         this.ui.onRoundStart(this.state, this.net.myId);
 
-        // Start clock cleanly as the deliberate Esport stinger finishes sweeping!
+        // Start clock promptly while the transparent horizontal round ribbon fades cleanly
         this._stingerDelayTimer = setTimeout(() => {
           if (this.state.phase !== 'PLAYING') return;
           this.localRoundState.roundStartLocalMs = performance.now();
           this.localRoundState.canAcceptClick = true;
           this.globe.setInteractive(canPlay);
           this._startClientCountdown();
-        }, 1150);
+        }, 600);
         return;
       }
 

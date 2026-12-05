@@ -676,206 +676,188 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .go-guest-note { margin-top: 14px; font-size: 13px; color: var(--lime); font-weight: 600; }
 
 /* ============================================================================
-   STUDIO 60FPS PURE GPU 2D ESPORT MOTION GRAPHICS OVERLAYS (GSAP 3)
-   ZERO backdrop-filter, ZERO width/left/letter-spacing animations!
+   CLASSIC BROADCAST 2D ESPORT MOTION GRAPHICS OVERLAYS (GSAP 3 — NON-BLOCKING!)
+   Sleek, restrained, pro-broadcast style inspired by VALORANT / LEC / F1.
+   ZERO opaque walls during rounds — the live 3D Earth stays visible!
    ============================================================================ */
 .es-overlay {
   position: fixed; inset: 0; pointer-events: none; overflow: hidden;
   contain: layout style paint;
 }
 
-/* 1. Diagonal Broadcast Screen Wipe */
+/* 1. Classic Unified Diagonal Screen Wipe (0.58s, screen switches only) */
 .es-wipe { z-index: 125; }
-.esw-blade {
-  position: absolute; top: -10vh; bottom: -10vh; left: -16vw; right: -16vw;
-  transform: skewX(-14deg) translateZ(0);
+.esw-band {
+  position: absolute; top: -8vh; bottom: -8vh; left: -20vw; width: 140vw;
+  background: linear-gradient(135deg, #080b14 0%, #0e1424 100%);
+  border-right: 5px solid var(--accent);
+  border-left: 4px solid var(--lime);
+  transform: skewX(-12deg) translateZ(0);
+  display: grid; place-items: center;
   will-change: transform;
 }
-.esw-blade-accent { background: var(--accent); }
-.esw-blade-dark { background: #090d17; }
-.esw-blade-lime {
-  left: -18vw; width: 22px; right: auto;
-  background: var(--lime);
-}
-.esw-crest {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  will-change: transform, opacity;
-}
-
-/* 2. Broadcast Round Stinger (Opposing Split Doors + SVG Compass Crest) */
-.es-stinger { z-index: 120; display: grid; place-items: center; }
-.est-door, .est-strip {
-  position: absolute; top: -10vh; bottom: -10vh;
-  will-change: transform;
-}
-.est-door-l {
-  left: -14vw; width: 66vw;
-  background: linear-gradient(135deg, #090d18 0%, #11192d 100%);
-  transform: skewX(-12deg);
-  border-right: 3px solid var(--lime);
-}
-.est-door-r {
-  right: -14vw; width: 66vw;
-  background: linear-gradient(315deg, #080b14 0%, #101728 100%);
-  transform: skewX(-12deg);
-  border-left: 3px solid var(--accent);
-}
-.est-strip-l { left: -16vw; width: 68vw; background: var(--lime); transform: skewX(-12deg); }
-.est-strip-r { right: -16vw; width: 68vw; background: var(--accent); transform: skewX(-12deg); }
-
-.es-stinger.is-special .est-door-l { border-right-color: var(--gold); }
-.es-stinger.is-special .est-strip-l { background: var(--gold); }
-.es-stinger.is-special .est-kicker { color: var(--gold); border-color: rgba(251, 191, 36, 0.5); }
-.es-stinger.is-special .est-rule { background: linear-gradient(90deg, var(--accent), var(--gold)); }
-.es-stinger.is-special .est-crest { color: var(--gold); }
-
-.est-glint {
-  position: absolute; top: -10vh; bottom: -10vh; left: 0; width: 24vw;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
-  transform: skewX(-22deg);
-  will-change: transform;
-}
-.est-stage {
-  position: relative; z-index: 3; text-align: center;
-  display: flex; flex-direction: column; align-items: center;
-  will-change: transform, opacity;
-}
-.est-crest {
-  position: absolute; top: 50%; left: 50%;
-  margin-left: -110px; margin-top: -110px;
-  color: var(--lime); pointer-events: none;
-  will-change: transform, opacity;
-}
-.est-mask { overflow: hidden; padding: 2px 24px; }
-.est-kicker {
-  display: inline-block; padding: 4px 16px; border-radius: 4px;
-  background: rgba(7, 10, 18, 0.85); border: 1px solid rgba(204, 255, 0, 0.45);
-  font-family: var(--font-mono); font-size: 13px; font-weight: 700;
-  letter-spacing: 0.2em; text-transform: uppercase; color: var(--lime);
-  margin-bottom: 10px; will-change: transform, opacity;
-}
-.est-title {
+.esw-mark {
+  transform: skewX(12deg);
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: clamp(64px, 9.5vw, 128px); line-height: 0.92;
-  letter-spacing: 0.04em; text-transform: uppercase; color: #fff;
-  text-shadow: 0 14px 40px rgba(0, 0, 0, 0.72);
+  font-size: 40px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #fff; will-change: transform, opacity;
+}
+.esw-mark span { color: var(--accent); }
+
+/* 2. Classic Transparent Horizontal Round Ribbon (VALORANT / CS2 style) */
+.es-stinger {
+  position: fixed; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+  z-index: 118; pointer-events: none;
+  --st-accent: var(--lime);
+}
+.es-stinger.is-special { --st-accent: var(--gold); }
+
+.est-ribbon {
+  position: relative; overflow: hidden;
+  padding: 20px 24px 22px; text-align: center;
+  background: linear-gradient(
+    90deg,
+    rgba(7, 10, 18, 0) 0%,
+    rgba(7, 10, 18, 0.78) 22%,
+    rgba(9, 13, 24, 0.88) 50%,
+    rgba(7, 10, 18, 0.78) 78%,
+    rgba(7, 10, 18, 0) 100%
+  );
   will-change: transform, opacity;
 }
-.est-rule {
-  width: 240px; height: 4px; margin-top: 14px; border-radius: 2px;
-  background: linear-gradient(90deg, var(--accent), var(--lime));
+.est-line {
+  position: absolute; left: 10%; right: 10%; height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--st-accent) 50%, transparent);
   transform-origin: center; will-change: transform, opacity;
 }
+.est-line-top { top: 0; }
+.est-line-bot { bottom: 0; }
 
-/* 3. Broadcast Split-Screen VERSUS Intro */
-.es-versus { z-index: 118; }
-.esv-half {
-  position: absolute; inset: 0; will-change: transform;
+.est-glint {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 22vw;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+  transform: skewX(-18deg);
+  will-change: transform;
 }
-.esv-half-l {
-  background: linear-gradient(135deg, #0b101d 0%, #111829 60%, color-mix(in srgb, var(--vs-left, #CCFF00) 22%, #0b101d) 100%);
-  clip-path: polygon(0 0, 56% 0, 44% 100%, 0 100%);
+.est-kicker {
+  position: relative; z-index: 2;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  letter-spacing: 0.24em; text-transform: uppercase; color: var(--st-accent);
+  margin-bottom: 4px; will-change: transform, opacity;
 }
-.esv-half-r {
-  background: linear-gradient(315deg, #0a0d17 0%, #131826 60%, color-mix(in srgb, var(--vs-right, #FF3B30) 24%, #0a0d17) 100%);
-  clip-path: polygon(56% 0, 100% 0, 100% 100%, 44% 100%);
-}
-.esv-slash {
-  position: absolute; top: -12vh; bottom: -12vh; left: 50%; width: 4px;
-  margin-left: -2px;
-  background: linear-gradient(180deg, var(--vs-left, #CCFF00), #fff 50%, var(--vs-right, #FF3B30));
-  transform: rotate(7deg); transform-origin: top center;
+.est-title {
+  position: relative; z-index: 2;
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: clamp(44px, 6.2vw, 72px); line-height: 0.96;
+  letter-spacing: 0.05em; text-transform: uppercase; color: #fff;
+  text-shadow: 0 6px 26px rgba(0, 0, 0, 0.75);
   will-change: transform, opacity;
 }
+
+/* 3. Classic Transparent Broadcast Matchup Intro (Live 3D Earth stays visible!) */
+.es-versus { z-index: 116; }
+.esv-scrim {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(7, 10, 18, 0.34) 0%, rgba(7, 10, 18, 0.64) 100%);
+  will-change: opacity;
+}
+.esv-letterbox {
+  position: absolute; left: 0; right: 0; height: 54px;
+  background: #060911;
+  will-change: transform;
+}
+.esv-letterbox-top { top: 0; border-bottom: 1px solid var(--line); }
+.esv-letterbox-bot { bottom: 0; border-top: 1px solid var(--line); }
+
 .esv-content {
   position: relative; z-index: 3; width: 100%; height: 100%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
-  padding: 24px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+  padding: 68px 24px;
 }
 .esv-head { text-align: center; will-change: transform, opacity; }
 .esv-kicker {
-  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
   letter-spacing: 0.24em; color: var(--lime); margin-bottom: 4px;
 }
 .esv-mode {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: clamp(32px, 4.2vw, 48px); letter-spacing: 0.06em; text-transform: uppercase;
+  font-size: clamp(30px, 4vw, 44px); letter-spacing: 0.06em; text-transform: uppercase;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.8);
 }
 .esv-roster {
-  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 26px;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 18px;
 }
-.esv-card {
-  width: 210px; padding: 18px 14px; border-radius: 14px; text-align: center;
-  background: rgba(11, 15, 25, 0.94); border: 1px solid var(--line-strong);
-  border-top: 4px solid var(--vs-color, var(--lime));
-  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65);
+.esv-plate {
+  display: flex; align-items: center; gap: 14px;
+  min-width: 245px; padding: 12px 18px 12px 14px; border-radius: 12px;
+  background: rgba(11, 16, 28, 0.92);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--vs-color, var(--lime));
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65);
   will-change: transform, opacity;
 }
-.esv-ship-stage { width: 128px; height: 128px; margin: 0 auto 10px; display: grid; place-items: center; }
+.esv-ship-mini { width: 66px; height: 66px; flex-shrink: 0; display: grid; place-items: center; }
+.esv-plate-info { text-align: left; }
 .esv-name {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
   font-size: 26px; text-transform: uppercase; line-height: 1;
 }
-.esv-ship { font-family: var(--font-mono); font-size: 11px; color: var(--vs-color, var(--lime)); margin-top: 5px; letter-spacing: 0.08em; }
-.esv-vs-wrap { position: relative; display: grid; place-items: center; width: 76px; height: 76px; }
+.esv-ship {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+  color: var(--vs-color, var(--lime)); margin-top: 4px; letter-spacing: 0.08em;
+}
 .esv-vs {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 56px; color: #fff; text-shadow: 0 8px 28px rgba(0, 0, 0, 0.8);
-  will-change: transform, opacity;
-}
-.esv-vs-ring {
-  position: absolute; width: 64px; height: 64px;
-  border: 2px solid var(--lime); transform: rotate(45deg);
+  font-size: 38px; letter-spacing: 0.04em; color: #fff;
+  padding: 0 6px;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.85);
   will-change: transform, opacity;
 }
 .esv-cd {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 86px; line-height: 1; color: var(--lime); min-height: 88px;
-  text-shadow: 0 10px 32px rgba(0, 0, 0, 0.72);
+  font-size: 68px; line-height: 1; color: var(--lime); min-height: 70px;
+  text-shadow: 0 8px 28px rgba(0, 0, 0, 0.85);
   will-change: transform, opacity;
 }
 
-/* 4. Upper Broadcast Impact Ribbon (Top-Center — NEVER covers revealed country!) */
+/* 4. Classic Top Broadcast Callout Bar (F1 / LEC / VALORANT — crisp, non-blocking!) */
 .es-impact {
   position: fixed; top: 74px; left: 0; right: 0; z-index: 115;
   display: flex; justify-content: center; pointer-events: none;
 }
-.esi-wrap { display: inline-flex; align-items: center; gap: 10px; }
-.esi-brk {
-  width: 10px; height: 58px;
-  border-top: 3px solid var(--imp-color, var(--lime));
-  border-bottom: 3px solid var(--imp-color, var(--lime));
+.esi-bar {
+  position: relative; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 14px;
+  padding: 11px 22px 11px 18px; border-radius: 8px;
+  background: rgba(11, 16, 28, 0.94);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.68);
   will-change: transform, opacity;
 }
-.esi-brk-l { border-left: 3px solid var(--imp-color, var(--lime)); transform: skewX(-12deg); }
-.esi-brk-r { border-right: 3px solid var(--imp-color, var(--lime)); transform: skewX(-12deg); }
-
-.esi-ribbon {
-  position: relative; overflow: hidden;
-  display: flex; align-items: center; gap: 14px;
-  padding: 10px 30px;
-  background: #0b101d;
-  border-top: 2px solid var(--imp-color, var(--lime));
-  border-bottom: 2px solid var(--imp-color, var(--lime));
-  transform: skewX(-12deg); transform-origin: center;
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
-  will-change: transform, opacity;
+.esi-accent {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 4px;
+  background: var(--imp-color, var(--lime));
+  transform-origin: center; will-change: transform;
 }
 .esi-sheen {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 90px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
-  will-change: transform;
+  position: absolute; top: 0; bottom: 0; left: 0; width: 80px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  transform: skewX(-18deg); will-change: transform;
 }
-.esi-icon { color: var(--imp-color, var(--lime)); transform: skewX(12deg); flex-shrink: 0; }
-.esi-text { transform: skewX(12deg); will-change: transform, opacity; }
 .esi-title {
+  position: relative; z-index: 2;
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 32px; line-height: 0.95; letter-spacing: 0.05em; text-transform: uppercase;
+  font-size: 26px; line-height: 1; letter-spacing: 0.05em; text-transform: uppercase;
   color: var(--imp-color, var(--lime));
 }
+.esi-sep {
+  position: relative; z-index: 2;
+  width: 1px; height: 18px; background: var(--line-strong);
+}
 .esi-sub {
-  font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
-  letter-spacing: 0.1em; color: #fff; margin-top: 2px;
+  position: relative; z-index: 2;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  letter-spacing: 0.08em; color: #fff;
 }
 
 /* ============================================================================

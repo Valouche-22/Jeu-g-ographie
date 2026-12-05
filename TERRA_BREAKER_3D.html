@@ -686,206 +686,188 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .go-guest-note { margin-top: 14px; font-size: 13px; color: var(--lime); font-weight: 600; }
 
 /* ============================================================================
-   STUDIO 60FPS PURE GPU 2D ESPORT MOTION GRAPHICS OVERLAYS (GSAP 3)
-   ZERO backdrop-filter, ZERO width/left/letter-spacing animations!
+   CLASSIC BROADCAST 2D ESPORT MOTION GRAPHICS OVERLAYS (GSAP 3 — NON-BLOCKING!)
+   Sleek, restrained, pro-broadcast style inspired by VALORANT / LEC / F1.
+   ZERO opaque walls during rounds — the live 3D Earth stays visible!
    ============================================================================ */
 .es-overlay {
   position: fixed; inset: 0; pointer-events: none; overflow: hidden;
   contain: layout style paint;
 }
 
-/* 1. Diagonal Broadcast Screen Wipe */
+/* 1. Classic Unified Diagonal Screen Wipe (0.58s, screen switches only) */
 .es-wipe { z-index: 125; }
-.esw-blade {
-  position: absolute; top: -10vh; bottom: -10vh; left: -16vw; right: -16vw;
-  transform: skewX(-14deg) translateZ(0);
+.esw-band {
+  position: absolute; top: -8vh; bottom: -8vh; left: -20vw; width: 140vw;
+  background: linear-gradient(135deg, #080b14 0%, #0e1424 100%);
+  border-right: 5px solid var(--accent);
+  border-left: 4px solid var(--lime);
+  transform: skewX(-12deg) translateZ(0);
+  display: grid; place-items: center;
   will-change: transform;
 }
-.esw-blade-accent { background: var(--accent); }
-.esw-blade-dark { background: #090d17; }
-.esw-blade-lime {
-  left: -18vw; width: 22px; right: auto;
-  background: var(--lime);
-}
-.esw-crest {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  will-change: transform, opacity;
-}
-
-/* 2. Broadcast Round Stinger (Opposing Split Doors + SVG Compass Crest) */
-.es-stinger { z-index: 120; display: grid; place-items: center; }
-.est-door, .est-strip {
-  position: absolute; top: -10vh; bottom: -10vh;
-  will-change: transform;
-}
-.est-door-l {
-  left: -14vw; width: 66vw;
-  background: linear-gradient(135deg, #090d18 0%, #11192d 100%);
-  transform: skewX(-12deg);
-  border-right: 3px solid var(--lime);
-}
-.est-door-r {
-  right: -14vw; width: 66vw;
-  background: linear-gradient(315deg, #080b14 0%, #101728 100%);
-  transform: skewX(-12deg);
-  border-left: 3px solid var(--accent);
-}
-.est-strip-l { left: -16vw; width: 68vw; background: var(--lime); transform: skewX(-12deg); }
-.est-strip-r { right: -16vw; width: 68vw; background: var(--accent); transform: skewX(-12deg); }
-
-.es-stinger.is-special .est-door-l { border-right-color: var(--gold); }
-.es-stinger.is-special .est-strip-l { background: var(--gold); }
-.es-stinger.is-special .est-kicker { color: var(--gold); border-color: rgba(251, 191, 36, 0.5); }
-.es-stinger.is-special .est-rule { background: linear-gradient(90deg, var(--accent), var(--gold)); }
-.es-stinger.is-special .est-crest { color: var(--gold); }
-
-.est-glint {
-  position: absolute; top: -10vh; bottom: -10vh; left: 0; width: 24vw;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
-  transform: skewX(-22deg);
-  will-change: transform;
-}
-.est-stage {
-  position: relative; z-index: 3; text-align: center;
-  display: flex; flex-direction: column; align-items: center;
-  will-change: transform, opacity;
-}
-.est-crest {
-  position: absolute; top: 50%; left: 50%;
-  margin-left: -110px; margin-top: -110px;
-  color: var(--lime); pointer-events: none;
-  will-change: transform, opacity;
-}
-.est-mask { overflow: hidden; padding: 2px 24px; }
-.est-kicker {
-  display: inline-block; padding: 4px 16px; border-radius: 4px;
-  background: rgba(7, 10, 18, 0.85); border: 1px solid rgba(204, 255, 0, 0.45);
-  font-family: var(--font-mono); font-size: 13px; font-weight: 700;
-  letter-spacing: 0.2em; text-transform: uppercase; color: var(--lime);
-  margin-bottom: 10px; will-change: transform, opacity;
-}
-.est-title {
+.esw-mark {
+  transform: skewX(12deg);
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: clamp(64px, 9.5vw, 128px); line-height: 0.92;
-  letter-spacing: 0.04em; text-transform: uppercase; color: #fff;
-  text-shadow: 0 14px 40px rgba(0, 0, 0, 0.72);
+  font-size: 40px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #fff; will-change: transform, opacity;
+}
+.esw-mark span { color: var(--accent); }
+
+/* 2. Classic Transparent Horizontal Round Ribbon (VALORANT / CS2 style) */
+.es-stinger {
+  position: fixed; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+  z-index: 118; pointer-events: none;
+  --st-accent: var(--lime);
+}
+.es-stinger.is-special { --st-accent: var(--gold); }
+
+.est-ribbon {
+  position: relative; overflow: hidden;
+  padding: 20px 24px 22px; text-align: center;
+  background: linear-gradient(
+    90deg,
+    rgba(7, 10, 18, 0) 0%,
+    rgba(7, 10, 18, 0.78) 22%,
+    rgba(9, 13, 24, 0.88) 50%,
+    rgba(7, 10, 18, 0.78) 78%,
+    rgba(7, 10, 18, 0) 100%
+  );
   will-change: transform, opacity;
 }
-.est-rule {
-  width: 240px; height: 4px; margin-top: 14px; border-radius: 2px;
-  background: linear-gradient(90deg, var(--accent), var(--lime));
+.est-line {
+  position: absolute; left: 10%; right: 10%; height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--st-accent) 50%, transparent);
   transform-origin: center; will-change: transform, opacity;
 }
+.est-line-top { top: 0; }
+.est-line-bot { bottom: 0; }
 
-/* 3. Broadcast Split-Screen VERSUS Intro */
-.es-versus { z-index: 118; }
-.esv-half {
-  position: absolute; inset: 0; will-change: transform;
+.est-glint {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 22vw;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+  transform: skewX(-18deg);
+  will-change: transform;
 }
-.esv-half-l {
-  background: linear-gradient(135deg, #0b101d 0%, #111829 60%, color-mix(in srgb, var(--vs-left, #CCFF00) 22%, #0b101d) 100%);
-  clip-path: polygon(0 0, 56% 0, 44% 100%, 0 100%);
+.est-kicker {
+  position: relative; z-index: 2;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  letter-spacing: 0.24em; text-transform: uppercase; color: var(--st-accent);
+  margin-bottom: 4px; will-change: transform, opacity;
 }
-.esv-half-r {
-  background: linear-gradient(315deg, #0a0d17 0%, #131826 60%, color-mix(in srgb, var(--vs-right, #FF3B30) 24%, #0a0d17) 100%);
-  clip-path: polygon(56% 0, 100% 0, 100% 100%, 44% 100%);
-}
-.esv-slash {
-  position: absolute; top: -12vh; bottom: -12vh; left: 50%; width: 4px;
-  margin-left: -2px;
-  background: linear-gradient(180deg, var(--vs-left, #CCFF00), #fff 50%, var(--vs-right, #FF3B30));
-  transform: rotate(7deg); transform-origin: top center;
+.est-title {
+  position: relative; z-index: 2;
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: clamp(44px, 6.2vw, 72px); line-height: 0.96;
+  letter-spacing: 0.05em; text-transform: uppercase; color: #fff;
+  text-shadow: 0 6px 26px rgba(0, 0, 0, 0.75);
   will-change: transform, opacity;
 }
+
+/* 3. Classic Transparent Broadcast Matchup Intro (Live 3D Earth stays visible!) */
+.es-versus { z-index: 116; }
+.esv-scrim {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(7, 10, 18, 0.34) 0%, rgba(7, 10, 18, 0.64) 100%);
+  will-change: opacity;
+}
+.esv-letterbox {
+  position: absolute; left: 0; right: 0; height: 54px;
+  background: #060911;
+  will-change: transform;
+}
+.esv-letterbox-top { top: 0; border-bottom: 1px solid var(--line); }
+.esv-letterbox-bot { bottom: 0; border-top: 1px solid var(--line); }
+
 .esv-content {
   position: relative; z-index: 3; width: 100%; height: 100%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
-  padding: 24px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+  padding: 68px 24px;
 }
 .esv-head { text-align: center; will-change: transform, opacity; }
 .esv-kicker {
-  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
   letter-spacing: 0.24em; color: var(--lime); margin-bottom: 4px;
 }
 .esv-mode {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: clamp(32px, 4.2vw, 48px); letter-spacing: 0.06em; text-transform: uppercase;
+  font-size: clamp(30px, 4vw, 44px); letter-spacing: 0.06em; text-transform: uppercase;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.8);
 }
 .esv-roster {
-  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 26px;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 18px;
 }
-.esv-card {
-  width: 210px; padding: 18px 14px; border-radius: 14px; text-align: center;
-  background: rgba(11, 15, 25, 0.94); border: 1px solid var(--line-strong);
-  border-top: 4px solid var(--vs-color, var(--lime));
-  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65);
+.esv-plate {
+  display: flex; align-items: center; gap: 14px;
+  min-width: 245px; padding: 12px 18px 12px 14px; border-radius: 12px;
+  background: rgba(11, 16, 28, 0.92);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--vs-color, var(--lime));
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65);
   will-change: transform, opacity;
 }
-.esv-ship-stage { width: 128px; height: 128px; margin: 0 auto 10px; display: grid; place-items: center; }
+.esv-ship-mini { width: 66px; height: 66px; flex-shrink: 0; display: grid; place-items: center; }
+.esv-plate-info { text-align: left; }
 .esv-name {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
   font-size: 26px; text-transform: uppercase; line-height: 1;
 }
-.esv-ship { font-family: var(--font-mono); font-size: 11px; color: var(--vs-color, var(--lime)); margin-top: 5px; letter-spacing: 0.08em; }
-.esv-vs-wrap { position: relative; display: grid; place-items: center; width: 76px; height: 76px; }
+.esv-ship {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+  color: var(--vs-color, var(--lime)); margin-top: 4px; letter-spacing: 0.08em;
+}
 .esv-vs {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 56px; color: #fff; text-shadow: 0 8px 28px rgba(0, 0, 0, 0.8);
-  will-change: transform, opacity;
-}
-.esv-vs-ring {
-  position: absolute; width: 64px; height: 64px;
-  border: 2px solid var(--lime); transform: rotate(45deg);
+  font-size: 38px; letter-spacing: 0.04em; color: #fff;
+  padding: 0 6px;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.85);
   will-change: transform, opacity;
 }
 .esv-cd {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 86px; line-height: 1; color: var(--lime); min-height: 88px;
-  text-shadow: 0 10px 32px rgba(0, 0, 0, 0.72);
+  font-size: 68px; line-height: 1; color: var(--lime); min-height: 70px;
+  text-shadow: 0 8px 28px rgba(0, 0, 0, 0.85);
   will-change: transform, opacity;
 }
 
-/* 4. Upper Broadcast Impact Ribbon (Top-Center — NEVER covers revealed country!) */
+/* 4. Classic Top Broadcast Callout Bar (F1 / LEC / VALORANT — crisp, non-blocking!) */
 .es-impact {
   position: fixed; top: 74px; left: 0; right: 0; z-index: 115;
   display: flex; justify-content: center; pointer-events: none;
 }
-.esi-wrap { display: inline-flex; align-items: center; gap: 10px; }
-.esi-brk {
-  width: 10px; height: 58px;
-  border-top: 3px solid var(--imp-color, var(--lime));
-  border-bottom: 3px solid var(--imp-color, var(--lime));
+.esi-bar {
+  position: relative; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 14px;
+  padding: 11px 22px 11px 18px; border-radius: 8px;
+  background: rgba(11, 16, 28, 0.94);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.68);
   will-change: transform, opacity;
 }
-.esi-brk-l { border-left: 3px solid var(--imp-color, var(--lime)); transform: skewX(-12deg); }
-.esi-brk-r { border-right: 3px solid var(--imp-color, var(--lime)); transform: skewX(-12deg); }
-
-.esi-ribbon {
-  position: relative; overflow: hidden;
-  display: flex; align-items: center; gap: 14px;
-  padding: 10px 30px;
-  background: #0b101d;
-  border-top: 2px solid var(--imp-color, var(--lime));
-  border-bottom: 2px solid var(--imp-color, var(--lime));
-  transform: skewX(-12deg); transform-origin: center;
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
-  will-change: transform, opacity;
+.esi-accent {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 4px;
+  background: var(--imp-color, var(--lime));
+  transform-origin: center; will-change: transform;
 }
 .esi-sheen {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 90px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
-  will-change: transform;
+  position: absolute; top: 0; bottom: 0; left: 0; width: 80px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  transform: skewX(-18deg); will-change: transform;
 }
-.esi-icon { color: var(--imp-color, var(--lime)); transform: skewX(12deg); flex-shrink: 0; }
-.esi-text { transform: skewX(12deg); will-change: transform, opacity; }
 .esi-title {
+  position: relative; z-index: 2;
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 32px; line-height: 0.95; letter-spacing: 0.05em; text-transform: uppercase;
+  font-size: 26px; line-height: 1; letter-spacing: 0.05em; text-transform: uppercase;
   color: var(--imp-color, var(--lime));
 }
+.esi-sep {
+  position: relative; z-index: 2;
+  width: 1px; height: 18px; background: var(--line-strong);
+}
 .esi-sub {
-  font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
-  letter-spacing: 0.1em; color: #fff; margin-top: 2px;
+  position: relative; z-index: 2;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  letter-spacing: 0.08em; color: #fff;
 }
 
 /* ============================================================================
@@ -1262,47 +1244,31 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   </section>
 
   <!-- ======================================================================
-       STUDIO 60FPS PURE GPU 2D ESPORT MOTION GRAPHICS OVERLAYS (GSAP 3)
+       CLASSIC BROADCAST 2D ESPORT MOTION GRAPHICS OVERLAYS (GSAP 3 — NON-BLOCKING!)
        ====================================================================== -->
-  <!-- 1. Broadcast Diagonal Screen Wipe -->
+  <!-- 1. Clean Unified Diagonal Screen Wipe (0.58s, screen transitions only) -->
   <div id="es-wipe" class="es-overlay es-wipe hidden" aria-hidden="true">
-    <div class="esw-blade esw-blade-accent"></div>
-    <div class="esw-blade esw-blade-dark"></div>
-    <div class="esw-blade esw-blade-lime"></div>
-    <div class="esw-crest">
-      <svg viewBox="0 0 120 120" width="96" height="96" fill="none">
-        <polygon class="esw-crest-stroke" points="60,8 112,60 60,112 8,60" stroke="#CCFF00" stroke-width="3.5" />
-        <polygon points="60,26 94,60 60,94 26,60" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
-        <text x="60" y="68" text-anchor="middle" fill="#F8FAFC" font-family="Barlow Condensed, sans-serif" font-weight="900" font-style="italic" font-size="30" letter-spacing="2">TB</text>
-      </svg>
+    <div class="esw-band">
+      <div class="esw-mark">TERRA <span>BREAKER</span></div>
     </div>
   </div>
 
-  <!-- 2. Broadcast Round Stinger (Opposing Split Doors + Animated SVG Crest) -->
-  <div id="es-stinger" class="es-overlay es-stinger hidden" aria-hidden="true">
-    <div class="est-strip est-strip-l"></div>
-    <div class="est-strip est-strip-r"></div>
-    <div class="est-door est-door-l"></div>
-    <div class="est-door est-door-r"></div>
-    <div class="est-glint"></div>
-    <div class="est-stage">
-      <svg class="est-crest" viewBox="0 0 220 220" width="220" height="220" fill="none">
-        <polygon class="est-crest-path" points="110,12 180,40 208,110 180,180 110,208 40,180 12,110 40,40" stroke="currentColor" stroke-width="2" opacity="0.55" />
-        <polygon class="est-crest-path" points="110,36 184,110 110,184 36,110" stroke="currentColor" stroke-width="2.5" opacity="0.85" />
-        <line class="est-crest-path" x1="110" y1="2" x2="110" y2="218" stroke="currentColor" stroke-width="1" opacity="0.28" />
-        <line class="est-crest-path" x1="2" y1="110" x2="218" y2="110" stroke="currentColor" stroke-width="1" opacity="0.28" />
-      </svg>
-      <div class="est-mask"><div id="est-kicker" class="est-kicker">CATÉGORIE</div></div>
-      <div class="est-mask"><div id="est-title" class="est-title">MANCHE 01</div></div>
-      <div class="est-rule"></div>
+  <!-- 2. Classic Transparent Horizontal Round Ribbon (Live 3D Earth stays 100% visible!) -->
+  <div id="es-stinger" class="es-stinger hidden" aria-hidden="true">
+    <div class="est-ribbon">
+      <div class="est-line est-line-top"></div>
+      <div class="est-glint"></div>
+      <div id="est-kicker" class="est-kicker">CATÉGORIE</div>
+      <div id="est-title" class="est-title">MANCHE 01</div>
+      <div class="est-line est-line-bot"></div>
     </div>
   </div>
 
-  <!-- 3. Broadcast Split-Screen VERSUS Matchup Intro -->
+  <!-- 3. Classic Transparent Broadcast VERSUS Intro (Live 3D Earth stays visible!) -->
   <div id="es-versus" class="es-overlay es-versus hidden" aria-hidden="true">
-    <div class="esv-half esv-half-l"></div>
-    <div class="esv-half esv-half-r"></div>
-    <div class="esv-slash"></div>
+    <div class="esv-scrim"></div>
+    <div class="esv-letterbox esv-letterbox-top"></div>
+    <div class="esv-letterbox esv-letterbox-bot"></div>
     <div class="esv-content">
       <div class="esv-head">
         <div class="esv-kicker">MATCH OFFICIEL</div>
@@ -1313,22 +1279,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     </div>
   </div>
 
-  <!-- 4. Upper Broadcast Impact Ribbon (Top-Center — NEVER covers center globe!) -->
+  <!-- 4. Classic Top Broadcast Callout Bar (F1 / LEC / VALORANT — NEVER covers center globe!) -->
   <div id="es-impact" class="es-impact hidden" aria-hidden="true">
-    <div class="esi-wrap">
-      <div class="esi-brk esi-brk-l"></div>
-      <div class="esi-ribbon">
-        <div class="esi-sheen"></div>
-        <svg class="esi-icon" viewBox="0 0 40 40" width="32" height="32" fill="none">
-          <polygon class="esi-icon-stroke" points="20,4 36,20 20,36 4,20" stroke="currentColor" stroke-width="2.6" />
-          <circle cx="20" cy="20" r="4" fill="currentColor" />
-        </svg>
-        <div class="esi-text">
-          <div id="esi-title" class="esi-title">BULLSEYE</div>
-          <div id="esi-sub" class="esi-sub">IMPACT DIRECT • +2 400 PTS</div>
-        </div>
-      </div>
-      <div class="esi-brk esi-brk-r"></div>
+    <div class="esi-bar">
+      <div class="esi-accent"></div>
+      <div class="esi-sheen"></div>
+      <div id="esi-title" class="esi-title">BULLSEYE</div>
+      <div class="esi-sep"></div>
+      <div id="esi-sub" class="esi-sub">IMPACT DIRECT • +2 400 PTS</div>
     </div>
   </div>
 
@@ -7410,6 +7368,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.state.revealResults = null;
       this.state.roundWinnerName = null;
       this.state.matchSummary = null;
+
+      // Solo starts immediately into Round 1 (no empty VERSUS screen!)
+      if (this.state.players.length <= 1) {
+        this._hostStartNextRound();
+        return;
+      }
+
       this.state.phase = 'INTRO';
       this._syncStateEverywhere();
 
@@ -7421,10 +7386,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.net.broadcastFromHost(introPayload);
       this._clientHandleMessage(introPayload);
 
-      // Majestic 4.1s Esport broadcast VERSUS intro!
+      // Clean 3.05s transparent broadcast matchup intro over the live 3D Earth
       this._revealTimeout = setTimeout(() => {
         if (this.state.phase === 'INTRO') this._hostStartNextRound();
-      }, 4100);
+      }, 3050);
     }
 
     returnToLobbyInRoom() {
@@ -7487,8 +7452,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.net.broadcastFromHost(payload);
       this._clientHandleMessage(payload);
 
-      // Account for deliberate 1.45s broadcast stinger + base round duration + network grace
-      this._hostRoundDeadlineMs = Date.now() + (this.state.roundDurationSec + 2.6) * 1000;
+      // Account for sleek 0.6s non-blocking round ribbon + round duration + network grace
+      this._hostRoundDeadlineMs = Date.now() + (this.state.roundDurationSec + 1.8) * 1000;
       this._hostDeadlineChecker = setInterval(() => {
         if (this.state.phase !== 'PLAYING') {
           clearInterval(this._hostDeadlineChecker);
@@ -7953,14 +7918,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.ui.playStinger(stingerTitle, msg.question.typeLabel, msg.isBoss || msg.isMatchPoint);
         this.ui.onRoundStart(this.state, this.net.myId);
 
-        // Start clock cleanly as the deliberate Esport stinger finishes sweeping!
+        // Start clock promptly while the transparent horizontal round ribbon fades cleanly
         this._stingerDelayTimer = setTimeout(() => {
           if (this.state.phase !== 'PLAYING') return;
           this.localRoundState.roundStartLocalMs = performance.now();
           this.localRoundState.canAcceptClick = true;
           this.globe.setInteractive(canPlay);
           this._startClientCountdown();
-        }, 1150);
+        }, 600);
         return;
       }
 
@@ -8185,13 +8150,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 </script>
 <script>/* === src/ui/motion-gsap.js === */
 // ============================================================================
-// TERRA BREAKER 3D v7 — Studio 60fps Pure GPU 2D Esport Motion Engine (GSAP 3)
-// Inspired by VALORANT Champions, LEC & BLAST Premier broadcast packages.
-// Rules enforced for locked 60-144fps:
-//  - ONLY GPU-composited transforms (x, y, xPercent, yPercent, scale, rotation),
-//    opacity, and lightweight SVG strokeDashoffset.
-//  - ZERO layout-thrashing animations (no width, left, letter-spacing, or blur).
-//  - Clean timeline cancellation + offline fallback if GSAP CDN is unavailable.
+// TERRA BREAKER 3D v7.1 — Classic Broadcast 2D Esport Motion Engine (GSAP 3)
+// Inspired by real-world broadcast packages (GeoGuessr World Cup, VALORANT,
+// LEC & F1): crisp, restrained, silky 60fps GPU-only motion that NEVER hides
+// the live 3D Earth during gameplay!
 // ============================================================================
 (function (global) {
   'use strict';
@@ -8213,12 +8175,19 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
     }
 
-    _clearFallbackTimers() {
+    cancelMatchOverlays() {
+      if (this._stingerTl) { this._stingerTl.kill(); this._stingerTl = null; }
+      if (this._versusTl) { this._versusTl.kill(); this._versusTl = null; }
+      if (this._impactTl) { this._impactTl.kill(); this._impactTl = null; }
       while (this._fallbackTimers.length) clearTimeout(this._fallbackTimers.pop());
+      document.getElementById('es-stinger')?.classList.add('hidden');
+      document.getElementById('es-versus')?.classList.add('hidden');
+      document.getElementById('es-impact')?.classList.add('hidden');
     }
 
     // ========================================================================
-    // 1. BROADCAST SCREEN WIPE (~0.86s) — Razor-Sharp Diagonal Stinger Cut
+    // 1. CLASSIC DIAGONAL BROADCAST WIPE (0.58s total — fast, unified, crisp)
+    // Used ONLY when switching major screens (Home <-> Join <-> Lobby <-> End)
     // ========================================================================
     playScreenWipe(onMidpoint) {
       const root = document.getElementById('es-wipe');
@@ -8233,19 +8202,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
 
       const gsap = global.gsap;
-      const bAccent = root.querySelector('.esw-blade-accent');
-      const bDark = root.querySelector('.esw-blade-dark');
-      const bLime = root.querySelector('.esw-blade-lime');
-      const crest = root.querySelector('.esw-crest');
-      const crestPath = root.querySelector('.esw-crest-stroke');
+      const band = root.querySelector('.esw-band');
+      const mark = root.querySelector('.esw-mark');
 
       root.classList.remove('hidden');
-      gsap.set([bAccent, bDark, bLime], { xPercent: -120 });
-      gsap.set(crest, { scale: 0.72, opacity: 0, x: -24 });
-      if (crestPath) {
-        const len = crestPath.getTotalLength ? crestPath.getTotalLength() : 260;
-        gsap.set(crestPath, { strokeDasharray: len, strokeDashoffset: len });
-      }
+      gsap.set(band, { xPercent: -105, skewX: -12 });
+      gsap.set(mark, { opacity: 0, x: -18, skewX: 12 });
 
       let midFired = false;
       const fireMid = () => {
@@ -8262,30 +8224,18 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       });
 
-      // Sweep IN from left (covers 100% of screen cleanly)
-      tl.to(bAccent, { xPercent: 0, duration: 0.34, ease: 'expo.inOut' }, 0)
-        .to(bDark, { xPercent: 0, duration: 0.36, ease: 'expo.inOut' }, 0.045)
-        .to(bLime, { xPercent: 0, duration: 0.34, ease: 'expo.inOut' }, 0.09)
-        .to(crest, { scale: 1, opacity: 1, x: 0, duration: 0.24, ease: 'power3.out' }, 0.19);
-
-      if (crestPath) {
-        tl.to(crestPath, { strokeDashoffset: 0, duration: 0.28, ease: 'power2.out' }, 0.18);
-      }
-
-      // Exact full-cover midpoint cut
-      tl.call(fireMid, null, 0.39);
-
-      // Sweep OUT to right
-      tl.to(crest, { scale: 1.08, opacity: 0, x: 36, duration: 0.18, ease: 'power2.in' }, 0.44)
-        .to(bLime, { xPercent: 120, duration: 0.34, ease: 'expo.inOut' }, 0.45)
-        .to(bDark, { xPercent: 120, duration: 0.38, ease: 'expo.inOut' }, 0.49)
-        .to(bAccent, { xPercent: 120, duration: 0.36, ease: 'expo.inOut' }, 0.53);
+      tl.to(band, { xPercent: 0, duration: 0.27, ease: 'power3.inOut' }, 0)
+        .to(mark, { opacity: 0.92, x: 0, duration: 0.16, ease: 'power2.out' }, 0.12)
+        .call(fireMid, null, 0.28)
+        .to(mark, { opacity: 0, x: 18, duration: 0.14, ease: 'power2.in' }, 0.31)
+        .to(band, { xPercent: 105, duration: 0.28, ease: 'power3.inOut' }, 0.30);
 
       this._wipeTl = tl;
     }
 
     // ========================================================================
-    // 2. BROADCAST ROUND STINGER (~1.58s) — Opposing Split Doors + SVG Crest
+    // 2. CLASSIC HORIZONTAL ROUND RIBBON (1.06s — 100% transparent around it!)
+    // Inspired by VALORANT / CS2 / Rocket League: live 3D Earth stays visible!
     // ========================================================================
     playRoundStinger(mainText, kickerText, isSpecial = false) {
       const root = document.getElementById('es-stinger');
@@ -8304,37 +8254,22 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       if (!hasGSAP()) {
         root.classList.remove('hidden');
-        this._fallbackTimers.push(setTimeout(() => root.classList.add('hidden'), 1350));
+        this._fallbackTimers.push(setTimeout(() => root.classList.add('hidden'), 1000));
         return;
       }
 
       const gsap = global.gsap;
-      const doorL = root.querySelector('.est-door-l');
-      const doorR = root.querySelector('.est-door-r');
-      const stripL = root.querySelector('.est-strip-l');
-      const stripR = root.querySelector('.est-strip-r');
-      const crest = root.querySelector('.est-crest');
-      const crestStrokes = root.querySelectorAll('.est-crest-path');
-      const stage = root.querySelector('.est-stage');
-      const rule = root.querySelector('.est-rule');
+      const ribbon = root.querySelector('.est-ribbon');
+      const lineTop = root.querySelector('.est-line-top');
+      const lineBot = root.querySelector('.est-line-bot');
       const glint = root.querySelector('.est-glint');
 
       root.classList.remove('hidden');
-      gsap.set(doorL, { xPercent: -108 });
-      gsap.set(doorR, { xPercent: 108 });
-      gsap.set(stripL, { xPercent: -120 });
-      gsap.set(stripR, { xPercent: 120 });
-      gsap.set(stage, { scale: 0.96, opacity: 1 });
-      gsap.set(kickerEl, { yPercent: 120, opacity: 0 });
-      gsap.set(titleEl, { yPercent: 110, opacity: 0, scale: 0.95 });
-      gsap.set(rule, { scaleX: 0, opacity: 1 });
-      gsap.set(glint, { xPercent: -160, opacity: 0.85 });
-      gsap.set(crest, { scale: 0.82, rotation: -18, opacity: 0 });
-
-      crestStrokes.forEach((p) => {
-        const len = p.getTotalLength ? p.getTotalLength() : 420;
-        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
-      });
+      gsap.set(ribbon, { opacity: 0, scaleY: 0.86 });
+      gsap.set([lineTop, lineBot], { scaleX: 0, opacity: 1 });
+      gsap.set(kickerEl, { y: 8, opacity: 0 });
+      gsap.set(titleEl, { y: 12, opacity: 0 });
+      gsap.set(glint, { xPercent: -130, skewX: -18, opacity: 0.9 });
 
       const tl = gsap.timeline({
         onComplete: () => {
@@ -8343,38 +8278,24 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       });
 
-      // Phase 1: Opposing diagonal studio doors slam shut (0.00 -> 0.36s)
-      tl.to(stripL, { xPercent: 0, duration: 0.30, ease: 'power4.out' }, 0)
-        .to(stripR, { xPercent: 0, duration: 0.30, ease: 'power4.out' }, 0)
-        .to(doorL, { xPercent: 0, duration: 0.34, ease: 'power4.out' }, 0.03)
-        .to(doorR, { xPercent: 0, duration: 0.34, ease: 'power4.out' }, 0.03);
+      // Clean horizontal broadcast unfurl (0.00 -> 0.28s)
+      tl.to(ribbon, { opacity: 1, scaleY: 1, duration: 0.24, ease: 'power3.out' }, 0)
+        .to([lineTop, lineBot], { scaleX: 1, duration: 0.30, ease: 'power3.out' }, 0.02)
+        .to(kickerEl, { y: 0, opacity: 1, duration: 0.24, ease: 'power3.out' }, 0.07)
+        .to(titleEl, { y: 0, opacity: 1, duration: 0.28, ease: 'power3.out' }, 0.10)
+        .to(glint, { xPercent: 240, duration: 0.54, ease: 'power2.inOut' }, 0.16);
 
-      // Phase 2: Vector crest draws + Masked Typography glides cleanly in (0.14 -> 0.62s)
-      tl.to(crest, { scale: 1, rotation: 0, opacity: 1, duration: 0.52, ease: 'power3.out' }, 0.14)
-        .to(crestStrokes, { strokeDashoffset: 0, duration: 0.52, stagger: 0.05, ease: 'power2.out' }, 0.14)
-        .to(kickerEl, { yPercent: 0, opacity: 1, duration: 0.36, ease: 'power4.out' }, 0.18)
-        .to(titleEl, { yPercent: 0, opacity: 1, scale: 1, duration: 0.44, ease: 'expo.out' }, 0.22)
-        .to(rule, { scaleX: 1, duration: 0.38, ease: 'power3.out' }, 0.28)
-        .to(glint, { xPercent: 220, duration: 0.52, ease: 'power2.inOut' }, 0.30);
-
-      // Phase 3: Subtle weighted studio hold (0.62 -> 1.12s)
-      tl.to(stage, { scale: 1.03, duration: 0.56, ease: 'none' }, 0.56);
-
-      // Phase 4: Crisp mirrored split exit (1.12 -> 1.56s)
-      tl.to(kickerEl, { yPercent: -120, opacity: 0, duration: 0.24, ease: 'power3.in' }, 1.10)
-        .to(titleEl, { yPercent: -110, opacity: 0, duration: 0.26, ease: 'power3.in' }, 1.12)
-        .to(rule, { scaleX: 0, opacity: 0, duration: 0.22, ease: 'power2.in' }, 1.10)
-        .to(crest, { scale: 1.16, opacity: 0, duration: 0.26, ease: 'power2.in' }, 1.10)
-        .to(doorL, { xPercent: -110, duration: 0.38, ease: 'power4.inOut' }, 1.16)
-        .to(doorR, { xPercent: 110, duration: 0.38, ease: 'power4.inOut' }, 1.16)
-        .to(stripL, { xPercent: -125, duration: 0.38, ease: 'power4.inOut' }, 1.20)
-        .to(stripR, { xPercent: 125, duration: 0.38, ease: 'power4.inOut' }, 1.20);
+      // Calm readable hold (0.28 -> 0.78s), then crisp fade out (0.78 -> 1.06s)
+      tl.to([kickerEl, titleEl], { y: -8, opacity: 0, duration: 0.20, ease: 'power2.in' }, 0.78)
+        .to([lineTop, lineBot], { scaleX: 0, opacity: 0, duration: 0.24, ease: 'power2.in' }, 0.80)
+        .to(ribbon, { opacity: 0, scaleY: 0.88, duration: 0.24, ease: 'power2.in' }, 0.82);
 
       this._stingerTl = tl;
     }
 
     // ========================================================================
-    // 3. BROADCAST VERSUS MATCHUP INTRO (~3.95s) — Split Panels + VS Slam + 3-2-1
+    // 3. CLASSIC TRANSPARENT MATCHUP INTRO (2.95s — Live 3D Earth visible!)
+    // Inspired by LoL Worlds & GeoGuessr World Cup live arena overlays.
     // ========================================================================
     playVersusIntro({ players, modeTitle, onDone }) {
       const root = document.getElementById('es-versus');
@@ -8393,39 +8314,36 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (modeEl) modeEl.textContent = modeTitle || 'ARÈNE MONDIALE';
       if (cdEl) cdEl.textContent = '';
 
-      root.style.setProperty('--vs-left', players[0]?.color || '#CCFF00');
-      root.style.setProperty('--vs-right', players[1]?.color || '#FF3B30');
       root.classList.remove('hidden');
 
       if (!hasGSAP()) {
-        this._fallbackTimers.push(setTimeout(() => {
-          root.classList.add('hidden');
-          if (onDone) onDone();
-        }, 3900));
+        this._fallbackTimers.push(
+          setTimeout(() => {
+            root.classList.add('hidden');
+            if (onDone) onDone();
+          }, 2900)
+        );
         return;
       }
 
       const gsap = global.gsap;
-      const halfL = root.querySelector('.esv-half-l');
-      const halfR = root.querySelector('.esv-half-r');
-      const slash = root.querySelector('.esv-slash');
+      const scrim = root.querySelector('.esv-scrim');
+      const barTop = root.querySelector('.esv-letterbox-top');
+      const barBot = root.querySelector('.esv-letterbox-bot');
       const head = root.querySelector('.esv-head');
-      const cards = root.querySelectorAll('.esv-card');
-      const vsBadges = root.querySelectorAll('.esv-vs');
-      const vsRings = root.querySelectorAll('.esv-vs-ring');
+      const plates = root.querySelectorAll('.esv-plate');
+      const vsMarks = root.querySelectorAll('.esv-vs');
 
-      gsap.set(halfL, { xPercent: -105 });
-      gsap.set(halfR, { xPercent: 105 });
-      gsap.set(slash, { scaleY: 0, opacity: 1 });
-      gsap.set(head, { y: -24, opacity: 0 });
-      gsap.set(cdEl, { scale: 1.6, opacity: 0 });
+      gsap.set(scrim, { opacity: 0 });
+      gsap.set(barTop, { yPercent: -100 });
+      gsap.set(barBot, { yPercent: 100 });
+      gsap.set(head, { y: -14, opacity: 0 });
+      gsap.set(vsMarks, { scale: 1.45, opacity: 0 });
+      gsap.set(cdEl, { scale: 1.35, opacity: 0 });
 
-      cards.forEach((c, idx) => {
-        const dir = idx % 2 === 0 ? -70 : 70;
-        gsap.set(c, { x: dir, opacity: 0, scale: 0.94 });
+      plates.forEach((p, idx) => {
+        gsap.set(p, { x: idx % 2 === 0 ? -42 : 42, opacity: 0 });
       });
-      gsap.set(vsBadges, { scale: 2.1, opacity: 0 });
-      gsap.set(vsRings, { scale: 0.6, opacity: 0 });
 
       const tl = gsap.timeline({
         onComplete: () => {
@@ -8435,45 +8353,35 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       });
 
-      // Split panels slam in
-      tl.to(halfL, { xPercent: 0, duration: 0.46, ease: 'expo.out' }, 0)
-        .to(halfR, { xPercent: 0, duration: 0.46, ease: 'expo.out' }, 0)
-        .to(slash, { scaleY: 1, duration: 0.44, ease: 'power4.out' }, 0.10)
-        .to(head, { y: 0, opacity: 1, duration: 0.40, ease: 'power3.out' }, 0.20)
-        .to(cards, { x: 0, opacity: 1, scale: 1, duration: 0.56, stagger: 0.10, ease: 'expo.out' }, 0.26);
+      // Subtle cinema bars + transparent matchup glide over live spinning 3D Earth
+      tl.to(scrim, { opacity: 1, duration: 0.32, ease: 'power2.out' }, 0)
+        .to(barTop, { yPercent: 0, duration: 0.34, ease: 'power3.out' }, 0)
+        .to(barBot, { yPercent: 0, duration: 0.34, ease: 'power3.out' }, 0)
+        .to(head, { y: 0, opacity: 1, duration: 0.32, ease: 'power3.out' }, 0.12)
+        .to(plates, { x: 0, opacity: 1, duration: 0.42, stagger: 0.08, ease: 'power3.out' }, 0.16)
+        .to(vsMarks, { scale: 1, opacity: 1, duration: 0.32, ease: 'power3.out' }, 0.28);
 
-      // VS Emblem punch + shock ring
-      if (vsBadges.length > 0) {
-        tl.to(vsBadges, { scale: 1, opacity: 1, duration: 0.44, ease: 'back.out(1.6)' }, 0.42)
-          .fromTo(vsRings, { scale: 0.6, opacity: 0.95 }, { scale: 2.0, opacity: 0, duration: 0.72, ease: 'power2.out' }, 0.46);
-      }
-
-      // Broadcast 3 - 2 - 1 countdown pops synced with 4.1s round launch
+      // Clean broadcast 3 - 2 - 1 countdown (0.95s, 1.55s, 2.15s)
       const addCount = (num, atSec) => {
         tl.call(() => { if (cdEl) cdEl.textContent = String(num); }, null, atSec)
-          .fromTo(
-            cdEl,
-            { scale: 1.75, opacity: 0 },
-            { scale: 1, opacity: 1, duration: 0.22, ease: 'back.out(1.7)' },
-            atSec
-          )
-          .to(cdEl, { scale: 0.85, opacity: 0, duration: 0.24, ease: 'power2.in' }, atSec + 0.40);
+          .fromTo(cdEl, { scale: 1.35, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.18, ease: 'power3.out' }, atSec)
+          .to(cdEl, { scale: 0.9, opacity: 0, duration: 0.18, ease: 'power2.in' }, atSec + 0.38);
       };
-      addCount(3, 1.65);
-      addCount(2, 2.30);
-      addCount(1, 2.95);
+      addCount(3, 0.95);
+      addCount(2, 1.55);
+      addCount(1, 2.15);
 
-      // Clean diagonal curtain split exit (3.55 -> 3.96s)
-      tl.to([head, cards, vsBadges], { opacity: 0, scale: 0.94, duration: 0.24, ease: 'power2.in' }, 3.52)
-        .to(slash, { scaleY: 0, opacity: 0, duration: 0.26, ease: 'power3.in' }, 3.54)
-        .to(halfL, { xPercent: -108, duration: 0.40, ease: 'power4.inOut' }, 3.58)
-        .to(halfR, { xPercent: 108, duration: 0.40, ease: 'power4.inOut' }, 3.58);
+      // Smooth fade & cinema bar lift (2.64 -> 2.95s)
+      tl.to([head, plates, vsMarks], { opacity: 0, y: -10, duration: 0.22, ease: 'power2.in' }, 2.64)
+        .to(barTop, { yPercent: -100, duration: 0.28, ease: 'power3.inOut' }, 2.66)
+        .to(barBot, { yPercent: 100, duration: 0.28, ease: 'power3.inOut' }, 2.66)
+        .to(scrim, { opacity: 0, duration: 0.28, ease: 'power2.in' }, 2.66);
 
       this._versusTl = tl;
     }
 
     // ========================================================================
-    // 4. UPPER BROADCAST IMPACT RIBBON (~2.15s) — NEVER blocks center globe!
+    // 4. CLASSIC TOP CALLOUT BAR (1.9s — F1 / LEC / VALORANT style, non-blocking)
     // ========================================================================
     playImpactBanner(title, sub, colorHex = '#CCFF00') {
       const root = document.getElementById('es-impact');
@@ -8492,27 +8400,18 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       root.classList.remove('hidden');
 
       if (!hasGSAP()) {
-        this._fallbackTimers.push(setTimeout(() => root.classList.add('hidden'), 2000));
+        this._fallbackTimers.push(setTimeout(() => root.classList.add('hidden'), 1800));
         return;
       }
 
       const gsap = global.gsap;
-      const ribbon = root.querySelector('.esi-ribbon');
-      const brkL = root.querySelector('.esi-brk-l');
-      const brkR = root.querySelector('.esi-brk-r');
-      const iconPath = root.querySelector('.esi-icon-stroke');
-      const textWrap = root.querySelector('.esi-text');
+      const bar = root.querySelector('.esi-bar');
+      const accent = root.querySelector('.esi-accent');
       const sheen = root.querySelector('.esi-sheen');
 
-      gsap.set(ribbon, { scaleX: 0, opacity: 1 });
-      gsap.set(brkL, { x: 24, opacity: 0 });
-      gsap.set(brkR, { x: -24, opacity: 0 });
-      gsap.set(textWrap, { y: 12, opacity: 0 });
-      gsap.set(sheen, { xPercent: -140 });
-      if (iconPath) {
-        const len = iconPath.getTotalLength ? iconPath.getTotalLength() : 160;
-        gsap.set(iconPath, { strokeDasharray: len, strokeDashoffset: len });
-      }
+      gsap.set(bar, { y: -16, opacity: 0 });
+      gsap.set(accent, { scaleY: 0 });
+      gsap.set(sheen, { xPercent: -140, skewX: -18 });
 
       const tl = gsap.timeline({
         onComplete: () => {
@@ -8521,25 +8420,16 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       });
 
-      tl.to(ribbon, { scaleX: 1, duration: 0.34, ease: 'expo.out' }, 0)
-        .to([brkL, brkR], { x: 0, opacity: 1, duration: 0.36, ease: 'power3.out' }, 0.08)
-        .to(textWrap, { y: 0, opacity: 1, duration: 0.30, ease: 'power3.out' }, 0.12)
-        .to(sheen, { xPercent: 260, duration: 0.55, ease: 'power2.inOut' }, 0.18);
-
-      if (iconPath) {
-        tl.to(iconPath, { strokeDashoffset: 0, duration: 0.38, ease: 'power2.out' }, 0.12);
-      }
-
-      // Clean exit
-      tl.to(textWrap, { y: -10, opacity: 0, duration: 0.22, ease: 'power2.in' }, 1.82)
-        .to([brkL, brkR], { opacity: 0, duration: 0.22 }, 1.84)
-        .to(ribbon, { scaleX: 0, opacity: 0, duration: 0.30, ease: 'expo.in' }, 1.88);
+      tl.to(bar, { y: 0, opacity: 1, duration: 0.28, ease: 'power3.out' }, 0)
+        .to(accent, { scaleY: 1, duration: 0.26, ease: 'power3.out' }, 0.06)
+        .to(sheen, { xPercent: 260, duration: 0.56, ease: 'power2.inOut' }, 0.16)
+        .to(bar, { y: -12, opacity: 0, duration: 0.26, ease: 'power2.in' }, 1.62);
 
       this._impactTl = tl;
     }
 
     // ========================================================================
-    // 5. SILKY UI PANEL & CARD ENTRANCES + SCORE ROLLUP
+    // 5. SUBTLE CLEAN UI ENTRANCES & SCORE ROLLUP
     // ========================================================================
     animatePanelIn(containerEl) {
       if (!containerEl || !hasGSAP()) return;
@@ -8548,14 +8438,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (items.length > 0) {
         gsap.fromTo(
           items,
-          { y: 16, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.42, stagger: 0.05, ease: 'power3.out', clearProps: 'transform,opacity' }
+          { y: 12, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.34, stagger: 0.04, ease: 'power2.out', clearProps: 'transform,opacity' }
         );
       } else {
         gsap.fromTo(
           containerEl,
-          { y: 14, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.38, ease: 'power3.out', clearProps: 'transform,opacity' }
+          { y: 10, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.30, ease: 'power2.out', clearProps: 'transform,opacity' }
         );
       }
     }
@@ -8564,8 +8454,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (!cardEl || !hasGSAP()) return;
       global.gsap.fromTo(
         cardEl,
-        { scale: 0.94, y: 14, opacity: 0 },
-        { scale: 1, y: 0, opacity: 1, duration: 0.34, ease: 'power3.out', clearProps: 'transform,opacity' }
+        { scale: 0.96, y: 10, opacity: 0 },
+        { scale: 1, y: 0, opacity: 1, duration: 0.26, ease: 'power2.out', clearProps: 'transform,opacity' }
       );
     }
 
@@ -8582,7 +8472,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const obj = { v: 0 };
       global.gsap.to(obj, {
         v: targetVal,
-        duration: 0.85,
+        duration: 0.75,
         ease: 'power3.out',
         onUpdate: () => {
           el.textContent = `${prefix}${Math.round(obj.v).toLocaleString('fr-FR')}`;
@@ -8750,14 +8640,16 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const parts = [];
       players.forEach((p, idx) => {
         if (idx > 0) {
-          parts.push(`<div class="esv-vs-wrap"><div class="esv-vs-ring"></div><div class="esv-vs">VS</div></div>`);
+          parts.push(`<div class="esv-vs">VS</div>`);
         }
         const avName = (models.find((m) => m.id === p.avatar) || models[0]).name;
         parts.push(`
-          <div class="esv-card" style="--vs-color:${escHtml(p.color)}">
-            <div class="esv-ship-stage" id="vs-ship-${idx}"></div>
-            <div class="esv-name">${escHtml(p.name)}</div>
-            <div class="esv-ship">${escHtml(avName)}</div>
+          <div class="esv-plate" style="--vs-color:${escHtml(p.color)}">
+            <div class="esv-ship-mini" id="vs-ship-${idx}"></div>
+            <div class="esv-plate-info">
+              <div class="esv-name">${escHtml(p.name)}</div>
+              <div class="esv-ship">${escHtml(avName)}</div>
+            </div>
           </div>`);
       });
       rosterEl.innerHTML = parts.join('');
@@ -8766,7 +8658,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         players.forEach((p, idx) => {
           const holder = document.getElementById(`vs-ship-${idx}`);
           if (!holder) return;
-          const viewer = new global.TBShips.StudioShipViewer(holder, { size: 126, interactive: false, pedestal: false });
+          const viewer = new global.TBShips.StudioShipViewer(holder, { size: 66, interactive: false, pedestal: false });
           viewer.setShip(p.avatar || 'interceptor', p.color || '#CCFF00');
           this._vsViewers.push(viewer);
         });
@@ -9192,6 +9084,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         const inGameOver = nextPhase === 'GAMEOVER';
 
         if (!inMenu) this.inJoinView = false;
+        if (inMenu || inLobby) {
+          this.motion?.cancelMatchOverlays();
+          this._disposeVsViewers();
+        }
         show('screen-menu', inMenu && !this.inJoinView);
         show('screen-join', inMenu && this.inJoinView);
         show('screen-lobby', inLobby);
@@ -9705,7 +9601,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '7.0.0';
+  const APP_VERSION = '7.1.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {

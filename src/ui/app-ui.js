@@ -152,14 +152,16 @@
       const parts = [];
       players.forEach((p, idx) => {
         if (idx > 0) {
-          parts.push(`<div class="esv-vs-wrap"><div class="esv-vs-ring"></div><div class="esv-vs">VS</div></div>`);
+          parts.push(`<div class="esv-vs">VS</div>`);
         }
         const avName = (models.find((m) => m.id === p.avatar) || models[0]).name;
         parts.push(`
-          <div class="esv-card" style="--vs-color:${escHtml(p.color)}">
-            <div class="esv-ship-stage" id="vs-ship-${idx}"></div>
-            <div class="esv-name">${escHtml(p.name)}</div>
-            <div class="esv-ship">${escHtml(avName)}</div>
+          <div class="esv-plate" style="--vs-color:${escHtml(p.color)}">
+            <div class="esv-ship-mini" id="vs-ship-${idx}"></div>
+            <div class="esv-plate-info">
+              <div class="esv-name">${escHtml(p.name)}</div>
+              <div class="esv-ship">${escHtml(avName)}</div>
+            </div>
           </div>`);
       });
       rosterEl.innerHTML = parts.join('');
@@ -168,7 +170,7 @@
         players.forEach((p, idx) => {
           const holder = document.getElementById(`vs-ship-${idx}`);
           if (!holder) return;
-          const viewer = new global.TBShips.StudioShipViewer(holder, { size: 126, interactive: false, pedestal: false });
+          const viewer = new global.TBShips.StudioShipViewer(holder, { size: 66, interactive: false, pedestal: false });
           viewer.setShip(p.avatar || 'interceptor', p.color || '#CCFF00');
           this._vsViewers.push(viewer);
         });
@@ -594,6 +596,10 @@
         const inGameOver = nextPhase === 'GAMEOVER';
 
         if (!inMenu) this.inJoinView = false;
+        if (inMenu || inLobby) {
+          this.motion?.cancelMatchOverlays();
+          this._disposeVsViewers();
+        }
         show('screen-menu', inMenu && !this.inJoinView);
         show('screen-join', inMenu && this.inJoinView);
         show('screen-lobby', inLobby);

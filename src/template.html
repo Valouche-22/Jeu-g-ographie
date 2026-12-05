@@ -296,47 +296,31 @@
   </section>
 
   <!-- ======================================================================
-       STUDIO 60FPS PURE GPU 2D ESPORT MOTION GRAPHICS OVERLAYS (GSAP 3)
+       CLASSIC BROADCAST 2D ESPORT MOTION GRAPHICS OVERLAYS (GSAP 3 — NON-BLOCKING!)
        ====================================================================== -->
-  <!-- 1. Broadcast Diagonal Screen Wipe -->
+  <!-- 1. Clean Unified Diagonal Screen Wipe (0.58s, screen transitions only) -->
   <div id="es-wipe" class="es-overlay es-wipe hidden" aria-hidden="true">
-    <div class="esw-blade esw-blade-accent"></div>
-    <div class="esw-blade esw-blade-dark"></div>
-    <div class="esw-blade esw-blade-lime"></div>
-    <div class="esw-crest">
-      <svg viewBox="0 0 120 120" width="96" height="96" fill="none">
-        <polygon class="esw-crest-stroke" points="60,8 112,60 60,112 8,60" stroke="#CCFF00" stroke-width="3.5" />
-        <polygon points="60,26 94,60 60,94 26,60" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
-        <text x="60" y="68" text-anchor="middle" fill="#F8FAFC" font-family="Barlow Condensed, sans-serif" font-weight="900" font-style="italic" font-size="30" letter-spacing="2">TB</text>
-      </svg>
+    <div class="esw-band">
+      <div class="esw-mark">TERRA <span>BREAKER</span></div>
     </div>
   </div>
 
-  <!-- 2. Broadcast Round Stinger (Opposing Split Doors + Animated SVG Crest) -->
-  <div id="es-stinger" class="es-overlay es-stinger hidden" aria-hidden="true">
-    <div class="est-strip est-strip-l"></div>
-    <div class="est-strip est-strip-r"></div>
-    <div class="est-door est-door-l"></div>
-    <div class="est-door est-door-r"></div>
-    <div class="est-glint"></div>
-    <div class="est-stage">
-      <svg class="est-crest" viewBox="0 0 220 220" width="220" height="220" fill="none">
-        <polygon class="est-crest-path" points="110,12 180,40 208,110 180,180 110,208 40,180 12,110 40,40" stroke="currentColor" stroke-width="2" opacity="0.55" />
-        <polygon class="est-crest-path" points="110,36 184,110 110,184 36,110" stroke="currentColor" stroke-width="2.5" opacity="0.85" />
-        <line class="est-crest-path" x1="110" y1="2" x2="110" y2="218" stroke="currentColor" stroke-width="1" opacity="0.28" />
-        <line class="est-crest-path" x1="2" y1="110" x2="218" y2="110" stroke="currentColor" stroke-width="1" opacity="0.28" />
-      </svg>
-      <div class="est-mask"><div id="est-kicker" class="est-kicker">CATÉGORIE</div></div>
-      <div class="est-mask"><div id="est-title" class="est-title">MANCHE 01</div></div>
-      <div class="est-rule"></div>
+  <!-- 2. Classic Transparent Horizontal Round Ribbon (Live 3D Earth stays 100% visible!) -->
+  <div id="es-stinger" class="es-stinger hidden" aria-hidden="true">
+    <div class="est-ribbon">
+      <div class="est-line est-line-top"></div>
+      <div class="est-glint"></div>
+      <div id="est-kicker" class="est-kicker">CATÉGORIE</div>
+      <div id="est-title" class="est-title">MANCHE 01</div>
+      <div class="est-line est-line-bot"></div>
     </div>
   </div>
 
-  <!-- 3. Broadcast Split-Screen VERSUS Matchup Intro -->
+  <!-- 3. Classic Transparent Broadcast VERSUS Intro (Live 3D Earth stays visible!) -->
   <div id="es-versus" class="es-overlay es-versus hidden" aria-hidden="true">
-    <div class="esv-half esv-half-l"></div>
-    <div class="esv-half esv-half-r"></div>
-    <div class="esv-slash"></div>
+    <div class="esv-scrim"></div>
+    <div class="esv-letterbox esv-letterbox-top"></div>
+    <div class="esv-letterbox esv-letterbox-bot"></div>
     <div class="esv-content">
       <div class="esv-head">
         <div class="esv-kicker">MATCH OFFICIEL</div>
@@ -347,22 +331,14 @@
     </div>
   </div>
 
-  <!-- 4. Upper Broadcast Impact Ribbon (Top-Center — NEVER covers center globe!) -->
+  <!-- 4. Classic Top Broadcast Callout Bar (F1 / LEC / VALORANT — NEVER covers center globe!) -->
   <div id="es-impact" class="es-impact hidden" aria-hidden="true">
-    <div class="esi-wrap">
-      <div class="esi-brk esi-brk-l"></div>
-      <div class="esi-ribbon">
-        <div class="esi-sheen"></div>
-        <svg class="esi-icon" viewBox="0 0 40 40" width="32" height="32" fill="none">
-          <polygon class="esi-icon-stroke" points="20,4 36,20 20,36 4,20" stroke="currentColor" stroke-width="2.6" />
-          <circle cx="20" cy="20" r="4" fill="currentColor" />
-        </svg>
-        <div class="esi-text">
-          <div id="esi-title" class="esi-title">BULLSEYE</div>
-          <div id="esi-sub" class="esi-sub">IMPACT DIRECT • +2 400 PTS</div>
-        </div>
-      </div>
-      <div class="esi-brk esi-brk-r"></div>
+    <div class="esi-bar">
+      <div class="esi-accent"></div>
+      <div class="esi-sheen"></div>
+      <div id="esi-title" class="esi-title">BULLSEYE</div>
+      <div class="esi-sep"></div>
+      <div id="esi-sub" class="esi-sub">IMPACT DIRECT • +2 400 PTS</div>
     </div>
   </div>
 
