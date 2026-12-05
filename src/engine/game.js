@@ -410,8 +410,8 @@
       this.net.broadcastFromHost(payload);
       this._clientHandleMessage(payload);
 
-      // Account for crisp 0.9s Twitch stinger sweep + round duration + network grace
-      this._hostRoundDeadlineMs = Date.now() + (this.state.roundDurationSec + 2.2) * 1000;
+      // Account for silky 1.5s luxury broadcast stinger sweep + full round duration + network grace
+      this._hostRoundDeadlineMs = Date.now() + (this.state.roundDurationSec + 2.8) * 1000;
       this._hostDeadlineChecker = setInterval(() => {
         if (this.state.phase !== 'PLAYING') {
           clearInterval(this._hostDeadlineChecker);
@@ -884,14 +884,14 @@
           applyRoundVisuals();
         }
 
-        // Open clicks & start clock right as the Twitch stinger sweep uncovers the 3D Earth!
+        // Open clicks & start clock right as the silky broadcast stinger clears the 3D Earth!
         this._stingerDelayTimer = setTimeout(() => {
           if (this.state.phase !== 'PLAYING') return;
           this.localRoundState.roundStartLocalMs = performance.now();
           this.localRoundState.canAcceptClick = true;
           this.globe.setInteractive(canPlay);
           this._startClientCountdown();
-        }, 900);
+        }, 1520);
         return;
       }
 
@@ -965,9 +965,9 @@
             this.sound.playKO();
             this.ui.flashImpactBanner('ÉLIMINATION K.O.', msg.eliminatedNames.join(' & '), '#F43F8E');
           } else if (myRes && myRes.bullseye) {
-            this.ui.flashImpactBanner('BULLSEYE', `IMPACT DIRECT • +${myRes.points.toLocaleString('fr-FR')} PTS`, '#CCFF00');
+            this.ui.flashImpactBanner('BULLSEYE', `IMPACT DIRECT • +${myRes.points.toLocaleString('fr-FR')} PTS`, '#2DD4BF');
           } else if (msg.roundWinnerName && this.state.players.length > 1) {
-            this.ui.flashImpactBanner('MANCHE REMPORTÉE', msg.roundWinnerName, '#CCFF00');
+            this.ui.flashImpactBanner('MANCHE REMPORTÉE', msg.roundWinnerName, '#38BDF8');
           }
         };
 

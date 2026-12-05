@@ -676,9 +676,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .go-guest-note { margin-top: 14px; font-size: 13px; color: var(--lime); font-weight: 600; }
 
 /* ============================================================================
-   TWITCH / BROADCAST ESPORT STINGER SWEEP OVERLAYS (GSAP 3 — 60FPS GPU)
-   Authentic 3-blade Left-to-Right diagonal stinger cascade (LEC / VCT / RLCS).
-   All blades share identical 150vw width & -16deg slant for razor perfection.
+   LUXURY BROADCAST ESPORT STINGER SWEEP OVERLAYS (GSAP 3 — SILKY 60FPS GPU)
+   Championship palettes inspired by LoL Worlds, VALORANT Champions & BLAST:
+    - Standard/Round : Deep Velvet Sapphire + Iridescent Cyan-Indigo-Violet + Platinum
+    - Replay/Reveal  : Deep Abyssal Navy + Luminous Aurora Teal-Cyan + Ice-White
+    - Boss/Match Pt  : Royal Obsidian + Liquid Championship Gold + Champagne-White
    ============================================================================ */
 .es-overlay {
   position: fixed; inset: 0; pointer-events: none; overflow: hidden;
@@ -688,16 +690,37 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .es-stinger-wipe {
   z-index: 125;
   display: grid; place-items: center;
-  --sw-b1: var(--lime);
-  --sw-b2: var(--accent);
-}
-.es-stinger-wipe[data-variant="special"] {
-  --sw-b1: var(--gold);
-  --sw-b2: var(--accent);
+  --sw-grad-1: linear-gradient(115deg, #38bdf8 0%, #6366f1 52%, #a855f7 100%);
+  --sw-grad-2: linear-gradient(115deg, #0f254a 0%, #1d3f7a 52%, #312e81 100%);
+  --sw-body: linear-gradient(125deg, #050814 0%, #0b142a 48%, #060a18 100%);
+  --sw-aura: radial-gradient(ellipse at 50% 50%, rgba(56, 189, 248, 0.28) 0%, rgba(99, 102, 241, 0.14) 38%, transparent 72%);
+  --sw-accent: #7dd3fc;
+  --sw-bar-grad: linear-gradient(90deg, transparent 0%, #38bdf8 25%, #e0f2fe 50%, #818cf8 75%, transparent 100%);
+  --sw-title-grad: linear-gradient(180deg, #ffffff 0%, #dbeafe 100%);
+  --sw-rim: rgba(224, 242, 254, 0.88);
+  --sw-glow: rgba(56, 189, 248, 0.42);
 }
 .es-stinger-wipe[data-variant="replay"] {
-  --sw-b1: var(--sky);
-  --sw-b2: var(--lime);
+  --sw-grad-1: linear-gradient(115deg, #2dd4bf 0%, #38bdf8 55%, #818cf8 100%);
+  --sw-grad-2: linear-gradient(115deg, #092638 0%, #11435c 52%, #1d4e89 100%);
+  --sw-body: linear-gradient(125deg, #040a14 0%, #081a2c 48%, #040b16 100%);
+  --sw-aura: radial-gradient(ellipse at 50% 50%, rgba(45, 212, 191, 0.28) 0%, rgba(56, 189, 248, 0.14) 40%, transparent 72%);
+  --sw-accent: #5eead4;
+  --sw-bar-grad: linear-gradient(90deg, transparent 0%, #2dd4bf 25%, #f0fdfa 50%, #38bdf8 75%, transparent 100%);
+  --sw-title-grad: linear-gradient(180deg, #ffffff 0%, #ccfbf1 100%);
+  --sw-rim: rgba(204, 251, 241, 0.9);
+  --sw-glow: rgba(45, 212, 191, 0.44);
+}
+.es-stinger-wipe[data-variant="special"] {
+  --sw-grad-1: linear-gradient(115deg, #fef08a 0%, #f59e0b 52%, #d97706 100%);
+  --sw-grad-2: linear-gradient(115deg, #2b1a06 0%, #5c3a0b 52%, #854d0e 100%);
+  --sw-body: linear-gradient(125deg, #0a0806 0%, #1c140b 48%, #090705 100%);
+  --sw-aura: radial-gradient(ellipse at 50% 50%, rgba(251, 191, 36, 0.28) 0%, rgba(217, 119, 6, 0.14) 40%, transparent 72%);
+  --sw-accent: #fcd34d;
+  --sw-bar-grad: linear-gradient(90deg, transparent 0%, #f59e0b 25%, #fef9c3 50%, #d97706 75%, transparent 100%);
+  --sw-title-grad: linear-gradient(180deg, #ffffff 0%, #fef08a 100%);
+  --sw-rim: rgba(254, 249, 195, 0.92);
+  --sw-glow: rgba(251, 191, 36, 0.46);
 }
 
 .sw-blade {
@@ -705,161 +728,208 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   transform: skewX(-16deg) translateZ(0);
   will-change: transform;
 }
-.sw-blade-1 { z-index: 1; background: var(--sw-b1); }
-.sw-blade-2 { z-index: 2; background: var(--sw-b2); }
+.sw-blade-1 {
+  z-index: 1;
+  background: var(--sw-grad-1);
+  box-shadow: 0 0 42px var(--sw-glow);
+}
+.sw-blade-2 {
+  z-index: 2;
+  background: var(--sw-grad-2);
+  border-left: 2px solid var(--sw-rim);
+  border-right: 2px solid var(--sw-rim);
+}
 .sw-blade-3 {
   z-index: 3; overflow: hidden;
-  background: linear-gradient(135deg, #070a13 0%, #0d1424 55%, #070a13 100%);
-  border-left: 4px solid rgba(255, 255, 255, 0.85);
-  border-right: 4px solid rgba(255, 255, 255, 0.85);
+  background: var(--sw-body);
+  border-left: 2.5px solid var(--sw-rim);
+  border-right: 2.5px solid var(--sw-rim);
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.8);
 }
-.sw-pattern {
-  position: absolute; inset: 0; opacity: 0.06;
-  background: repeating-linear-gradient(
-    90deg,
-    transparent 0 56px,
-    #fff 56px 60px,
-    transparent 60px 140px
-  );
+
+.sw-aura {
+  position: absolute; inset: 0;
+  background: var(--sw-aura);
+  transform: skewX(16deg);
+  will-change: transform, opacity;
 }
+
+.sw-streaks {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+}
+.sw-streak {
+  position: absolute; left: 0; height: 2px; border-radius: 99px;
+  background: linear-gradient(90deg, transparent 0%, var(--sw-accent) 60%, #ffffff 100%);
+  opacity: 0.45;
+  will-change: transform, opacity;
+}
+.sw-streak.s1 { top: 22%; width: 34vw; height: 1.5px; opacity: 0.36; }
+.sw-streak.s2 { top: 38%; width: 48vw; height: 2px; opacity: 0.5; }
+.sw-streak.s3 { top: 65%; width: 42vw; height: 1.5px; opacity: 0.42; }
+.sw-streak.s4 { top: 80%; width: 30vw; height: 2px; opacity: 0.34; }
+
 .sw-sheen {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 28vw;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  position: absolute; top: 0; bottom: 0; left: 0; width: 36vw;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.09) 42%, rgba(255, 255, 255, 0.22) 50%, rgba(255, 255, 255, 0.09) 58%, transparent 100%);
   will-change: transform;
 }
 
 .sw-stamp {
   position: relative; z-index: 5;
   display: flex; flex-direction: column; align-items: center; text-align: center;
-  padding: 0 24px;
+  padding: 0 28px;
   will-change: transform, opacity;
 }
-.sw-emblem {
-  color: var(--sw-b1);
-  margin-bottom: 10px;
-  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.55));
+.sw-crest-wrap {
+  position: relative; margin-bottom: 12px;
+  display: grid; place-items: center;
+  will-change: transform, opacity;
 }
+.sw-crest-glow {
+  position: absolute; width: 130px; height: 76px; border-radius: 50%;
+  background: radial-gradient(circle, var(--sw-glow) 0%, transparent 72%);
+  pointer-events: none;
+}
+.sw-emblem {
+  position: relative; z-index: 2;
+  color: var(--sw-accent);
+  filter: drop-shadow(0 0 14px var(--sw-glow));
+}
+.sw-mask { overflow: hidden; padding: 2px 18px; }
 .sw-kicker {
-  font-family: var(--font-mono); font-size: 13px; font-weight: 700;
-  letter-spacing: 0.26em; text-transform: uppercase;
-  color: var(--sw-b1); margin-bottom: 6px;
+  font-family: var(--font-mono); font-size: 12.5px; font-weight: 700;
+  letter-spacing: 0.28em; text-transform: uppercase;
+  color: var(--sw-accent); margin-bottom: 6px;
+  will-change: transform, opacity;
 }
 .sw-title {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: clamp(54px, 8.2vw, 108px); line-height: 0.92;
-  letter-spacing: 0.05em; text-transform: uppercase; color: #fff;
-  text-shadow: 0 12px 36px rgba(0, 0, 0, 0.72);
+  font-size: clamp(56px, 8vw, 104px); line-height: 0.94;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  background: var(--sw-title-grad);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 10px 28px rgba(0, 0, 0, 0.65));
+  will-change: transform, opacity;
 }
 .sw-bar {
-  width: 220px; height: 4px; margin-top: 14px; border-radius: 2px;
-  background: linear-gradient(90deg, var(--sw-b2), var(--sw-b1));
-  transform-origin: center; will-change: transform;
+  width: 280px; height: 2.5px; margin-top: 16px; border-radius: 99px;
+  background: var(--sw-bar-grad);
+  transform-origin: center; will-change: transform, opacity;
 }
 
-/* 3. Classic Transparent Broadcast Matchup Intro (Live 3D Earth stays visible!) */
+/* 2. Luxury Transparent Broadcast Matchup Intro (Live 3D Earth stays visible!) */
 .es-versus { z-index: 116; }
 .esv-scrim {
   position: absolute; inset: 0;
-  background: radial-gradient(circle at 50% 50%, rgba(7, 10, 18, 0.34) 0%, rgba(7, 10, 18, 0.64) 100%);
+  background: radial-gradient(circle at 50% 50%, rgba(7, 11, 24, 0.34) 0%, rgba(5, 8, 18, 0.72) 100%);
   will-change: opacity;
 }
 .esv-letterbox {
-  position: absolute; left: 0; right: 0; height: 54px;
-  background: #060911;
+  position: absolute; left: 0; right: 0; height: 56px;
+  background: linear-gradient(90deg, #050814, #0a1226, #050814);
   will-change: transform;
 }
-.esv-letterbox-top { top: 0; border-bottom: 1px solid var(--line); }
-.esv-letterbox-bot { bottom: 0; border-top: 1px solid var(--line); }
+.esv-letterbox-top { top: 0; border-bottom: 1px solid rgba(125, 211, 252, 0.25); }
+.esv-letterbox-bot { bottom: 0; border-top: 1px solid rgba(125, 211, 252, 0.25); }
 
 .esv-content {
   position: relative; z-index: 3; width: 100%; height: 100%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
   padding: 68px 24px;
 }
 .esv-head { text-align: center; will-change: transform, opacity; }
 .esv-kicker {
   font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
-  letter-spacing: 0.24em; color: var(--lime); margin-bottom: 4px;
+  letter-spacing: 0.28em; color: #7dd3fc; margin-bottom: 5px;
 }
 .esv-mode {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: clamp(30px, 4vw, 44px); letter-spacing: 0.06em; text-transform: uppercase;
-  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.8);
+  font-size: clamp(32px, 4.2vw, 48px); letter-spacing: 0.06em; text-transform: uppercase;
+  background: linear-gradient(180deg, #ffffff 0%, #dbeafe 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.8));
 }
 .esv-roster {
-  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 18px;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 20px;
 }
 .esv-plate {
   display: flex; align-items: center; gap: 14px;
-  min-width: 245px; padding: 12px 18px 12px 14px; border-radius: 12px;
-  background: rgba(11, 16, 28, 0.92);
-  border: 1px solid var(--line-strong);
-  border-left: 4px solid var(--vs-color, var(--lime));
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65);
+  min-width: 255px; padding: 12px 20px 12px 14px; border-radius: 12px;
+  background: linear-gradient(135deg, rgba(10, 16, 32, 0.94), rgba(15, 23, 44, 0.92));
+  border: 1px solid rgba(186, 230, 253, 0.2);
+  border-left: 4px solid var(--vs-color, #38bdf8);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
   will-change: transform, opacity;
 }
 .esv-ship-mini { width: 66px; height: 66px; flex-shrink: 0; display: grid; place-items: center; }
 .esv-plate-info { text-align: left; }
 .esv-name {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 26px; text-transform: uppercase; line-height: 1;
+  font-size: 26px; text-transform: uppercase; line-height: 1; color: #fff;
 }
 .esv-ship {
   font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
-  color: var(--vs-color, var(--lime)); margin-top: 4px; letter-spacing: 0.08em;
+  color: var(--vs-color, #7dd3fc); margin-top: 4px; letter-spacing: 0.1em;
 }
 .esv-vs {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 38px; letter-spacing: 0.04em; color: #fff;
-  padding: 0 6px;
-  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.85);
+  font-size: 40px; letter-spacing: 0.05em; color: #e0f2fe;
+  padding: 0 8px;
+  filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.55));
   will-change: transform, opacity;
 }
 .esv-cd {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 68px; line-height: 1; color: var(--lime); min-height: 70px;
-  text-shadow: 0 8px 28px rgba(0, 0, 0, 0.85);
+  font-size: 74px; line-height: 1; color: #e0f2fe; min-height: 76px;
+  filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.6));
   will-change: transform, opacity;
 }
 
-/* 4. Classic Top Broadcast Callout Bar (F1 / LEC / VALORANT — crisp, non-blocking!) */
+/* 3. Luxury Top Broadcast Callout Bar (F1 / Worlds — sleek metallic silk, non-blocking!) */
 .es-impact {
   position: fixed; top: 74px; left: 0; right: 0; z-index: 115;
   display: flex; justify-content: center; pointer-events: none;
 }
 .esi-bar {
   position: relative; overflow: hidden;
-  display: inline-flex; align-items: center; gap: 14px;
-  padding: 11px 22px 11px 18px; border-radius: 8px;
-  background: rgba(11, 16, 28, 0.94);
-  border: 1px solid var(--line-strong);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.68);
+  display: inline-flex; align-items: center; gap: 16px;
+  padding: 12px 26px 12px 20px; border-radius: 10px;
+  background: linear-gradient(135deg, rgba(8, 13, 28, 0.96) 0%, rgba(14, 23, 46, 0.95) 100%);
+  border: 1px solid rgba(186, 230, 253, 0.22);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.72), 0 0 28px color-mix(in srgb, var(--imp-color, #38bdf8) 28%, transparent);
   will-change: transform, opacity;
+}
+.esi-top-glow {
+  position: absolute; top: 0; left: 10%; right: 10%; height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--imp-color, #38bdf8), #fff, var(--imp-color, #38bdf8), transparent);
+  opacity: 0.85;
 }
 .esi-accent {
   position: absolute; top: 0; bottom: 0; left: 0; width: 4px;
-  background: var(--imp-color, var(--lime));
+  background: linear-gradient(180deg, #fff 0%, var(--imp-color, #38bdf8) 55%, transparent 100%);
   transform-origin: center; will-change: transform;
 }
 .esi-sheen {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 80px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  position: absolute; top: 0; bottom: 0; left: 0; width: 110px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
   transform: skewX(-18deg); will-change: transform;
 }
 .esi-title {
   position: relative; z-index: 2;
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 26px; line-height: 1; letter-spacing: 0.05em; text-transform: uppercase;
-  color: var(--imp-color, var(--lime));
+  font-size: 27px; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--imp-color, #7dd3fc);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--imp-color, #38bdf8) 45%, transparent));
 }
 .esi-sep {
   position: relative; z-index: 2;
-  width: 1px; height: 18px; background: var(--line-strong);
+  width: 1px; height: 18px; background: rgba(255, 255, 255, 0.22);
 }
 .esi-sub {
   position: relative; z-index: 2;
   font-family: var(--font-mono); font-size: 12px; font-weight: 700;
-  letter-spacing: 0.08em; color: #fff;
+  letter-spacing: 0.1em; color: #f8fafc;
 }
 
 /* ============================================================================
