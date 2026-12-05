@@ -16,6 +16,7 @@ const scriptOrder = [
   'src/data/question-deck.js',
   'src/engine/audio.js',
   'src/engine/ships3d.js',
+  'src/engine/victory3d.js',
   'src/engine/globe3d.js',
   'src/engine/network.js',
   'src/engine/game.js',

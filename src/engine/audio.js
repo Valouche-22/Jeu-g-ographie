@@ -172,6 +172,39 @@
       notes.forEach((f, i) => this._tone(f, 0.62, 'triangle', 0.19, times[i], null, 0.025));
       this._tone(130.8, 1.2, 'sine', 0.26, 0.42, 65.4, 0.05);
     }
+
+    playVictoryHyperspace() {
+      // Deep rising starfighter warp turbine + sweeping lightspeed shimmer!
+      this._noise(2.2, 120, 3200, 0.24, 0);
+      this._tone(65, 2.0, 'sawtooth', 0.12, 0.05, 260, 0.35);
+      this._tone(130.8, 2.4, 'sine', 0.24, 0.05, 392, 0.4);
+      this._tone(261.6, 1.8, 'triangle', 0.11, 0.6, 523.25, 0.25);
+    }
+
+    playSpaceExplosion() {
+      // Resonant deep-space sub-bass shockwave boom + crackling debris tail
+      this._tone(96, 0.85, 'sine', 0.34, 0, 26, 0.01);
+      this._noise(0.78, 1400, 75, 0.28, 0.01);
+      this._tone(160, 0.42, 'triangle', 0.14, 0.02, 48, 0.01);
+    }
+
+    playVictoryFanfare() {
+      // Heroic championship brass/synth chord + soaring melodic triumph!
+      this._noise(0.65, 300, 2400, 0.16, 0);
+      this._tone(130.81, 1.9, 'sine', 0.30, 0.02, 65.4, 0.04);
+      const chord = [261.63, 329.63, 392.0, 523.25];
+      chord.forEach((f) => this._tone(f, 1.5, 'triangle', 0.11, 0.04, null, 0.06));
+      const melody = [
+        [523.25, 0.06, 0.36],
+        [659.25, 0.24, 0.36],
+        [783.99, 0.42, 0.42],
+        [1046.5, 0.64, 0.95],
+        [987.77, 1.05, 0.30],
+        [1046.5, 1.24, 1.15],
+        [1318.5, 1.28, 1.25]
+      ];
+      melody.forEach(([f, t, d]) => this._tone(f, d, 'triangle', 0.16, t, null, 0.03));
+    }
   }
 
   global.TBSound = { SoundEngine };

@@ -989,7 +989,7 @@
         this.globe.setInteractive(false);
         this.globe.setBossVisuals(false);
         this.globe.setAutoSpin(true);
-        this.sound.playVictory();
+        if (!global.TBVictory3D) this.sound.playVictory();
         this.ui.onGameOver(this.state, this.net.myId);
       }
     }

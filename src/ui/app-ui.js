@@ -39,6 +39,7 @@
       this.globe = null;
       this.sound = null;
       this.motion = global.TBMotion ? new global.TBMotion.EsportMotion() : null;
+      this.victory3d = null;
       this.homeShipViewer = null;
       this.hangarViewer = null;
       this._vsViewers = [];
@@ -56,6 +57,12 @@
       this.game = game;
       this.globe = globe;
       this.sound = sound;
+
+      if (global.TBVictory3D && global.TBVictory3D.VictoryCinematicEngine) {
+        this.victory3d = new global.TBVictory3D.VictoryCinematicEngine(
+          document.getElementById('victory-3d-stage')
+        );
+      }
 
       if (global.TBShips && global.TBShips.StudioShipViewer) {
         const homeStage = document.getElementById('home-ship-stage');
@@ -473,6 +480,10 @@
       document.getElementById('btn-go-rematch')?.addEventListener('click', () => this.game.startMatch());
       document.getElementById('btn-go-lobby')?.addEventListener('click', () => this.game.returnToLobbyInRoom());
       document.getElementById('btn-go-leave')?.addEventListener('click', () => this.game.leaveCurrentRoom());
+      document.getElementById('btn-skip-victory')?.addEventListener('click', () => {
+        this.sound.playClick();
+        if (this.victory3d) this.victory3d.skipToPodium();
+      });
 
       document.getElementById('photo-lightbox')?.addEventListener('click', () => {
         document.getElementById('photo-lightbox').classList.add('hidden');
@@ -610,6 +621,9 @@
         const inGameOver = nextPhase === 'GAMEOVER';
 
         if (!inMenu) this.inJoinView = false;
+        if (!inGameOver && this.victory3d && this.victory3d.running) {
+          this.victory3d.stop();
+        }
         if (inMenu || inLobby) {
           this.motion?.cancelMatchOverlays();
           this._disposeVsViewers();
@@ -632,7 +646,6 @@
         if (prevPhase !== nextPhase && this.motion) {
           if (inMenu && !this.inJoinView) this.motion.animatePanelIn(document.getElementById('screen-menu'));
           else if (inLobby) this.motion.animatePanelIn(document.getElementById('screen-lobby'));
-          else if (inGameOver) this.motion.animatePanelIn(document.getElementById('screen-gameover'));
         }
       };
 
@@ -640,12 +653,10 @@
         prevPhase !== nextPhase &&
         ((prevPhase === 'MENU' && nextPhase === 'LOBBY') ||
           ((prevPhase === 'LOBBY' || prevPhase === 'GAMEOVER' || prevPhase === 'PLAYING' || prevPhase === 'REVEAL') && nextPhase === 'MENU') ||
-          (prevPhase === 'GAMEOVER' && nextPhase === 'LOBBY') ||
-          (prevPhase === 'REVEAL' && nextPhase === 'GAMEOVER'));
+          (prevPhase === 'GAMEOVER' && nextPhase === 'LOBBY'));
 
       if (shouldWipe) {
-        const wipeLabel = nextPhase === 'GAMEOVER' ? 'FIN DE PARTIE' : nextPhase === 'LOBBY' ? 'SALON' : 'TERRA BREAKER';
-        this.playScreenWipe(applyScreens, wipeLabel);
+        this.playScreenWipe(applyScreens);
       } else {
         applyScreens();
       }
@@ -1001,7 +1012,6 @@
     }
 
     onGameOver(state, myId) {
-      this.onStateUpdate(state, myId);
       const isHost = state.hostId === myId;
       const summary = state.matchSummary || [];
       const winners = summary.filter((s) => state.winnerIds.includes(s.id));
@@ -1029,10 +1039,10 @@
             <div class="go-row" style="--g-color:${escHtml(s.color)}">
               <div class="go-rank">#${idx + 1}</div>
               <div>
-                <div style="font-family:var(--font-display);font-weight:900;font-style:italic;font-size:24px;text-transform:uppercase">${escHtml(s.name)}</div>
+                <div style="font-family:var(--font-display);font-weight:900;font-style:italic;font-size:22px;text-transform:uppercase">${escHtml(s.name)}</div>
                 <div class="go-stat-lbl">${s.id === myId ? 'Vous' : 'Adversaire'}</div>
               </div>
-              <div><div class="go-stat-lbl">${mainLbl}</div><div class="go-stat-val" style="color:var(--lime)">${mainVal}</div></div>
+              <div><div class="go-stat-lbl">${mainLbl}</div><div class="go-stat-val" style="color:#7dd3fc">${mainVal}</div></div>
               <div><div class="go-stat-lbl">Bullseyes</div><div class="go-stat-val">${s.bullseyes}</div></div>
               <div><div class="go-stat-lbl">Meilleur tir</div><div class="go-stat-val">${s.bestDistKm == null ? '—' : s.bestDistKm === 0 ? '0 km' : `${s.bestDistKm} km`}</div></div>
               <div><div class="go-stat-lbl">Série max</div><div class="go-stat-val">🔥 ×${s.maxStreak}</div></div>
@@ -1043,6 +1053,40 @@
       document.getElementById('btn-go-rematch').classList.toggle('hidden', !isHost);
       document.getElementById('btn-go-lobby').classList.toggle('hidden', !isHost);
       document.getElementById('go-guest-note').classList.toggle('hidden', isHost);
+
+      const topBanner = document.getElementById('go-top-banner');
+      const bottomDock = document.getElementById('go-bottom-dock');
+      const skipBtn = document.getElementById('btn-skip-victory');
+
+      const revealPodiumUI = () => {
+        skipBtn?.classList.add('hidden');
+        topBanner?.classList.remove('hidden');
+        bottomDock?.classList.remove('hidden');
+        if (this.motion) {
+          this.motion.animatePanelIn(topBanner);
+          this.motion.animatePanelIn(bottomDock);
+        }
+      };
+
+      const launchVictoryStage = () => {
+        this.onStateUpdate(state, myId);
+        if (this.victory3d) {
+          topBanner?.classList.add('hidden');
+          bottomDock?.classList.add('hidden');
+          skipBtn?.classList.remove('hidden');
+          this.victory3d.start({
+            summary,
+            winnerIds: state.winnerIds || [],
+            sound: this.sound,
+            onLanded: revealPodiumUI
+          });
+        } else {
+          revealPodiumUI();
+        }
+      };
+
+      // Clean wordless liquid-silk transition directly into the 3D Hyperspace Launch!
+      this.playScreenWipe(launchVictoryStage);
     }
 
     triggerEMPGlitch(attackerName) {

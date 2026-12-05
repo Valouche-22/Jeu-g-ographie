@@ -654,43 +654,74 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .reveal-php { font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-align: right; }
 
 /* ============================================================================
-   SCREEN 4 : CLEAN PODIUM
+   SCREEN 4 : EPIC 3D HYPERSPACE & LIVE CHAMPIONSHIP PODIUM
+   Full-screen 3D Three.js stage in center, floating Winner Banner on top,
+   and sleek Results + Rematch Dock anchored cleanly at the bottom!
    ============================================================================ */
 .gameover-overlay {
   position: fixed; inset: 0; z-index: 50;
-  background: rgba(6, 9, 16, 0.86);
-  display: grid; place-items: center; padding: 24px;
+  background: #030612;
+  pointer-events: auto;
 }
+.victory-3d-stage {
+  position: absolute; inset: 0; z-index: 1;
+}
+.victory-vignette {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(4, 7, 16, 0.72) 0%, transparent 24%, transparent 66%, rgba(4, 7, 16, 0.88) 100%);
+}
+.go-skip-btn {
+  position: fixed; bottom: 26px; right: 28px; z-index: 12;
+  background: rgba(10, 15, 28, 0.86); border-color: rgba(186, 230, 253, 0.35);
+}
+.go-top-banner {
+  position: fixed; top: 34px; left: 0; right: 0; z-index: 8;
+  text-align: center; pointer-events: none; padding: 0 24px;
+}
+.go-kicker {
+  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  letter-spacing: 0.24em; text-transform: uppercase; color: #7dd3fc;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+}
+.go-winner {
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: clamp(44px, 6.2vw, 72px); line-height: 0.94; text-transform: uppercase;
+  margin-top: 4px;
+  background: linear-gradient(180deg, #ffffff 0%, #fef08a 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.85));
+}
+
 .gameover-card {
-  position: relative; overflow: hidden;
-  width: 100%; max-width: 780px;
-  background: linear-gradient(155deg, #0d1426 0%, #090e1b 100%);
+  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 10;
+  overflow: hidden;
+  width: min(820px, calc(100vw - 28px));
+  background: rgba(9, 14, 27, 0.90);
   border: 1px solid rgba(186, 230, 253, 0.22);
-  border-radius: 18px; padding: 32px;
-  box-shadow: 0 36px 96px rgba(0, 0, 0, 0.85), 0 0 60px rgba(56, 189, 248, 0.14);
+  border-radius: 16px; padding: 18px 22px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.82), 0 0 46px rgba(56, 189, 248, 0.14);
 }
 .go-top-beam {
   position: absolute; top: 0; left: 8%; right: 8%; height: 2px;
-  background: linear-gradient(90deg, transparent, #38bdf8, #ffffff, #818cf8, transparent);
+  background: linear-gradient(90deg, transparent, #38bdf8, #ffffff, #ffd166, transparent);
   transform-origin: center; will-change: transform, opacity;
 }
-.go-kicker { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lime); }
-.go-winner {
-  font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: clamp(44px, 6vw, 68px); line-height: 0.96; text-transform: uppercase; margin: 6px 0 22px;
-}
-.go-table { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+.go-table { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; max-height: 205px; overflow-y: auto; }
 .go-row {
-  display: grid; grid-template-columns: 44px 1.4fr repeat(4, 1fr); gap: 10px; align-items: center;
-  padding: 12px 16px; border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line);
+  display: grid; grid-template-columns: 42px 1.4fr repeat(4, 1fr); gap: 10px; align-items: center;
+  padding: 9px 14px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045); border: 1px solid var(--line);
   border-left: 4px solid var(--g-color, var(--lime));
 }
-.go-rank { font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: 28px; color: var(--gold); }
-.go-stat-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-dim); }
-.go-stat-val { font-family: var(--font-mono); font-size: 15px; font-weight: 700; }
+.go-rank { font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: 25px; color: var(--gold); }
+.go-stat-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-dim); }
+.go-stat-val { font-family: var(--font-mono); font-size: 14px; font-weight: 700; }
 .go-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.go-guest-note { margin-top: 14px; font-size: 13px; color: var(--lime); font-weight: 600; }
+.go-actions .btn-primary,
+.go-actions .btn-lime,
+.go-actions .btn-outline { height: 46px; font-size: 18px; }
+.go-guest-note { margin-top: 10px; font-size: 13px; color: #7dd3fc; font-weight: 600; }
 
 /* ============================================================================
    LUXURY BROADCAST ESPORT STINGER SWEEP OVERLAYS (GSAP 3 — SILKY 60FPS GPU)
@@ -814,77 +845,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .sw-mote.m9 { top: 21%; width: 5px; height: 5px; }
 .sw-mote.m10 { top: 84%; width: 7px; height: 7px; }
 
-/* Broadcast Viewfinder Frame & Micro Telemetry */
-.sw-frame {
-  position: absolute; inset: clamp(22px, 3.5vw, 44px); z-index: 4;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-.sw-corner {
-  position: absolute; width: 26px; height: 26px;
-  border-color: var(--sw-rim); border-style: solid; opacity: 0.72;
-}
-.sw-corner.tl { top: 0; left: 0; border-width: 2px 0 0 2px; }
-.sw-corner.tr { top: 0; right: 0; border-width: 2px 2px 0 0; }
-.sw-corner.bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
-.sw-corner.br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
-.sw-meta-top, .sw-meta-bot {
-  position: absolute; left: 50%; transform: translateX(-50%);
-  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
-  letter-spacing: 0.34em; color: rgba(248, 250, 252, 0.42);
-  white-space: nowrap;
-}
-.sw-meta-top { top: 2px; }
-.sw-meta-bot { bottom: 2px; }
-
-/* Center Hero Stage */
+/* Center Minimal Typography Stage (ZERO bulky logo, ZERO filler framing!) */
 .sw-stamp {
   position: relative; z-index: 5;
   display: flex; flex-direction: column; align-items: center; text-align: center;
   padding: 0 28px;
   will-change: transform, opacity;
-}
-.sw-ghost {
-  position: absolute; top: 50%; left: 50%;
-  transform: translate(-50%, -50%);
-  font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: clamp(120px, 19vw, 260px); line-height: 0.85;
-  letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
-  color: var(--sw-accent); opacity: 0; pointer-events: none;
-  will-change: transform, opacity;
-}
-.sw-rings {
-  position: absolute; top: 50%; left: 50%;
-  width: 320px; height: 320px;
-  margin-left: -160px; margin-top: -160px;
-  display: grid; place-items: center;
-  color: var(--sw-accent); pointer-events: none;
-  will-change: transform, opacity;
-}
-.sw-ring-outer, .sw-ring-inner {
-  position: absolute; will-change: transform, opacity;
-}
-.sw-pulse-ring {
-  position: absolute; width: 130px; height: 130px; border-radius: 50%;
-  border: 2px solid var(--sw-rim);
-  box-shadow: 0 0 28px var(--sw-glow);
-  will-change: transform, opacity;
-}
-
-.sw-crest-wrap {
-  position: relative; margin-bottom: 14px;
-  display: grid; place-items: center;
-  will-change: transform, opacity;
-}
-.sw-crest-glow {
-  position: absolute; width: 150px; height: 86px; border-radius: 50%;
-  background: radial-gradient(circle, var(--sw-glow) 0%, transparent 72%);
-  pointer-events: none;
-}
-.sw-emblem {
-  position: relative; z-index: 2;
-  color: var(--sw-accent);
-  filter: drop-shadow(0 0 16px var(--sw-glow));
 }
 .sw-mask { overflow: hidden; padding: 2px 18px; position: relative; z-index: 2; }
 .sw-kicker {
@@ -1441,12 +1407,20 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     </div>
   </section>
 
-  <!-- SCREEN 4 : CLEAN PODIUM -->
+  <!-- SCREEN 4 : EPIC 3D HYPERSPACE & LIVE CHAMPIONSHIP PODIUM -->
   <section id="screen-gameover" class="gameover-overlay hidden">
-    <div class="gameover-card">
-      <div class="go-top-beam"></div>
+    <div id="victory-3d-stage" class="victory-3d-stage"></div>
+    <div class="victory-vignette"></div>
+
+    <button type="button" id="btn-skip-victory" class="nav-pill go-skip-btn">Passer ⏭</button>
+
+    <div id="go-top-banner" class="go-top-banner hidden">
       <div id="go-kicker" class="go-kicker anim-stagger">FIN DE PARTIE</div>
       <h2 id="go-winner" class="go-winner anim-stagger">VICTOIRE</h2>
+    </div>
+
+    <div id="go-bottom-dock" class="gameover-card hidden">
+      <div class="go-top-beam"></div>
       <div id="go-table" class="go-table anim-stagger"></div>
       <div class="go-actions anim-stagger">
         <button type="button" id="btn-go-rematch" class="btn-primary">Rejouer dans ce salon</button>
@@ -1460,9 +1434,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   </section>
 
   <!-- ======================================================================
-       CINEMA BROADCAST ESPORT STINGER SWEEP OVERLAYS (GSAP 3 — SILKY 60FPS GPU)
+       PURE LIQUID-SILK BROADCAST TRANSITION OVERLAYS (GSAP 3 — 60FPS GPU)
        ====================================================================== -->
-  <!-- 1. Iridescent 3-Blade Left->Right Broadcast Stinger Sweep (Screens, Rounds & Replay!) -->
+  <!-- 1. Pure Iridescent 3-Blade Silk Stinger Sweep (Zero bulky logo, zero filler text!) -->
   <div id="es-stinger-wipe" class="es-overlay es-stinger-wipe hidden" data-variant="brand" aria-hidden="true">
     <div class="sw-blade sw-blade-1"></div>
     <div class="sw-blade sw-blade-2"></div>
@@ -1489,51 +1463,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       <div class="sw-sheen"></div>
     </div>
 
-    <!-- Broadcast Viewfinder Frame & Micro Telemetry -->
-    <div class="sw-frame">
-      <span class="sw-corner tl"></span>
-      <span class="sw-corner tr"></span>
-      <span class="sw-corner bl"></span>
-      <span class="sw-corner br"></span>
-      <div class="sw-meta-top">TERRA BREAKER 3D // LIVE BROADCAST</div>
-      <div class="sw-meta-bot">ORBITAL GEOGRAPHY ARENA</div>
-    </div>
-
-    <!-- Center Hero Stage (Ghost Watermark + Dual Orbital Telemetry Rings + Drawn Globe Crest + Silk Type) -->
     <div class="sw-stamp">
-      <div id="sw-ghost" class="sw-ghost">TERRA BREAKER</div>
-
-      <div class="sw-rings" aria-hidden="true">
-        <div class="sw-pulse-ring"></div>
-        <svg class="sw-ring-outer" viewBox="0 0 320 320" width="320" height="320" fill="none">
-          <circle cx="160" cy="160" r="146" stroke="currentColor" stroke-width="1" stroke-dasharray="58 24 14 24" opacity="0.38" />
-          <circle cx="160" cy="160" r="134" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="2 10" />
-        </svg>
-        <svg class="sw-ring-inner" viewBox="0 0 240 240" width="240" height="240" fill="none">
-          <circle cx="120" cy="120" r="102" stroke="currentColor" stroke-width="1.2" stroke-dasharray="36 44" opacity="0.45" />
-          <polygon points="120,10 124,18 116,18" fill="currentColor" opacity="0.7" />
-          <polygon points="120,230 124,222 116,222" fill="currentColor" opacity="0.7" />
-        </svg>
-      </div>
-
-      <div class="sw-crest-wrap">
-        <div class="sw-crest-glow"></div>
-        <svg class="sw-emblem" viewBox="0 0 120 72" width="114" height="68" fill="none">
-          <!-- Left Wing Chevrons -->
-          <path class="sw-draw" d="M26 18L10 36L26 54" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-          <path class="sw-draw" d="M36 24L24 36L36 48" stroke="rgba(255,255,255,0.8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-          <!-- Center Orbital Globe Meridian Crest -->
-          <circle class="sw-draw" cx="60" cy="36" r="22" stroke="currentColor" stroke-width="2.2" />
-          <ellipse class="sw-draw" cx="60" cy="36" rx="10" ry="22" stroke="rgba(255,255,255,0.75)" stroke-width="1.6" />
-          <line class="sw-draw" x1="38" y1="36" x2="82" y2="36" stroke="rgba(255,255,255,0.58)" stroke-width="1.5" />
-          <polygon class="sw-draw" points="60,26 70,36 60,46 50,36" stroke="#FFFFFF" stroke-width="1.8" fill="rgba(255,255,255,0.14)" />
-          <!-- Right Wing Chevrons -->
-          <path class="sw-draw" d="M84 24L96 36L84 48" stroke="rgba(255,255,255,0.8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-          <path class="sw-draw" d="M94 18L110 36L94 54" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </div>
-      <div class="sw-mask"><div id="sw-kicker" class="sw-kicker">CATÉGORIE</div></div>
-      <div class="sw-mask"><div id="sw-title" class="sw-title">TERRA BREAKER</div></div>
+      <div class="sw-mask"><div id="sw-kicker" class="sw-kicker"></div></div>
+      <div class="sw-mask"><div id="sw-title" class="sw-title"></div></div>
       <div class="sw-bar-wrap">
         <div class="sw-bar"></div>
         <div class="sw-bar-flare"></div>
@@ -1541,7 +1473,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     </div>
   </div>
 
-  <!-- 2. Cinema Transparent Broadcast VERSUS Intro (Live 3D Earth stays visible!) -->
+  <!-- 2. Transparent Broadcast VERSUS Intro (Live 3D Earth stays visible!) -->
   <div id="es-versus" class="es-overlay es-versus hidden" aria-hidden="true">
     <div class="esv-scrim"></div>
     <div class="esv-horizon"></div>
@@ -1549,7 +1481,6 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     <div class="esv-letterbox esv-letterbox-bot"></div>
     <div class="esv-content">
       <div class="esv-head">
-        <div class="esv-kicker">MATCH OFFICIEL</div>
         <div id="esv-mode" class="esv-mode">CHAOS TOTAL</div>
         <div class="esv-head-rule"></div>
       </div>
@@ -1561,17 +1492,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     </div>
   </div>
 
-  <!-- 3. Cinema Top Broadcast Callout Bar (F1 / Worlds — drawn crest + shimmer, non-blocking!) -->
+  <!-- 3. Clean Top Broadcast Callout Bar (NEVER covers center globe!) -->
   <div id="es-impact" class="es-impact hidden" aria-hidden="true">
     <div class="esi-bar">
       <div class="esi-top-glow"></div>
       <div class="esi-bottom-glow"></div>
       <div class="esi-accent"></div>
       <div class="esi-sheen"></div>
-      <svg class="esi-star" viewBox="0 0 36 36" width="28" height="28" fill="none">
-        <polygon class="esi-star-draw" points="18,3 33,18 18,33 3,18" stroke="currentColor" stroke-width="2.2" />
-        <polygon class="esi-star-draw" points="18,10 26,18 18,26 10,18" stroke="#FFFFFF" stroke-width="1.6" fill="rgba(255,255,255,0.16)" />
-      </svg>
       <div id="esi-title" class="esi-title">BULLSEYE</div>
       <div class="esi-sep"></div>
       <div id="esi-sub" class="esi-sub">IMPACT DIRECT • +2 400 PTS</div>
@@ -4393,6 +4320,39 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       notes.forEach((f, i) => this._tone(f, 0.62, 'triangle', 0.19, times[i], null, 0.025));
       this._tone(130.8, 1.2, 'sine', 0.26, 0.42, 65.4, 0.05);
     }
+
+    playVictoryHyperspace() {
+      // Deep rising starfighter warp turbine + sweeping lightspeed shimmer!
+      this._noise(2.2, 120, 3200, 0.24, 0);
+      this._tone(65, 2.0, 'sawtooth', 0.12, 0.05, 260, 0.35);
+      this._tone(130.8, 2.4, 'sine', 0.24, 0.05, 392, 0.4);
+      this._tone(261.6, 1.8, 'triangle', 0.11, 0.6, 523.25, 0.25);
+    }
+
+    playSpaceExplosion() {
+      // Resonant deep-space sub-bass shockwave boom + crackling debris tail
+      this._tone(96, 0.85, 'sine', 0.34, 0, 26, 0.01);
+      this._noise(0.78, 1400, 75, 0.28, 0.01);
+      this._tone(160, 0.42, 'triangle', 0.14, 0.02, 48, 0.01);
+    }
+
+    playVictoryFanfare() {
+      // Heroic championship brass/synth chord + soaring melodic triumph!
+      this._noise(0.65, 300, 2400, 0.16, 0);
+      this._tone(130.81, 1.9, 'sine', 0.30, 0.02, 65.4, 0.04);
+      const chord = [261.63, 329.63, 392.0, 523.25];
+      chord.forEach((f) => this._tone(f, 1.5, 'triangle', 0.11, 0.04, null, 0.06));
+      const melody = [
+        [523.25, 0.06, 0.36],
+        [659.25, 0.24, 0.36],
+        [783.99, 0.42, 0.42],
+        [1046.5, 0.64, 0.95],
+        [987.77, 1.05, 0.30],
+        [1046.5, 1.24, 1.15],
+        [1318.5, 1.28, 1.25]
+      ];
+      melody.forEach(([f, t, d]) => this._tone(f, d, 'triangle', 0.16, t, null, 0.03));
+    }
   }
 
   global.TBSound = { SoundEngine };
@@ -5086,6 +5046,969 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     animateShip,
     StudioShipViewer
   };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>/* === src/engine/victory3d.js === */
+// ============================================================================
+// TERRA BREAKER 3D v8.0 — Epic 3D Hyperspace & Mario Kart Championship Podium
+// Full Three.js real-time 3D victory sequence:
+//  - Act 1 (0.0s - 2.2s): Lightspeed Hyperspace Warp launch + dynamic FOV surge + barrel roll
+//  - Act 2 (2.2s - 5.6s): Slalom through sculpted 3D asteroids, 4 ringed planets & 3 explosions
+//  - Act 3 (5.6s - 7.6s): Dramatic arrival & landing onto the 3-tier 3D Championship Podium
+//  - Finale (7.6s+)     : Endless live 3D orbiting Podium with golden fireworks & ships!
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  function makePlanetTexture(style) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+
+    if (style === 'sapphire') {
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, '#0f2952');
+      grad.addColorStop(0.22, '#2563eb');
+      grad.addColorStop(0.38, '#38bdf8');
+      grad.addColorStop(0.55, '#1e3a8a');
+      grad.addColorStop(0.72, '#6366f1');
+      grad.addColorStop(1, '#0c1b3a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 256);
+      for (let i = 0; i < 36; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(186,230,253,0.16)' : 'rgba(15,23,42,0.18)';
+        ctx.fillRect(0, (i * 256) / 36, 512, 2 + (i % 5) * 1.8);
+      }
+    } else if (style === 'molten') {
+      ctx.fillStyle = '#1a1218';
+      ctx.fillRect(0, 0, 512, 256);
+      for (let i = 0; i < 45; i++) {
+        ctx.strokeStyle = i % 3 === 0 ? 'rgba(255,107,43,0.85)' : 'rgba(245,158,11,0.55)';
+        ctx.lineWidth = 1.5 + (i % 4);
+        ctx.beginPath();
+        let x = (i * 47) % 512;
+        let y = (i * 29) % 256;
+        ctx.moveTo(x, y);
+        for (let k = 0; k < 5; k++) {
+          x += ((k * 37 + i * 13) % 70) - 35;
+          y += ((k * 23 + i * 19) % 50) - 25;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, 512, 256);
+      grad.addColorStop(0, '#0f4c5c');
+      grad.addColorStop(0.5, '#2dd4bf');
+      grad.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 256);
+      for (let i = 0; i < 28; i++) {
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ctx.beginPath();
+        ctx.arc((i * 83) % 512, (i * 41) % 256, 6 + (i % 16), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function makeAsteroidGeometry(radius, seed) {
+    const geo = new THREE.IcosahedronGeometry(radius, 1);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+      const n =
+        0.74 +
+        0.22 * Math.sin(vx * 3.1 + seed) * Math.cos(vy * 2.7 - seed) +
+        0.16 * Math.cos(vz * 3.7 + seed * 1.7);
+      pos.setXYZ(i, vx * n, vy * n, vz * n);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  class VictoryCinematicEngine {
+    constructor(containerEl) {
+      this.container = containerEl;
+      this.running = false;
+      this._rafId = null;
+      this._onResize = null;
+      this.renderer = null;
+      this.scene = null;
+      this.camera = null;
+    }
+
+    start({ summary = [], winnerIds = [], sound = null, onPhaseChange = null, onLanded = null }) {
+      this.stop();
+      if (!this.container || typeof THREE === 'undefined') {
+        if (onLanded) onLanded();
+        return;
+      }
+
+      this.running = true;
+      this.sound = sound;
+      this.onPhaseChange = onPhaseChange;
+      this.onLanded = onLanded;
+      this.landedFired = false;
+      this.elapsed = 0;
+      this.flightDuration = 7.6;
+      this.shakeMag = 0;
+      this.explosions = [];
+      this.fountainParticles = [];
+      this.asteroids = [];
+      this.planets = [];
+      this.podiumShips = [];
+      this.holoRings = [];
+      this.triggeredExplosions = [false, false, false];
+      this.lastPhaseTag = '';
+      this._camInit = false;
+      this._nextFireworkAt = 0;
+
+      const w = this.container.clientWidth || window.innerWidth;
+      const h = this.container.clientHeight || window.innerHeight;
+
+      this.scene = new THREE.Scene();
+      this.scene.fog = new THREE.FogExp2(0x030612, 0.0038);
+
+      this.camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 450);
+
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: false,
+        powerPreference: 'high-performance'
+      });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setSize(w, h);
+      this.renderer.setClearColor(0x030612, 1);
+      this.container.innerHTML = '';
+      this.container.appendChild(this.renderer.domElement);
+
+      this._onResize = () => {
+        if (!this.renderer || !this.camera) return;
+        const nw = this.container.clientWidth || window.innerWidth;
+        const nh = this.container.clientHeight || window.innerHeight;
+        this.camera.aspect = nw / nh;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(nw, nh);
+      };
+      window.addEventListener('resize', this._onResize);
+
+      // Winner + Runners-up
+      const winner =
+        summary.find((s) => winnerIds.includes(s.id)) ||
+        summary[0] || { name: 'CHAMPION', avatar: 'crown', color: '#38BDF8' };
+      this.winner = winner;
+      const others = summary.filter((s) => s.id !== winner.id).slice(0, 2);
+      this.runnersUp = others;
+
+      this._setupLights();
+      this._buildHyperspaceStars();
+      this._buildFlightPath();
+      this._buildPlanets();
+      this._buildAsteroids();
+      this._buildWinnerShip();
+      this._buildPodiumArena();
+
+      if (this.sound && this.sound.playVictoryHyperspace) {
+        this.sound.playVictoryHyperspace();
+      } else if (this.sound && this.sound.playStinger) {
+        this.sound.playStinger(true);
+      }
+
+      this._lastTime = performance.now();
+      this._tick();
+    }
+
+    skipToPodium() {
+      if (!this.running || this.landedFired) return;
+      this.elapsed = this.flightDuration;
+      this.triggeredExplosions = [true, true, true];
+      if (this.camera && this.podiumCenter) {
+        this.camera.fov = 44;
+        this.camera.updateProjectionMatrix();
+        this.camera.position.set(this.podiumCenter.x, 4.3, this.podiumCenter.z + 13.8);
+        this.camera.lookAt(this.podiumCenter.x, 1.95, this.podiumCenter.z);
+      }
+      this._onTouchdown();
+    }
+
+    stop() {
+      this.running = false;
+      if (this._rafId) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = null;
+      }
+      if (this._onResize) {
+        window.removeEventListener('resize', this._onResize);
+        this._onResize = null;
+      }
+      if (this.scene) {
+        this.scene.traverse((obj) => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+            else obj.material.dispose();
+          }
+        });
+      }
+      if (this.renderer) {
+        try { this.renderer.dispose(); } catch {}
+        this.renderer = null;
+      }
+      if (this.container) this.container.innerHTML = '';
+      this.scene = null;
+      this.camera = null;
+    }
+
+    _setupLights() {
+      this.scene.add(new THREE.AmbientLight(0x88a8e6, 0.95));
+
+      const sun = new THREE.DirectionalLight(0xfff4d9, 2.0);
+      sun.position.set(24, 30, 18);
+      this.scene.add(sun);
+
+      const rim = new THREE.DirectionalLight(0x38bdf8, 1.45);
+      rim.position.set(-28, 10, -24);
+      this.scene.add(rim);
+
+      this.shipLight = new THREE.PointLight(new THREE.Color(this.winner.color || '#38BDF8'), 3.2, 26);
+      this.scene.add(this.shipLight);
+
+      // Podium warm golden spotlight illumination
+      const podKey = new THREE.PointLight(0xffd166, 3.0, 32);
+      podKey.position.set(0, 11, -238);
+      const podFill = new THREE.PointLight(0x38bdf8, 2.0, 34);
+      podFill.position.set(0, 4, -228);
+      this.scene.add(podKey, podFill);
+    }
+
+    _buildHyperspaceStars() {
+      this.starCount = 620;
+      this.starData = [];
+      const positions = new Float32Array(this.starCount * 6);
+      const colors = new Float32Array(this.starCount * 6);
+
+      const palette = [
+        new THREE.Color(0xe0f2fe),
+        new THREE.Color(0x38bdf8),
+        new THREE.Color(0x818cf8),
+        new THREE.Color(0xfef08a)
+      ];
+
+      for (let i = 0; i < this.starCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const rad = 5 + Math.random() * 54;
+        const x = Math.cos(angle) * rad;
+        const y = Math.sin(angle) * rad;
+        const z = -Math.random() * 290;
+        const col = palette[i % palette.length];
+        this.starData.push({ x, y, z, speed: 0.7 + Math.random() * 0.9 });
+
+        for (let k = 0; k < 2; k++) {
+          const idx = (i * 2 + k) * 3;
+          colors[idx] = col.r;
+          colors[idx + 1] = col.g;
+          colors[idx + 2] = col.b;
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      this.starLines = new THREE.LineSegments(
+        geo,
+        new THREE.LineBasicMaterial({
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.88,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      this.scene.add(this.starLines);
+    }
+
+    _buildFlightPath() {
+      this.podiumCenter = new THREE.Vector3(0, 0, -242);
+      this.podiumLandPos = new THREE.Vector3(0, 2.55, -242);
+
+      // Sweeping Mario-Kart-style 3D space slalom leading smoothly into the Championship Podium!
+      this.flightCurve = new THREE.CatmullRomCurve3(
+        [
+          new THREE.Vector3(0, 1.8, 0),
+          new THREE.Vector3(-4.2, 3.0, -42),
+          new THREE.Vector3(-7.4, 2.0, -82),
+          new THREE.Vector3(6.8, -0.8, -124),
+          new THREE.Vector3(-6.0, 3.4, -166),
+          new THREE.Vector3(3.6, 2.6, -204),
+          new THREE.Vector3(0, 4.4, -228),
+          this.podiumLandPos.clone()
+        ],
+        false,
+        'catmullrom',
+        0.5
+      );
+    }
+
+    _buildPlanets() {
+      // 1. Massive Ringed Sapphire Gas Giant
+      const p1Group = new THREE.Group();
+      const p1Mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(15, 42, 32),
+        new THREE.MeshStandardMaterial({ map: makePlanetTexture('sapphire'), roughness: 0.65, metalness: 0.15 })
+      );
+      const ring1 = new THREE.Mesh(
+        new THREE.RingGeometry(20, 32, 64),
+        new THREE.MeshBasicMaterial({
+          color: 0x7dd3fc,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.42
+        })
+      );
+      ring1.rotation.x = Math.PI * 0.43;
+      ring1.rotation.y = 0.24;
+      const ring1b = new THREE.Mesh(
+        new THREE.RingGeometry(23.5, 25.5, 64),
+        new THREE.MeshBasicMaterial({
+          color: 0xe0f2fe,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.58
+        })
+      );
+      ring1b.rotation.copy(ring1.rotation);
+      p1Group.add(p1Mesh, ring1, ring1b);
+      p1Group.position.set(27, 4, -86);
+      this.scene.add(p1Group);
+      this.planets.push({ obj: p1Mesh, spin: 0.12 });
+
+      // 2. Molten Crimson Exoplanet
+      const p2 = new THREE.Mesh(
+        new THREE.SphereGeometry(11, 36, 28),
+        new THREE.MeshStandardMaterial({
+          map: makePlanetTexture('molten'),
+          emissive: 0x5c1808,
+          emissiveIntensity: 0.55,
+          roughness: 0.72
+        })
+      );
+      p2.position.set(-25, -4, -142);
+      this.scene.add(p2);
+      this.planets.push({ obj: p2, spin: -0.16 });
+
+      // 3. Aurora Ice Moon
+      const p3 = new THREE.Mesh(
+        new THREE.SphereGeometry(7.2, 32, 24),
+        new THREE.MeshStandardMaterial({
+          map: makePlanetTexture('ice'),
+          roughness: 0.45,
+          metalness: 0.2
+        })
+      );
+      p3.position.set(19, 9.5, -184);
+      this.scene.add(p3);
+      this.planets.push({ obj: p3, spin: 0.22 });
+
+      // 4. Grand Championship Nebula Sun framing the Podium Horizon
+      const sunCore = new THREE.Mesh(
+        new THREE.SphereGeometry(24, 32, 24),
+        new THREE.MeshBasicMaterial({ color: 0x183063, transparent: true, opacity: 0.5 })
+      );
+      sunCore.position.set(0, 10, -312);
+      const sunHalo = new THREE.Mesh(
+        new THREE.RingGeometry(26, 46, 64),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.18,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      sunHalo.position.set(0, 10, -310);
+      this.scene.add(sunCore, sunHalo);
+    }
+
+    _buildAsteroids() {
+      const rockMat = new THREE.MeshStandardMaterial({
+        color: 0x4b556b,
+        roughness: 0.86,
+        metalness: 0.24,
+        flatShading: true
+      });
+      const darkRockMat = new THREE.MeshStandardMaterial({
+        color: 0x2c3445,
+        roughness: 0.9,
+        metalness: 0.3,
+        flatShading: true
+      });
+
+      // 3 Hero "Explosion" asteroids flanking the slalom bends closely!
+      this.heroExplosionTargets = [
+        { t: 0.32, offset: new THREE.Vector3(3.6, 1.1, -2.5), colorA: '#FFB800', colorB: '#FF462A' },
+        { t: 0.49, offset: new THREE.Vector3(-4.0, 1.4, -2.0), colorA: '#38BDF8', colorB: '#818CF8' },
+        { t: 0.65, offset: new THREE.Vector3(3.8, -0.6, -2.2), colorA: '#F59E0B', colorB: '#FEF08A' }
+      ].map((cfg, i) => {
+        const pt = this.flightCurve.getPoint(cfg.t).add(cfg.offset);
+        const mesh = new THREE.Mesh(makeAsteroidGeometry(2.1, i * 11 + 3), rockMat);
+        mesh.position.copy(pt);
+        this.scene.add(mesh);
+        const item = { mesh, rx: 0.6, ry: 0.8, rz: 0.4 };
+        this.asteroids.push(item);
+        return { ...cfg, pos: pt, mesh };
+      });
+
+      // 38 Sculpted tumbling field asteroids safely flanking the flight corridor
+      for (let i = 0; i < 38; i++) {
+        const u = 0.08 + (i / 38) * 0.72;
+        const base = this.flightCurve.getPoint(u);
+        const side = i % 2 === 0 ? 1 : -1;
+        const spreadX = side * (5.2 + ((i * 17) % 14));
+        const spreadY = ((i * 23) % 16) - 8;
+        const rad = 0.65 + ((i * 7) % 10) * 0.22;
+        const mesh = new THREE.Mesh(makeAsteroidGeometry(rad, i * 5.3), i % 2 === 0 ? rockMat : darkRockMat);
+        mesh.position.set(base.x + spreadX, base.y + spreadY, base.z + (((i * 11) % 8) - 4));
+        this.scene.add(mesh);
+        this.asteroids.push({
+          mesh,
+          rx: (Math.random() - 0.5) * 1.4,
+          ry: (Math.random() - 0.5) * 1.4,
+          rz: (Math.random() - 0.5) * 1.1
+        });
+      }
+    }
+
+    _buildWinnerShip() {
+      this.winnerShipPivot = new THREE.Group();
+      this.winnerShip = global.TBShips
+        ? global.TBShips.buildShipMesh(this.winner.avatar || 'crown', this.winner.color || '#38BDF8', 1.45)
+        : new THREE.Group();
+      this.winnerShipPivot.add(this.winnerShip);
+      this.scene.add(this.winnerShipPivot);
+
+      // Twin luminous 3D Plasma Engine/Wingtip Trails!
+      this.trailLen = 42;
+      this.trails = [-0.46, 0.46].map((xOff, idx) => {
+        const arr = new Float32Array(this.trailLen * 3);
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+        const mat = new THREE.LineBasicMaterial({
+          color: idx === 0 ? new THREE.Color(this.winner.color || '#38BDF8') : new THREE.Color(0xe0f2fe),
+          transparent: true,
+          opacity: 0.9,
+          blending: THREE.AdditiveBlending
+        });
+        const line = new THREE.Line(geo, mat);
+        this.scene.add(line);
+        return { xOff, line, mat, history: [] };
+      });
+    }
+
+    _buildPodiumArena() {
+      const arena = new THREE.Group();
+      arena.position.copy(this.podiumCenter);
+
+      // Sleek octagonal orbital championship floor deck
+      const deck = new THREE.Mesh(
+        new THREE.CylinderGeometry(11.5, 12.6, 0.6, 8),
+        new THREE.MeshStandardMaterial({ color: 0x0d1426, metalness: 0.85, roughness: 0.25 })
+      );
+      deck.position.y = -0.35;
+      arena.add(deck);
+
+      // Glowing concentric rotating stadium rings
+      const ringConfigs = [
+        { r1: 8.6, r2: 8.85, col: 0x38bdf8, op: 0.65, y: 0.02, speed: 0.35 },
+        { r1: 10.6, r2: 10.8, col: 0xffd166, op: 0.55, y: 0.04, speed: -0.24 },
+        { r1: 6.2, r2: 6.32, col: 0xe0f2fe, op: 0.45, y: 0.03, speed: 0.5 }
+      ];
+      for (const rc of ringConfigs) {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(rc.r1, rc.r2, 64),
+          new THREE.MeshBasicMaterial({
+            color: rc.col,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: rc.op,
+            blending: THREE.AdditiveBlending
+          })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = rc.y;
+        arena.add(ring);
+        this.holoRings.push({ mesh: ring, speed: rc.speed });
+      }
+
+      // 3 Stepped Metallic Championship Pedestals (#1 Gold Center, #2 Silver Left, #3 Bronze Right)
+      const makePedestal = (x, z, h, rimHex, beamOp) => {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.75, 2.05, h, 8),
+          new THREE.MeshStandardMaterial({ color: 0x141d33, metalness: 0.88, roughness: 0.22 })
+        );
+        body.position.y = h * 0.5;
+
+        const topCap = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.85, 1.85, 0.14, 8),
+          new THREE.MeshStandardMaterial({
+            color: rimHex,
+            emissive: rimHex,
+            emissiveIntensity: 0.45,
+            metalness: 0.92,
+            roughness: 0.16
+          })
+        );
+        topCap.position.y = h + 0.06;
+
+        const holoHalo = new THREE.Mesh(
+          new THREE.RingGeometry(1.95, 2.15, 48),
+          new THREE.MeshBasicMaterial({
+            color: rimHex,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.78,
+            blending: THREE.AdditiveBlending
+          })
+        );
+        holoHalo.rotation.x = -Math.PI / 2;
+        holoHalo.position.y = h + 0.18;
+        this.holoRings.push({ mesh: holoHalo, speed: 0.9 });
+
+        // Volumetric spotlight cone shining down on the pedestal!
+        const beam = new THREE.Mesh(
+          new THREE.ConeGeometry(2.8, 12, 24, 1, true),
+          new THREE.MeshBasicMaterial({
+            color: rimHex,
+            transparent: true,
+            opacity: beamOp,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        beam.position.y = h + 5.8;
+
+        g.add(body, topCap, holoHalo, beam);
+        arena.add(g);
+        return h;
+      };
+
+      // #1 Center Gold Pedestal (Winner lands here!)
+      makePedestal(0, 0, 1.65, 0xffd166, 0.13);
+
+      // #2 Left Silver Pedestal (if 2+ players)
+      if (this.runnersUp.length >= 1) {
+        const h2 = makePedestal(-4.4, -1.2, 1.15, 0x93c5fd, 0.08);
+        const p2 = this.runnersUp[0];
+        if (global.TBShips) {
+          const s2 = global.TBShips.buildShipMesh(p2.avatar || 'interceptor', p2.color || '#38BDF8', 1.15);
+          s2.position.set(-4.4, h2 + 0.85, -1.2);
+          s2.rotation.y = 0.28;
+          arena.add(s2);
+          this.podiumShips.push({ mesh: s2, baseY: h2 + 0.85, phase: 1.2 });
+        }
+      }
+
+      // #3 Right Bronze Pedestal (if 3+ players)
+      if (this.runnersUp.length >= 2) {
+        const h3 = makePedestal(4.4, -1.2, 0.82, 0xf59e0b, 0.07);
+        const p3 = this.runnersUp[1];
+        if (global.TBShips) {
+          const s3 = global.TBShips.buildShipMesh(p3.avatar || 'satellite', p3.color || '#F43F8E', 1.08);
+          s3.position.set(4.4, h3 + 0.82, -1.2);
+          s3.rotation.y = -0.28;
+          arena.add(s3);
+          this.podiumShips.push({ mesh: s3, baseY: h3 + 0.82, phase: 2.5 });
+        }
+      }
+
+      this.scene.add(arena);
+    }
+
+    _spawnExplosion(pos, colorA = '#FFB800', colorB = '#FF462A', scaleMult = 1.0) {
+      const group = new THREE.Group();
+      group.position.copy(pos);
+
+      // Glowing expanding plasma fireball
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.9 * scaleMult, 18, 14), coreMat);
+
+      const outerMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(colorA),
+        transparent: true,
+        opacity: 0.78,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const outer = new THREE.Mesh(new THREE.SphereGeometry(1.4 * scaleMult, 18, 14), outerMat);
+
+      // Dual intersecting expanding 3D shockwave rings!
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(colorB),
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const ring1 = new THREE.Mesh(new THREE.RingGeometry(0.9 * scaleMult, 1.35 * scaleMult, 36), ringMat);
+      const ring2 = new THREE.Mesh(new THREE.RingGeometry(0.9 * scaleMult, 1.35 * scaleMult, 36), ringMat.clone());
+      ring2.rotation.x = Math.PI / 2;
+      ring1.rotation.y = 0.5;
+
+      // 130 Glowing 3D Debris & Plasma Sparks
+      const pCount = 130;
+      const pPos = new Float32Array(pCount * 3);
+      const pCol = new Float32Array(pCount * 3);
+      const vels = [];
+      const cA = new THREE.Color(colorA);
+      const cB = new THREE.Color(colorB);
+      const cW = new THREE.Color(0xffffff);
+
+      for (let i = 0; i < pCount; i++) {
+        pPos[i * 3] = 0;
+        pPos[i * 3 + 1] = 0;
+        pPos[i * 3 + 2] = 0;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const spd = (5 + Math.random() * 14) * scaleMult;
+        vels.push(
+          new THREE.Vector3(
+            Math.sin(phi) * Math.cos(theta) * spd,
+            Math.cos(phi) * spd,
+            Math.sin(phi) * Math.sin(theta) * spd
+          )
+        );
+        const cPick = i % 3 === 0 ? cW : i % 3 === 1 ? cA : cB;
+        pCol[i * 3] = cPick.r;
+        pCol[i * 3 + 1] = cPick.g;
+        pCol[i * 3 + 2] = cPick.b;
+      }
+
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+      const pMat = new THREE.PointsMaterial({
+        size: 0.34 * scaleMult,
+        vertexColors: true,
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const sparks = new THREE.Points(pGeo, pMat);
+
+      group.add(core, outer, ring1, ring2, sparks);
+      this.scene.add(group);
+
+      this.explosions.push({
+        group,
+        core,
+        coreMat,
+        outer,
+        outerMat,
+        ring1,
+        ring2,
+        sparks,
+        pMat,
+        vels,
+        age: 0,
+        maxAge: 1.85
+      });
+
+      this.shakeMag = Math.max(this.shakeMag, 0.42 * scaleMult);
+      if (this.sound && this.sound.playSpaceExplosion) {
+        this.sound.playSpaceExplosion();
+      }
+    }
+
+    _spawnPodiumFireworkBurst() {
+      const angle = Math.random() * Math.PI * 2;
+      const r = 4.2 + Math.random() * 5.2;
+      const origin = new THREE.Vector3(
+        this.podiumCenter.x + Math.cos(angle) * r,
+        this.podiumCenter.y + 3.2 + Math.random() * 4.5,
+        this.podiumCenter.z + Math.sin(angle) * r - 2.5
+      );
+      const colA = Math.random() < 0.5 ? '#FFD166' : this.winner.color || '#38BDF8';
+      const colB = Math.random() < 0.5 ? '#38BDF8' : '#FFFFFF';
+      this._spawnExplosion(origin, colA, colB, 0.72);
+    }
+
+    _onTouchdown() {
+      if (this.landedFired) return;
+      this.landedFired = true;
+
+      // Place winner ship proudly facing camera on the #1 Golden Pedestal
+      this.winnerShipPivot.position.copy(this.podiumLandPos);
+      this.winnerShipPivot.rotation.set(0, 0, 0);
+
+      // Massive golden championship arrival bursts!
+      this._spawnExplosion(
+        new THREE.Vector3(this.podiumCenter.x, this.podiumCenter.y + 2.2, this.podiumCenter.z - 1.5),
+        '#FFD166',
+        this.winner.color || '#38BDF8',
+        1.35
+      );
+      setTimeout(() => { if (this.running) this._spawnPodiumFireworkBurst(); }, 450);
+      setTimeout(() => { if (this.running) this._spawnPodiumFireworkBurst(); }, 950);
+
+      if (this.sound && this.sound.playVictoryFanfare) {
+        this.sound.playVictoryFanfare();
+      } else if (this.sound && this.sound.playVictory) {
+        this.sound.playVictory();
+      }
+
+      if (this.onLanded) this.onLanded();
+    }
+
+    _tick() {
+      if (!this.running) return;
+      this._rafId = requestAnimationFrame(() => this._tick());
+
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - this._lastTime) / 1000);
+      this._lastTime = now;
+      this.elapsed += dt;
+
+      const tRaw = Math.min(1, this.elapsed / this.flightDuration);
+      // Smooth S-curve acceleration into lightspeed & graceful touchdown braking!
+      const tFlight =
+        tRaw < 0.14
+          ? 0.14 * Math.pow(tRaw / 0.14, 1.45)
+          : tRaw > 0.82
+            ? 0.82 + 0.18 * (1 - Math.pow(1 - (tRaw - 0.82) / 0.18, 2.4))
+            : tRaw;
+
+      // Update planets & tumbling asteroids
+      for (const p of this.planets) p.obj.rotation.y += dt * p.spin;
+      for (const a of this.asteroids) {
+        if (!a.mesh.visible) continue;
+        a.mesh.rotation.x += dt * a.rx;
+        a.mesh.rotation.y += dt * a.ry;
+        a.mesh.rotation.z += dt * a.rz;
+      }
+      for (const hr of this.holoRings) hr.mesh.rotation.z += dt * hr.speed;
+
+      // Update runner-up ships hovering on #2 and #3 pedestals
+      for (const ps of this.podiumShips) {
+        ps.mesh.position.y = ps.baseY + Math.sin(this.elapsed * 2.2 + ps.phase) * 0.14;
+        if (global.TBShips) global.TBShips.animateShip(ps.mesh, this.elapsed);
+      }
+
+      // Compute hyperspace warp intensity (peaks during Act 1 & 2, calms at Podium!)
+      const warpFactor = tRaw < 0.85 ? Math.sin(Math.min(1, tRaw / 0.85) * Math.PI) : 0;
+
+      if (tRaw < 1) {
+        // Trigger phase banner cue cleanly if callback provided
+        const phaseTag = tRaw < 0.30 ? 'WARP' : tRaw < 0.76 ? 'SLALOM' : 'ARRIVAL';
+        if (phaseTag !== this.lastPhaseTag) {
+          this.lastPhaseTag = phaseTag;
+          if (this.onPhaseChange) this.onPhaseChange(phaseTag);
+        }
+
+        // Move winner ship along spline + smooth Mario Kart banking & hero barrel roll!
+        const shipPos = this.flightCurve.getPoint(tFlight);
+        const lookAhead = this.flightCurve.getPoint(Math.min(1, tFlight + 0.025));
+        const lookFar = this.flightCurve.getPoint(Math.min(1, tFlight + 0.055));
+
+        this.winnerShipPivot.position.copy(shipPos);
+        this.winnerShipPivot.lookAt(lookAhead);
+
+        // Calculate graceful banking roll from curve turn + full 360° barrel roll during warp!
+        const dir1 = lookAhead.clone().sub(shipPos).normalize();
+        const dir2 = lookFar.clone().sub(lookAhead).normalize();
+        const turnX = dir2.x - dir1.x;
+        let rollAngle = Math.max(-0.85, Math.min(0.85, -turnX * 5.2));
+        if (tRaw > 0.15 && tRaw < 0.30) {
+          const rp = (tRaw - 0.15) / 0.15;
+          const easeRp = rp < 0.5 ? 2 * rp * rp : 1 - Math.pow(-2 * rp + 2, 2) / 2;
+          rollAngle += easeRp * Math.PI * 2;
+        }
+        // On final approach (tRaw > 0.84), smoothly swing ship nose from -Z (PI) to +Z (0, facing audience!)
+        if (tRaw > 0.84) {
+          const ap = (tRaw - 0.84) / 0.16;
+          const easeAp = 1 - Math.pow(1 - ap, 3);
+          this.winnerShipPivot.rotation.set(0, (1 - easeAp) * Math.PI, rollAngle * (1 - easeAp));
+        } else {
+          this.winnerShipPivot.rotateZ(rollAngle);
+        }
+
+        if (global.TBShips) global.TBShips.animateShip(this.winnerShip, this.elapsed * (1 + warpFactor * 1.4));
+        this.shipLight.position.copy(shipPos).add(new THREE.Vector3(0, 0.5, 1.5));
+
+        // Trigger the 3 choreographed asteroid explosions right as the ship rockets past!
+        this.heroExplosionTargets.forEach((tgt, idx) => {
+          if (!this.triggeredExplosions[idx] && tFlight >= tgt.t) {
+            this.triggeredExplosions[idx] = true;
+            tgt.mesh.visible = false;
+            this._spawnExplosion(tgt.pos, tgt.colorA, tgt.colorB, 1.15);
+          }
+        });
+
+        // Update twin glowing wingtip plasma trails
+        for (const tr of this.trails) {
+          const localPt = new THREE.Vector3(tr.xOff, 0, -0.75);
+          localPt.applyMatrix4(this.winnerShipPivot.matrixWorld);
+          tr.history.unshift(localPt);
+          if (tr.history.length > this.trailLen) tr.history.pop();
+          const attr = tr.line.geometry.attributes.position;
+          for (let k = 0; k < this.trailLen; k++) {
+            const pt = tr.history[Math.min(k, tr.history.length - 1)] || localPt;
+            attr.array[k * 3] = pt.x;
+            attr.array[k * 3 + 1] = pt.y;
+            attr.array[k * 3 + 2] = pt.z;
+          }
+          attr.needsUpdate = true;
+          tr.mat.opacity = tRaw > 0.82 ? Math.max(0, 1 - (tRaw - 0.82) / 0.16) * 0.9 : 0.9;
+        }
+
+        // Dynamic Mario Kart Replay Chase Camera + Dynamic Lightspeed FOV Surge!
+        const targetFov = 48 + warpFactor * 36;
+        this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 5);
+        this.camera.updateProjectionMatrix();
+
+        let camGoal;
+        let lookGoal = shipPos.clone();
+
+        if (tRaw < 0.78) {
+          // Smooth sweeping chase-cam swinging gracefully around the ship like Mario Kart Replay!
+          const swing = Math.sin(tRaw * Math.PI * 2.6) * 3.4;
+          const elev = 1.65 + Math.cos(tRaw * Math.PI * 2.0) * 0.85;
+          camGoal = shipPos.clone().add(new THREE.Vector3(swing, elev, 7.2));
+          lookGoal = shipPos.clone().add(new THREE.Vector3(0, 0.25, -8.5));
+        } else {
+          // Graceful sweeping transition into the Grand Podium Front Hero Shot!
+          const p = (tRaw - 0.78) / 0.22;
+          const easeP = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          const chaseEnd = shipPos.clone().add(new THREE.Vector3(2.2, 2.2, 7.6));
+          const podiumFront = new THREE.Vector3(0, 4.4, this.podiumCenter.z + 13.5);
+          camGoal = chaseEnd.lerp(podiumFront, easeP);
+          lookGoal = shipPos.clone().lerp(new THREE.Vector3(0, 2.1, this.podiumCenter.z), easeP);
+        }
+
+        if (!this._camInit) {
+          this.camera.position.copy(camGoal);
+          this._camInit = true;
+        } else {
+          this.camera.position.lerp(camGoal, Math.min(1, dt * 6.5));
+        }
+
+        // Apply subtle camera shake during nearby explosions
+        if (this.shakeMag > 0.004) {
+          this.camera.position.x += (Math.random() - 0.5) * this.shakeMag;
+          this.camera.position.y += (Math.random() - 0.5) * this.shakeMag;
+          this.shakeMag *= Math.pow(0.08, dt);
+        }
+        this.camera.lookAt(lookGoal);
+      } else {
+        // ACT 4 : LIVE ORBITING 3D CHAMPIONSHIP PODIUM CEREMONY!
+        if (!this.landedFired) this._onTouchdown();
+
+        // Hide trails once docked
+        for (const tr of this.trails) tr.line.visible = false;
+
+        // Winner ship hovers proudly & gently rotates on the #1 Golden Pedestal!
+        const postT = this.elapsed - this.flightDuration;
+        this.winnerShipPivot.position.set(
+          this.podiumLandPos.x,
+          this.podiumLandPos.y + Math.sin(postT * 2.2) * 0.16,
+          this.podiumLandPos.z
+        );
+        this.winnerShipPivot.rotation.set(Math.sin(postT * 1.1) * 0.06, Math.sin(postT * 0.55) * 0.45, 0);
+        if (global.TBShips) global.TBShips.animateShip(this.winnerShip, this.elapsed);
+
+        // Smooth heroic Mario Kart Podium camera orbit!
+        this.camera.fov += (44 - this.camera.fov) * Math.min(1, dt * 3);
+        this.camera.updateProjectionMatrix();
+        const orbitAngle = Math.sin(postT * 0.38) * 0.58;
+        const camR = 13.8;
+        const goalX = this.podiumCenter.x + Math.sin(orbitAngle) * camR;
+        const goalZ = this.podiumCenter.z + Math.cos(orbitAngle) * camR;
+        const goalY = 4.3 + Math.sin(postT * 0.55) * 0.55;
+        this.camera.position.lerp(new THREE.Vector3(goalX, goalY, goalZ), Math.min(1, dt * 2.8));
+        this.camera.lookAt(this.podiumCenter.x, 1.95, this.podiumCenter.z);
+
+        // Periodic festive golden fireworks around the podium!
+        if (!this._nextFireworkAt) this._nextFireworkAt = postT + 1.4;
+        if (postT >= this._nextFireworkAt) {
+          this._nextFireworkAt = postT + 1.35 + Math.random() * 1.1;
+          this._spawnPodiumFireworkBurst();
+        }
+      }
+
+      // Update Hyperspace Star-Lines stretching dynamically with warp speed!
+      const streakLen = 0.45 + warpFactor * 18.0;
+      const starAttr = this.starLines.geometry.attributes.position;
+      const camZ = this.camera.position.z;
+      for (let i = 0; i < this.starCount; i++) {
+        const s = this.starData[i];
+        s.z += dt * (4 + warpFactor * 140) * s.speed;
+        if (s.z > camZ + 20) s.z = camZ - 210 - Math.random() * 60;
+        const idx = i * 6;
+        starAttr.array[idx] = s.x;
+        starAttr.array[idx + 1] = s.y;
+        starAttr.array[idx + 2] = s.z;
+        starAttr.array[idx + 3] = s.x;
+        starAttr.array[idx + 4] = s.y;
+        starAttr.array[idx + 5] = s.z - streakLen;
+      }
+      starAttr.needsUpdate = true;
+
+      // Update 3D Space Explosions & Fireworks!
+      for (let i = this.explosions.length - 1; i >= 0; i--) {
+        const ex = this.explosions[i];
+        ex.age += dt;
+        const p = ex.age / ex.maxAge;
+        if (p >= 1) {
+          this.scene.remove(ex.group);
+          ex.group.traverse((ch) => {
+            if (ch.geometry) ch.geometry.dispose();
+            if (ch.material) ch.material.dispose();
+          });
+          this.explosions.splice(i, 1);
+        } else {
+          const easeOut = 1 - Math.pow(1 - p, 3);
+          ex.core.scale.setScalar(1 + easeOut * 3.8);
+          ex.coreMat.opacity = Math.max(0, 1 - p * 1.65);
+          ex.outer.scale.setScalar(1 + easeOut * 5.2);
+          ex.outerMat.opacity = Math.max(0, (1 - p) * 0.72);
+          ex.ring1.scale.setScalar(1 + easeOut * 6.8);
+          ex.ring2.scale.setScalar(1 + easeOut * 6.4);
+          ex.ring1.material.opacity = (1 - p) * 0.85;
+          ex.ring2.material.opacity = (1 - p) * 0.85;
+
+          const pAttr = ex.sparks.geometry.attributes.position;
+          for (let k = 0; k < ex.vels.length; k++) {
+            const v = ex.vels[k];
+            pAttr.array[k * 3] += v.x * dt;
+            pAttr.array[k * 3 + 1] += v.y * dt;
+            pAttr.array[k * 3 + 2] += v.z * dt;
+            v.multiplyScalar(Math.pow(0.28, dt));
+          }
+          pAttr.needsUpdate = true;
+          ex.pMat.opacity = 1 - p;
+        }
+      }
+
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
+
+  global.TBVictory3D = { VictoryCinematicEngine };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -8319,7 +9242,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.globe.setInteractive(false);
         this.globe.setBossVisuals(false);
         this.globe.setAutoSpin(true);
-        this.sound.playVictory();
+        if (!global.TBVictory3D) this.sound.playVictory();
         this.ui.onGameOver(this.state, this.net.myId);
       }
     }
@@ -8455,13 +9378,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 </script>
 <script>/* === src/ui/motion-gsap.js === */
 // ============================================================================
-// TERRA BREAKER 3D v7.4 — Cinema Broadcast Esport Motion Engine (GSAP 3)
-// Unhurried, liquid-smooth 60-144fps broadcast choreography inspired by
-// LoL Worlds, VALORANT Champions & BLAST Premier:
-//  - Silky power3.inOut / expo.out curves (zero rushed snaps!)
-//  - 3-blade iridescent Sapphire/Aurora/Liquid-Gold sweep + 10 floating motes
-//  - Counter-rotating SVG orbital telemetry rings + crest stroke draw + pulse halo
-//  - Cinema 4.4s VERSUS matchup + 3.1s drawn-star callout + silky UI & Podium
+// TERRA BREAKER 3D v8.0 — Pure Liquid-Silk Broadcast Motion Engine (GSAP 3)
+// Zero AI-clutter text, zero bulky center logos, zero harsh speed spikes.
+// Pure iridescent 3-blade silk stinger sweeps + ultra-smooth GSAP curves.
 // ============================================================================
 (function (global) {
   'use strict';
@@ -8492,13 +9411,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
 
     // ========================================================================
-    // 1. MASTER CINEMA BROADCAST DIAGONAL STINGER SWEEP (Left -> Right Silk!)
+    // 1. PURE LIQUID-SILK 3-BLADE BROADCAST STINGER SWEEP (Left -> Right)
+    // Pure motion & typography — ZERO bulky logos, ZERO useless filler text!
     // ========================================================================
     playStingerSweep({
-      title = 'TERRA BREAKER',
+      title = '',
       kicker = '',
       variant = 'brand',
-      holdSec = 0.34,
+      holdSec = 0.28,
       onMidpoint = null,
       onComplete = null
     } = {}) {
@@ -8527,42 +9447,32 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const streaks = root.querySelectorAll('.sw-streak');
       const motes = root.querySelectorAll('.sw-mote');
       const sheen = root.querySelector('.sw-sheen');
-      const frame = root.querySelector('.sw-frame');
       const stamp = root.querySelector('.sw-stamp');
-      const ghost = document.getElementById('sw-ghost');
-      const rings = root.querySelector('.sw-rings');
-      const ringOuter = root.querySelector('.sw-ring-outer');
-      const ringInner = root.querySelector('.sw-ring-inner');
-      const pulseRing = root.querySelector('.sw-pulse-ring');
-      const crestWrap = root.querySelector('.sw-crest-wrap');
-      const drawPaths = root.querySelectorAll('.sw-draw');
       const titleEl = document.getElementById('sw-title');
       const kickerEl = document.getElementById('sw-kicker');
+      const barWrap = root.querySelector('.sw-bar-wrap');
       const barEl = root.querySelector('.sw-bar');
       const barFlare = root.querySelector('.sw-bar-flare');
 
+      const hasText = Boolean(title || kicker);
       root.dataset.variant = variant;
-      if (titleEl) titleEl.textContent = title;
-      if (ghost) ghost.textContent = title;
+      if (titleEl) {
+        titleEl.textContent = title;
+        titleEl.parentElement?.classList.toggle('hidden', !title);
+      }
       if (kickerEl) {
         kickerEl.textContent = kicker;
         kickerEl.parentElement?.classList.toggle('hidden', !kicker);
       }
+      if (barWrap) barWrap.classList.toggle('hidden', !hasText);
 
       root.classList.remove('hidden');
 
-      // Initial states — identical 150vw width + -16deg slant on all 3 blades
+      // Identical 150vw width + -16deg slant on all 3 blades -> mathematically seamless silk glide
       gsap.set([b1, b2, b3], { xPercent: -108, skewX: -16 });
-      gsap.set(aura, { scale: 0.78, opacity: 0, skewX: 16 });
+      gsap.set(aura, { scale: 0.80, opacity: 0, skewX: 16 });
       gsap.set(sheen, { xPercent: -155 });
-      gsap.set(frame, { scale: 0.94, opacity: 0 });
-      gsap.set(stamp, { x: -26, opacity: 1, scale: 1 });
-      gsap.set(ghost, { xPercent: -50, yPercent: -50, x: -42, opacity: 0 });
-      gsap.set(rings, { scale: 0.72, opacity: 0 });
-      gsap.set(ringOuter, { rotation: -26 });
-      gsap.set(ringInner, { rotation: 34 });
-      gsap.set(pulseRing, { scale: 0.45, opacity: 0 });
-      gsap.set(crestWrap, { scale: 0.80, opacity: 0, y: 12 });
+      gsap.set(stamp, { x: -24, opacity: 1 });
       gsap.set(kickerEl, { yPercent: 120, opacity: 0 });
       gsap.set(titleEl, { yPercent: 112, opacity: 0 });
       gsap.set(barEl, { scaleX: 0, opacity: 1 });
@@ -8572,12 +9482,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         gsap.set(st, { x: `${-55 - i * 12}vw`, opacity: 0 });
       });
       motes.forEach((m, i) => {
-        const startVw = 8 + ((i * 19) % 58);
-        gsap.set(m, { x: `${startVw}vw`, y: ((i % 3) - 1) * 14, scale: 0.45 + (i % 4) * 0.22, opacity: 0, rotation: 45 });
-      });
-      drawPaths.forEach((p) => {
-        const len = p.getTotalLength ? p.getTotalLength() : 200;
-        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
+        const startVw = 10 + ((i * 19) % 58);
+        gsap.set(m, {
+          x: `${startVw}vw`,
+          y: ((i % 3) - 1) * 14,
+          scale: 0.45 + (i % 4) * 0.20,
+          opacity: 0,
+          rotation: 45
+        });
       });
 
       let midFired = false;
@@ -8589,8 +9501,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       };
       this._pendingMidpoint = fireMid;
 
-      // Graceful silky timing geometry (power3.inOut glides smoothly across center!)
-      const exitStart = 0.92 + holdSec;
+      // Ultra-smooth power2.inOut glides continuously with ZERO abrupt mid-screen jump!
+      const exitStart = 0.94 + holdSec;
 
       const tl = gsap.timeline({
         onComplete: () => {
@@ -8601,102 +9513,89 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       });
 
-      // PHASE 1: Majestic silky 3-blade iridescent unfurl (0.00 -> 0.94s, 105ms stagger!)
-      tl.to(b1, { xPercent: 0, duration: 0.74, ease: 'power3.inOut' }, 0.0)
-        .to(b2, { xPercent: 0, duration: 0.76, ease: 'power3.inOut' }, 0.105)
-        .to(b3, { xPercent: 0, duration: 0.78, ease: 'power3.inOut' }, 0.21)
-        // Soft volumetric radial aura blooms inside velvet body
-        .to(aura, { scale: 1.08, opacity: 1, duration: 0.92, ease: 'power2.out' }, 0.34)
-        // Viewfinder corner frame breathes into place
-        .to(frame, { scale: 1, opacity: 1, duration: 0.64, ease: 'power2.out' }, 0.42)
-        // 4 Parallax light-streaks sweep edge-to-edge smoothly
-        .to(streaks, { x: '165vw', duration: 1.38, stagger: 0.09, ease: 'power2.inOut' }, 0.30)
-        .to(streaks, { opacity: 0.56, duration: 0.36, stagger: 0.09, ease: 'power1.out' }, 0.30)
-        .to(streaks, { opacity: 0, duration: 0.44, stagger: 0.09, ease: 'power1.in' }, 1.05 + holdSec * 0.4)
-        // Wide diagonal specular glass reflection glides lazily across blade 3
-        .to(sheen, { xPercent: 285, duration: 1.28, ease: 'power2.inOut' }, 0.38);
+      // PHASE 1: Liquid-silk 3-blade iridescent glide IN (0.00 -> 1.00s, 115ms stagger!)
+      tl.to(b1, { xPercent: 0, duration: 0.78, ease: 'power2.inOut' }, 0.0)
+        .to(b2, { xPercent: 0, duration: 0.80, ease: 'power2.inOut' }, 0.115)
+        .to(b3, { xPercent: 0, duration: 0.82, ease: 'power2.inOut' }, 0.23)
+        // Soft volumetric aurora bloom
+        .to(aura, { scale: 1.08, opacity: 1, duration: 0.95, ease: 'sine.out' }, 0.34)
+        // Parallax light-streaks glide smoothly across
+        .to(streaks, { x: '165vw', duration: 1.45, stagger: 0.09, ease: 'sine.inOut' }, 0.28)
+        .to(streaks, { opacity: 0.52, duration: 0.40, stagger: 0.09, ease: 'sine.out' }, 0.28)
+        .to(streaks, { opacity: 0, duration: 0.48, stagger: 0.09, ease: 'sine.in' }, 1.05 + holdSec * 0.4)
+        // Wide specular glass reflection sweeps lazily
+        .to(sheen, { xPercent: 285, duration: 1.35, ease: 'sine.inOut' }, 0.36);
 
-      // 10 Luminous Diamond Light-Motes drift & twinkle gently across the velvet canvas!
+      // Subtle floating diamond sparkles drifting across the velvet surface
       motes.forEach((m, i) => {
         const driftStart = 0.36 + (i % 5) * 0.07;
-        const driftDur = 0.92 + holdSec + (i % 3) * 0.16;
-        tl.to(m, { x: `+=${24 + (i % 4) * 9}vw`, y: `+=${(i % 2 === 0 ? -1 : 1) * 18}`, rotation: 135, duration: driftDur, ease: 'sine.inOut' }, driftStart)
-          .to(m, { opacity: 0.78, duration: 0.38, ease: 'power1.out' }, driftStart)
-          .to(m, { opacity: 0, duration: 0.42, ease: 'power1.in' }, exitStart - 0.18);
+        const driftDur = 0.96 + holdSec + (i % 3) * 0.16;
+        tl.to(m, { x: `+=${24 + (i % 4) * 8}vw`, y: `+=${(i % 2 === 0 ? -1 : 1) * 16}`, rotation: 135, duration: driftDur, ease: 'sine.inOut' }, driftStart)
+          .to(m, { opacity: 0.72, duration: 0.40, ease: 'sine.out' }, driftStart)
+          .to(m, { opacity: 0, duration: 0.42, ease: 'sine.in' }, exitStart - 0.16);
       });
 
-      // Counter-rotating Dual SVG Orbital Telemetry Rings + Ghost Watermark Parallax
-      tl.to(rings, { scale: 1, opacity: 1, duration: 0.76, ease: 'expo.out' }, 0.38)
-        .to(ringOuter, { rotation: 24, duration: 0.96 + holdSec, ease: 'none' }, 0.38)
-        .to(ringInner, { rotation: -26, duration: 0.96 + holdSec, ease: 'none' }, 0.38)
-        .to(ghost, { x: 38, opacity: 0.065, duration: 0.92 + holdSec, ease: 'power1.out' }, 0.42);
+      // Clean minimalist typography ONLY when relevant (Round / Reveal — ZERO text on screen wipes!)
+      if (hasText) {
+        if (kicker) {
+          tl.to(kickerEl, { yPercent: 0, opacity: 1, duration: 0.58, ease: 'power3.out' }, 0.44);
+        }
+        if (title) {
+          tl.to(titleEl, { yPercent: 0, opacity: 1, duration: 0.66, ease: 'power3.out' }, 0.48);
+        }
+        tl.to(barEl, { scaleX: 1, duration: 0.64, ease: 'power2.out' }, 0.54)
+          .fromTo(barFlare, { xPercent: -140, opacity: 0.9 }, { xPercent: 420, opacity: 0, duration: 0.80, ease: 'sine.inOut' }, 0.68)
+          .to(stamp, { x: 16, duration: 0.58 + holdSec, ease: 'none' }, 0.40);
+      }
 
-      // Center Luxury Orbital Globe Crest draws live + Radial Ignition Shock-Ring + Silk Typography!
-      tl.to(crestWrap, { scale: 1, opacity: 1, y: 0, duration: 0.68, ease: 'expo.out' }, 0.38)
-        .to(drawPaths, { strokeDashoffset: 0, duration: 0.76, stagger: 0.04, ease: 'power2.out' }, 0.38)
-        // Delicate luminous shock-ring blooms outward right as crest finishes drawing!
-        .fromTo(
-          pulseRing,
-          { scale: 0.48, opacity: 0.82 },
-          { scale: 2.55, opacity: 0, duration: 0.88, ease: 'power2.out' },
-          0.66
-        )
-        .to(kickerEl, { yPercent: 0, opacity: 1, duration: 0.58, ease: 'expo.out' }, 0.44)
-        .to(titleEl, { yPercent: 0, opacity: 1, duration: 0.66, ease: 'expo.out' }, 0.49)
-        .to(barEl, { scaleX: 1, duration: 0.64, ease: 'power3.out' }, 0.54)
-        .fromTo(barFlare, { xPercent: -140, opacity: 0.95 }, { xPercent: 420, opacity: 0, duration: 0.78, ease: 'power2.inOut' }, 0.68)
-        // Subtle luxurious forward cinema drift during showcase hold
-        .to(stamp, { x: 16, duration: 0.58 + holdSec, ease: 'none' }, 0.40);
+      // EXACT FULL-COVER CUT FRAME (0.76s — swaps screen / globe / reveal invisibly!)
+      tl.call(fireMid, null, 0.76);
 
-      // EXACT FULL-COVER CUT FRAME (0.72s — seamlessly switches screen / globe / reveal!)
-      tl.call(fireMid, null, 0.72);
+      // PHASE 2: Liquid-silk Left -> Right EXIT cascade
+      if (hasText) {
+        tl.to(kickerEl, { yPercent: -120, opacity: 0, duration: 0.36, ease: 'power2.in' }, exitStart - 0.14)
+          .to(titleEl, { yPercent: -112, opacity: 0, duration: 0.38, ease: 'power2.in' }, exitStart - 0.12)
+          .to(barEl, { scaleX: 0, opacity: 0, duration: 0.34, ease: 'power2.in' }, exitStart - 0.14)
+          .to(stamp, { x: 52, duration: 0.44, ease: 'power2.in' }, exitStart - 0.14);
+      }
 
-      // PHASE 2: Silky graceful mirrored Left -> Right exit cascade!
-      tl.to(crestWrap, { scale: 1.08, opacity: 0, y: -10, duration: 0.38, ease: 'power2.in' }, exitStart - 0.14)
-        .to(rings, { scale: 1.18, opacity: 0, duration: 0.42, ease: 'power2.in' }, exitStart - 0.14)
-        .to(ghost, { opacity: 0, duration: 0.34, ease: 'power2.in' }, exitStart - 0.16)
-        .to(frame, { scale: 1.04, opacity: 0, duration: 0.34, ease: 'power2.in' }, exitStart - 0.12)
-        .to(kickerEl, { yPercent: -120, opacity: 0, duration: 0.34, ease: 'power2.in' }, exitStart - 0.14)
-        .to(titleEl, { yPercent: -112, opacity: 0, duration: 0.36, ease: 'power2.in' }, exitStart - 0.12)
-        .to(barEl, { scaleX: 0, opacity: 0, duration: 0.34, ease: 'power2.in' }, exitStart - 0.14)
-        .to(stamp, { x: 52, duration: 0.42, ease: 'power2.in' }, exitStart - 0.14)
-        .to(aura, { opacity: 0, duration: 0.44, ease: 'power2.in' }, exitStart - 0.06)
-        .to(b3, { xPercent: 108, duration: 0.74, ease: 'power3.inOut' }, exitStart)
-        .to(b2, { xPercent: 108, duration: 0.74, ease: 'power3.inOut' }, exitStart + 0.105)
-        .to(b1, { xPercent: 108, duration: 0.72, ease: 'power3.inOut' }, exitStart + 0.21);
+      tl.to(aura, { opacity: 0, duration: 0.46, ease: 'sine.in' }, exitStart - 0.06)
+        .to(b3, { xPercent: 108, duration: 0.78, ease: 'power2.inOut' }, exitStart)
+        .to(b2, { xPercent: 108, duration: 0.78, ease: 'power2.inOut' }, exitStart + 0.115)
+        .to(b1, { xPercent: 108, duration: 0.76, ease: 'power2.inOut' }, exitStart + 0.23);
 
       this._sweepTl = tl;
     }
 
-    // 1. Silky Broadcast Screen Transition Wipe (~1.92s)
-    playScreenWipe(onMidpoint, label = 'TERRA BREAKER') {
+    // 1. Pure Wordless Liquid-Silk Screen Wipe (~1.96s) — ZERO filler text, ZERO logo!
+    playScreenWipe(onMidpoint) {
       this.playStingerSweep({
-        title: label,
-        kicker: 'ARÈNE MONDIALE 3D',
+        title: '',
+        kicker: '',
         variant: 'brand',
-        holdSec: 0.18,
+        holdSec: 0.06,
         onMidpoint
       });
     }
 
-    // 2. Round Start Cinema Stinger Sweep (~2.28s — synced with full round clock!)
+    // 2. Round Start Clean Silk Stinger (~2.26s) — ONLY Category + MANCHE XX
     playRoundStinger(mainText, kickerText, isSpecial = false, onMidpoint = null) {
       this.playStingerSweep({
         title: mainText,
         kicker: kickerText || '',
         variant: isSpecial ? 'special' : 'round',
-        holdSec: 0.48,
+        holdSec: 0.36,
         onMidpoint
       });
     }
 
-    // 3. Twitch Replay / Reveal Cut Stinger (~2.02s — aurora teal-cyan unveils glowing country!)
+    // 3. Aurora-Cyan Reveal Stinger (~2.04s) — ONLY "RÉVÉLATION", zero fluff!
     playReplayStinger(onMidpoint = null, onComplete = null) {
       this.playStingerSweep({
         title: 'RÉVÉLATION',
-        kicker: 'REDIFFUSION • ANALYSE D\'IMPACT',
+        kicker: '',
         variant: 'replay',
-        holdSec: 0.24,
+        holdSec: 0.14,
         onMidpoint,
         onComplete
       });
@@ -8719,7 +9618,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       const modeEl = document.getElementById('esv-mode');
       const cdEl = document.getElementById('esv-cd');
-      if (modeEl) modeEl.textContent = modeTitle || 'ARÈNE MONDIALE';
+      if (modeEl) modeEl.textContent = modeTitle || '';
       if (cdEl) cdEl.textContent = '';
 
       root.classList.remove('hidden');
@@ -8752,12 +9651,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       gsap.set(horizon, { scaleX: 0, opacity: 0.8 });
       gsap.set(barTop, { yPercent: -100 });
       gsap.set(barBot, { yPercent: 100 });
-      gsap.set(head, { y: -22, opacity: 0 });
+      gsap.set(head, { y: -20, opacity: 0 });
       gsap.set(headRule, { scaleX: 0 });
-      gsap.set(vsMarks, { scale: 1.5, opacity: 0 });
-      gsap.set(vsDiamonds, { scale: 0.4, rotation: 0, opacity: 0 });
+      gsap.set(vsMarks, { scale: 1.45, opacity: 0 });
+      gsap.set(vsDiamonds, { scale: 0.45, rotation: 0, opacity: 0 });
       gsap.set(vsPulses, { scale: 0.6, rotation: 45, opacity: 0 });
-      gsap.set(cdEl, { scale: 1.45, opacity: 0 });
+      gsap.set(cdEl, { scale: 1.4, opacity: 0 });
       gsap.set(cdRing, { scale: 0.5, opacity: 0 });
       gsap.set(plateSheens, { xPercent: -150, skewX: -18 });
 
@@ -8773,46 +9672,43 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       });
 
-      // Unhurried cinema reveal over the live spinning 3D Earth
-      tl.to(scrim, { opacity: 1, duration: 0.62, ease: 'power2.out' }, 0)
-        .to(barTop, { yPercent: 0, duration: 0.66, ease: 'expo.out' }, 0)
-        .to(barBot, { yPercent: 0, duration: 0.66, ease: 'expo.out' }, 0)
-        .to(horizon, { scaleX: 1, duration: 0.85, ease: 'power3.out' }, 0.16)
-        .to(horizon, { opacity: 0.25, duration: 0.6, ease: 'power1.out' }, 0.9)
-        .to(head, { y: 0, opacity: 1, duration: 0.64, ease: 'expo.out' }, 0.20)
-        .to(headRule, { scaleX: 1, duration: 0.68, ease: 'power3.out' }, 0.34)
-        .to(plates, { x: 0, opacity: 1, duration: 0.78, stagger: 0.14, ease: 'expo.out' }, 0.28)
-        .to(plateSheens, { xPercent: 340, duration: 0.95, stagger: 0.18, ease: 'power2.inOut' }, 0.68);
+      tl.to(scrim, { opacity: 1, duration: 0.64, ease: 'sine.out' }, 0)
+        .to(barTop, { yPercent: 0, duration: 0.68, ease: 'power3.out' }, 0)
+        .to(barBot, { yPercent: 0, duration: 0.68, ease: 'power3.out' }, 0)
+        .to(horizon, { scaleX: 1, duration: 0.88, ease: 'power2.out' }, 0.16)
+        .to(horizon, { opacity: 0.25, duration: 0.6, ease: 'sine.out' }, 0.9)
+        .to(head, { y: 0, opacity: 1, duration: 0.66, ease: 'power3.out' }, 0.20)
+        .to(headRule, { scaleX: 1, duration: 0.70, ease: 'power2.out' }, 0.34)
+        .to(plates, { x: 0, opacity: 1, duration: 0.80, stagger: 0.14, ease: 'power3.out' }, 0.28)
+        .to(plateSheens, { xPercent: 340, duration: 1.0, stagger: 0.18, ease: 'sine.inOut' }, 0.68);
 
       if (vsMarks.length > 0) {
-        tl.to(vsDiamonds, { scale: 1, rotation: 45, opacity: 1, duration: 0.68, ease: 'expo.out' }, 0.44)
-          .to(vsMarks, { scale: 1, opacity: 1, duration: 0.60, ease: 'expo.out' }, 0.50)
-          .fromTo(vsPulses, { scale: 0.8, opacity: 0.88 }, { scale: 2.3, opacity: 0, duration: 0.95, ease: 'power2.out' }, 0.58);
+        tl.to(vsDiamonds, { scale: 1, rotation: 45, opacity: 1, duration: 0.70, ease: 'power3.out' }, 0.44)
+          .to(vsMarks, { scale: 1, opacity: 1, duration: 0.62, ease: 'power3.out' }, 0.50)
+          .fromTo(vsPulses, { scale: 0.8, opacity: 0.85 }, { scale: 2.3, opacity: 0, duration: 0.95, ease: 'power2.out' }, 0.58);
       }
 
-      // Dramatic, unhurried 0.85s-per-beat 3 - 2 - 1 countdown with circular pulse ring!
       const addCount = (num, atSec) => {
         tl.call(() => { if (cdEl) cdEl.textContent = String(num); }, null, atSec)
-          .fromTo(cdEl, { scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.32, ease: 'expo.out' }, atSec)
-          .fromTo(cdRing, { scale: 0.55, opacity: 0.85 }, { scale: 1.85, opacity: 0, duration: 0.72, ease: 'power2.out' }, atSec)
-          .to(cdEl, { scale: 0.88, opacity: 0, duration: 0.28, ease: 'power2.in' }, atSec + 0.50);
+          .fromTo(cdEl, { scale: 1.45, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.34, ease: 'power3.out' }, atSec)
+          .fromTo(cdRing, { scale: 0.55, opacity: 0.82 }, { scale: 1.85, opacity: 0, duration: 0.74, ease: 'power2.out' }, atSec)
+          .to(cdEl, { scale: 0.88, opacity: 0, duration: 0.30, ease: 'power2.in' }, atSec + 0.48);
       };
       addCount(3, 1.48);
       addCount(2, 2.33);
       addCount(1, 3.18);
 
-      // Graceful silky exit (3.92 -> 4.42s)
-      tl.to([head, plates, vsMarks, vsDiamonds], { opacity: 0, y: -14, duration: 0.38, ease: 'power2.in' }, 3.90)
-        .to(horizon, { scaleX: 0, opacity: 0, duration: 0.38, ease: 'power2.in' }, 3.92)
-        .to(barTop, { yPercent: -100, duration: 0.48, ease: 'power3.inOut' }, 3.94)
-        .to(barBot, { yPercent: 100, duration: 0.48, ease: 'power3.inOut' }, 3.94)
-        .to(scrim, { opacity: 0, duration: 0.48, ease: 'power2.in' }, 3.94);
+      tl.to([head, plates, vsMarks, vsDiamonds], { opacity: 0, y: -14, duration: 0.40, ease: 'power2.in' }, 3.90)
+        .to(horizon, { scaleX: 0, opacity: 0, duration: 0.40, ease: 'power2.in' }, 3.92)
+        .to(barTop, { yPercent: -100, duration: 0.48, ease: 'power2.inOut' }, 3.94)
+        .to(barBot, { yPercent: 100, duration: 0.48, ease: 'power2.inOut' }, 3.94)
+        .to(scrim, { opacity: 0, duration: 0.48, ease: 'sine.in' }, 3.94);
 
       this._versusTl = tl;
     }
 
     // ========================================================================
-    // 5. CINEMA TOP CALLOUT BAR (3.10s — drawn SVG star + dual shimmer!)
+    // 5. SLEEK TOP CALLOUT BAR (3.10s — Clean metallic silk, ZERO SVG clutter!)
     // ========================================================================
     playImpactBanner(title, sub, colorHex = '#38BDF8') {
       const root = document.getElementById('es-impact');
@@ -8841,18 +9737,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const botGlow = root.querySelector('.esi-bottom-glow');
       const accent = root.querySelector('.esi-accent');
       const sheen = root.querySelector('.esi-sheen');
-      const star = root.querySelector('.esi-star');
-      const starPaths = root.querySelectorAll('.esi-star-draw');
 
-      gsap.set(bar, { y: -24, opacity: 0, scale: 0.94 });
+      gsap.set(bar, { y: -22, opacity: 0, scale: 0.96 });
       gsap.set([topGlow, botGlow], { scaleX: 0, opacity: 0.9 });
       gsap.set(accent, { scaleY: 0 });
       gsap.set(sheen, { xPercent: -140, skewX: -18 });
-      gsap.set(star, { scale: 0.7, rotation: -35, opacity: 0 });
-      starPaths.forEach((p) => {
-        const len = p.getTotalLength ? p.getTotalLength() : 120;
-        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
-      });
 
       const tl = gsap.timeline({
         onComplete: () => {
@@ -8861,41 +9750,39 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       });
 
-      tl.to(bar, { y: 0, opacity: 1, scale: 1, duration: 0.62, ease: 'expo.out' }, 0)
-        .to(accent, { scaleY: 1, duration: 0.56, ease: 'expo.out' }, 0.08)
-        .to([topGlow, botGlow], { scaleX: 1, duration: 0.68, ease: 'power3.out' }, 0.14)
-        .to(star, { scale: 1, rotation: 0, opacity: 1, duration: 0.62, ease: 'expo.out' }, 0.12)
-        .to(starPaths, { strokeDashoffset: 0, duration: 0.64, stagger: 0.08, ease: 'power2.out' }, 0.14)
-        .to(sheen, { xPercent: 320, duration: 1.05, ease: 'power2.inOut' }, 0.28)
-        .fromTo(sheen, { xPercent: -140 }, { xPercent: 320, duration: 1.0, ease: 'power2.inOut' }, 1.48)
-        .to([topGlow, botGlow], { scaleX: 0, opacity: 0, duration: 0.42, ease: 'power2.in' }, 2.58)
-        .to(bar, { y: -16, opacity: 0, scale: 0.96, duration: 0.48, ease: 'power2.in' }, 2.62);
+      tl.to(bar, { y: 0, opacity: 1, scale: 1, duration: 0.64, ease: 'power3.out' }, 0)
+        .to(accent, { scaleY: 1, duration: 0.56, ease: 'power3.out' }, 0.08)
+        .to([topGlow, botGlow], { scaleX: 1, duration: 0.68, ease: 'power2.out' }, 0.14)
+        .to(sheen, { xPercent: 320, duration: 1.08, ease: 'sine.inOut' }, 0.28)
+        .fromTo(sheen, { xPercent: -140 }, { xPercent: 320, duration: 1.04, ease: 'sine.inOut' }, 1.48)
+        .to([topGlow, botGlow], { scaleX: 0, opacity: 0, duration: 0.44, ease: 'power2.in' }, 2.58)
+        .to(bar, { y: -16, opacity: 0, scale: 0.96, duration: 0.50, ease: 'power2.in' }, 2.60);
 
       this._impactTl = tl;
     }
 
     // ========================================================================
-    // 6. SILKY UI PANEL, REVEAL, PODIUM, TOAST & SCORE ROLLUP ANIMATIONS
+    // 6. SILKY UI PANEL, REVEAL, PODIUM & SCORE ROLLUP ANIMATIONS
     // ========================================================================
     animatePanelIn(containerEl) {
       if (!containerEl || !hasGSAP()) return;
       const gsap = global.gsap;
       const beam = containerEl.querySelector('.go-top-beam');
       if (beam) {
-        gsap.fromTo(beam, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.9, ease: 'power3.out' });
+        gsap.fromTo(beam, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.95, ease: 'power2.out' });
       }
       const items = containerEl.querySelectorAll('.anim-stagger');
       if (items.length > 0) {
         gsap.fromTo(
           items,
           { y: 18, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.62, stagger: 0.085, ease: 'power3.out', clearProps: 'transform,opacity' }
+          { y: 0, opacity: 1, duration: 0.64, stagger: 0.085, ease: 'power3.out', clearProps: 'transform,opacity' }
         );
       } else {
         gsap.fromTo(
           containerEl,
           { y: 16, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.56, ease: 'power3.out', clearProps: 'transform,opacity' }
+          { y: 0, opacity: 1, duration: 0.58, ease: 'power3.out', clearProps: 'transform,opacity' }
         );
       }
     }
@@ -8906,14 +9793,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       gsap.fromTo(
         panelEl,
         { y: 28, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.64, ease: 'expo.out', clearProps: 'transform,opacity' }
+        { y: 0, opacity: 1, duration: 0.66, ease: 'power3.out', clearProps: 'transform,opacity' }
       );
       const rows = panelEl.querySelectorAll('.reveal-row');
       if (rows.length > 0) {
         gsap.fromTo(
           rows,
           { y: 14, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.52, stagger: 0.11, delay: 0.16, ease: 'power3.out', clearProps: 'transform,opacity' }
+          { y: 0, opacity: 1, duration: 0.54, stagger: 0.11, delay: 0.16, ease: 'power3.out', clearProps: 'transform,opacity' }
         );
       }
     }
@@ -8923,7 +9810,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       global.gsap.fromTo(
         cardEl,
         { scale: 0.94, y: 16, opacity: 0 },
-        { scale: 1, y: 0, opacity: 1, duration: 0.46, ease: 'expo.out', clearProps: 'transform,opacity' }
+        { scale: 1, y: 0, opacity: 1, duration: 0.48, ease: 'power3.out', clearProps: 'transform,opacity' }
       );
     }
 
@@ -8932,7 +9819,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       global.gsap.fromTo(
         el,
         { x: fromX, opacity: 0, scale: 0.96 },
-        { x: 0, opacity: 1, scale: 1, duration: 0.48, ease: 'expo.out', clearProps: 'transform' }
+        { x: 0, opacity: 1, scale: 1, duration: 0.50, ease: 'power3.out', clearProps: 'transform' }
       );
     }
 
@@ -9005,6 +9892,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.globe = null;
       this.sound = null;
       this.motion = global.TBMotion ? new global.TBMotion.EsportMotion() : null;
+      this.victory3d = null;
       this.homeShipViewer = null;
       this.hangarViewer = null;
       this._vsViewers = [];
@@ -9022,6 +9910,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.game = game;
       this.globe = globe;
       this.sound = sound;
+
+      if (global.TBVictory3D && global.TBVictory3D.VictoryCinematicEngine) {
+        this.victory3d = new global.TBVictory3D.VictoryCinematicEngine(
+          document.getElementById('victory-3d-stage')
+        );
+      }
 
       if (global.TBShips && global.TBShips.StudioShipViewer) {
         const homeStage = document.getElementById('home-ship-stage');
@@ -9439,6 +10333,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       document.getElementById('btn-go-rematch')?.addEventListener('click', () => this.game.startMatch());
       document.getElementById('btn-go-lobby')?.addEventListener('click', () => this.game.returnToLobbyInRoom());
       document.getElementById('btn-go-leave')?.addEventListener('click', () => this.game.leaveCurrentRoom());
+      document.getElementById('btn-skip-victory')?.addEventListener('click', () => {
+        this.sound.playClick();
+        if (this.victory3d) this.victory3d.skipToPodium();
+      });
 
       document.getElementById('photo-lightbox')?.addEventListener('click', () => {
         document.getElementById('photo-lightbox').classList.add('hidden');
@@ -9576,6 +10474,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         const inGameOver = nextPhase === 'GAMEOVER';
 
         if (!inMenu) this.inJoinView = false;
+        if (!inGameOver && this.victory3d && this.victory3d.running) {
+          this.victory3d.stop();
+        }
         if (inMenu || inLobby) {
           this.motion?.cancelMatchOverlays();
           this._disposeVsViewers();
@@ -9598,7 +10499,6 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         if (prevPhase !== nextPhase && this.motion) {
           if (inMenu && !this.inJoinView) this.motion.animatePanelIn(document.getElementById('screen-menu'));
           else if (inLobby) this.motion.animatePanelIn(document.getElementById('screen-lobby'));
-          else if (inGameOver) this.motion.animatePanelIn(document.getElementById('screen-gameover'));
         }
       };
 
@@ -9606,12 +10506,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         prevPhase !== nextPhase &&
         ((prevPhase === 'MENU' && nextPhase === 'LOBBY') ||
           ((prevPhase === 'LOBBY' || prevPhase === 'GAMEOVER' || prevPhase === 'PLAYING' || prevPhase === 'REVEAL') && nextPhase === 'MENU') ||
-          (prevPhase === 'GAMEOVER' && nextPhase === 'LOBBY') ||
-          (prevPhase === 'REVEAL' && nextPhase === 'GAMEOVER'));
+          (prevPhase === 'GAMEOVER' && nextPhase === 'LOBBY'));
 
       if (shouldWipe) {
-        const wipeLabel = nextPhase === 'GAMEOVER' ? 'FIN DE PARTIE' : nextPhase === 'LOBBY' ? 'SALON' : 'TERRA BREAKER';
-        this.playScreenWipe(applyScreens, wipeLabel);
+        this.playScreenWipe(applyScreens);
       } else {
         applyScreens();
       }
@@ -9967,7 +10865,6 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
 
     onGameOver(state, myId) {
-      this.onStateUpdate(state, myId);
       const isHost = state.hostId === myId;
       const summary = state.matchSummary || [];
       const winners = summary.filter((s) => state.winnerIds.includes(s.id));
@@ -9995,10 +10892,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             <div class="go-row" style="--g-color:${escHtml(s.color)}">
               <div class="go-rank">#${idx + 1}</div>
               <div>
-                <div style="font-family:var(--font-display);font-weight:900;font-style:italic;font-size:24px;text-transform:uppercase">${escHtml(s.name)}</div>
+                <div style="font-family:var(--font-display);font-weight:900;font-style:italic;font-size:22px;text-transform:uppercase">${escHtml(s.name)}</div>
                 <div class="go-stat-lbl">${s.id === myId ? 'Vous' : 'Adversaire'}</div>
               </div>
-              <div><div class="go-stat-lbl">${mainLbl}</div><div class="go-stat-val" style="color:var(--lime)">${mainVal}</div></div>
+              <div><div class="go-stat-lbl">${mainLbl}</div><div class="go-stat-val" style="color:#7dd3fc">${mainVal}</div></div>
               <div><div class="go-stat-lbl">Bullseyes</div><div class="go-stat-val">${s.bullseyes}</div></div>
               <div><div class="go-stat-lbl">Meilleur tir</div><div class="go-stat-val">${s.bestDistKm == null ? '—' : s.bestDistKm === 0 ? '0 km' : `${s.bestDistKm} km`}</div></div>
               <div><div class="go-stat-lbl">Série max</div><div class="go-stat-val">🔥 ×${s.maxStreak}</div></div>
@@ -10009,6 +10906,40 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       document.getElementById('btn-go-rematch').classList.toggle('hidden', !isHost);
       document.getElementById('btn-go-lobby').classList.toggle('hidden', !isHost);
       document.getElementById('go-guest-note').classList.toggle('hidden', isHost);
+
+      const topBanner = document.getElementById('go-top-banner');
+      const bottomDock = document.getElementById('go-bottom-dock');
+      const skipBtn = document.getElementById('btn-skip-victory');
+
+      const revealPodiumUI = () => {
+        skipBtn?.classList.add('hidden');
+        topBanner?.classList.remove('hidden');
+        bottomDock?.classList.remove('hidden');
+        if (this.motion) {
+          this.motion.animatePanelIn(topBanner);
+          this.motion.animatePanelIn(bottomDock);
+        }
+      };
+
+      const launchVictoryStage = () => {
+        this.onStateUpdate(state, myId);
+        if (this.victory3d) {
+          topBanner?.classList.add('hidden');
+          bottomDock?.classList.add('hidden');
+          skipBtn?.classList.remove('hidden');
+          this.victory3d.start({
+            summary,
+            winnerIds: state.winnerIds || [],
+            sound: this.sound,
+            onLanded: revealPodiumUI
+          });
+        } else {
+          revealPodiumUI();
+        }
+      };
+
+      // Clean wordless liquid-silk transition directly into the 3D Hyperspace Launch!
+      this.playScreenWipe(launchVictoryStage);
     }
 
     triggerEMPGlitch(attackerName) {
@@ -10098,7 +11029,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '7.4.0';
+  const APP_VERSION = '8.0.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {
