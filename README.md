@@ -8,7 +8,7 @@ Jeu de géographie multijoueur en temps réel sur un globe terrestre 3D interact
 ## Fonctionnalités
 - **Globe 3D interactif sans étiquettes** (3 thèmes : Obsidienne, Atlas Ivoire, Radar Nocturne) avec frontières vectorielles réelles 50m et détection complète des territoires + distance exacte à la frontière la plus proche.
 - **1 253 défis uniques anti-répétition** : Pays Mystère (197), Drapeaux Flash HD (197 via FlagCDN), Capitales Express (197), Silhouettes Radar (168), Voisins Mystères (138), Monuments/Merveilles/Photos Mystères vérifiées (89), et Énigmes culturelles & records (178).
-- **8 Modes de jeu** : Chaos Total, Survie Battle Royale (HP & KO), Classic Pays, Monuments & Photos, Drapeaux Flash, Capitales Express, Énigmes & Déduction, Blitz Extrême.
+- **12 Modes de jeu** (3 catégories) + **Filtres Région & Difficulté** : Chaos Total, Survie Battle Royale (HP & KO), Duel Esport (Manches gagnantes), Classic Pays, Monuments & Merveilles, Photo Mystère Pure, Drapeaux Flash HD, Capitales Express, Sniper Zéro Erreur (seuil 250 km), Culture & Énigmes, Silhouettes & Voisins, Blitz Extrême.
 - **Multijoueur P2P en direct (2 à 5 joueurs)** : création de salon instantanée (`G001`–`G012`), recherche automatique des salons disponibles, manches 100 % synchronisées anti-triche, revanche dans le même salon sans ressaisir le code.
 - **Avatars 3D personnalisables**, 4 pouvoirs tactiques (Radar 3D, All-In ×2, Cryo +5s, EMP), emotes broadcast animées et synthétiseur audio Web Audio API.
 

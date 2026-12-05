@@ -1,6 +1,6 @@
 // ============================================================================
-// TERRA BREAKER 3D — Three.js 3D Globe, GLSL Shaders, Procedural Cartography,
-// 3D Country Illumination, Geodesic Laser Arcs, Radar & 3D Player Avatars
+// TERRA BREAKER 3D v3 — High-Contrast 3D Globe, Smooth Cinematic Camera,
+// Progressive Geodesic Laser Arcs, Country Highlighting & 3D Player Avatars
 // ============================================================================
 (function (global) {
   'use strict';
@@ -8,50 +8,53 @@
   const GLOBE_RADIUS = 2.0;
 
   const THEMES = {
+    tactical: {
+      name: 'CARTOGRAPHIE PRO',
+      oceanTop: '#0E223D',
+      oceanMid: '#0A182D',
+      gridColor: 'rgba(180, 215, 255, 0.055)',
+      equatorColor: 'rgba(255, 78, 48, 0.24)',
+      landFill: '#33455E',
+      landInnerShade: '#2A3A50',
+      landGlow: 'rgba(180, 220, 255, 0.22)',
+      borderStroke: 'rgba(218, 232, 248, 0.48)',
+      coastStroke: 'rgba(240, 246, 255, 0.85)',
+      atmoColor: [0.42, 0.72, 1.0],
+      atmoIntensity: 0.48,
+      bgHex: 0x070c14,
+      specularHex: 0x1b3759
+    },
+    daylight: {
+      name: 'ATLAS CLAIR',
+      oceanTop: '#1A4E82',
+      oceanMid: '#133C66',
+      gridColor: 'rgba(255, 255, 255, 0.075)',
+      equatorColor: 'rgba(255, 195, 70, 0.34)',
+      landFill: '#E6DFCE',
+      landInnerShade: '#D7CEBA',
+      landGlow: 'rgba(255, 252, 242, 0.3)',
+      borderStroke: 'rgba(32, 42, 54, 0.56)',
+      coastStroke: 'rgba(20, 28, 38, 0.88)',
+      atmoColor: [0.65, 0.86, 1.0],
+      atmoIntensity: 0.46,
+      bgHex: 0x0a1524,
+      specularHex: 0x2b6296
+    },
     obsidian: {
-      name: 'OBSIDIENNE',
-      oceanTop: '#0B0E14',
-      oceanMid: '#07090D',
-      gridColor: 'rgba(242, 238, 229, 0.055)',
-      equatorColor: 'rgba(255, 59, 29, 0.26)',
-      landFill: '#1B1F27',
-      landGlow: 'rgba(242, 238, 229, 0.14)',
-      borderStroke: 'rgba(242, 238, 229, 0.30)',
-      coastStroke: 'rgba(242, 238, 229, 0.56)',
+      name: 'NUIT OBSIDIENNE',
+      oceanTop: '#0D1119',
+      oceanMid: '#080B10',
+      gridColor: 'rgba(242, 238, 229, 0.045)',
+      equatorColor: 'rgba(255, 59, 29, 0.24)',
+      landFill: '#28303E',
+      landInnerShade: '#202733',
+      landGlow: 'rgba(242, 238, 229, 0.16)',
+      borderStroke: 'rgba(242, 238, 229, 0.42)',
+      coastStroke: 'rgba(242, 238, 229, 0.78)',
       atmoColor: [0.95, 0.92, 0.85],
-      atmoIntensity: 0.52,
-      bgHex: 0x07080b,
-      specularHex: 0x1a2230
-    },
-    ivory: {
-      name: 'ATLAS IVOIRE',
-      oceanTop: '#161C26',
-      oceanMid: '#10151D',
-      gridColor: 'rgba(242, 238, 229, 0.08)',
-      equatorColor: 'rgba(255, 59, 29, 0.35)',
-      landFill: '#D4CCC0',
-      landGlow: 'rgba(255, 250, 240, 0.25)',
-      borderStroke: 'rgba(20, 22, 28, 0.55)',
-      coastStroke: 'rgba(15, 18, 24, 0.85)',
-      atmoColor: [0.98, 0.94, 0.84],
-      atmoIntensity: 0.45,
-      bgHex: 0x0b0e14,
-      specularHex: 0x263244
-    },
-    nocturne: {
-      name: 'RADAR NOCTURNE',
-      oceanTop: '#040B14',
-      oceanMid: '#02060C',
-      gridColor: 'rgba(120, 255, 214, 0.065)',
-      equatorColor: 'rgba(204, 255, 0, 0.28)',
-      landFill: '#0E202B',
-      landGlow: 'rgba(0, 229, 160, 0.20)',
-      borderStroke: 'rgba(120, 255, 214, 0.28)',
-      coastStroke: 'rgba(150, 255, 220, 0.58)',
-      atmoColor: [0.22, 0.95, 0.72],
-      atmoIntensity: 0.58,
-      bgHex: 0x03060a,
-      specularHex: 0x0c2c38
+      atmoIntensity: 0.42,
+      bgHex: 0x06080c,
+      specularHex: 0x1b2434
     }
   };
 
@@ -60,15 +63,15 @@
     { id: 'satellite', name: 'SATELLITE', desc: 'Sonde tactique à panneaux' },
     { id: 'prism', name: 'PRISME', desc: 'Noyau cristallin rotatif' },
     { id: 'valkyrie', name: 'VALKYRIE', desc: 'Croiseur double-nacelle' },
-    { id: 'crown', name: 'TITAN', desc: 'Flèche de champion dorée' }
+    { id: 'crown', name: 'TITAN', desc: 'Flèche de champion' }
   ];
 
   const PLAYER_COLORS = [
     { id: 'volt', hex: '#CCFF00', name: 'Volt' },
-    { id: 'vermilion', hex: '#FF3B1D', name: 'Vermillon' },
-    { id: 'cobalt', hex: '#3B82FF', name: 'Cobalt' },
-    { id: 'amber', hex: '#FFB800', name: 'Solaire' },
-    { id: 'magenta', hex: '#FF2A85', name: 'Magenta' }
+    { id: 'vermilion', hex: '#FF462A', name: 'Vermillon' },
+    { id: 'sky', hex: '#38BDF8', name: 'Cyan Pro' },
+    { id: 'amber', hex: '#FFB800', name: 'Or Solaire' },
+    { id: 'magenta', hex: '#F43F8E', name: 'Magenta' }
   ];
 
   function buildAvatarMesh(type, colorHex) {
@@ -76,14 +79,14 @@
     const primaryMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(colorHex),
       emissive: new THREE.Color(colorHex),
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.42,
       metalness: 0.65,
-      roughness: 0.25
+      roughness: 0.22
     });
     const darkMat = new THREE.MeshStandardMaterial({
-      color: 0x161920,
-      metalness: 0.8,
-      roughness: 0.3
+      color: 0x181c26,
+      metalness: 0.82,
+      roughness: 0.28
     });
     const glowMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color(colorHex),
@@ -93,8 +96,7 @@
 
     if (type === 'satellite') {
       const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), darkMat);
-      const wingGeo = new THREE.BoxGeometry(0.18, 0.008, 0.048);
-      const wings = new THREE.Mesh(wingGeo, primaryMat);
+      const wings = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.008, 0.048), primaryMat);
       const dish = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.025, 10), primaryMat);
       dish.position.y = -0.042;
       group.add(body, wings, dish);
@@ -124,7 +126,6 @@
       orb.position.y = -0.02;
       group.add(spire, base, orb);
     } else {
-      // interceptor (default)
       const nose = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.145, 5), primaryMat);
       nose.rotation.x = Math.PI / 2;
       const delta = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.009, 0.065), darkMat);
@@ -136,14 +137,13 @@
       group.add(nose, delta, fin, thruster);
     }
 
-    // Subtle beacon halo around each drone
     const halo = new THREE.Mesh(
       new THREE.RingGeometry(0.085, 0.098, 24),
       new THREE.MeshBasicMaterial({
         color: new THREE.Color(colorHex),
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.45
+        opacity: 0.42
       })
     );
     halo.rotation.x = Math.PI / 2;
@@ -157,25 +157,25 @@
       this.container = containerEl;
       this.worldMap = worldMap;
       this.callbacks = callbacks;
-      this.themeKey = 'obsidian';
-      this.cloudsEnabled = true;
+      this.themeKey = 'tactical';
+      this.cloudsEnabled = false; // OFF by default for 10/10 geographic clarity!
       this.isBossMode = false;
       this.interactive = true;
 
-      // Camera spherical coordinates (relative to globe center)
+      // Smooth cinematic camera spherical coordinates
       this.camLat = 26;
-      this.camLon = 12;
-      this.camDist = 5.4;
+      this.camLon = 10;
+      this.camDist = 5.15;
       this.targetCamLat = 26;
-      this.targetCamLon = 12;
-      this.targetCamDist = 5.4;
+      this.targetCamLon = 10;
+      this.targetCamDist = 5.15;
+      this.camEaseSpeed = 6.0;
       this.velLat = 0;
       this.velLon = 0;
       this.autoSpin = true;
 
       // Pointer drag state
       this.isDragging = false;
-      this.pointerDownPos = { x: 0, y: 0 };
       this.lastPointerPos = { x: 0, y: 0 };
       this.dragDistAccum = 0;
       this.raycaster = new THREE.Raycaster();
@@ -190,11 +190,12 @@
       this.previewGroup = new THREE.Group();
       this.particles = [];
       this.shockwaves = [];
-      this.avatars = new Map(); // playerId -> { mesh, trail, color, modelType, orbitAngle, orbitIncl, orbitSpeed, diveTarget, state }
-      this.screenPins = []; // { lat, lon, altitude, el }
+      this.animatedArcs = []; // progressive draw-in geodesic laser tubes!
+      this.avatars = new Map();
+      this.screenPins = [];
       this.pinLayerEl = null;
 
-      // Reveal canvas overlay for illuminating exact country interiors on the sphere!
+      // Reveal canvas overlay for illuminating exact country interiors
       this.highlightCanvas = document.createElement('canvas');
       this.highlightCanvas.width = 2048;
       this.highlightCanvas.height = 1024;
@@ -214,7 +215,7 @@
       const h = this.container.clientHeight || window.innerHeight;
 
       this.scene = new THREE.Scene();
-      this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 200);
+      this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 200);
 
       this.renderer = new THREE.WebGLRenderer({
         antialias: true,
@@ -227,24 +228,22 @@
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
 
-      // HTML floating 3D-projected pin overlay
       this.pinLayerEl = document.createElement('div');
       this.pinLayerEl.className = 'globe-pin-layer';
       this.container.appendChild(this.pinLayerEl);
 
-      // Crisp studio + orbital lighting
-      this.ambientLight = new THREE.AmbientLight(0xf2eee5, 1.35);
+      // Clean high-clarity studio lighting (even illumination so dark hemisphere is still readable!)
+      this.ambientLight = new THREE.AmbientLight(0xf6f8fc, 1.55);
       this.scene.add(this.ambientLight);
 
-      this.sunLight = new THREE.DirectionalLight(0xfff6e5, 1.05);
-      this.sunLight.position.set(7, 5, 8);
+      this.sunLight = new THREE.DirectionalLight(0xfff9ee, 0.85);
+      this.sunLight.position.set(6, 5, 8);
       this.scene.add(this.sunLight);
 
-      this.rimLight = new THREE.DirectionalLight(0xff5233, 0.45);
-      this.rimLight.position.set(-7, -3, -6);
-      this.scene.add(this.rimLight);
+      this.fillLight = new THREE.DirectionalLight(0x9ec5ff, 0.35);
+      this.fillLight.position.set(-7, -3, -6);
+      this.scene.add(this.fillLight);
 
-      // Root globe group (never rotates itself so lat/lon math stays pure!)
       this.scene.add(this.revealGroup);
       this.scene.add(this.radarGroup);
       this.scene.add(this.hoverGroup);
@@ -261,90 +260,48 @@
     }
 
     _initStarfieldAndRings() {
-      // Multi-depth crisp starfield
-      const starCount = 1600;
+      const starCount = 1100;
       const positions = new Float32Array(starCount * 3);
-      const colors = new Float32Array(starCount * 3);
       for (let i = 0; i < starCount; i++) {
-        const r = 24 + Math.random() * 65;
+        const r = 28 + Math.random() * 65;
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
         positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
         positions[i * 3 + 1] = r * Math.cos(phi);
         positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-
-        const tint = Math.random();
-        if (tint < 0.72) {
-          colors[i * 3] = 0.94; colors[i * 3 + 1] = 0.92; colors[i * 3 + 2] = 0.88;
-        } else if (tint < 0.88) {
-          colors[i * 3] = 1.0; colors[i * 3 + 1] = 0.65; colors[i * 3 + 2] = 0.45;
-        } else {
-          colors[i * 3] = 0.82; colors[i * 3 + 1] = 1.0; colors[i * 3 + 2] = 0.55;
-        }
       }
       const starGeo = new THREE.BufferGeometry();
       starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      const starMat = new THREE.PointsMaterial({
-        size: 0.16,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.75,
-        sizeAttenuation: true
-      });
-      this.starfield = new THREE.Points(starGeo, starMat);
+      this.starfield = new THREE.Points(
+        starGeo,
+        new THREE.PointsMaterial({
+          color: 0xe2e8f4,
+          size: 0.14,
+          transparent: true,
+          opacity: 0.55,
+          sizeAttenuation: true
+        })
+      );
       this.scene.add(this.starfield);
 
-      // Tactical Swiss Cartographic Orbital Telemetry Rings (unique DA signature!)
+      // Subtle, tasteful orbital compass ring far enough to frame the planet without distraction
       this.orbitalRingGroup = new THREE.Group();
       const ring1 = new THREE.Mesh(
-        new THREE.RingGeometry(GLOBE_RADIUS * 1.24, GLOBE_RADIUS * 1.244, 128),
+        new THREE.RingGeometry(GLOBE_RADIUS * 1.28, GLOBE_RADIUS * 1.283, 128),
         new THREE.MeshBasicMaterial({
           color: 0xf2eee5,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.11
+          opacity: 0.08
         })
       );
       ring1.rotation.x = Math.PI / 2;
-
-      const ring2 = new THREE.Mesh(
-        new THREE.RingGeometry(GLOBE_RADIUS * 1.34, GLOBE_RADIUS * 1.343, 128),
-        new THREE.MeshBasicMaterial({
-          color: 0xff3b1d,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.14
-        })
-      );
-      ring2.rotation.x = Math.PI / 2.35;
-      ring2.rotation.y = 0.45;
-
-      // Dashed tick marks on equatorial telemetry ring
-      const tickPts = [];
-      for (let deg = 0; deg < 360; deg += 10) {
-        const rad = (deg * Math.PI) / 180;
-        const rIn = GLOBE_RADIUS * 1.215;
-        const rOut = deg % 30 === 0 ? GLOBE_RADIUS * 1.265 : GLOBE_RADIUS * 1.24;
-        tickPts.push(
-          new THREE.Vector3(Math.cos(rad) * rIn, 0, Math.sin(rad) * rIn),
-          new THREE.Vector3(Math.cos(rad) * rOut, 0, Math.sin(rad) * rOut)
-        );
-      }
-      const tickGeo = new THREE.BufferGeometry().setFromPoints(tickPts);
-      const tickMat = new THREE.LineBasicMaterial({
-        color: 0xf2eee5,
-        transparent: true,
-        opacity: 0.18
-      });
-      this.eqTicks = new THREE.LineSegments(tickGeo, tickMat);
-
-      this.orbitalRingGroup.add(ring1, ring2, this.eqTicks);
+      this.orbitalRingGroup.add(ring1);
       this.scene.add(this.orbitalRingGroup);
     }
 
     _bakeWorldTextures(themeKey) {
-      const t = THEMES[themeKey] || THEMES.obsidian;
+      const t = THEMES[themeKey] || THEMES.tactical;
       const W = 4096;
       const H = 2048;
 
@@ -353,7 +310,6 @@
       mapCanvas.height = H;
       const ctx = mapCanvas.getContext('2d');
 
-      // Subtle ocean vertical gradient
       const oceanGrad = ctx.createLinearGradient(0, 0, 0, H);
       oceanGrad.addColorStop(0, t.oceanTop);
       oceanGrad.addColorStop(0.5, t.oceanMid);
@@ -361,9 +317,9 @@
       ctx.fillStyle = oceanGrad;
       ctx.fillRect(0, 0, W, H);
 
-      // Technical lat/lon graticule grid (every 15 deg)
+      // Clean subtle graticule grid
       ctx.strokeStyle = t.gridColor;
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
       for (let lon = -180; lon <= 180; lon += 15) {
         const x = ((lon + 180) / 360) * W;
@@ -377,63 +333,51 @@
       }
       ctx.stroke();
 
-      // Subtle Equator & Tropics lines
+      // Subtle Equator line
       ctx.strokeStyle = t.equatorColor;
-      ctx.lineWidth = 2.0;
-      ctx.setLineDash([12, 10]);
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([14, 12]);
       ctx.beginPath();
       ctx.moveTo(0, H * 0.5);
       ctx.lineTo(W, H * 0.5);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Also build specular mask (oceans slightly reflective, land matte)
       const specCanvas = document.createElement('canvas');
       specCanvas.width = 1024;
       specCanvas.height = 512;
       const sctx = specCanvas.getContext('2d');
-      sctx.fillStyle = '#555555';
+      sctx.fillStyle = '#484848';
       sctx.fillRect(0, 0, 1024, 512);
 
-      // Helper to trace a country's rings safely without antimeridian horizontal streaks
       const traceCountry = (c, scaleX, scaleY, geom) => {
         for (const rings of geom.polygons) {
           for (const ring of rings) {
             if (ring.length < 3) continue;
-            // Draw ring with antimeridian split handling
             let prevLon = ring[0][0];
             c.moveTo(((prevLon + 180) / 360) * scaleX, ((90 - ring[0][1]) / 180) * scaleY);
             for (let i = 1; i < ring.length; i++) {
-              const lon = ring[i][0];
-              const lat = ring[i][1];
+              const lon = ring[i][0], lat = ring[i][1];
               const x = ((lon + 180) / 360) * scaleX;
               const y = ((90 - lat) / 180) * scaleY;
-              if (Math.abs(lon - prevLon) > 180) {
-                c.moveTo(x, y);
-              } else {
-                c.lineTo(x, y);
-              }
+              if (Math.abs(lon - prevLon) > 180) c.moveTo(x, y);
+              else c.lineTo(x, y);
               prevLon = lon;
             }
           }
         }
       };
 
-      // Pass 1: Subtle coastal outer halo + land fill
-      ctx.save();
-      ctx.fillStyle = t.landFill;
-      ctx.strokeStyle = t.landGlow;
-      ctx.lineWidth = 5;
-      ctx.lineJoin = 'round';
+      // Pass 1: High-contrast landmasses + gentle subtle alternating tone so neighboring countries stand out!
+      let idx = 0;
       for (const geom of this.worldMap.values()) {
-        // Fill polygons per ring with evenodd for holes (Lesotho, etc.)
+        ctx.fillStyle = idx % 2 === 0 ? t.landFill : t.landInnerShade;
+        idx++;
         for (const rings of geom.polygons) {
           ctx.beginPath();
           for (const ring of rings) {
             if (ring.length < 3) continue;
-            // Unwrap ring around first point, then draw shifted copies if crossing ±180
-            let prevLon = ring[0][0];
-            let shift = 0;
+            let prevLon = ring[0][0], shift = 0;
             let minU = prevLon, maxU = prevLon;
             const uPts = new Array(ring.length);
             for (let i = 0; i < ring.length; i++) {
@@ -461,10 +405,9 @@
           ctx.fill('evenodd');
         }
       }
-      ctx.restore();
 
-      // Specular land mask (matte black on land)
-      sctx.fillStyle = '#080808';
+      // Specular land mask
+      sctx.fillStyle = '#060606';
       for (const geom of this.worldMap.values()) {
         for (const rings of geom.polygons) {
           sctx.beginPath();
@@ -473,26 +416,19 @@
         }
       }
 
-      // Pass 2: Crisp vector country borders (ZERO labels!)
+      // Pass 2: Ultra-crisp country borders & coastlines (ZERO text labels!)
       ctx.save();
       ctx.strokeStyle = t.borderStroke;
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 2.4;
       ctx.lineJoin = 'round';
       ctx.beginPath();
-      for (const geom of this.worldMap.values()) {
-        traceCountry(ctx, W, H, geom);
-      }
+      for (const geom of this.worldMap.values()) traceCountry(ctx, W, H, geom);
       ctx.stroke();
-      ctx.restore();
 
-      // Subtle coastline sheen pass
-      ctx.save();
       ctx.strokeStyle = t.coastStroke;
-      ctx.lineWidth = 0.85;
+      ctx.lineWidth = 1.05;
       ctx.beginPath();
-      for (const geom of this.worldMap.values()) {
-        traceCountry(ctx, W, H, geom);
-      }
+      for (const geom of this.worldMap.values()) traceCountry(ctx, W, H, geom);
       ctx.stroke();
       ctx.restore();
 
@@ -502,7 +438,6 @@
 
       const specTex = new THREE.CanvasTexture(specCanvas);
       specTex.needsUpdate = true;
-
       return { mapTex, specTex };
     }
 
@@ -511,17 +446,15 @@
       const c = document.createElement('canvas');
       c.width = W; c.height = H;
       const ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, W, H);
-      // Soft procedural wispy atmospheric cloud bands
-      for (let i = 0; i < 190; i++) {
+      for (let i = 0; i < 140; i++) {
         const x = Math.random() * W;
         const y = 40 + Math.random() * (H - 80);
-        const rx = 28 + Math.random() * 95;
-        const ry = 8 + Math.random() * 24;
+        const rx = 28 + Math.random() * 88;
+        const ry = 7 + Math.random() * 20;
         const grad = ctx.createRadialGradient(x, y, 2, x, y, rx);
-        grad.addColorStop(0, 'rgba(242, 238, 229, 0.11)');
-        grad.addColorStop(0.55, 'rgba(242, 238, 229, 0.04)');
-        grad.addColorStop(1, 'rgba(242, 238, 229, 0)');
+        grad.addColorStop(0, 'rgba(244, 248, 255, 0.12)');
+        grad.addColorStop(0.55, 'rgba(244, 248, 255, 0.04)');
+        grad.addColorStop(1, 'rgba(244, 248, 255, 0)');
         ctx.save();
         ctx.translate(x, y);
         ctx.scale(1, ry / rx);
@@ -540,101 +473,93 @@
       const { mapTex, specTex } = this._bakeWorldTextures(this.themeKey);
       const t = THEMES[this.themeKey];
 
-      const sphereGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 96, 64);
       this.earthMat = new THREE.MeshPhongMaterial({
         map: mapTex,
         specularMap: specTex,
         specular: new THREE.Color(t.specularHex),
-        shininess: 18
+        shininess: 14
       });
-      this.earthMesh = new THREE.Mesh(sphereGeo, this.earthMat);
+      this.earthMesh = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_RADIUS, 96, 64), this.earthMat);
       this.scene.add(this.earthMesh);
 
-      // Country interior highlight overlay sphere (for full-country glowing fill on reveal!)
       this.highlightTexture = new THREE.CanvasTexture(this.highlightCanvas);
       this.highlightTexture.anisotropy = 4;
-      this.highlightMat = new THREE.MeshBasicMaterial({
-        map: this.highlightTexture,
-        transparent: true,
-        opacity: 0.92,
-        depthWrite: false
-      });
       this.highlightMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(GLOBE_RADIUS * 1.0025, 96, 64),
-        this.highlightMat
+        new THREE.SphereGeometry(GLOBE_RADIUS * 1.0028, 96, 64),
+        new THREE.MeshBasicMaterial({
+          map: this.highlightTexture,
+          transparent: true,
+          opacity: 0.94,
+          depthWrite: false
+        })
       );
       this.scene.add(this.highlightMesh);
 
-      // Procedural atmospheric cloud layer
       this.cloudMesh = new THREE.Mesh(
         new THREE.SphereGeometry(GLOBE_RADIUS * 1.012, 64, 48),
         new THREE.MeshBasicMaterial({
           map: this._bakeCloudTexture(),
           transparent: true,
-          opacity: 0.45,
+          opacity: 0.42,
           depthWrite: false
         })
       );
+      this.cloudMesh.visible = this.cloudsEnabled;
       this.scene.add(this.cloudMesh);
 
-      // Custom GLSL Fresnel Atmosphere Rim Shader!
-      const atmoGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.13, 64, 48);
+      // Smooth Fresnel Atmosphere Halo
       this.atmoUniforms = {
         uColor: { value: new THREE.Vector3(...t.atmoColor) },
-        uIntensity: { value: t.atmoIntensity },
-        uTime: { value: 0 }
+        uIntensity: { value: t.atmoIntensity }
       };
-      this.atmoMat = new THREE.ShaderMaterial({
-        uniforms: this.atmoUniforms,
-        vertexShader: `
-          varying vec3 vNormal;
-          varying vec3 vPositionNormal;
-          void main() {
-            vNormal = normalize(normalMatrix * normal);
-            vPositionNormal = normalize((modelViewMatrix * vec4(position, 1.0)).xyz);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform vec3 uColor;
-          uniform float uIntensity;
-          varying vec3 vNormal;
-          varying vec3 vPositionNormal;
-          void main() {
-            float rim = pow(0.68 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.2);
-            gl_FragColor = vec4(uColor, clamp(rim * uIntensity, 0.0, 0.95));
-          }
-        `,
-        blending: THREE.AdditiveBlending,
-        side: THREE.BackSide,
-        transparent: true,
-        depthWrite: false
-      });
-      this.atmoMesh = new THREE.Mesh(atmoGeo, this.atmoMat);
+      this.atmoMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(GLOBE_RADIUS * 1.125, 64, 48),
+        new THREE.ShaderMaterial({
+          uniforms: this.atmoUniforms,
+          vertexShader: `
+            varying vec3 vNormal;
+            void main() {
+              vNormal = normalize(normalMatrix * normal);
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 uColor;
+            uniform float uIntensity;
+            varying vec3 vNormal;
+            void main() {
+              float rim = pow(0.67 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.2);
+              gl_FragColor = vec4(uColor, clamp(rim * uIntensity, 0.0, 0.92));
+            }
+          `,
+          blending: THREE.AdditiveBlending,
+          side: THREE.BackSide,
+          transparent: true,
+          depthWrite: false
+        })
+      );
       this.scene.add(this.atmoMesh);
     }
 
     _initReticle() {
-      // 3D Tactical Laser Reticle sitting flush on the curved globe surface
       this.reticleGroup = new THREE.Group();
       const outerRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.048, 0.056, 32),
-        new THREE.MeshBasicMaterial({ color: 0xff3b1d, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+        new THREE.RingGeometry(0.044, 0.054, 32),
+        new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
       );
       const innerDot = new THREE.Mesh(
-        new THREE.CircleGeometry(0.012, 16),
-        new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide })
+        new THREE.CircleGeometry(0.011, 16),
+        new THREE.MeshBasicMaterial({ color: 0xff462a, side: THREE.DoubleSide })
       );
-      // 4 crisp tactical crosshair ticks
       const crossPts = [
-        new THREE.Vector3(-0.085, 0, 0), new THREE.Vector3(-0.058, 0, 0),
-        new THREE.Vector3(0.058, 0, 0), new THREE.Vector3(0.085, 0, 0),
-        new THREE.Vector3(0, -0.085, 0), new THREE.Vector3(0, -0.058, 0),
-        new THREE.Vector3(0, 0.058, 0), new THREE.Vector3(0, 0.085, 0)
+        new THREE.Vector3(-0.082, 0, 0), new THREE.Vector3(-0.056, 0, 0),
+        new THREE.Vector3(0.056, 0, 0), new THREE.Vector3(0.082, 0, 0),
+        new THREE.Vector3(0, -0.082, 0), new THREE.Vector3(0, -0.056, 0),
+        new THREE.Vector3(0, 0.056, 0), new THREE.Vector3(0, 0.082, 0)
       ];
       const cross = new THREE.LineSegments(
         new THREE.BufferGeometry().setFromPoints(crossPts),
-        new THREE.LineBasicMaterial({ color: 0xf2eee5, transparent: true, opacity: 0.85 })
+        new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
       );
       this.reticleGroup.add(outerRing, innerDot, cross);
       this.reticleGroup.visible = false;
@@ -643,7 +568,6 @@
 
     _initInput() {
       const dom = this.renderer.domElement;
-
       const updateNDC = (clientX, clientY) => {
         const rect = dom.getBoundingClientRect();
         this.mouseNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
@@ -654,7 +578,7 @@
         if (e.button !== 0 && e.pointerType === 'mouse') return;
         this.isDragging = true;
         this.autoSpin = false;
-        this.pointerDownPos = { x: e.clientX, y: e.clientY };
+        this.camEaseSpeed = 9.0;
         this.lastPointerPos = { x: e.clientX, y: e.clientY };
         this.dragDistAccum = 0;
         updateNDC(e.clientX, e.clientY);
@@ -669,14 +593,13 @@
           this.lastPointerPos = { x: e.clientX, y: e.clientY };
           this.dragDistAccum += Math.hypot(dx, dy);
 
-          // Scale rotation speed smoothly by zoom distance so zoomed-in precision feels effortless!
-          const zoomScale = Math.max(0.14, (this.camDist - GLOBE_RADIUS) / 3.8);
+          const zoomScale = Math.max(0.12, (this.camDist - GLOBE_RADIUS) / 3.6);
           const dLon = -dx * 0.24 * zoomScale;
           const dLat = dy * 0.22 * zoomScale;
           this.targetCamLon += dLon;
           this.targetCamLat = Math.max(-83, Math.min(83, this.targetCamLat + dLat));
-          this.velLon = dLon * 0.45;
-          this.velLat = dLat * 0.45;
+          this.velLon = dLon * 0.42;
+          this.velLat = dLat * 0.42;
         }
         this._updateHoverRaycast();
       });
@@ -686,8 +609,6 @@
         this.isDragging = false;
         try { dom.releasePointerCapture(e.pointerId); } catch {}
         updateNDC(e.clientX, e.clientY);
-
-        // Clean click (< 7px movement) -> submit coordinate!
         if (this.dragDistAccum < 7 && this.interactive) {
           const hit = this._raycastGlobe();
           if (hit && this.callbacks.onGlobeClick) {
@@ -705,8 +626,9 @@
         'wheel',
         (e) => {
           e.preventDefault();
-          const delta = Math.sign(e.deltaY) * 0.34;
-          this.targetCamDist = Math.max(2.42, Math.min(7.8, this.targetCamDist + delta));
+          this.camEaseSpeed = 7.5;
+          const delta = Math.sign(e.deltaY) * 0.36;
+          this.targetCamDist = Math.max(2.38, Math.min(7.6, this.targetCamDist + delta));
         },
         { passive: false }
       );
@@ -729,22 +651,18 @@
         return;
       }
 
-      if (this.callbacks.onHoverCoords) {
-        this.callbacks.onHoverCoords(hit.lat, hit.lon);
-      }
+      if (this.callbacks.onHoverCoords) this.callbacks.onHoverCoords(hit.lat, hit.lon);
 
       if (this.interactive) {
         const surfacePos = hit.point.clone().normalize().multiplyScalar(GLOBE_RADIUS * 1.006);
         this.reticleGroup.position.copy(surfacePos);
         this.reticleGroup.lookAt(surfacePos.clone().multiplyScalar(2));
-        // Scale reticle slightly with zoom distance so it stays crisp
-        const s = Math.max(0.32, (this.camDist - GLOBE_RADIUS) / 3.4);
+        const s = Math.max(0.28, (this.camDist - GLOBE_RADIUS) / 3.4);
         this.reticleGroup.scale.setScalar(s);
         this.reticleGroup.visible = true;
 
-        // Throttled tactile country border highlight on hover (NO NAME EVER!)
         const now = performance.now();
-        if (!this.isDragging && now - this.lastHoverCheck > 85) {
+        if (!this.isDragging && now - this.lastHoverCheck > 75) {
           this.lastHoverCheck = now;
           const cid = global.TBGeo.findCountryAt(hit.lat, hit.lon, this.worldMap);
           if (cid !== this.hoveredCountryId) {
@@ -772,12 +690,13 @@
       if (!countryId) return;
       const geom = this.worldMap.get(countryId);
       if (!geom) return;
+      // Crisp bright gold-ivory outline when hovering over a country (zero name revealed!)
       const mat = new THREE.LineBasicMaterial({
-        color: 0xf2eee5,
+        color: 0xffd166,
         transparent: true,
-        opacity: 0.65
+        opacity: 0.92
       });
-      this._addCountryLinesToGroup(geom, this.hoverGroup, GLOBE_RADIUS * 1.005, mat);
+      this._addCountryLinesToGroup(geom, this.hoverGroup, GLOBE_RADIUS * 1.006, mat);
     }
 
     _addCountryLinesToGroup(geom, group, radius, material) {
@@ -795,9 +714,6 @@
       }
     }
 
-    /**
-     * Switch visual globe theme cleanly on the fly!
-     */
     setTheme(themeKey) {
       if (!THEMES[themeKey]) return;
       this.themeKey = themeKey;
@@ -817,16 +733,16 @@
     }
 
     setClouds(enabled) {
-      this.cloudsEnabled = enabled;
-      if (this.cloudMesh) this.cloudMesh.visible = enabled;
+      this.cloudsEnabled = Boolean(enabled);
+      if (this.cloudMesh) this.cloudMesh.visible = this.cloudsEnabled;
     }
 
     setBossVisuals(active) {
       this.isBossMode = active;
       const t = THEMES[this.themeKey];
       if (active) {
-        this.atmoUniforms.uColor.value.set(1.0, 0.23, 0.11);
-        this.atmoUniforms.uIntensity.value = 0.85;
+        this.atmoUniforms.uColor.value.set(1.0, 0.25, 0.14);
+        this.atmoUniforms.uIntensity.value = 0.82;
       } else {
         this.atmoUniforms.uColor.value.set(...t.atmoColor);
         this.atmoUniforms.uIntensity.value = t.atmoIntensity;
@@ -846,27 +762,40 @@
     }
 
     /**
-     * Smoothly swoop camera toward (lat, lon) with shortest longitudinal wrap!
+     * Smooth, deliberate cinematic swoop toward (lat, lon)!
      */
-    focusLatLon(lat, lon, dist = 3.85) {
+    focusLatLon(lat, lon, dist = 3.75, slowCinematic = true) {
       this.autoSpin = false;
       this.velLat = 0;
       this.velLon = 0;
+      this.camEaseSpeed = slowCinematic ? 2.6 : 6.5;
       this.targetCamLat = Math.max(-78, Math.min(78, lat));
-      // Shortest angular path for longitude
       let diff = ((lon - this.targetCamLon + 540) % 360) - 180;
       this.targetCamLon += diff;
       if (dist) this.targetCamDist = dist;
     }
 
+    focusRegion(region) {
+      const presets = {
+        Europe: [49, 13, 3.3],
+        Afrique: [2, 20, 4.35],
+        Asie: [31, 98, 4.4],
+        'Amérique du Nord': [39, -98, 4.4],
+        'Amérique du Sud': [-18, -60, 4.35],
+        'Moyen-Orient': [29, 44, 3.6],
+        Océanie: [-22, 145, 4.4]
+      };
+      const p = presets[region];
+      if (p) this.focusLatLon(p[0], p[1], p[2], true);
+      else this.resetOverview();
+    }
+
     resetOverview() {
-      this.targetCamDist = 5.2;
+      this.camEaseSpeed = 3.6;
+      this.targetCamDist = 5.1;
       this.targetCamLat = 24;
     }
 
-    /**
-     * Synchronize orbiting 3D player avatars around the globe!
-     */
     syncPlayers(players) {
       const activeIds = new Set(players.map((p) => p.id));
       for (const [id, av] of this.avatars.entries()) {
@@ -891,18 +820,15 @@
           modelType: p.avatar || 'interceptor',
           color: p.color || '#CCFF00',
           orbitAngle: (idx * Math.PI * 2) / Math.max(1, players.length) + 0.5,
-          orbitIncl: 0.35 + (idx % 3) * 0.38 * (idx % 2 === 0 ? 1 : -1),
-          orbitRadius: GLOBE_RADIUS + 0.42 + (idx % 3) * 0.14,
-          orbitSpeed: 0.38 + (idx % 3) * 0.11,
+          orbitIncl: 0.32 + (idx % 3) * 0.34 * (idx % 2 === 0 ? 1 : -1),
+          orbitRadius: GLOBE_RADIUS + 0.52 + (idx % 3) * 0.14,
+          orbitSpeed: 0.26 + (idx % 3) * 0.08,
           locked: Boolean(p.hasGuessed),
           diveTarget: null
         });
       });
     }
 
-    /**
-     * Emit an orbital pulse wave from a player's 3D ship (used when locking in or sending an emote!).
-     */
     pulseAvatar(playerId, colorHex) {
       const av = this.avatars.get(playerId);
       if (!av) return;
@@ -912,25 +838,22 @@
           color: new THREE.Color(colorHex || av.color),
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.95
+          opacity: 0.92
         })
       );
       ring.position.copy(av.mesh.position);
       ring.lookAt(this.camera.position);
       this.scene.add(ring);
-      this.shockwaves.push({ mesh: ring, age: 0, maxAge: 0.9, maxScale: 4.5, faceCam: true });
+      this.shockwaves.push({ mesh: ring, age: 0, maxAge: 1.15, maxScale: 4.5, faceCam: true });
     }
 
-    /**
-     * Place local player's own temporary locked pin immediately (only shown to THEM while waiting!).
-     */
     showOwnLockedPin(lat, lon, colorHex) {
       this.clearPreviewPin();
-      const v = global.TBGeo.latLonToVec3(lat, lon, GLOBE_RADIUS * 1.005);
+      const v = global.TBGeo.latLonToVec3(lat, lon, 1);
       const normal = new THREE.Vector3(v.x, v.y, v.z).normalize();
 
       const pillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.008, 0.016, 0.24, 10),
+        new THREE.CylinderGeometry(0.008, 0.017, 0.24, 12),
         new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex || '#CCFF00') })
       );
       pillar.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.12));
@@ -938,57 +861,37 @@
 
       const head = new THREE.Mesh(
         new THREE.OctahedronGeometry(0.036, 0),
-        new THREE.MeshBasicMaterial({ color: 0xf2eee5 })
+        new THREE.MeshBasicMaterial({ color: 0xf6f8fc })
       );
       head.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.25));
 
       this.previewGroup.add(pillar, head);
-      this._spawnSurfaceShockwave(lat, lon, colorHex || '#CCFF00', 0.85, 3.8);
+      this._spawnSurfaceShockwave(lat, lon, colorHex || '#CCFF00', 1.1, 3.8);
     }
 
     clearPreviewPin() {
       this._clearGroup(this.previewGroup);
     }
 
-    /**
-     * Show 3D Orbital Radar Zone around target (offset slightly so it's a tactical clue, not a spoiler!).
-     */
     showRadarZone(centerLat, centerLon, radiusKm = 1350) {
       this.clearRadarZone();
       const angularRad = radiusKm / global.TBGeo.EARTH_RADIUS_KM;
       const ringR = GLOBE_RADIUS * Math.sin(angularRad);
-      const liftR = GLOBE_RADIUS * Math.cos(angularRad) + 0.012;
-
+      const liftR = GLOBE_RADIUS * Math.cos(angularRad) + 0.014;
       const normal = global.TBGeo.latLonToVec3(centerLat, centerLon, 1);
       const nVec = new THREE.Vector3(normal.x, normal.y, normal.z).normalize();
 
       const outer = new THREE.Mesh(
         new THREE.RingGeometry(ringR * 0.96, ringR, 64),
-        new THREE.MeshBasicMaterial({
-          color: 0xccff00,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.92
-        })
+        new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
       );
       const fill = new THREE.Mesh(
         new THREE.CircleGeometry(ringR, 64),
-        new THREE.MeshBasicMaterial({
-          color: 0xccff00,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.14,
-          depthWrite: false
-        })
+        new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true, opacity: 0.14, depthWrite: false })
       );
       const mid = new THREE.Mesh(
         new THREE.RingGeometry(ringR * 0.48, ringR * 0.5, 48),
-        new THREE.MeshBasicMaterial({
-          color: 0xccff00,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.45
-        })
+        new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
       );
 
       const holder = new THREE.Group();
@@ -996,96 +899,77 @@
       holder.position.copy(nVec.clone().multiplyScalar(liftR));
       holder.lookAt(nVec.clone().multiplyScalar(liftR * 2));
       this.radarGroup.add(holder);
-
-      this.focusLatLon(centerLat, centerLon, 4.4);
+      this.focusLatLon(centerLat, centerLon, 4.35, true);
     }
 
     clearRadarZone() {
       this._clearGroup(this.radarGroup);
     }
 
-    /**
-     * Clear all reveal markers, arcs, country glow, and floating labels for a fresh round!
-     */
     clearRoundVisuals() {
       this._clearGroup(this.revealGroup);
       this.clearPreviewPin();
       this.clearRadarZone();
+      this.animatedArcs = [];
       this.highlightCtx.clearRect(0, 0, this.highlightCanvas.width, this.highlightCanvas.height);
       this.highlightTexture.needsUpdate = true;
       this.screenPins = [];
       if (this.pinLayerEl) this.pinLayerEl.innerHTML = '';
-      for (const av of this.avatars.values()) {
-        av.diveTarget = null;
-      }
+      for (const av of this.avatars.values()) av.diveTarget = null;
     }
 
-    /**
-     * FULL SYNCHRONIZED REVEAL RENDER:
-     * Illuminates the exact country polygon (or target monument beacon), dives 3D player ships,
-     * drops colored beacons, draws 3D geodesic laser arcs to nearest border points,
-     * spawns shockwaves + fireworks on Bullseye, and focuses camera smoothly!
-     */
     renderReveal({ question, results }) {
       this.clearPreviewPin();
       this.clearRadarZone();
       this._clearGroup(this.revealGroup);
+      this.animatedArcs = [];
       this.screenPins = [];
       if (this.pinLayerEl) this.pinLayerEl.innerHTML = '';
 
-      let focusLat = 0;
-      let focusLon = 0;
-      let focusDist = 3.55;
+      let focusLat = 0, focusLon = 0, focusDist = 3.65;
 
-      // 1. Illuminate target country polygon OR target monument/capital point
       const countryGeom = question.countryId ? this.worldMap.get(question.countryId) : null;
       if (countryGeom) {
-        this._paintCountryHighlight(countryGeom, question.targetType === 'country' ? '#CCFF00' : 'rgba(204,255,0,0.28)');
+        this._paintCountryHighlight(
+          countryGeom,
+          question.targetType === 'country' ? '#CCFF00' : 'rgba(204,255,0,0.34)'
+        );
         const borderMat = new THREE.LineBasicMaterial({
-          color: question.targetType === 'country' ? 0xccff00 : 0xf5a623,
+          color: question.targetType === 'country' ? 0xccff00 : 0xffb800,
           transparent: true,
           opacity: 0.98
         });
-        this._addCountryLinesToGroup(countryGeom, this.revealGroup, GLOBE_RADIUS * 1.007, borderMat);
+        this._addCountryLinesToGroup(countryGeom, this.revealGroup, GLOBE_RADIUS * 1.008, borderMat);
       }
 
       if (question.targetType === 'point' && question.lat != null && question.lon != null) {
         focusLat = question.lat;
         focusLon = question.lon;
-        focusDist = 3.25;
+        focusDist = 3.35;
         this._addTargetBeacon(question.lat, question.lon, question.answerTitle);
       } else if (countryGeom) {
-        // Prefer mainland center if mainBox exists
         const cInfo = global.TBCountries.BY_ID.get(question.countryId);
-        if (cInfo && cInfo.capLat != null) {
-          focusLat = cInfo.capLat;
-          focusLon = cInfo.capLon;
-        } else {
-          focusLat = countryGeom.center.lat;
-          focusLon = countryGeom.center.lon;
-        }
-        focusDist = countryGeom.totalArea > 80 ? 4.35 : countryGeom.totalArea > 15 ? 3.7 : 3.2;
-        this._spawnSurfaceShockwave(focusLat, focusLon, '#CCFF00', 1.4, 5.5);
+        focusLat = cInfo && cInfo.capLat != null ? cInfo.capLat : countryGeom.center.lat;
+        focusLon = cInfo && cInfo.capLon != null ? cInfo.capLon : countryGeom.center.lon;
+        focusDist = countryGeom.totalArea > 80 ? 4.4 : countryGeom.totalArea > 15 ? 3.8 : 3.25;
+        this._spawnSurfaceShockwave(focusLat, focusLon, '#CCFF00', 1.7, 5.6);
       }
 
-      // 2. Render EVERY player's guess beacon + 3D geodesic laser arc + avatar dive!
       let anyBullseye = false;
-      for (const r of results) {
-        if (r.timedOut || r.clickLat == null || r.clickLon == null) continue;
-        const pColor = r.color || '#FF3B1D';
+      results.forEach((r, idx) => {
+        if (r.timedOut || r.clickLat == null || r.clickLon == null) return;
+        const pColor = r.color || '#FF462A';
 
-        // Dive player's 3D orbital ship toward their click!
         const av = this.avatars.get(r.playerId);
         if (av) {
-          const vDive = global.TBGeo.latLonToVec3(r.clickLat, r.clickLon, GLOBE_RADIUS + 0.34);
+          const vDive = global.TBGeo.latLonToVec3(r.clickLat, r.clickLon, GLOBE_RADIUS + 0.36);
           av.diveTarget = new THREE.Vector3(vDive.x, vDive.y, vDive.z);
         }
 
-        // Beacon pillar at click location
         const v = global.TBGeo.latLonToVec3(r.clickLat, r.clickLon, 1);
         const normal = new THREE.Vector3(v.x, v.y, v.z).normalize();
 
-        const pillarH = r.bullseye ? 0.32 : 0.22;
+        const pillarH = r.bullseye ? 0.34 : 0.23;
         const pillar = new THREE.Mesh(
           new THREE.CylinderGeometry(0.009, 0.018, pillarH, 10),
           new THREE.MeshBasicMaterial({ color: new THREE.Color(pColor) })
@@ -1098,34 +982,37 @@
           new THREE.MeshBasicMaterial({ color: r.bullseye ? 0xccff00 : new THREE.Color(pColor) })
         );
         cap.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + pillarH));
-
         this.revealGroup.add(pillar, cap);
-        this._spawnSurfaceShockwave(r.clickLat, r.clickLon, pColor, 1.1, 3.6);
+        this._spawnSurfaceShockwave(r.clickLat, r.clickLon, pColor, 1.35, 3.6);
 
-        // 3D Geodesic Laser Arc to exact nearest point on country border (or exact monument/capital!)
+        // Progressive animated 3D geodesic laser beam from click -> nearest border!
         if (r.distKm > 1 && r.nearestLat != null && r.nearestLon != null) {
           const arcPts = global.TBGeo.sampleGeodesicArc(
-            r.clickLat,
-            r.clickLon,
-            r.nearestLat,
-            r.nearestLon,
-            GLOBE_RADIUS * 1.008,
-            44
+            r.clickLat, r.clickLon, r.nearestLat, r.nearestLon, GLOBE_RADIUS * 1.008, 48
           );
-          const vecs = arcPts.map((pt) => new THREE.Vector3(pt.x, pt.y, pt.z));
-          const curve = new THREE.CatmullRomCurve3(vecs);
-          const tubeGeo = new THREE.TubeGeometry(curve, 40, 0.009, 6, false);
-          const tubeMat = new THREE.MeshBasicMaterial({
-            color: new THREE.Color(pColor),
-            transparent: true,
-            opacity: 0.92
+          const curve = new THREE.CatmullRomCurve3(arcPts.map((pt) => new THREE.Vector3(pt.x, pt.y, pt.z)));
+          const tubeGeo = new THREE.TubeGeometry(curve, 48, 0.01, 6, false);
+          const totalIndices = tubeGeo.index ? tubeGeo.index.count : tubeGeo.attributes.position.count;
+          tubeGeo.setDrawRange(0, 0);
+          const tubeMesh = new THREE.Mesh(
+            tubeGeo,
+            new THREE.MeshBasicMaterial({ color: new THREE.Color(pColor), transparent: true, opacity: 0.94 })
+          );
+          this.revealGroup.add(tubeMesh);
+          this.animatedArcs.push({
+            geo: tubeGeo,
+            totalIndices,
+            age: -idx * 0.14,
+            duration: 0.95,
+            hitLat: r.nearestLat,
+            hitLon: r.nearestLon,
+            hitColor: pColor,
+            impactSpawned: false
           });
-          this.revealGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
 
-          // Dot at nearest border contact point
           const nb = global.TBGeo.latLonToVec3(r.nearestLat, r.nearestLon, GLOBE_RADIUS * 1.012);
           const nbDot = new THREE.Mesh(
-            new THREE.SphereGeometry(0.022, 10, 10),
+            new THREE.SphereGeometry(0.023, 10, 10),
             new THREE.MeshBasicMaterial({ color: 0xccff00 })
           );
           nbDot.position.set(nb.x, nb.y, nb.z);
@@ -1135,21 +1022,17 @@
           this._spawnFireworks(r.clickLat, r.clickLon, pColor);
         }
 
-        // Screen-projected floating tag
-        const distTxt = r.bullseye ? 'BULLSEYE!' : `${Math.round(r.distKm).toLocaleString('fr-FR')} km`;
+        const distTxt = r.bullseye ? 'BULLSEYE' : `${Math.round(r.distKm).toLocaleString('fr-FR')} km`;
         this._addScreenPin(r.clickLat, r.clickLon, GLOBE_RADIUS + pillarH + 0.08, {
           name: r.name,
           sub: `${distTxt} • +${r.points}`,
           color: pColor,
           bullseye: r.bullseye
         });
-      }
+      });
 
-      if (anyBullseye) {
-        this._spawnFireworks(focusLat, focusLon, '#CCFF00');
-      }
-
-      this.focusLatLon(focusLat, focusLon, focusDist);
+      if (anyBullseye) this._spawnFireworks(focusLat, focusLon, '#CCFF00');
+      this.focusLatLon(focusLat, focusLon, focusDist, true);
     }
 
     _paintCountryHighlight(geom, fillStyle) {
@@ -1159,7 +1042,7 @@
       ctx.clearRect(0, 0, W, H);
       ctx.save();
       ctx.fillStyle = fillStyle;
-      ctx.globalAlpha = 0.42;
+      ctx.globalAlpha = 0.48;
       for (const rings of geom.polygons) {
         ctx.beginPath();
         for (const ring of rings) {
@@ -1199,30 +1082,29 @@
       const v = global.TBGeo.latLonToVec3(lat, lon, 1);
       const normal = new THREE.Vector3(v.x, v.y, v.z).normalize();
 
-      // Tall luminous orbital target spire
       const spire = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.006, 0.022, 0.48, 12),
-        new THREE.MeshBasicMaterial({ color: 0xccff00, transparent: true, opacity: 0.92 })
+        new THREE.CylinderGeometry(0.007, 0.022, 0.5, 12),
+        new THREE.MeshBasicMaterial({ color: 0xccff00, transparent: true, opacity: 0.95 })
       );
-      spire.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.24));
+      spire.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.25));
       spire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
 
       const diamond = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.052, 0),
+        new THREE.OctahedronGeometry(0.054, 0),
         new THREE.MeshBasicMaterial({ color: 0xccff00 })
       );
-      diamond.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.50));
+      diamond.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.52));
 
       const baseRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.03, 0.065, 32),
+        new THREE.RingGeometry(0.032, 0.068, 32),
         new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide })
       );
       baseRing.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS * 1.008));
       baseRing.lookAt(normal.clone().multiplyScalar(GLOBE_RADIUS * 2));
 
       this.revealGroup.add(spire, diamond, baseRing);
-      this._spawnSurfaceShockwave(lat, lon, '#CCFF00', 1.5, 6.0);
-      this._addScreenPin(lat, lon, GLOBE_RADIUS + 0.56, {
+      this._spawnSurfaceShockwave(lat, lon, '#CCFF00', 1.75, 6.2);
+      this._addScreenPin(lat, lon, GLOBE_RADIUS + 0.58, {
         name: label,
         sub: 'CIBLE EXACTE',
         color: '#CCFF00',
@@ -1248,15 +1130,15 @@
       });
     }
 
-    _spawnSurfaceShockwave(lat, lon, colorHex, maxAge = 1.2, maxScale = 4.2) {
+    _spawnSurfaceShockwave(lat, lon, colorHex, maxAge = 1.4, maxScale = 4.4) {
       const v = global.TBGeo.latLonToVec3(lat, lon, GLOBE_RADIUS * 1.01);
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.032, 0.048, 32),
+        new THREE.RingGeometry(0.03, 0.048, 32),
         new THREE.MeshBasicMaterial({
           color: new THREE.Color(colorHex),
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.95
+          opacity: 0.92
         })
       );
       ring.position.set(v.x, v.y, v.z);
@@ -1268,7 +1150,7 @@
     _spawnFireworks(lat, lon, colorHex) {
       const origin = global.TBGeo.latLonToVec3(lat, lon, GLOBE_RADIUS * 1.02);
       const normal = new THREE.Vector3(origin.x, origin.y, origin.z).normalize();
-      const count = 48;
+      const count = 56;
       const positions = new Float32Array(count * 3);
       const velocities = [];
       for (let i = 0; i < count; i++) {
@@ -1276,24 +1158,20 @@
         positions[i * 3 + 1] = origin.y;
         positions[i * 3 + 2] = origin.z;
         const rand = new THREE.Vector3(
-          (Math.random() - 0.5) * 1.6,
-          (Math.random() - 0.5) * 1.6,
-          (Math.random() - 0.5) * 1.6
+          (Math.random() - 0.5) * 1.5,
+          (Math.random() - 0.5) * 1.5,
+          (Math.random() - 0.5) * 1.5
         );
-        const vel = normal.clone().multiplyScalar(0.75 + Math.random() * 0.95).add(rand).multiplyScalar(0.8);
-        velocities.push(vel);
+        velocities.push(normal.clone().multiplyScalar(0.75 + Math.random() * 0.95).add(rand).multiplyScalar(0.72));
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      const mat = new THREE.PointsMaterial({
-        color: new THREE.Color(colorHex),
-        size: 0.055,
-        transparent: true,
-        opacity: 1
-      });
-      const pts = new THREE.Points(geo, mat);
+      const pts = new THREE.Points(
+        geo,
+        new THREE.PointsMaterial({ color: new THREE.Color(colorHex), size: 0.055, transparent: true, opacity: 1 })
+      );
       this.scene.add(pts);
-      this.particles.push({ mesh: pts, velocities, age: 0, maxAge: 1.45 });
+      this.particles.push({ mesh: pts, velocities, age: 0, maxAge: 1.85 });
     }
 
     _clearGroup(group) {
@@ -1315,65 +1193,64 @@
       const dt = Math.min(0.05, (now - (this._lastTime || now)) / 1000);
       this._lastTime = now;
 
-      // Auto gentle orbital pan in lobby / attract mode
       if (this.autoSpin) {
-        this.targetCamLon += dt * 7.5;
+        this.targetCamLon += dt * 5.2;
       } else if (!this.isDragging) {
         this.targetCamLon += this.velLon;
         this.targetCamLat = Math.max(-83, Math.min(83, this.targetCamLat + this.velLat));
-        this.velLon *= 0.90;
-        this.velLat *= 0.90;
+        this.velLon *= 0.91;
+        this.velLat *= 0.91;
       }
 
-      // Smooth damped camera interpolation
-      const lerpFactor = 1 - Math.pow(0.0008, dt);
-      this.camLat += (this.targetCamLat - this.camLat) * lerpFactor;
-      this.camLon += (this.targetCamLon - this.camLon) * lerpFactor;
-      this.camDist += (this.targetCamDist - this.camDist) * lerpFactor;
+      // Smooth exponential camera damping (slower & cinematic during reveals!)
+      const alpha = 1 - Math.exp(-this.camEaseSpeed * dt);
+      this.camLat += (this.targetCamLat - this.camLat) * alpha;
+      this.camLon += (this.targetCamLon - this.camLon) * alpha;
+      this.camDist += (this.targetCamDist - this.camDist) * alpha;
 
       const camPos = global.TBGeo.latLonToVec3(this.camLat, this.camLon, this.camDist);
       this.camera.position.set(camPos.x, camPos.y, camPos.z);
       this.camera.lookAt(0, 0, 0);
 
-      // Gentle ambient motion
-      if (this.cloudMesh && this.cloudsEnabled) {
-        this.cloudMesh.rotation.y += dt * 0.012;
-      }
-      if (this.orbitalRingGroup) {
-        this.orbitalRingGroup.rotation.y += dt * 0.04;
-      }
-      if (this.starfield) {
-        this.starfield.rotation.y -= dt * 0.004;
-      }
-      if (this.reticleGroup && this.reticleGroup.visible) {
-        this.reticleGroup.children[0].rotation.z += dt * 1.4;
-      }
-      if (this.atmoUniforms) {
-        this.atmoUniforms.uTime.value += dt;
+      if (this.cloudMesh && this.cloudsEnabled) this.cloudMesh.rotation.y += dt * 0.01;
+      if (this.orbitalRingGroup) this.orbitalRingGroup.rotation.y += dt * 0.025;
+      if (this.starfield) this.starfield.rotation.y -= dt * 0.0025;
+      if (this.reticleGroup && this.reticleGroup.visible) this.reticleGroup.children[0].rotation.z += dt * 1.1;
+
+      // Progressive geodesic laser arc tracing animation!
+      for (const arc of this.animatedArcs) {
+        if (arc.age >= arc.duration) continue;
+        arc.age += dt;
+        const p = Math.max(0, Math.min(1, arc.age / arc.duration));
+        const eased = 1 - Math.pow(1 - p, 3);
+        const count = Math.floor(eased * arc.totalIndices);
+        arc.geo.setDrawRange(0, count);
+        if (p >= 1 && !arc.impactSpawned) {
+          arc.impactSpawned = true;
+          this._spawnSurfaceShockwave(arc.hitLat, arc.hitLon, arc.hitColor, 1.0, 2.8);
+        }
       }
 
-      // Animate orbiting 3D player avatars!
+      // Smooth 3D orbital player ships
       for (const av of this.avatars.values()) {
         if (av.diveTarget) {
-          av.mesh.position.lerp(av.diveTarget, Math.min(1, dt * 4.5));
+          av.mesh.position.lerp(av.diveTarget, Math.min(1, dt * 2.8));
           av.mesh.lookAt(0, 0, 0);
         } else {
-          av.orbitAngle += dt * av.orbitSpeed * (av.locked ? 1.8 : 1.0);
-          const r = av.orbitRadius + (av.locked ? 0.14 : 0);
+          av.orbitAngle += dt * av.orbitSpeed * (av.locked ? 1.55 : 1.0);
+          const r = av.orbitRadius + (av.locked ? 0.12 : 0);
           const x0 = Math.cos(av.orbitAngle) * r;
           const z0 = Math.sin(av.orbitAngle) * r;
           const y = Math.sin(av.orbitAngle) * Math.sin(av.orbitIncl) * r;
           const z = z0 * Math.cos(av.orbitIncl);
           const nextPos = new THREE.Vector3(x0, y, z);
           const prevPos = av.mesh.position.clone();
-          av.mesh.position.lerp(nextPos, Math.min(1, dt * 6.0));
-          if (prevPos.lengthSq() > 0.01) {
-            av.mesh.lookAt(nextPos.clone().add(nextPos.clone().sub(prevPos)));
-          }
+          av.mesh.position.lerp(nextPos, Math.min(1, dt * 4.5));
+          if (prevPos.lengthSq() > 0.01) av.mesh.lookAt(nextPos.clone().add(nextPos.clone().sub(prevPos)));
         }
       }
 
-      // Update expanding shockwaves
+      // Update shockwaves
       for (let i = this.shockwaves.length - 1; i >= 0; i--) {
         const sw = this.shockwaves[i];
         sw.age += dt;
@@ -1386,12 +1263,12 @@
         } else {
           const ease = 1 - Math.pow(1 - p, 3);
           sw.mesh.scale.setScalar(1 + ease * sw.maxScale);
-          sw.mesh.material.opacity = (1 - p) * 0.9;
+          sw.mesh.material.opacity = (1 - p) * 0.85;
           if (sw.faceCam) sw.mesh.lookAt(this.camera.position);
         }
       }
 
-      // Update 3D fireworks particles
+      // Update fireworks
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const fw = this.particles[i];
         fw.age += dt;
@@ -1408,20 +1285,20 @@
             attr.array[k * 3] += v.x * dt;
             attr.array[k * 3 + 1] += v.y * dt;
             attr.array[k * 3 + 2] += v.z * dt;
-            v.multiplyScalar(0.95);
+            v.multiplyScalar(0.96);
           }
           attr.needsUpdate = true;
           fw.mesh.material.opacity = 1 - p;
         }
       }
 
-      // Project 3D floating pins onto screen coordinates
+      // Screen-projected 3D floating pins
       if (this.screenPins.length > 0) {
         const w = this.container.clientWidth || window.innerWidth;
         const h = this.container.clientHeight || window.innerHeight;
         const camDir = this.camera.position.clone().normalize();
         for (const pin of this.screenPins) {
-          const visible = pin.normal.dot(camDir) > 0.12;
+          const visible = pin.normal.dot(camDir) > 0.14;
           if (!visible) {
             pin.el.style.opacity = '0';
             continue;
@@ -1437,45 +1314,35 @@
       this.renderer.render(this.scene, this.camera);
     }
 
-    /**
-     * Render a crisp 2D radar silhouette of any country onto a canvas element!
-     */
     renderCountrySilhouette(canvasEl, countryId, rotDeg = 0) {
       const ctx = canvasEl.getContext('2d');
       const W = canvasEl.width;
       const H = canvasEl.height;
       ctx.clearRect(0, 0, W, H);
 
-      // Subtle tactical grid backdrop
-      ctx.strokeStyle = 'rgba(242, 238, 229, 0.08)';
+      ctx.strokeStyle = 'rgba(220, 234, 250, 0.08)';
       ctx.lineWidth = 1;
-      for (let x = 24; x < W; x += 24) {
+      for (let x = 28; x < W; x += 28) {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
       }
-      for (let y = 24; y < H; y += 24) {
+      for (let y = 28; y < H; y += 28) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
       }
 
       const geom = this.worldMap.get(countryId);
       const cInfo = global.TBCountries.BY_ID.get(countryId);
       if (!geom) return;
-
       const selected = global.TBGeo.getSilhouettePolygons(geom, cInfo ? cInfo.mainBox : null);
       if (selected.length === 0) return;
 
-      // Compute combined bounding box corrected for cos(midLat) aspect ratio!
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
       let sumLat = 0, cnt = 0;
-      for (const s of selected) {
-        sumLat += s.meta.centerLat;
-        cnt++;
-      }
+      for (const s of selected) { sumLat += s.meta.centerLat; cnt++; }
       const midLat = cnt ? sumLat / cnt : 0;
       const lonScale = Math.max(0.25, Math.cos((midLat * Math.PI) / 180));
 
-      const projectedPolys = selected.map((s) => {
-        const rings = s.rings.map((ring) => {
-          // Use unwrapped longitudes from meta for outer ring
+      const projectedPolys = selected.map((s) =>
+        s.rings.map((ring) => {
           let prevLon = ring[0][0], shift = 0;
           return ring.map((pt) => {
             const d = pt[0] + shift - prevLon;
@@ -1491,13 +1358,12 @@
             if (y > maxY) maxY = y;
             return [x, y];
           });
-        });
-        return rings;
-      });
+        })
+      );
 
       const bw = Math.max(0.01, maxX - minX);
       const bh = Math.max(0.01, maxY - minY);
-      const pad = 26;
+      const pad = 22;
       const scale = Math.min((W - pad * 2) / bw, (H - pad * 2) / bh);
       const cx = (minX + maxX) * 0.5;
       const cy = (minY + maxY) * 0.5;
@@ -1506,10 +1372,10 @@
       ctx.translate(W * 0.5, H * 0.5);
       if (rotDeg) ctx.rotate((rotDeg * Math.PI) / 180);
 
-      ctx.fillStyle = 'rgba(204, 255, 0, 0.18)';
+      ctx.fillStyle = 'rgba(204, 255, 0, 0.22)';
       ctx.strokeStyle = '#CCFF00';
-      ctx.lineWidth = 2.2;
-      ctx.shadowColor = 'rgba(204, 255, 0, 0.55)';
+      ctx.lineWidth = 2.4;
+      ctx.shadowColor = 'rgba(204, 255, 0, 0.45)';
       ctx.shadowBlur = 10;
 
       for (const rings of projectedPolys) {

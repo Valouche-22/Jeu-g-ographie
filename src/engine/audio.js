@@ -1,6 +1,6 @@
 // ============================================================================
-// TERRA BREAKER 3D — Zero-Dependency Esport Broadcast Web Audio Synthesizer
-// Crisp stinger whooshes, impact sub-drops, radar pings, bullseye chords, EMP zaps!
+// TERRA BREAKER 3D v3 — Broadcast-Grade Web Audio Synthesizer
+// Deep cinematic swells, slow Esport stinger drops, countdown pulses & chimes.
 // ============================================================================
 (function (global) {
   'use strict';
@@ -9,10 +9,9 @@
     constructor() {
       this.ctx = null;
       this.muted = false;
-      this.volume = 0.55;
+      this.volume = 0.5;
       try {
-        const savedMute = localStorage.getItem('tb3d_muted');
-        if (savedMute === '1') this.muted = true;
+        if (localStorage.getItem('tb3d_muted') === '1') this.muted = true;
       } catch {}
     }
 
@@ -23,9 +22,7 @@
         if (!AC) return null;
         this.ctx = new AC();
       }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       return this.ctx;
     }
 
@@ -39,7 +36,7 @@
       return this.muted;
     }
 
-    _tone(freq, dur, type = 'sine', gainVal = 0.2, delay = 0, slideTo = null) {
+    _tone(freq, dur, type = 'sine', gainVal = 0.2, delay = 0, slideTo = null, attack = 0.018) {
       const ctx = this._ensure();
       if (!ctx) return;
       const now = ctx.currentTime + delay;
@@ -47,16 +44,14 @@
       const gain = ctx.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, now);
-      if (slideTo) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
-      }
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(gainVal * this.volume, now + 0.012);
+      gain.gain.linearRampToValueAtTime(gainVal * this.volume, now + attack);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + dur + 0.02);
+      osc.stop(now + dur + 0.03);
     }
 
     _noise(dur, freqStart, freqEnd, gainVal = 0.16, delay = 0) {
@@ -72,109 +67,110 @@
       src.buffer = buf;
       const filter = ctx.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.Q.value = 1.6;
+      filter.Q.value = 1.4;
       filter.frequency.setValueAtTime(freqStart, now);
       filter.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + dur);
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(gainVal * this.volume, now + dur * 0.25);
+      gain.gain.linearRampToValueAtTime(gainVal * this.volume, now + dur * 0.35);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
       src.connect(filter);
       filter.connect(gain);
       gain.connect(ctx.destination);
       src.start(now);
-      src.stop(now + dur + 0.02);
+      src.stop(now + dur + 0.03);
     }
 
     playClick() {
-      this._tone(680, 0.055, 'triangle', 0.14, 0, 920);
+      this._tone(640, 0.055, 'triangle', 0.12, 0, 860, 0.008);
     }
 
     playLockIn() {
-      // Tactical sniper bolt / lock impact
-      this._tone(160, 0.16, 'sine', 0.34, 0, 52);
-      this._tone(880, 0.09, 'triangle', 0.16, 0.02, 1320);
+      this._tone(145, 0.22, 'sine', 0.32, 0, 48, 0.008);
+      this._tone(780, 0.11, 'triangle', 0.14, 0.02, 1180, 0.008);
     }
 
     playOpponentLock() {
-      this._tone(520, 0.07, 'sine', 0.1, 0, 740);
+      this._tone(520, 0.09, 'sine', 0.09, 0, 720, 0.01);
     }
 
     playTick(urgent = false) {
-      this._tone(urgent ? 1040 : 620, 0.06, urgent ? 'square' : 'triangle', urgent ? 0.13 : 0.08);
+      this._tone(urgent ? 980 : 580, 0.065, urgent ? 'triangle' : 'sine', urgent ? 0.14 : 0.08, 0, null, 0.006);
     }
 
-    playStinger(isBoss = false) {
-      // Broadcast diagonal ribbon sweep + sub impact!
-      this._noise(0.42, 240, isBoss ? 3200 : 2100, 0.22, 0);
-      this._tone(isBoss ? 92 : 115, 0.45, 'sawtooth', 0.22, 0.06, 38);
-      if (isBoss) {
-        this._tone(220, 0.35, 'sawtooth', 0.18, 0.12, 165);
-        this._tone(330, 0.35, 'sawtooth', 0.14, 0.18, 247);
+    playStinger(isSpecial = false) {
+      // Slow, lush cinematic Esport broadcast curtain whoosh + deep impact drop!
+      this._noise(0.85, 180, isSpecial ? 2600 : 1800, 0.2, 0);
+      this._tone(isSpecial ? 105 : 120, 0.9, 'sine', 0.3, 0.18, 36, 0.04);
+      if (isSpecial) {
+        this._tone(220, 0.7, 'triangle', 0.16, 0.22, 165, 0.04);
+        this._tone(330, 0.7, 'triangle', 0.13, 0.26, 247, 0.04);
       } else {
-        this._tone(440, 0.2, 'triangle', 0.14, 0.12, 660);
+        this._tone(330, 0.5, 'triangle', 0.12, 0.24, 495, 0.04);
       }
     }
 
     playVersusIntro() {
-      this._noise(0.6, 180, 2800, 0.24, 0);
-      this._tone(80, 0.65, 'sawtooth', 0.26, 0.08, 36);
-      [261.6, 329.6, 392.0, 523.3].forEach((f, i) => {
-        this._tone(f, 0.32, 'triangle', 0.16, 0.18 + i * 0.07);
+      // Majestic multi-stage Esport broadcast opening + 3-2-1 countdown pulses
+      this._noise(1.1, 140, 2200, 0.22, 0);
+      this._tone(95, 1.3, 'sine', 0.32, 0.15, 38, 0.08);
+      [220, 277.18, 329.63, 440].forEach((f, i) => {
+        this._tone(f, 0.85, 'triangle', 0.13, 0.28 + i * 0.12, null, 0.06);
       });
+      // Soft rhythmic 3-2-1 pulses aligned to visual countdown
+      this._tone(440, 0.14, 'triangle', 0.12, 1.85);
+      this._tone(440, 0.14, 'triangle', 0.13, 2.55);
+      this._tone(660, 0.28, 'triangle', 0.18, 3.25);
     }
 
     playReveal(quality = 'good') {
       if (quality === 'bullseye') {
-        // Euphoric rising Esport chord!
-        this._tone(110, 0.35, 'sine', 0.3, 0, 55);
+        this._tone(110, 0.55, 'sine', 0.3, 0, 52, 0.02);
         [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
-          this._tone(f, 0.38, 'triangle', 0.2, i * 0.055);
+          this._tone(f, 0.65, 'triangle', 0.17, i * 0.075, null, 0.025);
         });
       } else if (quality === 'good') {
-        [440, 554.37, 659.25].forEach((f, i) => {
-          this._tone(f, 0.24, 'triangle', 0.16, i * 0.06);
+        [392, 493.88, 587.33].forEach((f, i) => {
+          this._tone(f, 0.42, 'triangle', 0.14, i * 0.08, null, 0.025);
         });
       } else {
-        this._tone(220, 0.28, 'sawtooth', 0.15, 0, 125);
-        this._tone(165, 0.32, 'triangle', 0.14, 0.1, 95);
+        this._tone(210, 0.4, 'triangle', 0.15, 0, 120, 0.02);
+        this._tone(155, 0.45, 'sine', 0.14, 0.12, 92, 0.02);
       }
     }
 
     playPowerup(kind) {
       if (kind === 'radar') {
-        this._tone(1200, 0.22, 'sine', 0.18, 0, 1760);
-        this._tone(1760, 0.32, 'sine', 0.15, 0.16, 1200);
+        this._tone(1100, 0.3, 'sine', 0.15, 0, 1650);
+        this._tone(1650, 0.42, 'sine', 0.13, 0.2, 1100);
       } else if (kind === 'cryo') {
-        [1400, 1180, 960, 740].forEach((f, i) => this._tone(f, 0.14, 'sine', 0.14, i * 0.045));
+        [1320, 1100, 880, 660].forEach((f, i) => this._tone(f, 0.2, 'sine', 0.12, i * 0.06));
       } else if (kind === 'allin') {
-        this._tone(330, 0.14, 'sawtooth', 0.18, 0, 660);
-        this._tone(660, 0.24, 'sawtooth', 0.2, 0.1, 990);
+        this._tone(330, 0.2, 'triangle', 0.16, 0, 660);
+        this._tone(660, 0.35, 'triangle', 0.18, 0.14, 990);
       } else if (kind === 'emp') {
-        this._noise(0.55, 4200, 160, 0.28, 0);
-        this._tone(900, 0.4, 'sawtooth', 0.24, 0.03, 55);
+        this._noise(0.65, 3800, 140, 0.26, 0);
+        this._tone(820, 0.48, 'sawtooth', 0.2, 0.03, 52);
       }
     }
 
     playEmote() {
-      this._tone(587.3, 0.09, 'triangle', 0.14, 0, 880);
-      this._tone(880, 0.12, 'sine', 0.12, 0.07, 1174.6);
+      this._tone(587.3, 0.11, 'triangle', 0.12, 0, 880);
+      this._tone(880, 0.16, 'sine', 0.1, 0.08, 1174.6);
     }
 
     playKO() {
-      this._noise(0.5, 1600, 90, 0.3, 0);
-      this._tone(120, 0.65, 'sawtooth', 0.3, 0, 32);
+      this._noise(0.6, 1500, 80, 0.28, 0);
+      this._tone(115, 0.8, 'sawtooth', 0.26, 0, 32);
     }
 
     playVictory() {
       const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
-      const times = [0, 0.1, 0.2, 0.32, 0.48, 0.58, 0.72];
-      notes.forEach((f, i) => {
-        this._tone(f, 0.42, 'triangle', 0.22, times[i]);
-      });
-      this._tone(130.8, 0.9, 'sine', 0.28, 0.32, 65.4);
+      const times = [0, 0.13, 0.26, 0.42, 0.62, 0.76, 0.94];
+      notes.forEach((f, i) => this._tone(f, 0.62, 'triangle', 0.19, times[i], null, 0.025));
+      this._tone(130.8, 1.2, 'sine', 0.26, 0.42, 65.4, 0.05);
     }
   }
 

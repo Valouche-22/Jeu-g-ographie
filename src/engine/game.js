@@ -1,7 +1,7 @@
 // ============================================================================
-// TERRA BREAKER 3D — Authoritative Synchronized Match & Lobby Controller
-// Handles profile persistence, synchronized rounds, Survival HP Battle Royale,
-// Tactical Power-Ups, Emotes, Killfeed & Instant Rematch in the same salon.
+// TERRA BREAKER 3D v3 — Authoritative Synchronized Match Controller
+// Supports Score Race, Survival HP Battle Royale, Esport Duel (BO5/BO7/BO9),
+// Sniper Zero-Error mode, Region/Difficulty filters, and choreographed timing!
 // ============================================================================
 (function (global) {
   'use strict';
@@ -9,24 +9,14 @@
   const PROFILE_STORAGE_KEY = 'tb3d_profile_v4';
 
   const EMOTES = [
-    { id: 'gg', label: 'GG', sub: 'BIEN JOUÉ', accent: '#CCFF00', icon: '★' },
-    { id: 'sniped', label: 'SNIPED', sub: 'TIR PARFAIT', accent: '#FF3B1D', icon: '◎' },
-    { id: 'clutch', label: 'CLUTCH', sub: 'SOUS PRESSION', accent: '#F5A623', icon: '⚡' },
-    { id: 'fire', label: 'EN FEU', sub: 'INARRÊTABLE', accent: '#FF6B2B', icon: '▲' },
-    { id: 'oof', label: 'OOF...', sub: 'À CÔTÉ !', accent: '#3B82FF', icon: '✕' },
-    { id: 'mindblown', label: 'INSANE', sub: 'INCROYABLE', accent: '#FF2A85', icon: '✦' },
-    { id: 'ez', label: 'TOO EZ', sub: 'FACILE', accent: '#00E5A0', icon: '◆' },
-    { id: 'salute', label: 'RESPECT', sub: 'CHAPEAU', accent: '#F2EEE5', icon: '◈' }
-  ];
-
-  const CALLSIGNS = [
-    'CARTOGRAPHE',
-    'SNIPER ORBITAL',
-    'EXPLORATEUR',
-    'PILOTE ATLAS',
-    'MAÎTRE DES FRONTIÈRES',
-    'NOMADE 3D',
-    'CHASSEUR DE CAPITALES'
+    { id: 'gg', label: 'GG', sub: 'Bien joué', accent: '#CCFF00', icon: '★' },
+    { id: 'sniped', label: 'SNIPED', sub: 'Chirurgical', accent: '#FF462A', icon: '◎' },
+    { id: 'clutch', label: 'CLUTCH', sub: 'Sous pression', accent: '#FFB800', icon: '⚡' },
+    { id: 'fire', label: 'EN FEU', sub: 'Inarrêtable', accent: '#FF6B2B', icon: '▲' },
+    { id: 'oof', label: 'OOF...', sub: 'À côté !', accent: '#38BDF8', icon: '✕' },
+    { id: 'mindblown', label: 'INSANE', sub: 'Incroyable', accent: '#F43F8E', icon: '✦' },
+    { id: 'ez', label: 'PROPRE', sub: 'Sans effort', accent: '#00E5A0', icon: '◆' },
+    { id: 'salute', label: 'RESPECT', sub: 'Chapeau', accent: '#F2EEE5', icon: '◈' }
   ];
 
   function loadProfile() {
@@ -39,17 +29,14 @@
     try {
       const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
       if (!raw) return fallback;
-      const parsed = JSON.parse(raw);
-      return { ...fallback, ...parsed };
+      return { ...fallback, ...JSON.parse(raw) };
     } catch {
       return fallback;
     }
   }
 
   function saveProfile(p) {
-    try {
-      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(p));
-    } catch {}
+    try { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(p)); } catch {}
   }
 
   class GameController {
@@ -79,20 +66,24 @@
       this.localRoundState = this._freshLocalRoundState();
       this._roundTimerInterval = null;
       this._revealTimeout = null;
+      this._stingerDelayTimer = null;
       this._hostGuesses = new Map();
-      this._matchStats = new Map(); // playerId -> { bullseyes, bestDistKm, totalDistKm, guessCount, maxStreak, empSent }
+      this._matchStats = new Map();
     }
 
     _createEmptyState() {
       return {
         code: null,
         hostId: null,
-        phase: 'MENU', // 'MENU' | 'LOBBY' | 'INTRO' | 'PLAYING' | 'REVEAL' | 'GAMEOVER'
+        phase: 'MENU',
         settings: {
           mode: 'chaos',
+          region: 'ALL',
+          difficulty: 'ALL',
           targetScore: 10000,
           startHp: 6000,
-          roundDuration: 14,
+          roundsToWin: 5,
+          roundDuration: 15,
           maxPlayers: 5,
           powerups: true,
           bossRounds: true,
@@ -103,8 +94,9 @@
         isBoss: false,
         zoneMult: 1.0,
         question: null,
-        roundDurationSec: 14,
+        roundDurationSec: 15,
         revealResults: null,
+        roundWinnerName: null,
         winnerIds: [],
         matchSummary: null
       };
@@ -113,15 +105,15 @@
     _freshLocalRoundState() {
       return {
         submitted: false,
+        canAcceptClick: false,
         roundStartLocalMs: 0,
-        durationSec: 14,
+        durationSec: 15,
         cryoUsed: false,
         allInUsed: false,
         radarUsed: false,
         empUsed: false,
         hintShown: false,
-        lastTickSec: -1,
-        empEndTs: 0
+        lastTickSec: -1
       };
     }
 
@@ -149,9 +141,6 @@
       return this.profile.name.trim();
     }
 
-    // =========================================================================
-    // LOBBY CREATION / JOIN / SOLO
-    // =========================================================================
     async createMultiplayerRoom() {
       this.ensureValidName();
       this.sound.playClick();
@@ -162,7 +151,7 @@
       this.state.phase = 'LOBBY';
       this.state.players = [this._makePlayerObj(this.net.myId, this.profile, true)];
       this._syncStateEverywhere();
-      this.ui.showToast(`Salon ${res.code} ouvert ! Partagez le code ou laissez vos amis vous trouver en direct.`, 'success');
+      this.ui.showToast(`Salon ${res.code} ouvert ! Partagez le code ou attendez vos amis.`, 'success');
       return res;
     }
 
@@ -230,7 +219,6 @@
     }
 
     _makePlayerObj(id, prof, isHost) {
-      // Pick distinct color automatically if colliding with existing players
       const takenColors = new Set(this.state.players.map((p) => p.color));
       let color = prof.color || '#CCFF00';
       if (takenColors.has(color)) {
@@ -245,6 +233,7 @@
         callsign: prof.callsign || 'CARTOGRAPHE',
         isHost: Boolean(isHost),
         score: 0,
+        roundWins: 0,
         hp: this.state.settings.startHp,
         maxHp: this.state.settings.startHp,
         alive: true,
@@ -257,10 +246,10 @@
 
     _hostValidateJoin(playerId, profile) {
       if (this.state.players.length >= this.state.settings.maxPlayers) {
-        return { allowed: false, reason: `Le salon ${this.state.code} est complet (${this.state.settings.maxPlayers}/${this.state.settings.maxPlayers}).` };
+        return { allowed: false, reason: `Le salon ${this.state.code} est complet.` };
       }
       if (this.state.phase !== 'LOBBY' && this.state.phase !== 'GAMEOVER') {
-        return { allowed: false, reason: 'Une manche est déjà en cours dans ce salon.' };
+        return { allowed: false, reason: 'Une partie est déjà en cours dans ce salon.' };
       }
       return { allowed: true, requireApproval: Boolean(this.state.settings.requireApproval) };
     }
@@ -270,7 +259,7 @@
       const p = this._makePlayerObj(playerId, profile, false);
       this.state.players.push(p);
       this.sound.playOpponentLock();
-      this.ui.pushKillfeed(`${p.name} A REJOINT LE SALON`, p.color);
+      this.ui.showToast(`${p.name} a rejoint le salon`, 'info');
       this._syncStateEverywhere();
     }
 
@@ -279,17 +268,11 @@
       if (idx === -1) return;
       const removed = this.state.players.splice(idx, 1)[0];
       this._hostGuesses.delete(playerId);
-      this.ui.pushKillfeed(`${removed.name} A QUITTÉ LE SALON`, '#FF3B1D');
+      this.ui.showToast(`${removed.name} a quitté le salon`, 'warn');
       this._syncStateEverywhere();
-
-      if (this.state.phase === 'PLAYING') {
-        this._checkAllGuessed();
-      }
+      if (this.state.phase === 'PLAYING') this._checkAllGuessed();
     }
 
-    // =========================================================================
-    // HOST SETTINGS & MATCH START / REMATCH
-    // =========================================================================
     isHost() {
       return this.net.role === 'HOST' || this.net.role === 'SOLO';
     }
@@ -310,14 +293,11 @@
     startMatch() {
       if (!this.isHost()) return;
       this._clearTimers();
-      this.sound.playVersusIntro();
-
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode);
-      const isSurvival = modeObj ? modeObj.isSurvival : false;
 
       this._matchStats.clear();
       for (const p of this.state.players) {
         p.score = 0;
+        p.roundWins = 0;
         p.hp = this.state.settings.startHp;
         p.maxHp = this.state.settings.startHp;
         p.alive = true;
@@ -344,25 +324,23 @@
       this.state.zoneMult = 1.0;
       this.state.winnerIds = [];
       this.state.revealResults = null;
+      this.state.roundWinnerName = null;
       this.state.matchSummary = null;
       this.state.phase = 'INTRO';
       this._syncStateEverywhere();
 
-      // Trigger synchronized VS Intro splash, then begin Round 1!
       const introPayload = {
         type: 'MATCH_INTRO',
         players: this.state.players,
-        settings: this.state.settings,
-        isSurvival
+        settings: this.state.settings
       };
       this.net.broadcastFromHost(introPayload);
       this._clientHandleMessage(introPayload);
 
+      // Majestic 4.1s Esport broadcast VERSUS intro!
       this._revealTimeout = setTimeout(() => {
-        if (this.state.phase === 'INTRO') {
-          this._hostStartNextRound();
-        }
-      }, 2800);
+        if (this.state.phase === 'INTRO') this._hostStartNextRound();
+      }, 4100);
     }
 
     returnToLobbyInRoom() {
@@ -378,24 +356,32 @@
       this._syncStateEverywhere();
     }
 
-    // =========================================================================
-    // SYNCHRONIZED ROUND FLOW (Host Authoritative)
-    // =========================================================================
     _hostStartNextRound() {
       if (!this.isHost()) return;
       this._clearTimers();
 
       this.state.roundNum += 1;
       const modeId = this.state.settings.mode;
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === modeId);
-      const isSurvival = modeObj ? modeObj.isSurvival : false;
+      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === modeId) || global.TBDeck.GAME_MODES[0];
+      const isSurvival = modeObj.ruleType === 'survival';
+      const isDuel = modeObj.ruleType === 'duel';
 
-      this.state.isBoss = Boolean(this.state.settings.bossRounds && this.state.roundNum % 4 === 0);
+      this.state.isBoss = Boolean(!isDuel && this.state.settings.bossRounds && this.state.roundNum % 4 === 0);
       this.state.zoneMult = isSurvival ? Number((1 + (this.state.roundNum - 1) * 0.25).toFixed(2)) : 1.0;
       this.state.roundDurationSec = modeId === 'blitz' ? 8 : this.state.settings.roundDuration;
-      this.state.question = this.deck.drawNext(modeId, this.state.roundNum);
+      this.state.question = this.deck.drawNext(
+        modeId,
+        this.state.roundNum,
+        this.state.settings.region,
+        this.state.settings.difficulty
+      );
       this.state.revealResults = null;
+      this.state.roundWinnerName = null;
       this.state.phase = 'PLAYING';
+
+      // Match Point detection in Duel mode!
+      const isMatchPoint =
+        isDuel && this.state.players.some((p) => p.roundWins === this.state.settings.roundsToWin - 1);
 
       this._hostGuesses.clear();
       for (const p of this.state.players) {
@@ -407,6 +393,7 @@
         type: 'ROUND_START',
         roundNum: this.state.roundNum,
         isBoss: this.state.isBoss,
+        isMatchPoint,
         zoneMult: this.state.zoneMult,
         durationSec: this.state.roundDurationSec,
         question: this.state.question,
@@ -416,8 +403,8 @@
       this.net.broadcastFromHost(payload);
       this._clientHandleMessage(payload);
 
-      // Host authoritative deadline (base duration + small network buffer; extended if someone pops Cryo!)
-      this._hostRoundDeadlineMs = Date.now() + (this.state.roundDurationSec + 1.4) * 1000;
+      // Account for deliberate 1.45s broadcast stinger + base round duration + network grace
+      this._hostRoundDeadlineMs = Date.now() + (this.state.roundDurationSec + 2.6) * 1000;
       this._hostDeadlineChecker = setInterval(() => {
         if (this.state.phase !== 'PLAYING') {
           clearInterval(this._hostDeadlineChecker);
@@ -439,7 +426,6 @@
           p.name = (msg.profile.name || p.name).slice(0, 18);
           p.avatar = msg.profile.avatar || p.avatar;
           p.color = msg.profile.color || p.color;
-          p.callsign = msg.profile.callsign || p.callsign;
           this._syncStateEverywhere();
         }
         return;
@@ -458,7 +444,6 @@
         });
         p.hasGuessed = true;
 
-        // Broadcast ONLY lock event — ZERO coordinates revealed before reveal phase!
         const lockEvt = {
           type: 'PLAYER_LOCKED',
           playerId,
@@ -480,10 +465,8 @@
         if (!p.powerups || (p.powerups[kind] || 0) <= 0) return;
 
         p.powerups[kind] -= 1;
-
         if (kind === 'cryo') {
-          // Extend host deadline so this player gets their full +5s!
-          this._hostRoundDeadlineMs = Math.max(this._hostRoundDeadlineMs, Date.now() + 5500);
+          this._hostRoundDeadlineMs = Math.max(this._hostRoundDeadlineMs, Date.now() + 5600);
         }
 
         const evt = {
@@ -518,7 +501,7 @@
         const p = this.state.players.find((x) => x.id === playerId);
         if (p) p.readyForNext = true;
         const allReady = this.state.players.every((x) => !x.alive || x.readyForNext);
-        if (allReady || playerId === this.state.hostId && this.state.players.length === 1) {
+        if (allReady || (playerId === this.state.hostId && this.state.players.length === 1)) {
           this._hostAdvanceAfterReveal();
         } else {
           this._syncStateEverywhere();
@@ -530,10 +513,9 @@
       const alivePlayers = this.state.players.filter((p) => p.alive);
       if (alivePlayers.length > 0 && alivePlayers.every((p) => this._hostGuesses.has(p.id))) {
         clearInterval(this._hostDeadlineChecker);
-        // Tiny 280ms dramatic pause before synchronized reveal!
         setTimeout(() => {
           if (this.state.phase === 'PLAYING') this._hostFinalizeRound();
-        }, 280);
+        }, 420);
       }
     }
 
@@ -543,8 +525,10 @@
 
       const q = this.state.question;
       const countryGeom = q.countryId ? this.worldMap.get(q.countryId) : null;
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode);
-      const isSurvival = modeObj ? modeObj.isSurvival : false;
+      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode) || global.TBDeck.GAME_MODES[0];
+      const isSurvival = modeObj.ruleType === 'survival';
+      const isDuel = modeObj.ruleType === 'duel';
+      const isSniper = Boolean(modeObj.sniperStrict);
       const results = [];
 
       for (const p of this.state.players) {
@@ -569,6 +553,7 @@
             allInWon: false,
             points: 0,
             hpDelta: 0,
+            wonRound: false,
             timeTakenSec: this.state.roundDurationSec
           });
           continue;
@@ -579,7 +564,7 @@
             ? global.TBGeo.evaluatePointGuess(g.lat, g.lon, q.lat, q.lon)
             : global.TBGeo.evaluateCountryGuess(g.lat, g.lon, countryGeom, q.lat, q.lon);
 
-        const scoreRes = global.TBGeo.computeRoundScore({
+        let scoreRes = global.TBGeo.computeRoundScore({
           distKm: geoEval.distKm,
           inside: geoEval.inside,
           timeTakenSec: g.timeTakenSec,
@@ -592,7 +577,11 @@
           cryoActive: g.cryoActive
         });
 
-        // Update streak & reward +1 tactical charge every 3 consecutive hits!
+        // SNIPER ZERO-ERROR strict threshold (250 km max!)
+        if (isSniper && !geoEval.inside && geoEval.distKm > 250) {
+          scoreRes = { ...scoreRes, points: 0, geoRatio: 0, bullseye: false, allInWon: false };
+        }
+
         let bonusCharge = null;
         if (scoreRes.geoRatio >= 0.45) {
           p.streak += 1;
@@ -632,20 +621,45 @@
           allInActive: g.allInActive,
           points: scoreRes.points,
           hpDelta: 0,
+          wonRound: false,
           bonusCharge,
           timeTakenSec: g.timeTakenSec
         });
       }
 
-      // SURVIVAL BATTLE ROYALE HP DAMAGE CALCULATION!
+      // Sort by points descending, then distance ascending, then speed ascending
+      results.sort((a, b) => b.points - a.points || a.distKm - b.distKm || a.timeTakenSec - b.timeTakenSec);
+
+      // DUEL ESPORT: Round Winner earns +1 round win!
+      let roundWinnerName = null;
+      if (isDuel && results.length > 0 && !results[0].timedOut) {
+        const top = results[0];
+        if (this.state.players.length === 1) {
+          if (top.points > 0) {
+            top.wonRound = true;
+            const wp = this.state.players.find((x) => x.id === top.playerId);
+            if (wp) wp.roundWins += 1;
+            roundWinnerName = top.name;
+          }
+        } else {
+          const second = results[1];
+          // Must clearly beat 2nd place (or faster on mutual Bullseye)
+          if (!second || top.points > second.points || top.distKm < second.distKm - 1 || top.timeTakenSec < second.timeTakenSec) {
+            top.wonRound = true;
+            const wp = this.state.players.find((x) => x.id === top.playerId);
+            if (wp) wp.roundWins += 1;
+            roundWinnerName = top.name;
+          }
+        }
+      }
+
+      // SURVIVAL BATTLE ROYALE HP DAMAGE
       const eliminatedNames = [];
       if (isSurvival && results.length > 0) {
         if (results.length > 1) {
           const topPts = Math.max(...results.map((r) => r.points));
           for (const r of results) {
-            const diffPts = Math.max(0, topPts - r.points);
-            // Damage scales with score gap * zone multiplier (plus extra if Boss round!)
-            const dmg = Math.round(diffPts * 0.72 * this.state.zoneMult);
+            const dmg = Math.round(Math.max(0, topPts - r.points) * 0.72 * this.state.zoneMult);
             r.hpDelta = -dmg;
             const p = this.state.players.find((x) => x.id === r.playerId);
             if (p) {
@@ -657,7 +671,6 @@
             }
           }
         } else {
-          // Solo survival: take damage based on distance error!
           const r = results[0];
           const dmg = r.bullseye ? 0 : Math.min(2500, Math.round(r.distKm * 0.85 * this.state.zoneMult));
           r.hpDelta = -dmg;
@@ -672,54 +685,55 @@
         }
       }
 
-      // Sort results by round points descending, then distance ascending
-      results.sort((a, b) => b.points - a.points || a.distKm - b.distKm);
-
       this.state.phase = 'REVEAL';
       this.state.revealResults = results;
+      this.state.roundWinnerName = roundWinnerName;
 
       const revealPayload = {
         type: 'ROUND_REVEAL',
         question: q,
         results,
+        roundWinnerName,
         eliminatedNames,
         players: this.state.players,
-        revealDurationSec: 6.5
+        revealDurationSec: 7.5
       };
 
       this.net.broadcastFromHost(revealPayload);
       this._clientHandleMessage(revealPayload);
 
-      // Auto-advance after 6.5s so players can savor the 3D arcs and compare distances!
       this._revealTimeout = setTimeout(() => {
-        if (this.state.phase === 'REVEAL') {
-          this._hostAdvanceAfterReveal();
-        }
-      }, 6500);
+        if (this.state.phase === 'REVEAL') this._hostAdvanceAfterReveal();
+      }, 7500);
     }
 
     _hostAdvanceAfterReveal() {
       if (!this.isHost()) return;
       this._clearTimers();
 
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode);
-      const isSurvival = modeObj ? modeObj.isSurvival : false;
+      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode) || global.TBDeck.GAME_MODES[0];
+      const ruleType = modeObj.ruleType;
 
       let gameOver = false;
       let winners = [];
 
-      if (isSurvival) {
+      if (ruleType === 'survival') {
         const alive = this.state.players.filter((p) => p.alive);
         if (this.state.players.length > 1) {
           if (alive.length <= 1) {
             gameOver = true;
             winners = alive.length === 1 ? [alive[0].id] : [[...this.state.players].sort((a, b) => b.score - a.score)[0].id];
           }
-        } else {
-          if (alive.length === 0) {
-            gameOver = true;
-            winners = [this.state.players[0].id];
-          }
+        } else if (alive.length === 0) {
+          gameOver = true;
+          winners = [this.state.players[0].id];
+        }
+      } else if (ruleType === 'duel') {
+        const reached = this.state.players.filter((p) => p.roundWins >= this.state.settings.roundsToWin);
+        if (reached.length > 0) {
+          gameOver = true;
+          const maxW = Math.max(...this.state.players.map((p) => p.roundWins));
+          winners = this.state.players.filter((p) => p.roundWins === maxW).map((p) => p.id);
         }
       } else {
         const reached = this.state.players.filter((p) => p.score >= this.state.settings.targetScore);
@@ -742,6 +756,7 @@
               color: p.color,
               avatar: p.avatar,
               score: p.score,
+              roundWins: p.roundWins,
               hp: p.hp,
               alive: p.alive,
               bullseyes: st.bullseyes || 0,
@@ -750,7 +765,13 @@
               maxStreak: st.maxStreak || 0
             };
           })
-          .sort((a, b) => (isSurvival ? b.hp - a.hp || b.score - a.score : b.score - a.score));
+          .sort((a, b) =>
+            ruleType === 'survival'
+              ? b.hp - a.hp || b.score - a.score
+              : ruleType === 'duel'
+                ? b.roundWins - a.roundWins || b.score - a.score
+                : b.score - a.score
+          );
 
         this.state.matchSummary = summary;
         const payload = {
@@ -785,9 +806,6 @@
       this._clientHandleMessage(payload);
     }
 
-    // =========================================================================
-    // CLIENT (AND HOST LOCAL) EVENT HANDLER
-    // =========================================================================
     _clientHandleMessage(msg) {
       if (!msg) return;
 
@@ -814,6 +832,7 @@
 
       if (msg.type === 'ROUND_START') {
         this._stopClientCountdown();
+        clearTimeout(this._stingerDelayTimer);
         this.state.phase = 'PLAYING';
         this.state.roundNum = msg.roundNum;
         this.state.isBoss = msg.isBoss;
@@ -825,7 +844,6 @@
 
         this.localRoundState = this._freshLocalRoundState();
         this.localRoundState.durationSec = msg.durationSec;
-        this.localRoundState.roundStartLocalMs = performance.now();
 
         const me = this.state.players.find((p) => p.id === this.net.myId);
         const canPlay = me ? me.alive : true;
@@ -834,17 +852,31 @@
         this.globe.syncPlayers(this.state.players);
         this.globe.setBossVisuals(msg.isBoss);
         this.globe.setAutoSpin(false);
-        this.globe.resetOverview();
-        this.globe.setInteractive(canPlay);
+        if (this.state.settings.region && this.state.settings.region !== 'ALL') {
+          this.globe.focusRegion(this.state.settings.region);
+        } else {
+          this.globe.resetOverview();
+        }
+        this.globe.setInteractive(false);
 
-        this.sound.playStinger(msg.isBoss);
-        this.ui.playStinger(
-          msg.isBoss ? `MANCHE BOSS ×2` : `MANCHE ${String(msg.roundNum).padStart(2, '0')}`,
-          msg.question.typeLabel,
-          msg.isBoss
-        );
+        const stingerTitle = msg.isMatchPoint
+          ? 'BALLE DE MATCH'
+          : msg.isBoss
+            ? 'MANCHE BOSS ×2'
+            : `MANCHE ${String(msg.roundNum).padStart(2, '0')}`;
+
+        this.sound.playStinger(msg.isBoss || msg.isMatchPoint);
+        this.ui.playStinger(stingerTitle, msg.question.typeLabel, msg.isBoss || msg.isMatchPoint);
         this.ui.onRoundStart(this.state, this.net.myId);
-        this._startClientCountdown();
+
+        // Start clock cleanly as the deliberate Esport stinger finishes sweeping!
+        this._stingerDelayTimer = setTimeout(() => {
+          if (this.state.phase !== 'PLAYING') return;
+          this.localRoundState.roundStartLocalMs = performance.now();
+          this.localRoundState.canAcceptClick = true;
+          this.globe.setInteractive(canPlay);
+          this._startClientCountdown();
+        }, 1150);
         return;
       }
 
@@ -855,7 +887,7 @@
         this.globe.pulseAvatar(msg.playerId, msg.color);
         if (msg.playerId !== this.net.myId) {
           this.sound.playOpponentLock();
-          this.ui.pushKillfeed(`⚡ ${msg.name} A VERROUILLÉ (${msg.timeTakenSec.toFixed(1)}s)`, msg.color);
+          this.ui.showSubtleNotice(`${msg.name} a validé sa réponse`, msg.color);
         }
         this.ui.updateScoreboardOnly(this.state, this.net.myId);
         return;
@@ -868,18 +900,10 @@
 
         if (msg.kind === 'emp') {
           this.sound.playPowerup('emp');
-          if (msg.playerId !== this.net.myId) {
-            this.ui.triggerEMPGlitch(msg.name);
-            this.ui.pushKillfeed(`👾 FRAPPE EMP DE ${msg.name} !`, '#FF2A85');
-          } else {
-            this.ui.pushKillfeed(`👾 EMP ENVOYÉ SUR L'ARÈNE !`, '#CCFF00');
-          }
-        } else if (msg.kind === 'allin') {
-          this.ui.pushKillfeed(`⚡ ${msg.name} PARIE ALL-IN ×2 !`, '#FFB800');
-        } else if (msg.kind === 'cryo') {
-          this.ui.pushKillfeed(`❄️ ${msg.name} ACTIVE CRYO +5s`, '#3B82FF');
-        } else if (msg.kind === 'radar') {
-          this.ui.pushKillfeed(`📡 ${msg.name} SCANNE AU RADAR`, '#CCFF00');
+          if (msg.playerId !== this.net.myId) this.ui.triggerEMPGlitch(msg.name);
+          else this.ui.showSubtleNotice('Frappe EMP envoyée !', '#CCFF00');
+        } else if (msg.kind === 'allin' && msg.playerId !== this.net.myId) {
+          this.ui.showSubtleNotice(`${msg.name} joue ALL-IN ×2`, '#FFB800');
         }
         return;
       }
@@ -894,9 +918,11 @@
 
       if (msg.type === 'ROUND_REVEAL') {
         this._stopClientCountdown();
+        clearTimeout(this._stingerDelayTimer);
         this.state.phase = 'REVEAL';
         this.state.players = msg.players;
         this.state.revealResults = msg.results;
+        this.state.roundWinnerName = msg.roundWinnerName;
         this.globe.setInteractive(false);
         this.globe.syncPlayers(this.state.players);
         this.globe.renderReveal({ question: msg.question, results: msg.results });
@@ -905,7 +931,7 @@
         if (myRes) {
           if (myRes.bullseye) {
             this.sound.playReveal('bullseye');
-            this.ui.flashImpactBanner('BULLSEYE // IMPACT DIRECT', `+${myRes.points} PTS`, '#CCFF00');
+            this.ui.flashImpactBanner('BULLSEYE', `IMPACT DIRECT • +${myRes.points.toLocaleString('fr-FR')} PTS`, '#CCFF00');
           } else if (myRes.points > 0) {
             this.sound.playReveal('good');
           } else {
@@ -917,20 +943,12 @@
 
         if (msg.eliminatedNames && msg.eliminatedNames.length > 0) {
           this.sound.playKO();
-          for (const n of msg.eliminatedNames) {
-            this.ui.pushKillfeed(`💀 ${n} ÉLIMINÉ (KO) !`, '#FF2A85');
-          }
-          this.ui.flashImpactBanner('K.O. // ÉLIMINATION', msg.eliminatedNames.join(' & '), '#FF2A85');
+          this.ui.flashImpactBanner('ÉLIMINATION K.O.', msg.eliminatedNames.join(' & '), '#F43F8E');
+        } else if (msg.roundWinnerName && this.state.players.length > 1) {
+          this.ui.flashImpactBanner('MANCHE REMPORTÉE', msg.roundWinnerName, '#CCFF00');
         }
 
-        // Killfeed highlights for top hit
-        const best = msg.results[0];
-        if (best && !best.timedOut) {
-          const dLabel = best.bullseye ? 'BULLSEYE' : `${Math.round(best.distKm)} km`;
-          this.ui.pushKillfeed(`🎯 ${best.name} : ${dLabel} (+${best.points})`, best.color);
-        }
-
-        this.ui.onRoundReveal(this.state, this.net.myId, msg.revealDurationSec || 6.5);
+        this.ui.onRoundReveal(this.state, this.net.myId, msg.revealDurationSec || 7.5);
         return;
       }
 
@@ -948,11 +966,8 @@
       }
     }
 
-    // =========================================================================
-    // PLAYER IN-ROUND ACTIONS (Click Globe, Powerups, Emotes, Skip Reveal)
-    // =========================================================================
     handleGlobeClick(lat, lon) {
-      if (this.state.phase !== 'PLAYING' || this.localRoundState.submitted) return;
+      if (this.state.phase !== 'PLAYING' || this.localRoundState.submitted || !this.localRoundState.canAcceptClick) return;
       const me = this.state.players.find((p) => p.id === this.net.myId);
       if (me && !me.alive) return;
 
@@ -975,7 +990,7 @@
     }
 
     activatePowerup(kind) {
-      if (this.state.phase !== 'PLAYING' || this.localRoundState.submitted) return;
+      if (this.state.phase !== 'PLAYING' || this.localRoundState.submitted || !this.localRoundState.canAcceptClick) return;
       if (!this.state.settings.powerups) return;
       const me = this.state.players.find((p) => p.id === this.net.myId);
       if (!me || !me.alive || !me.powerups || (me.powerups[kind] || 0) <= 0) return;
@@ -991,9 +1006,8 @@
           tLat = cInfo ? cInfo.capLat : geom ? geom.center.lat : 0;
           tLon = cInfo ? cInfo.capLon : geom ? geom.center.lon : 0;
         }
-        // Offset radar circle randomly by ~350–650km so target is inside without giving exact center!
         const angle = Math.random() * Math.PI * 2;
-        const offDeg = 3.2 + Math.random() * 2.8;
+        const offDeg = 3.0 + Math.random() * 2.8;
         const rLat = Math.max(-75, Math.min(75, tLat + Math.sin(angle) * offDeg));
         const rLon = tLon + (Math.cos(angle) * offDeg) / Math.max(0.35, Math.cos((tLat * Math.PI) / 180));
         this.globe.showRadarZone(rLat, rLon, 1400);
@@ -1002,12 +1016,12 @@
         this.localRoundState.cryoUsed = true;
         this.localRoundState.durationSec += 5;
         this.sound.playPowerup('cryo');
-        this.ui.showToast('❄️ CRYO-STASE : +5 secondes ajoutées !', 'info');
+        this.ui.showSubtleNotice('Cryo-Stase : +5 secondes', '#38BDF8');
         this.net.sendToHost({ type: 'USE_POWERUP', kind: 'cryo' });
       } else if (kind === 'allin' && !this.localRoundState.allInUsed) {
         this.localRoundState.allInUsed = true;
         this.sound.playPowerup('allin');
-        this.ui.showToast('⚡ PARI ALL-IN ×2 ACTIVÉ — Visez juste !', 'warn');
+        this.ui.showSubtleNotice('Pari All-In ×2 activé', '#FFB800');
         this.net.sendToHost({ type: 'USE_POWERUP', kind: 'allin' });
       } else if (kind === 'emp' && !this.localRoundState.empUsed && this.state.players.length > 1) {
         this.localRoundState.empUsed = true;
@@ -1038,7 +1052,6 @@
         const remain = Math.max(0, this.localRoundState.durationSec - elapsed);
         const pct = Math.max(0, Math.min(100, (remain / this.localRoundState.durationSec) * 100));
 
-        // Reveal progressive hint cleanly once past 55% elapsed!
         if (!this.localRoundState.hintShown && elapsed >= this.localRoundState.durationSec * 0.52) {
           this.localRoundState.hintShown = true;
           this.ui.revealProgressiveHint(this.state.question);
@@ -1063,6 +1076,7 @@
 
     _clearTimers() {
       this._stopClientCountdown();
+      clearTimeout(this._stingerDelayTimer);
       if (this._hostDeadlineChecker) {
         clearInterval(this._hostDeadlineChecker);
         this._hostDeadlineChecker = null;
@@ -1076,7 +1090,6 @@
 
   global.TBGame = {
     EMOTES,
-    CALLSIGNS,
     GameController
   };
 })(typeof window !== 'undefined' ? window : globalThis);

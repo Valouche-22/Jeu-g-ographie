@@ -1,6 +1,7 @@
 // ============================================================================
-// TERRA BREAKER 3D — Broadcast UI Controller, Live 3D Avatar Preview,
-// Stingers, VERSUS Intro, Photo Lightbox, Hotkeys & Lobby Management
+// TERRA BREAKER 3D v3 — Clean Broadcast UI Controller
+// Handles 3D Hangar modal, Settings popover, 3-Tab 12-Mode Lobby, Focused HUD,
+// Slow Choreographed Esport Stingers, VERSUS 3-2-1 Intro & Score Roll-Up.
 // ============================================================================
 (function (global) {
   'use strict';
@@ -32,25 +33,22 @@
     return false;
   }
 
-  /**
-   * Real-time spinning 3D spacecraft previewer in the Pilot Customizer card!
-   */
   class AvatarPreview3D {
     constructor(containerEl) {
       this.container = containerEl;
       if (!containerEl || typeof THREE === 'undefined') return;
       this.scene = new THREE.Scene();
-      this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 10);
-      this.camera.position.set(0, 0.22, 0.56);
+      this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 10);
+      this.camera.position.set(0, 0.22, 0.54);
       this.camera.lookAt(0, 0, 0);
 
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      this.renderer.setSize(112, 112);
+      this.renderer.setSize(200, 200);
       containerEl.prepend(this.renderer.domElement);
 
-      const amb = new THREE.AmbientLight(0xffffff, 1.4);
-      const dir = new THREE.DirectionalLight(0xfff4e0, 1.3);
+      const amb = new THREE.AmbientLight(0xffffff, 1.5);
+      const dir = new THREE.DirectionalLight(0xfff6e5, 1.3);
       dir.position.set(2, 3, 2);
       this.scene.add(amb, dir);
 
@@ -60,19 +58,17 @@
 
     setAvatar(type, colorHex) {
       if (!this.scene) return;
-      if (this.mesh) {
-        this.scene.remove(this.mesh);
-      }
+      if (this.mesh) this.scene.remove(this.mesh);
       this.mesh = global.TBGlobe.buildAvatarMesh(type, colorHex);
-      this.mesh.scale.setScalar(1.85);
+      this.mesh.scale.setScalar(1.9);
       this.scene.add(this.mesh);
     }
 
     _tick() {
       requestAnimationFrame(() => this._tick());
       if (this.mesh) {
-        this.mesh.rotation.y += 0.022;
-        this.mesh.rotation.x = Math.sin(performance.now() * 0.0018) * 0.22;
+        this.mesh.rotation.y += 0.015;
+        this.mesh.rotation.x = Math.sin(performance.now() * 0.0014) * 0.2;
       }
       if (this.renderer && this.scene && this.camera) {
         this.renderer.render(this.scene, this.camera);
@@ -86,39 +82,35 @@
       this.globe = null;
       this.sound = null;
       this.avatarPreview = null;
+      this.activeModeTab = 'popular';
       this.emoteDrawerOpen = false;
+      this.settingsOpen = false;
       this._empTimeout = null;
       this._revealCountdownInt = null;
       this._stingerTimeout = null;
       this._impactTimeout = null;
+      this._vsTimers = [];
     }
 
-    bind({ game, globe, sound, totalChallenges }) {
+    bind({ game, globe, sound }) {
       this.game = game;
       this.globe = globe;
       this.sound = sound;
 
-      // Display massive challenge bank count!
-      const countEl = document.getElementById('total-challenges-badge');
-      if (countEl) countEl.textContent = `${totalChallenges.toLocaleString('fr-FR')} DÉFIS`;
-      const bigEl = document.getElementById('menu-tele-count');
-      if (bigEl) bigEl.textContent = `${totalChallenges.toLocaleString('fr-FR')}`;
-
-      // Live 3D Avatar Previewer
       this.avatarPreview = new AvatarPreview3D(document.getElementById('avatar-preview-stage'));
       this._renderPilotCustomizers();
       this.syncProfileInputs(game.profile);
       this._renderEmoteDrawer();
       this._bindDOMEvents();
       this._bindHotkeys();
-      this._syncSoundIcon();
+      this._syncSettingsUI();
     }
 
     _renderPilotCustomizers() {
       const avRow = document.getElementById('avatar-chips');
       if (avRow) {
         avRow.innerHTML = global.TBGlobe.AVATAR_MODELS.map(
-          (a) => `<button type="button" class="mini-chip" data-avatar="${a.id}" title="${escHtml(a.desc)}">${escHtml(a.name)}</button>`
+          (a) => `<button type="button" class="pill-opt" data-avatar="${a.id}" title="${escHtml(a.desc)}">${escHtml(a.name)}</button>`
         ).join('');
         avRow.querySelectorAll('[data-avatar]').forEach((btn) => {
           btn.addEventListener('click', () => {
@@ -149,6 +141,19 @@
       if (nameInput && document.activeElement !== nameInput) {
         nameInput.value = profile.name || '';
       }
+      const displayName = profile.name && profile.name.trim() ? profile.name.trim() : 'Définir un pseudo…';
+      const pillName = document.getElementById('pilot-pill-name');
+      const pillSub = document.getElementById('pilot-pill-sub');
+      const pillDot = document.getElementById('pilot-pill-dot');
+      const avObj = global.TBGlobe.AVATAR_MODELS.find((a) => a.id === profile.avatar) || global.TBGlobe.AVATAR_MODELS[0];
+
+      if (pillName) pillName.textContent = displayName;
+      if (pillSub) pillSub.textContent = `Vaisseau : ${avObj.name}`;
+      if (pillDot) {
+        pillDot.style.setProperty('--pilot-color', profile.color || '#CCFF00');
+        pillDot.textContent = (displayName[0] || 'P').toUpperCase();
+      }
+
       document.querySelectorAll('#avatar-chips [data-avatar]').forEach((b) => {
         b.classList.toggle('active', b.dataset.avatar === profile.avatar);
       });
@@ -156,8 +161,7 @@
         b.classList.toggle('active', b.dataset.color === profile.color);
       });
       const avLabel = document.getElementById('avatar-stage-label');
-      const avObj = global.TBGlobe.AVATAR_MODELS.find((a) => a.id === profile.avatar);
-      if (avLabel && avObj) avLabel.textContent = avObj.name;
+      if (avLabel) avLabel.textContent = avObj.name;
       if (this.avatarPreview) {
         this.avatarPreview.setAvatar(profile.avatar || 'interceptor', profile.color || '#CCFF00');
       }
@@ -168,9 +172,9 @@
       if (!drawer) return;
       drawer.innerHTML = global.TBGame.EMOTES.map(
         (em, idx) => `
-        <button type="button" class="emote-btn" data-emote="${em.id}" style="--em-accent:${em.accent}">
-          <span class="emote-btn-lbl" style="color:${em.accent}">${escHtml(em.icon)} ${escHtml(em.label)}</span>
-          <span class="emote-btn-sub">[${idx + 1}] ${escHtml(em.sub)}</span>
+        <button type="button" class="emote-btn" data-emote="${em.id}">
+          <span class="emote-lbl" style="color:${em.accent}">${escHtml(em.icon)} ${escHtml(em.label)}</span>
+          <span style="font-size:10px;color:var(--ink-dim)">[${idx + 1}]</span>
         </button>`
       ).join('');
       drawer.querySelectorAll('[data-emote]').forEach((btn) => {
@@ -183,47 +187,89 @@
     }
 
     _bindDOMEvents() {
-      // Persistent pseudo input (saves immediately on every keystroke!)
-      const nameInput = document.getElementById('player-name-input');
-      if (nameInput) {
-        nameInput.addEventListener('input', () => {
-          this.game.updateProfile({ name: nameInput.value });
-        });
-      }
+      // Hangar 3D Modal open/close
+      const hangarModal = document.getElementById('hangar-modal-backdrop');
+      const openHangar = () => {
+        this.sound.playClick();
+        hangarModal.classList.remove('hidden');
+      };
+      const closeHangar = () => {
+        this.sound.playClick();
+        hangarModal.classList.add('hidden');
+      };
+      document.getElementById('btn-open-hangar')?.addEventListener('click', openHangar);
+      document.getElementById('btn-close-hangar')?.addEventListener('click', closeHangar);
+      document.getElementById('btn-save-hangar')?.addEventListener('click', closeHangar);
+      hangarModal?.addEventListener('click', (e) => {
+        if (e.target === hangarModal) closeHangar();
+      });
 
-      // Create Multiplayer Salon
-      const createBtn = document.getElementById('btn-create-room');
-      if (createBtn) {
-        createBtn.addEventListener('click', async () => {
-          createBtn.disabled = true;
-          const prevTxt = createBtn.textContent;
-          createBtn.textContent = 'OUVERTURE DU SALON…';
-          try {
-            await this.game.createMultiplayerRoom();
-          } catch (err) {
-            this.showToast(err.message || 'Impossible de créer le salon.', 'danger');
-          } finally {
-            createBtn.disabled = false;
-            createBtn.textContent = prevTxt;
-          }
+      const nameInput = document.getElementById('player-name-input');
+      nameInput?.addEventListener('input', () => {
+        this.game.updateProfile({ name: nameInput.value });
+        this.syncProfileInputs(this.game.profile);
+      });
+
+      // Settings popover
+      const setPop = document.getElementById('settings-popover');
+      document.getElementById('btn-open-settings')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.sound.playClick();
+        this.settingsOpen = !this.settingsOpen;
+        setPop.classList.toggle('hidden', !this.settingsOpen);
+      });
+      document.addEventListener('click', (e) => {
+        if (this.settingsOpen && setPop && !setPop.contains(e.target)) {
+          this.settingsOpen = false;
+          setPop.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('#theme-pills [data-theme]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.sound.playClick();
+          this.globe.setTheme(btn.dataset.theme);
+          this._syncSettingsUI();
         });
-      }
+      });
+
+      document.getElementById('btn-toggle-clouds')?.addEventListener('click', () => {
+        this.sound.playClick();
+        this.globe.setClouds(!this.globe.cloudsEnabled);
+        this._syncSettingsUI();
+      });
+
+      document.getElementById('btn-toggle-mute')?.addEventListener('click', () => {
+        this.sound.toggleMute();
+        this._syncSettingsUI();
+      });
+
+      // Create Room
+      const createBtn = document.getElementById('btn-create-room');
+      createBtn?.addEventListener('click', async () => {
+        createBtn.disabled = true;
+        const prev = createBtn.textContent;
+        createBtn.textContent = 'Ouverture…';
+        try {
+          await this.game.createMultiplayerRoom();
+        } catch (err) {
+          this.showToast(err.message || 'Impossible de créer le salon.', 'danger');
+        } finally {
+          createBtn.disabled = false;
+          createBtn.textContent = prev;
+        }
+      });
 
       // Solo Arena
-      const soloBtn = document.getElementById('btn-solo-arena');
-      if (soloBtn) {
-        soloBtn.addEventListener('click', () => {
-          this.game.startSoloArena();
-        });
-      }
+      document.getElementById('btn-solo-arena')?.addEventListener('click', () => this.game.startSoloArena());
 
-      // Join Room by Code
+      // Join by code
       const joinBtn = document.getElementById('btn-join-code');
       const codeInput = document.getElementById('join-code-input');
       const doJoin = async () => {
-        const code = (codeInput ? codeInput.value : '').trim().toUpperCase();
+        const code = (codeInput?.value || '').trim().toUpperCase();
         if (!code) {
-          this.showToast('Entrez un code de salon (ex: G001).', 'warn');
+          this.showToast('Entrez un code de salon (ex : G001).', 'warn');
           return;
         }
         joinBtn.disabled = true;
@@ -235,145 +281,74 @@
           joinBtn.disabled = false;
         }
       };
-      if (joinBtn) joinBtn.addEventListener('click', doJoin);
-      if (codeInput) {
-        codeInput.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') doJoin();
-        });
-      }
+      joinBtn?.addEventListener('click', doJoin);
+      codeInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') doJoin(); });
 
-      // Copy Room Code
+      // Copy code
       const copyBtn = document.getElementById('btn-copy-code');
-      if (copyBtn) {
-        copyBtn.addEventListener('click', () => {
-          const code = this.game.state.code;
-          if (!code) return;
-          copyTextSafe(code);
-          this.sound.playClick();
-          copyBtn.textContent = '✓ COPIÉ';
-          this.showToast(`Code ${code} copié dans le presse-papier !`, 'success');
-          setTimeout(() => { copyBtn.textContent = 'COPIER'; }, 1800);
-        });
-      }
-
-      // Start Match & Leave Room
-      const startMatchBtn = document.getElementById('btn-start-match');
-      if (startMatchBtn) {
-        startMatchBtn.addEventListener('click', () => this.game.startMatch());
-      }
-      const leaveLobbyBtn = document.getElementById('btn-leave-lobby');
-      if (leaveLobbyBtn) {
-        leaveLobbyBtn.addEventListener('click', () => this.game.leaveCurrentRoom());
-      }
-      const leaveHudBtn = document.getElementById('btn-leave-hud');
-      if (leaveHudBtn) {
-        leaveHudBtn.addEventListener('click', () => this.game.leaveCurrentRoom());
-      }
-
-      // Globe Theme Cycle & Clouds Toggle & Reset Camera & Mute
-      const themeKeys = ['obsidian', 'ivory', 'nocturne'];
-      let themeIdx = 0;
-      const themeBtn = document.getElementById('btn-globe-theme');
-      if (themeBtn) {
-        themeBtn.addEventListener('click', () => {
-          this.sound.playClick();
-          themeIdx = (themeIdx + 1) % themeKeys.length;
-          const k = themeKeys[themeIdx];
-          this.globe.setTheme(k);
-          themeBtn.textContent = `GLOBE : ${global.TBGlobe.THEMES[k].name}`;
-        });
-      }
-
-      const cloudsBtn = document.getElementById('btn-toggle-clouds');
-      if (cloudsBtn) {
-        cloudsBtn.addEventListener('click', () => {
-          this.sound.playClick();
-          const next = !this.globe.cloudsEnabled;
-          this.globe.setClouds(next);
-          cloudsBtn.classList.toggle('active', next);
-          cloudsBtn.textContent = next ? 'NUAGES : ON' : 'NUAGES : OFF';
-        });
-      }
-
-      const muteBtn = document.getElementById('btn-toggle-mute');
-      if (muteBtn) {
-        muteBtn.addEventListener('click', () => {
-          this.sound.toggleMute();
-          this._syncSoundIcon();
-        });
-      }
-
-      const resetCamBtn = document.getElementById('btn-reset-cam');
-      if (resetCamBtn) {
-        resetCamBtn.addEventListener('click', () => {
-          this.sound.playClick();
-          this.globe.resetOverview();
-        });
-      }
-
-      // Collapse/expand question card to inspect underneath
-      const toggleQBtn = document.getElementById('btn-collapse-q');
-      if (toggleQBtn) {
-        toggleQBtn.addEventListener('click', () => {
-          const card = document.getElementById('question-card');
-          if (!card) return;
-          const collapsed = card.classList.toggle('collapsed');
-          toggleQBtn.textContent = collapsed ? 'AFFICHER' : 'RÉDUIRE';
-        });
-      }
-
-      // Powerup buttons
-      document.querySelectorAll('[data-powerup]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          this.game.activatePowerup(btn.dataset.powerup);
-        });
+      copyBtn?.addEventListener('click', () => {
+        const code = this.game.state.code;
+        if (!code) return;
+        copyTextSafe(code);
+        this.sound.playClick();
+        copyBtn.textContent = '✓ Copié';
+        this.showToast(`Code ${code} copié !`, 'success');
+        setTimeout(() => { copyBtn.textContent = 'Copier'; }, 1800);
       });
 
-      // Emote drawer toggle
+      document.getElementById('btn-start-match')?.addEventListener('click', () => this.game.startMatch());
+      document.getElementById('btn-leave-lobby')?.addEventListener('click', () => this.game.leaveCurrentRoom());
+      document.getElementById('btn-leave-hud')?.addEventListener('click', () => this.game.leaveCurrentRoom());
+      document.getElementById('btn-reset-cam')?.addEventListener('click', () => {
+        this.sound.playClick();
+        this.globe.resetOverview();
+      });
+
+      // Collapse question dock
+      const collapseBtn = document.getElementById('btn-collapse-q');
+      collapseBtn?.addEventListener('click', () => {
+        const card = document.getElementById('question-card');
+        if (!card) return;
+        const c = card.classList.toggle('collapsed');
+        collapseBtn.textContent = c ? 'Afficher' : 'Masquer';
+      });
+
+      // Powerups
+      document.querySelectorAll('[data-powerup]').forEach((btn) => {
+        btn.addEventListener('click', () => this.game.activatePowerup(btn.dataset.powerup));
+      });
+
+      // Emotes drawer
       const emoteToggle = document.getElementById('btn-emote-toggle');
       const emoteDrawer = document.getElementById('emote-drawer');
-      if (emoteToggle && emoteDrawer) {
-        emoteToggle.addEventListener('click', () => {
-          this.sound.playClick();
-          this.emoteDrawerOpen = !this.emoteDrawerOpen;
-          emoteDrawer.classList.toggle('hidden', !this.emoteDrawerOpen);
-        });
-      }
+      emoteToggle?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.sound.playClick();
+        this.emoteDrawerOpen = !this.emoteDrawerOpen;
+        emoteDrawer.classList.toggle('hidden', !this.emoteDrawerOpen);
+      });
 
-      // Reveal next round button
-      const nextRoundBtn = document.getElementById('btn-reveal-next');
-      if (nextRoundBtn) {
-        nextRoundBtn.addEventListener('click', () => {
-          this.game.readyForNextRound();
-          nextRoundBtn.disabled = true;
-          nextRoundBtn.textContent = '✓ PRÊT';
-        });
-      }
+      // Reveal next
+      const nextBtn = document.getElementById('btn-reveal-next');
+      nextBtn?.addEventListener('click', () => {
+        this.game.readyForNextRound();
+        nextBtn.disabled = true;
+        nextBtn.textContent = '✓ Prêt';
+      });
 
-      // Game Over Stay-In-Salon Rematch buttons!
-      const rematchBtn = document.getElementById('btn-go-rematch');
-      if (rematchBtn) {
-        rematchBtn.addEventListener('click', () => this.game.startMatch());
-      }
-      const backLobbyBtn = document.getElementById('btn-go-lobby');
-      if (backLobbyBtn) {
-        backLobbyBtn.addEventListener('click', () => this.game.returnToLobbyInRoom());
-      }
-      const goLeaveBtn = document.getElementById('btn-go-leave');
-      if (goLeaveBtn) {
-        goLeaveBtn.addEventListener('click', () => this.game.leaveCurrentRoom());
-      }
+      // Game Over buttons
+      document.getElementById('btn-go-rematch')?.addEventListener('click', () => this.game.startMatch());
+      document.getElementById('btn-go-lobby')?.addEventListener('click', () => this.game.returnToLobbyInRoom());
+      document.getElementById('btn-go-leave')?.addEventListener('click', () => this.game.leaveCurrentRoom());
 
-      // Lightbox close
-      const lb = document.getElementById('photo-lightbox');
-      if (lb) {
-        lb.addEventListener('click', () => lb.classList.add('hidden'));
-      }
+      document.getElementById('photo-lightbox')?.addEventListener('click', () => {
+        document.getElementById('photo-lightbox').classList.add('hidden');
+      });
     }
 
     _bindHotkeys() {
       window.addEventListener('keydown', (e) => {
-        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
         const k = e.key.toLowerCase();
         if (this.game.state.phase === 'PLAYING') {
           if (k === 'q' || k === 'a') this.game.activatePowerup('radar');
@@ -392,21 +367,32 @@
           }
         }
         if (e.key === 'Escape') {
-          const lb = document.getElementById('photo-lightbox');
-          if (lb) lb.classList.add('hidden');
+          document.getElementById('photo-lightbox')?.classList.add('hidden');
+          document.getElementById('hangar-modal-backdrop')?.classList.add('hidden');
+          document.getElementById('settings-popover')?.classList.add('hidden');
+          this.settingsOpen = false;
         }
       });
     }
 
-    _syncSoundIcon() {
-      const btn = document.getElementById('btn-toggle-mute');
-      if (!btn) return;
-      btn.textContent = this.sound.muted ? 'SON : OFF' : 'SON : ON';
-      btn.classList.toggle('active', !this.sound.muted);
+    _syncSettingsUI() {
+      document.querySelectorAll('#theme-pills [data-theme]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.theme === this.globe.themeKey);
+      });
+      const cBtn = document.getElementById('btn-toggle-clouds');
+      if (cBtn) {
+        cBtn.classList.toggle('active', this.globe.cloudsEnabled);
+        cBtn.textContent = this.globe.cloudsEnabled ? 'Nuages : ON' : 'Nuages : OFF';
+      }
+      const mBtn = document.getElementById('btn-toggle-mute');
+      if (mBtn) {
+        mBtn.classList.toggle('active', !this.sound.muted);
+        mBtn.textContent = this.sound.muted ? 'Son : OFF' : 'Son : ON';
+      }
     }
 
     // =========================================================================
-    // LIVE NETWORK, ROOM SCANNER & TELEMETRY UPDATES
+    // NETWORK & ROOM DISCOVERY
     // =========================================================================
     setNetStatus(state, text) {
       const pill = document.getElementById('net-status-pill');
@@ -423,7 +409,7 @@
     setScanProgress(pct, label) {
       const fill = document.getElementById('scan-bar-fill');
       const lbl = document.getElementById('scan-status-label');
-      if (fill) fill.style.width = `${Math.max(8, pct)}%`;
+      if (fill) fill.style.width = `${Math.max(10, pct)}%`;
       if (lbl) lbl.textContent = label;
     }
 
@@ -431,19 +417,19 @@
       const list = document.getElementById('discovered-rooms-list');
       if (!list) return;
       if (!rooms || rooms.length === 0) {
-        list.innerHTML = `<div class="empty-rooms">Aucun salon ouvert détecté pour le moment… Créez le vôtre ou attendez un ami !</div>`;
+        list.innerHTML = `<div class="empty-rooms">Aucun salon ouvert détecté pour le moment.</div>`;
         return;
       }
       list.innerHTML = rooms
         .map(
           (r) => `
-          <div class="room-card">
+          <div class="room-row">
             <div>
-              <div class="room-card-title">Salon de ${escHtml(r.hostName)} <span style="color:var(--volt);font-family:var(--font-mono)">[${escHtml(r.code)}]</span></div>
-              <div class="room-card-meta">${escHtml(r.mode)} • ${r.playersCount}/${r.maxPlayers} joueurs • ${r.inGame ? 'EN PARTIE' : 'OUVERT'}</div>
+              <div class="room-row-name">Salon de ${escHtml(r.hostName)} <span style="color:var(--volt);font-family:var(--font-mono)">[${escHtml(r.code)}]</span></div>
+              <div class="room-row-meta">${escHtml(r.mode)} • ${r.playersCount}/${r.maxPlayers} joueurs</div>
             </div>
-            <button type="button" class="room-join-btn" data-join-code="${escHtml(r.code)}" ${r.inGame || r.playersCount >= r.maxPlayers ? 'disabled' : ''}>
-              ${r.inGame ? 'EN COURS' : 'REJOINDRE'}
+            <button type="button" class="btn-volt" style="height:34px;font-size:14px;padding:0 12px" data-join-code="${escHtml(r.code)}" ${r.inGame || r.playersCount >= r.maxPlayers ? 'disabled' : ''}>
+              ${r.inGame ? 'En cours' : 'Rejoindre'}
             </button>
           </div>`
         )
@@ -458,22 +444,18 @@
           } catch (err) {
             this.showToast(err.message || 'Impossible de rejoindre.', 'danger');
             btn.disabled = false;
-            btn.textContent = 'REJOINDRE';
+            btn.textContent = 'Rejoindre';
           }
         });
       });
     }
 
-    updateHoverCoords(lat, lon) {
-      const el = document.getElementById('coord-telemetry');
-      if (!el) return;
-      const ns = lat >= 0 ? 'N' : 'S';
-      const ew = lon >= 0 ? 'E' : 'W';
-      el.innerHTML = `LAT <strong>${Math.abs(lat).toFixed(2)}° ${ns}</strong> // LON <strong>${Math.abs(lon).toFixed(2)}° ${ew}</strong>`;
+    updateHoverCoords() {
+      // Intentionally kept clean (no noisy coordinate telemetry spam during gameplay!)
     }
 
     // =========================================================================
-    // STATE TRANSITIONS (MENU -> LOBBY -> PLAYING -> REVEAL -> GAMEOVER)
+    // STATE TRANSITIONS
     // =========================================================================
     onStateUpdate(state, myId) {
       const show = (id, cond) => {
@@ -487,172 +469,205 @@
       const inGameOver = state.phase === 'GAMEOVER';
 
       show('screen-menu', inMenu);
-      show('menu-telemetry', inMenu);
       show('screen-lobby', inLobby);
       show('screen-hud', inMatch);
       show('screen-gameover', inGameOver);
       show('boss-border-pulse', state.phase === 'PLAYING' && state.isBoss);
       show('btn-leave-hud', inMatch);
 
-      if (inLobby) {
-        this._renderLobby(state, myId);
-      }
-      if (inMatch) {
-        this.updateScoreboardOnly(state, myId);
-      }
+      if (inLobby) this._renderLobby(state, myId);
+      if (inMatch) this.updateScoreboardOnly(state, myId);
     }
 
     _renderLobby(state, myId) {
       const isHost = state.hostId === myId;
-      const codeEl = document.getElementById('lobby-room-code');
-      if (codeEl) codeEl.textContent = state.code || '----';
+      document.getElementById('lobby-room-code').textContent = state.code || '----';
+      document.getElementById('btn-copy-code').classList.toggle('hidden', state.code === 'SOLO');
 
-      const copyBtn = document.getElementById('btn-copy-code');
-      if (copyBtn) copyBtn.classList.toggle('hidden', state.code === 'SOLO');
+      // Sync active tab to selected mode's category if guest
+      const currentModeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode);
+      if (!isHost && currentModeObj) this.activeModeTab = currentModeObj.category;
 
-      // Player roster (up to maxPlayers)
+      // Roster
       const rosterEl = document.getElementById('lobby-roster');
-      if (rosterEl) {
-        const slots = [];
-        for (const p of state.players) {
-          slots.push(`
-            <div class="roster-slot" style="--slot-color:${escHtml(p.color)}">
-              <div>
-                <div class="roster-name">${escHtml(p.name)} ${p.id === myId ? '<span style="color:var(--ink-muted);font-size:11px">(VOUS)</span>' : ''}</div>
-                <div class="roster-sub">${escHtml((p.avatar || 'interceptor').toUpperCase())} • ${escHtml(p.callsign || 'PILOTE')}</div>
-              </div>
-              ${p.isHost ? '<span class="host-badge">HÔTE</span>' : '<span class="roster-sub">PRÊT</span>'}
-            </div>`);
-        }
-        const maxSlots = Math.max(state.players.length, state.settings.maxPlayers);
-        for (let i = state.players.length; i < maxSlots; i++) {
-          slots.push(`<div class="roster-slot empty">EMPLACEMENT ${i + 1} — EN ATTENTE D'UN JOUEUR…</div>`);
-        }
-        rosterEl.innerHTML = slots.join('');
+      const slots = state.players.map(
+        (p) => `
+        <div class="roster-slot" style="--slot-color:${escHtml(p.color)}">
+          <div>
+            <div class="roster-name">${escHtml(p.name)} ${p.id === myId ? '<span style="color:var(--ink-dim);font-size:12px">(Vous)</span>' : ''}</div>
+            <div class="roster-sub">${escHtml((p.avatar || 'interceptor').toUpperCase())}</div>
+          </div>
+          ${p.isHost ? '<span class="host-badge">HÔTE</span>' : '<span class="roster-sub">Prêt</span>'}
+        </div>`
+      );
+      const maxSlots = Math.max(state.players.length, state.settings.maxPlayers);
+      for (let i = state.players.length; i < maxSlots; i++) {
+        slots.push(`<div class="roster-slot empty">Place ${i + 1} — En attente d'un joueur…</div>`);
       }
+      rosterEl.innerHTML = slots.join('');
 
-      // 8 Game Modes Grid
+      // 3-Tab Mode Category Bar
+      const tabsEl = document.getElementById('lobby-mode-tabs');
+      tabsEl.innerHTML = global.TBDeck.MODE_CATEGORIES.map(
+        (cat) => `<button type="button" class="mode-tab ${this.activeModeTab === cat.id ? 'active' : ''}" data-cat="${cat.id}">${escHtml(cat.label)}</button>`
+      ).join('');
+      tabsEl.querySelectorAll('[data-cat]').forEach((b) => {
+        b.addEventListener('click', () => {
+          this.sound.playClick();
+          this.activeModeTab = b.dataset.cat;
+          this._renderLobby(state, myId);
+        });
+      });
+
+      // 4 Clean Mode Cards for active tab
       const modesEl = document.getElementById('lobby-modes-grid');
-      if (modesEl) {
-        modesEl.innerHTML = global.TBDeck.GAME_MODES.map(
+      const visibleModes = global.TBDeck.GAME_MODES.filter((m) => m.category === this.activeModeTab);
+      modesEl.innerHTML = visibleModes
+        .map(
           (m) => `
           <button type="button" class="mode-card ${state.settings.mode === m.id ? 'active' : ''} ${!isHost ? 'disabled' : ''}" data-mode="${m.id}" style="--mode-accent:${m.accent}">
             <span class="mode-tag">${escHtml(m.tag)}</span>
             <div class="mode-name">${escHtml(m.name)}</div>
             <div class="mode-desc">${escHtml(m.shortDesc)}</div>
           </button>`
-        ).join('');
-        if (isHost) {
-          modesEl.querySelectorAll('[data-mode]').forEach((btn) => {
-            btn.addEventListener('click', () => this.game.updateSettings({ mode: btn.dataset.mode }));
-          });
-        }
+        )
+        .join('');
+      if (isHost) {
+        modesEl.querySelectorAll('[data-mode]').forEach((btn) => {
+          btn.addEventListener('click', () => this.game.updateSettings({ mode: btn.dataset.mode }));
+        });
       }
 
-      // Match Settings Bar
+      // Settings Strip
       const setEl = document.getElementById('lobby-settings-grid');
-      if (setEl) {
-        const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode);
-        const isSurvival = modeObj ? modeObj.isSurvival : false;
-        const dis = isHost ? '' : 'disabled';
+      const ruleType = currentModeObj ? currentModeObj.ruleType : 'score';
+      const dis = isHost ? '' : 'disabled';
 
-        const goalBlock = isSurvival
-          ? `<div>
-              <span class="field-label">POINTS DE VIE (HP)</span>
-              <div class="seg-group">
-                ${[4000, 6000, 10000].map((v) => `<button type="button" class="seg-btn ${state.settings.startHp === v ? 'active' : ''}" data-set="startHp" data-val="${v}" ${dis}>${v / 1000}K HP</button>`).join('')}
-              </div>
-            </div>`
-          : `<div>
-              <span class="field-label">OBJECTIF VICTOIRE</span>
-              <div class="seg-group">
-                ${[5000, 10000, 15000, 20000, 30000].map((v) => `<button type="button" class="seg-btn ${state.settings.targetScore === v ? 'active' : ''}" data-set="targetScore" data-val="${v}" ${dis}>${v / 1000}K</button>`).join('')}
-              </div>
-            </div>`;
-
-        setEl.innerHTML = `
-          ${goalBlock}
-          <div>
-            <span class="field-label">CHRONO / MANCHE</span>
-            <div class="seg-group">
-              ${[8, 12, 14, 18].map((v) => `<button type="button" class="seg-btn ${state.settings.roundDuration === v ? 'active' : ''}" data-set="roundDuration" data-val="${v}" ${dis}>${v}s</button>`).join('')}
-            </div>
+      let goalHtml = '';
+      if (ruleType === 'survival') {
+        goalHtml = `<div>
+          <span class="set-label">Points de vie</span>
+          <div class="pill-group">
+            ${[4000, 6000, 10000].map((v) => `<button type="button" class="pill-opt ${state.settings.startHp === v ? 'active' : ''}" data-set="startHp" data-val="${v}" ${dis}>${v / 1000}k HP</button>`).join('')}
           </div>
-          ${state.code !== 'SOLO' ? `
-          <div>
-            <span class="field-label">JOUEURS MAX</span>
-            <div class="seg-group">
-              ${[2, 3, 4, 5].map((v) => `<button type="button" class="seg-btn ${state.settings.maxPlayers === v ? 'active' : ''}" data-set="maxPlayers" data-val="${v}" ${dis}>${v}</button>`).join('')}
-            </div>
-          </div>` : ''}
-          <div>
-            <span class="field-label">POUVOIRS & BOSS</span>
-            <div class="seg-group">
-              <button type="button" class="seg-btn ${state.settings.powerups ? 'active' : ''}" data-toggle="powerups" ${dis}>POUVOIRS ${state.settings.powerups ? 'ON' : 'OFF'}</button>
-              <button type="button" class="seg-btn ${state.settings.bossRounds ? 'active' : ''}" data-toggle="bossRounds" ${dis}>BOSS ×2 ${state.settings.bossRounds ? 'ON' : 'OFF'}</button>
-              ${state.code !== 'SOLO' ? `<button type="button" class="seg-btn ${state.settings.requireApproval ? 'active' : ''}" data-toggle="requireApproval" ${dis}>APPROBATION ${state.settings.requireApproval ? 'ON' : 'OFF'}</button>` : ''}
-            </div>
+        </div>`;
+      } else if (ruleType === 'duel') {
+        goalHtml = `<div>
+          <span class="set-label">Manches gagnantes</span>
+          <div class="pill-group">
+            ${[3, 5, 7].map((v) => `<button type="button" class="pill-opt ${state.settings.roundsToWin === v ? 'active' : ''}" data-set="roundsToWin" data-val="${v}" ${dis}>${v} victoires</button>`).join('')}
           </div>
-        `;
-
-        if (isHost) {
-          setEl.querySelectorAll('[data-set]').forEach((b) => {
-            b.addEventListener('click', () => {
-              this.game.updateSettings({ [b.dataset.set]: Number(b.dataset.val) });
-            });
-          });
-          setEl.querySelectorAll('[data-toggle]').forEach((b) => {
-            b.addEventListener('click', () => {
-              const k = b.dataset.toggle;
-              this.game.updateSettings({ [k]: !state.settings[k] });
-            });
-          });
-        }
+        </div>`;
+      } else {
+        goalHtml = `<div>
+          <span class="set-label">Objectif de points</span>
+          <div class="pill-group">
+            ${[5000, 10000, 15000, 20000].map((v) => `<button type="button" class="pill-opt ${state.settings.targetScore === v ? 'active' : ''}" data-set="targetScore" data-val="${v}" ${dis}>${v / 1000}k</button>`).join('')}
+          </div>
+        </div>`;
       }
 
-      const startBtn = document.getElementById('btn-start-match');
-      const waitNote = document.getElementById('lobby-guest-wait');
-      if (startBtn) startBtn.classList.toggle('hidden', !isHost);
-      if (waitNote) waitNote.classList.toggle('hidden', isHost);
+      setEl.innerHTML = `
+        ${goalHtml}
+        <div>
+          <span class="set-label">Chrono / manche</span>
+          <div class="pill-group">
+            ${[8, 12, 15, 20].map((v) => `<button type="button" class="pill-opt ${state.settings.roundDuration === v ? 'active' : ''}" data-set="roundDuration" data-val="${v}" ${dis}>${v}s</button>`).join('')}
+          </div>
+        </div>
+        <div>
+          <span class="set-label">Zone du monde</span>
+          <select id="lobby-region-select" class="select-clean" ${dis}>
+            ${global.TBDeck.REGION_FILTERS.map((r) => `<option value="${escHtml(r.id)}" ${state.settings.region === r.id ? 'selected' : ''}>${escHtml(r.label)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <span class="set-label">Difficulté</span>
+          <div class="pill-group">
+            ${global.TBDeck.DIFF_FILTERS.map((d) => `<button type="button" class="pill-opt ${state.settings.difficulty === d.id ? 'active' : ''}" data-set-str="difficulty" data-val="${d.id}" ${dis}>${escHtml(d.label)}</button>`).join('')}
+          </div>
+        </div>
+        ${state.code !== 'SOLO' ? `
+        <div>
+          <span class="set-label">Joueurs max</span>
+          <div class="pill-group">
+            ${[2, 3, 4, 5].map((v) => `<button type="button" class="pill-opt ${state.settings.maxPlayers === v ? 'active' : ''}" data-set="maxPlayers" data-val="${v}" ${dis}>${v}</button>`).join('')}
+          </div>
+        </div>` : ''}
+        <div>
+          <span class="set-label">Options</span>
+          <div class="pill-group">
+            <button type="button" class="pill-opt ${state.settings.powerups ? 'active' : ''}" data-toggle="powerups" ${dis}>Pouvoirs</button>
+            <button type="button" class="pill-opt ${state.settings.bossRounds ? 'active' : ''}" data-toggle="bossRounds" ${dis}>Boss ×2</button>
+            ${state.code !== 'SOLO' ? `<button type="button" class="pill-opt ${state.settings.requireApproval ? 'active' : ''}" data-toggle="requireApproval" ${dis}>Approbation</button>` : ''}
+          </div>
+        </div>
+      `;
+
+      if (isHost) {
+        setEl.querySelectorAll('[data-set]').forEach((b) => {
+          b.addEventListener('click', () => this.game.updateSettings({ [b.dataset.set]: Number(b.dataset.val) }));
+        });
+        setEl.querySelectorAll('[data-set-str]').forEach((b) => {
+          b.addEventListener('click', () => this.game.updateSettings({ [b.dataset.setStr]: b.dataset.val }));
+        });
+        setEl.querySelectorAll('[data-toggle]').forEach((b) => {
+          b.addEventListener('click', () => this.game.updateSettings({ [b.dataset.toggle]: !state.settings[b.dataset.toggle] }));
+        });
+        document.getElementById('lobby-region-select')?.addEventListener('change', (e) => {
+          this.game.updateSettings({ region: e.target.value });
+        });
+      }
+
+      document.getElementById('btn-start-match').classList.toggle('hidden', !isHost);
+      document.getElementById('lobby-guest-wait').classList.toggle('hidden', isHost);
     }
 
     // =========================================================================
-    // LIVE SCOREBOARD, ROUND QUESTION BRIEFING & REVEAL
+    // FOCUSED IN-GAME HUD
     // =========================================================================
     updateScoreboardOnly(state, myId) {
       const sb = document.getElementById('broadcast-scoreboard');
       if (!sb) return;
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode);
-      const isSurvival = modeObj ? modeObj.isSurvival : false;
+      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode) || global.TBDeck.GAME_MODES[0];
+      const ruleType = modeObj.ruleType;
 
       const sorted = [...state.players].sort((a, b) =>
-        isSurvival ? b.hp - a.hp || b.score - a.score : b.score - a.score
+        ruleType === 'survival'
+          ? b.hp - a.hp || b.score - a.score
+          : ruleType === 'duel'
+            ? b.roundWins - a.roundWins || b.score - a.score
+            : b.score - a.score
       );
 
       sb.innerHTML = sorted
         .map((p) => {
-          const pct = isSurvival
-            ? Math.max(0, Math.min(100, (p.hp / (p.maxHp || 6000)) * 100))
-            : Math.max(0, Math.min(100, (p.score / (state.settings.targetScore || 10000)) * 100));
-          const valTxt = isSurvival
-            ? `${p.hp.toLocaleString('fr-FR')} HP`
-            : `${p.score.toLocaleString('fr-FR')} PTS`;
-          const goalTxt = isSurvival ? `ZONE ×${state.zoneMult}` : `/ ${(state.settings.targetScore / 1000)}K`;
+          let pct = 0, valTxt = '', goalTxt = '';
+          if (ruleType === 'survival') {
+            pct = Math.max(0, Math.min(100, (p.hp / (p.maxHp || 6000)) * 100));
+            valTxt = `${p.hp.toLocaleString('fr-FR')} HP`;
+            goalTxt = `Zone ×${state.zoneMult}`;
+          } else if (ruleType === 'duel') {
+            pct = Math.max(0, Math.min(100, (p.roundWins / (state.settings.roundsToWin || 5)) * 100));
+            valTxt = `${p.roundWins} / ${state.settings.roundsToWin}`;
+            goalTxt = 'manches';
+          } else {
+            pct = Math.max(0, Math.min(100, (p.score / (state.settings.targetScore || 10000)) * 100));
+            valTxt = `${p.score.toLocaleString('fr-FR')} pts`;
+            goalTxt = `/ ${state.settings.targetScore / 1000}k`;
+          }
           return `
-            <div class="sb-player ${p.id === myId ? 'is-me' : ''} ${!p.alive ? 'is-dead' : ''}" style="--p-color:${escHtml(p.color)}">
-              <div class="sb-top">
+            <div class="sb-card ${p.id === myId ? 'is-me' : ''} ${!p.alive ? 'is-dead' : ''}" style="--p-color:${escHtml(p.color)}">
+              <div class="sb-row-top">
                 <span class="sb-name">${escHtml(p.name)}</span>
-                <div class="sb-badges">
-                  ${p.streak >= 2 ? `<span class="sb-streak">🔥×${p.streak}</span>` : ''}
-                  ${p.hasGuessed ? `<span class="sb-lock">✓</span>` : ''}
-                  ${!p.alive ? `<span style="color:var(--magenta);font-weight:700">KO</span>` : ''}
+                <div class="sb-status">
+                  ${p.streak >= 2 ? `<span style="color:var(--gold)">🔥${p.streak}</span>` : ''}
+                  ${p.hasGuessed ? `<span class="sb-lock-dot">✓</span>` : ''}
+                  ${!p.alive ? `<span style="color:var(--magenta)">KO</span>` : ''}
                 </div>
               </div>
-              <div class="sb-score-row">
-                <span class="sb-score">${valTxt}</span>
-                <span class="sb-target">${goalTxt}</span>
-              </div>
-              <div class="sb-bar"><div class="sb-bar-fill" style="width:${pct}%"></div></div>
+              <div class="sb-val"><span>${valTxt}</span><small>${goalTxt}</small></div>
+              <div class="sb-progress"><div class="sb-progress-fill" style="width:${pct}%"></div></div>
             </div>`;
         })
         .join('');
@@ -662,75 +677,67 @@
       this.onStateUpdate(state, myId);
       const q = state.question;
       const card = document.getElementById('question-card');
-      const revealEl = document.getElementById('reveal-panel');
-      if (revealEl) revealEl.classList.add('hidden');
-      if (card) {
-        card.classList.remove('hidden', 'collapsed');
-        card.classList.toggle('is-boss', Boolean(state.isBoss));
-      }
-      const toggleQBtn = document.getElementById('btn-collapse-q');
-      if (toggleQBtn) toggleQBtn.textContent = 'RÉDUIRE';
+      const dock = document.getElementById('bottom-dock');
+      document.getElementById('reveal-panel')?.classList.add('hidden');
+
+      card.classList.remove('collapsed', 'is-hidden-up');
+      card.classList.toggle('is-boss', Boolean(state.isBoss));
+      dock.classList.remove('is-hidden');
+      document.getElementById('btn-collapse-q').textContent = 'Masquer';
 
       const diffInfo = global.TBDeck.DIFF_LABELS[q.diff] || global.TBDeck.DIFF_LABELS[1];
-      document.getElementById('q-type-pill').textContent = `M${String(state.roundNum).padStart(2, '0')} // ${q.typeLabel}`;
-      const diffEl = document.getElementById('q-diff-pill');
+      document.getElementById('q-round-tag').textContent = `MANCHE ${String(state.roundNum).padStart(2, '0')}`;
+      document.getElementById('q-cat-tag').textContent = q.typeLabel;
+      const diffEl = document.getElementById('q-diff-tag');
       diffEl.textContent = `${diffInfo.label} ${diffInfo.mult}`;
       diffEl.style.color = diffInfo.color;
-      document.getElementById('q-boss-pill').classList.toggle('hidden', !state.isBoss);
+      document.getElementById('q-boss-tag').classList.toggle('hidden', !state.isBoss);
 
       const titleEl = document.getElementById('q-title');
       titleEl.textContent = q.promptTitle;
-      titleEl.classList.toggle('is-riddle', q.type === 'ENIGMA' || q.promptTitle.length > 34);
+      titleEl.classList.toggle('is-riddle', q.type === 'ENIGMA' || q.promptTitle.length > 32);
       document.getElementById('q-sub').textContent = q.promptSub || '';
+      document.getElementById('q-timer-num').textContent = state.roundDurationSec.toFixed(1);
+      document.getElementById('q-timer-fill').style.width = '100%';
 
-      // Clear previous hint & waiting banner
-      const hintBox = document.getElementById('q-hint-box');
-      if (hintBox) {
-        hintBox.classList.add('hidden');
-        hintBox.textContent = '';
-      }
-      const waitEl = document.getElementById('waiting-lock-banner');
-      if (waitEl) waitEl.classList.add('hidden');
+      document.getElementById('q-hint-box').classList.add('hidden');
+      document.getElementById('waiting-lock-banner').classList.add('hidden');
 
-      // Render dynamic media showcase!
-      const mediaEl = document.getElementById('q-media-slot');
-      mediaEl.innerHTML = '';
-      mediaEl.classList.add('hidden');
+      const mediaSlot = document.getElementById('q-media-slot');
+      const neighSlot = document.getElementById('q-neighbors-slot');
+      mediaSlot.innerHTML = '';
+      mediaSlot.classList.add('hidden');
+      neighSlot.innerHTML = '';
+      neighSlot.classList.add('hidden');
 
       if (q.type === 'FLAG' && q.flagUrl) {
-        mediaEl.classList.remove('hidden');
-        mediaEl.innerHTML = `
-          <div class="q-media q-flag-wrap">
-            <img class="q-flag-img" src="${escHtml(q.flagUrl)}" alt="Drapeau mystère" referrerpolicy="no-referrer" />
-          </div>`;
+        mediaSlot.classList.remove('hidden');
+        mediaSlot.innerHTML = `<div class="q-flag-frame"><img class="q-flag-img" src="${escHtml(q.flagUrl)}" alt="Drapeau" referrerpolicy="no-referrer" /></div>`;
       } else if ((q.type === 'MONUMENT' || q.type === 'WONDER' || q.type === 'PHOTO_MYSTERE') && q.photo) {
-        mediaEl.classList.remove('hidden');
-        mediaEl.innerHTML = `
-          <div class="q-media q-photo-wrap" id="q-photo-trigger">
-            <img class="q-photo-img" src="${escHtml(q.photo)}" alt="Lieu mystère" referrerpolicy="no-referrer" onerror="this.style.display='none';this.parentElement.insertAdjacentHTML('beforeend','<div style=\\'padding:22px;text-align:center;font-family:var(--font-mono);font-size:11px;color:var(--ink-muted)\\'>PHOTO HORS-LIGNE — FIER-VOUS À L\\'INDICE CI-DESSUS</div>')" />
-            <span class="q-photo-zoom-tag">🔍 AGRANDIR</span>
+        mediaSlot.classList.remove('hidden');
+        mediaSlot.innerHTML = `
+          <div class="q-photo-frame" id="q-photo-trigger">
+            <img class="q-photo-img" src="${escHtml(q.photo)}" alt="Photo" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
+            <span class="q-zoom-pill">🔍 Agrandir</span>
           </div>`;
-        const trig = document.getElementById('q-photo-trigger');
-        if (trig) {
-          trig.addEventListener('click', () => this._openLightbox(q.photo));
-        }
+        document.getElementById('q-photo-trigger')?.addEventListener('click', () => this._openLightbox(q.photo));
       } else if (q.type === 'SILHOUETTE' && q.countryId) {
-        mediaEl.classList.remove('hidden');
-        mediaEl.innerHTML = `
-          <div class="q-media q-silhouette-wrap">
-            <canvas class="q-silhouette-canvas" id="q-silhouette-canvas" width="320" height="175"></canvas>
-            <div class="radar-scan-line"></div>
+        mediaSlot.classList.remove('hidden');
+        mediaSlot.innerHTML = `
+          <div class="q-sil-frame">
+            <canvas class="q-sil-canvas" id="q-silhouette-canvas" width="220" height="145"></canvas>
+            <div class="radar-sweep"></div>
           </div>`;
         const cvs = document.getElementById('q-silhouette-canvas');
         if (cvs) this.globe.renderCountrySilhouette(cvs, q.countryId, q.rotDeg || 0);
       } else if (q.type === 'NEIGHBORS' && q.neighbors) {
-        mediaEl.classList.remove('hidden');
-        mediaEl.innerHTML = `
-          <div class="q-neighbors-grid">
+        neighSlot.classList.remove('hidden');
+        neighSlot.innerHTML = `
+          <div class="q-neighbors">
             ${q.neighbors
               .map(
                 (n) => `
-              <div class="neighbor-pill">
+              <div class="neighbor-chip">
                 <img src="${escHtml(n.flagUrl)}" alt="" referrerpolicy="no-referrer" />
                 <span>${escHtml(n.name)}</span>
               </div>`
@@ -746,14 +753,14 @@
       if (!question || !question.hint) return;
       const box = document.getElementById('q-hint-box');
       if (!box) return;
-      box.textContent = `INDICE : ${question.hint}`;
+      box.textContent = `Indice : ${question.hint}`;
       box.classList.remove('hidden');
     }
 
     showWaitingLockBanner(timeSec) {
       const el = document.getElementById('waiting-lock-banner');
       if (!el) return;
-      el.innerHTML = `<span>✓ RÉPONSE VERROUILLÉE (${timeSec.toFixed(1)}s)</span><span>EN ATTENTE…</span>`;
+      el.innerHTML = `<span>✓ Réponse verrouillée (${timeSec.toFixed(1)}s)</span><span>En attente des autres…</span>`;
       el.classList.remove('hidden');
     }
 
@@ -796,16 +803,19 @@
         const info = map[k];
         btn.disabled = !canUse || info.used || info.avail <= 0;
         btn.classList.toggle('active', info.used);
-        const cnt = btn.querySelector('.pu-count');
+        const cnt = btn.querySelector('.pu-cnt');
         if (cnt) cnt.textContent = `×${info.avail}`;
       });
     }
 
     onRoundReveal(state, myId, revealSec) {
       this.onStateUpdate(state, myId);
+      // Gracefully hide Question Card & Bottom Dock so 100% of the 3D Globe shines!
+      document.getElementById('question-card')?.classList.add('is-hidden-up');
+      document.getElementById('bottom-dock')?.classList.add('is-hidden');
+
       const q = state.question;
       const panel = document.getElementById('reveal-panel');
-      if (!panel) return;
       panel.classList.remove('hidden');
 
       const flagImg = document.getElementById('reveal-flag');
@@ -819,50 +829,63 @@
       document.getElementById('reveal-title').textContent = q.answerTitle;
       document.getElementById('reveal-fact').textContent = q.fact || q.answerSub || '';
 
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode);
-      const isSurvival = modeObj ? modeObj.isSurvival : false;
+      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode) || global.TBDeck.GAME_MODES[0];
+      const isSurvival = modeObj.ruleType === 'survival';
+      const isDuel = modeObj.ruleType === 'duel';
 
       const rowsEl = document.getElementById('reveal-rows');
       rowsEl.innerHTML = (state.revealResults || [])
-        .map((r) => {
+        .map((r, i) => {
           const distStr = r.timedOut
-            ? 'TEMPS ÉCOULÉ'
+            ? 'Temps écoulé'
             : r.bullseye
-              ? '🎯 BULLSEYE (0 km)'
+              ? '🎯 Bullseye (0 km)'
               : `${Math.round(r.distKm).toLocaleString('fr-FR')} km`;
-          const extras = [
-            r.lightning ? '⚡ÉCLAIR' : '',
-            r.allInWon ? '🔥ALL-IN ×2' : r.allInActive ? '✕PARI PERDU' : ''
-          ]
-            .filter(Boolean)
-            .join(' ');
           return `
             <div class="reveal-row" style="--r-color:${escHtml(r.color)}">
               <div>
-                <div class="reveal-row-name">${escHtml(r.name)} ${r.playerId === myId ? '(VOUS)' : ''}</div>
-                <div class="reveal-row-dist">${distStr} • ${r.timeTakenSec.toFixed(1)}s ${extras ? `• ${extras}` : ''}</div>
+                <div class="reveal-pname">${escHtml(r.name)} ${r.wonRound && isDuel ? '<span style="color:var(--volt);font-size:12px">★ +1 MANCHE</span>' : ''}</div>
+                <div class="reveal-pdist">${distStr} • ${r.timeTakenSec.toFixed(1)}s</div>
               </div>
               <div>
-                <div class="reveal-row-pts">+${r.points.toLocaleString('fr-FR')}</div>
-                ${isSurvival && r.hpDelta < 0 ? `<div class="reveal-row-hp">${r.hpDelta} HP</div>` : ''}
+                <div class="reveal-ppts" data-rollup="${r.points}" id="rollup-pts-${i}">+0</div>
+                ${isSurvival && r.hpDelta < 0 ? `<div class="reveal-php">${r.hpDelta} HP</div>` : ''}
               </div>
             </div>`;
         })
         .join('');
 
+      // Smooth broadcast score count-up animation!
+      (state.revealResults || []).forEach((r, i) => {
+        const el = document.getElementById(`rollup-pts-${i}`);
+        if (!el || r.points <= 0) {
+          if (el) el.textContent = '+0';
+          return;
+        }
+        const t0 = performance.now();
+        const dur = 850;
+        const step = (now) => {
+          const p = Math.min(1, (now - t0) / dur);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = '+' + Math.round(eased * r.points).toLocaleString('fr-FR');
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+
       const nextBtn = document.getElementById('btn-reveal-next');
       if (nextBtn) {
         nextBtn.disabled = false;
         let rem = Math.ceil(revealSec);
-        nextBtn.textContent = `SUIVANT (${rem}s) ▶`;
-        if (this._revealCountdownInt) clearInterval(this._revealCountdownInt);
+        nextBtn.textContent = `Suivant (${rem}s) ▶`;
+        clearInterval(this._revealCountdownInt);
         this._revealCountdownInt = setInterval(() => {
           rem -= 1;
           if (rem <= 0 || this.game.state.phase !== 'REVEAL') {
             clearInterval(this._revealCountdownInt);
             return;
           }
-          if (!nextBtn.disabled) nextBtn.textContent = `SUIVANT (${rem}s) ▶`;
+          if (!nextBtn.disabled) nextBtn.textContent = `Suivant (${rem}s) ▶`;
         }, 1000);
       }
     }
@@ -872,45 +895,39 @@
       const isHost = state.hostId === myId;
       const summary = state.matchSummary || [];
       const winners = summary.filter((s) => state.winnerIds.includes(s.id));
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode);
-      const isSurvival = modeObj ? modeObj.isSurvival : false;
+      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode) || global.TBDeck.GAME_MODES[0];
+      const ruleType = modeObj.ruleType;
 
-      document.getElementById('go-kicker').textContent = `FIN DE PARTIE // ${modeObj ? modeObj.name : ''} • ${state.roundNum} MANCHES`;
+      document.getElementById('go-kicker').textContent = `${modeObj.name} • ${state.roundNum} MANCHES`;
       document.getElementById('go-winner').textContent =
-        winners.length > 0
-          ? winners.length === 1
-            ? `VICTOIRE DE ${winners[0].name}`
-            : `ÉGALITÉ : ${winners.map((w) => w.name).join(' & ')}`
-          : 'PARTIE TERMINÉE';
+        winners.length === 1
+          ? `VICTOIRE DE ${winners[0].name}`
+          : winners.length > 1
+            ? `ÉGALITÉ : ${winners.map((w) => w.name).join(' & ')}`
+            : 'PARTIE TERMINÉE';
 
-      const table = document.getElementById('go-table');
-      table.innerHTML = summary
-        .map(
-          (s, idx) => `
-          <div class="go-row" style="--g-color:${escHtml(s.color)}">
-            <div class="go-rank">#${idx + 1}</div>
-            <div>
-              <div style="font-family:var(--font-display);font-weight:900;font-size:22px;text-transform:uppercase">${escHtml(s.name)}</div>
-              <div class="go-stat-lbl">${s.id === myId ? 'VOUS' : 'ADVERSAIRE'}</div>
-            </div>
-            <div>
-              <div class="go-stat-lbl">${isSurvival ? 'HP RESTANTS' : 'SCORE FINAL'}</div>
-              <div class="go-stat-val" style="color:var(--volt)">${isSurvival ? `${s.hp} HP` : `${s.score.toLocaleString('fr-FR')} PTS`}</div>
-            </div>
-            <div>
-              <div class="go-stat-lbl">BULLSEYES</div>
-              <div class="go-stat-val">${s.bullseyes}</div>
-            </div>
-            <div>
-              <div class="go-stat-lbl">MEILLEUR TIR</div>
-              <div class="go-stat-val">${s.bestDistKm == null ? '—' : s.bestDistKm === 0 ? '0 km' : `${s.bestDistKm} km`}</div>
-            </div>
-            <div>
-              <div class="go-stat-lbl">SÉRIE MAX</div>
-              <div class="go-stat-val">🔥 ×${s.maxStreak}</div>
-            </div>
-          </div>`
-        )
+      document.getElementById('go-table').innerHTML = summary
+        .map((s, idx) => {
+          const mainLbl = ruleType === 'survival' ? 'HP Restants' : ruleType === 'duel' ? 'Manches' : 'Score Final';
+          const mainVal =
+            ruleType === 'survival'
+              ? `${s.hp} HP`
+              : ruleType === 'duel'
+                ? `${s.roundWins} victoires`
+                : `${s.score.toLocaleString('fr-FR')} pts`;
+          return `
+            <div class="go-row" style="--g-color:${escHtml(s.color)}">
+              <div class="go-rank">#${idx + 1}</div>
+              <div>
+                <div style="font-family:var(--font-display);font-weight:900;font-size:24px;text-transform:uppercase">${escHtml(s.name)}</div>
+                <div class="go-stat-lbl">${s.id === myId ? 'Vous' : 'Adversaire'}</div>
+              </div>
+              <div><div class="go-stat-lbl">${mainLbl}</div><div class="go-stat-val" style="color:var(--volt)">${mainVal}</div></div>
+              <div><div class="go-stat-lbl">Bullseyes</div><div class="go-stat-val">${s.bullseyes}</div></div>
+              <div><div class="go-stat-lbl">Meilleur tir</div><div class="go-stat-val">${s.bestDistKm == null ? '—' : s.bestDistKm === 0 ? '0 km' : `${s.bestDistKm} km`}</div></div>
+              <div><div class="go-stat-lbl">Série max</div><div class="go-stat-val">🔥 ×${s.maxStreak}</div></div>
+            </div>`;
+        })
         .join('');
 
       document.getElementById('btn-go-rematch').classList.toggle('hidden', !isHost);
@@ -919,43 +936,54 @@
     }
 
     // =========================================================================
-    // FULL-SCREEN ESPORT TWITCH BROADCAST ANIMATIONS & EFFECTS
+    // SLOW, CHOREOGRAPHED ESPORT BROADCAST ANIMATIONS
     // =========================================================================
-    playStinger(mainText, kickerText, isBoss = false) {
+    playStinger(mainText, kickerText, isSpecial = false) {
       const stage = document.getElementById('stinger-stage');
       if (!stage) return;
       clearTimeout(this._stingerTimeout);
-      stage.classList.remove('active', 'boss');
-      void stage.offsetWidth; // force reflow for crisp re-trigger!
+      stage.classList.remove('active', 'special');
+      void stage.offsetWidth;
       document.getElementById('stinger-main').textContent = mainText;
       document.getElementById('stinger-kicker').textContent = kickerText || '';
-      if (isBoss) stage.classList.add('boss');
+      if (isSpecial) stage.classList.add('special');
       stage.classList.add('active');
       this._stingerTimeout = setTimeout(() => {
-        stage.classList.remove('active', 'boss');
-      }, 1050);
+        stage.classList.remove('active', 'special');
+      }, 2000);
     }
 
     playVersusIntro({ players, settings }) {
       const ov = document.getElementById('versus-overlay');
       if (!ov) return;
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === settings.mode);
-      document.getElementById('vs-mode-badge').textContent = `ARÈNE EN DIRECT // ${modeObj ? modeObj.name : settings.mode.toUpperCase()}`;
+      this._vsTimers.forEach((t) => clearTimeout(t));
+      this._vsTimers = [];
 
-      const row = document.getElementById('vs-roster-row');
+      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === settings.mode);
+      const regObj = global.TBDeck.REGION_FILTERS.find((r) => r.id === settings.region);
+      document.getElementById('vs-kicker').textContent =
+        settings.region && settings.region !== 'ALL' ? `ARÈNE EN DIRECT // ${regObj?.label.toUpperCase()}` : 'ARÈNE EN DIRECT';
+      document.getElementById('vs-mode-title').textContent = modeObj ? modeObj.name : settings.mode.toUpperCase();
+
       const parts = [];
       players.forEach((p, idx) => {
-        if (idx > 0) parts.push(`<div class="vs-divider">VS</div>`);
+        if (idx > 0) parts.push(`<div class="vs-sep">VS</div>`);
         parts.push(`
-          <div class="vs-card" style="--vs-color:${escHtml(p.color)}">
-            <div style="font-family:var(--font-mono);font-size:10px;color:${escHtml(p.color)};letter-spacing:0.14em">${escHtml((p.avatar || 'interceptor').toUpperCase())}</div>
+          <div class="vs-card" style="--vs-color:${escHtml(p.color)};animation-delay:${0.18 + idx * 0.14}s">
+            <div class="vs-card-ship" style="color:${escHtml(p.color)}">${escHtml((p.avatar || 'interceptor').toUpperCase())}</div>
             <div class="vs-card-name">${escHtml(p.name)}</div>
-            <div class="vs-card-sub">${escHtml(p.callsign || 'PILOTE ORBITAL')}</div>
           </div>`);
       });
-      row.innerHTML = parts.join('');
+      document.getElementById('vs-roster-row').innerHTML = parts.join('');
+
+      const cdEl = document.getElementById('vs-countdown');
+      cdEl.textContent = '';
       ov.classList.remove('hidden');
-      setTimeout(() => ov.classList.add('hidden'), 2650);
+
+      this._vsTimers.push(setTimeout(() => { cdEl.textContent = '3'; }, 1800));
+      this._vsTimers.push(setTimeout(() => { cdEl.textContent = '2'; }, 2500));
+      this._vsTimers.push(setTimeout(() => { cdEl.textContent = '1'; }, 3200));
+      this._vsTimers.push(setTimeout(() => { ov.classList.add('hidden'); }, 3950));
     }
 
     flashImpactBanner(title, sub, colorHex) {
@@ -968,16 +996,32 @@
       document.getElementById('impact-title').textContent = title;
       document.getElementById('impact-sub').textContent = sub || '';
       el.classList.remove('hidden');
-      this._impactTimeout = setTimeout(() => el.classList.add('hidden'), 2050);
+      this._impactTimeout = setTimeout(() => el.classList.add('hidden'), 2750);
     }
 
     triggerEMPGlitch(attackerName) {
       const ov = document.getElementById('emp-overlay');
       if (!ov) return;
       clearTimeout(this._empTimeout);
-      document.getElementById('emp-attacker').textContent = `SIGNAL BROUILLÉ PAR ${attackerName.toUpperCase()} — RECALIBRAGE EN COURS…`;
+      document.getElementById('emp-attacker').textContent = `Signal brouillé par ${attackerName}…`;
       ov.classList.remove('hidden');
       this._empTimeout = setTimeout(() => ov.classList.add('hidden'), 3400);
+    }
+
+    showSubtleNotice(text, colorHex) {
+      const stack = document.getElementById('subtle-notice-stack');
+      if (!stack) return;
+      const el = document.createElement('div');
+      el.className = 'subtle-notice';
+      el.style.setProperty('--n-color', colorHex || '#CCFF00');
+      el.textContent = text;
+      stack.prepend(el);
+      while (stack.children.length > 2) stack.lastElementChild.remove();
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.4s';
+        setTimeout(() => el.remove(), 420);
+      }, 2800);
     }
 
     showBroadcastEmote(senderName, senderColor, emote) {
@@ -987,7 +1031,7 @@
       el.className = 'emote-pop';
       el.style.setProperty('--em-accent', emote.accent);
       el.innerHTML = `
-        <span class="emote-pop-icon">${escHtml(emote.icon)}</span>
+        <span style="font-size:24px;color:${escHtml(emote.accent)}">${escHtml(emote.icon)}</span>
         <div>
           <div class="emote-pop-title">${escHtml(emote.label)}</div>
           <div class="emote-pop-sender" style="color:${escHtml(senderColor)}">${escHtml(senderName)}</div>
@@ -995,25 +1039,9 @@
       layer.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
-        el.style.transition = 'opacity 0.25s';
-        setTimeout(() => el.remove(), 260);
-      }, 2400);
-    }
-
-    pushKillfeed(text, colorHex) {
-      const kf = document.getElementById('killfeed');
-      if (!kf) return;
-      const el = document.createElement('div');
-      el.className = 'kf-item';
-      el.style.setProperty('--kf-color', colorHex || '#CCFF00');
-      el.textContent = text;
-      kf.prepend(el);
-      while (kf.children.length > 5) kf.lastElementChild.remove();
-      setTimeout(() => {
-        el.style.opacity = '0';
         el.style.transition = 'opacity 0.35s';
-        setTimeout(() => el.remove(), 360);
-      }, 5200);
+        setTimeout(() => el.remove(), 380);
+      }, 2800);
     }
 
     showToast(message, variant = 'success') {
@@ -1025,9 +1053,9 @@
       stack.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
-        el.style.transition = 'opacity 0.28s';
-        setTimeout(() => el.remove(), 300);
-      }, 4200);
+        el.style.transition = 'opacity 0.35s';
+        setTimeout(() => el.remove(), 380);
+      }, 3800);
     }
 
     showApprovalPopup(playerId, profile) {
@@ -1036,11 +1064,11 @@
       const box = document.createElement('div');
       box.className = 'approval-popup';
       box.innerHTML = `
-        <div class="panel-kicker" style="margin-bottom:6px">DEMANDE DE PARTICIPATION</div>
-        <div style="font-size:15px;font-weight:700;margin-bottom:10px">${escHtml(profile?.name || 'Un joueur')} souhaite rejoindre votre salon !</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <button type="button" class="room-join-btn" data-act="yes">ACCEPTER</button>
-          <button type="button" class="util-btn" style="justify-content:center;border-color:var(--vermilion);color:var(--vermilion)" data-act="no">REFUSER</button>
+        <div class="set-label" style="margin-bottom:6px;color:var(--volt)">Demande de participation</div>
+        <div style="font-size:16px;font-weight:700;margin-bottom:14px">${escHtml(profile?.name || 'Un joueur')} souhaite rejoindre le salon.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <button type="button" class="btn-volt" style="height:38px;font-size:15px" data-act="yes">Accepter</button>
+          <button type="button" class="btn-ghost" data-act="no">Refuser</button>
         </div>`;
       host.appendChild(box);
       box.querySelector('[data-act="yes"]').addEventListener('click', () => {
