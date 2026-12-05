@@ -131,7 +131,7 @@
       this.gainNode = null;
     }
 
-    start({ summary = [], winnerIds = [], sound = null, onLanded = null }) {
+    start({ summary = [], winnerIds = [], sound = null, onLanded = null, onMusicEnded = null }) {
       this.stop();
       if (!this.container || typeof THREE === 'undefined') {
         if (onLanded) onLanded();
@@ -141,6 +141,8 @@
       this.running = true;
       this.sound = sound;
       this.onLanded = onLanded;
+      this.onMusicEnded = onMusicEnded;
+      this.musicEndedFired = false;
       this.landedFired = false;
       this.elapsed = 0;
       this.audioStarted = false;
@@ -210,7 +212,7 @@
     _startEpicOutroAudio() {
       const isMuted = this.sound && this.sound.muted;
       try {
-        const audio = new Audio('./epic-outro.mp3');
+        const audio = new Audio('./epic-outro.mp3?v=8.2.0');
         audio.preload = 'auto';
         if (location.protocol && location.protocol.startsWith('http')) {
           audio.crossOrigin = 'anonymous';
@@ -263,6 +265,11 @@
         }
 
         const p = audio.play();
+        audio.addEventListener('ended', () => {
+          if (!this.running || this.musicEndedFired) return;
+          this.musicEndedFired = true;
+          if (this.onMusicEnded) this.onMusicEnded();
+        });
         if (p && p.then) {
           p.then(() => {
             this.audioStarted = true;
@@ -949,6 +956,12 @@
         this.elapsed = this.audioEl.currentTime;
       } else {
         this.elapsed += dt;
+        // Fallback auto-return to menu if audio couldn't autoplay (matches exact 160.96s edited track)
+        if (!this.audioClockActive && !this.musicEndedFired && this.elapsed >= 161.2) {
+          this.musicEndedFired = true;
+          if (this.onMusicEnded) this.onMusicEnded();
+          return;
+        }
       }
 
       const t = this.elapsed;

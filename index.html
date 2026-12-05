@@ -5188,7 +5188,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.gainNode = null;
     }
 
-    start({ summary = [], winnerIds = [], sound = null, onLanded = null }) {
+    start({ summary = [], winnerIds = [], sound = null, onLanded = null, onMusicEnded = null }) {
       this.stop();
       if (!this.container || typeof THREE === 'undefined') {
         if (onLanded) onLanded();
@@ -5198,6 +5198,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.running = true;
       this.sound = sound;
       this.onLanded = onLanded;
+      this.onMusicEnded = onMusicEnded;
+      this.musicEndedFired = false;
       this.landedFired = false;
       this.elapsed = 0;
       this.audioStarted = false;
@@ -5267,7 +5269,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     _startEpicOutroAudio() {
       const isMuted = this.sound && this.sound.muted;
       try {
-        const audio = new Audio('./epic-outro.mp3');
+        const audio = new Audio('./epic-outro.mp3?v=8.2.0');
         audio.preload = 'auto';
         if (location.protocol && location.protocol.startsWith('http')) {
           audio.crossOrigin = 'anonymous';
@@ -5320,6 +5322,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
 
         const p = audio.play();
+        audio.addEventListener('ended', () => {
+          if (!this.running || this.musicEndedFired) return;
+          this.musicEndedFired = true;
+          if (this.onMusicEnded) this.onMusicEnded();
+        });
         if (p && p.then) {
           p.then(() => {
             this.audioStarted = true;
@@ -6006,6 +6013,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.elapsed = this.audioEl.currentTime;
       } else {
         this.elapsed += dt;
+        // Fallback auto-return to menu if audio couldn't autoplay (matches exact 160.96s edited track)
+        if (!this.audioClockActive && !this.musicEndedFired && this.elapsed >= 161.2) {
+          this.musicEndedFired = true;
+          if (this.onMusicEnded) this.onMusicEnded();
+          return;
+        }
       }
 
       const t = this.elapsed;
@@ -11331,7 +11344,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             summary,
             winnerIds: state.winnerIds || [],
             sound: this.sound,
-            onLanded: revealPodiumUI
+            onLanded: revealPodiumUI,
+            onMusicEnded: () => {
+              if (this.demoVictoryActive) {
+                this.playScreenWipe(() => this.closeDemoVictory());
+              } else if (this.game && this.game.state.phase === 'GAMEOVER') {
+                this.game.leaveCurrentRoom();
+              }
+            }
           });
         } else {
           revealPodiumUI();
@@ -11429,7 +11449,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '8.1.0';
+  const APP_VERSION = '8.2.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {

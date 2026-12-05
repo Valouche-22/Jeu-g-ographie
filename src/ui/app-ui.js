@@ -1164,7 +1164,14 @@
             summary,
             winnerIds: state.winnerIds || [],
             sound: this.sound,
-            onLanded: revealPodiumUI
+            onLanded: revealPodiumUI,
+            onMusicEnded: () => {
+              if (this.demoVictoryActive) {
+                this.playScreenWipe(() => this.closeDemoVictory());
+              } else if (this.game && this.game.state.phase === 'GAMEOVER') {
+                this.game.leaveCurrentRoom();
+              }
+            }
           });
         } else {
           revealPodiumUI();
