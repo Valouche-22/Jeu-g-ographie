@@ -31,30 +31,56 @@
         const audio = new Audio('./bgm-theme.mp3?v=9.4.0');
         audio.loop = true;
         audio.preload = 'auto';
+        audio.autoplay = true;
         audio.volume = this.muted ? 0 : this.musicVolume;
         this.bgmEl = audio;
+        audio.addEventListener('canplay', () => this._tryAutoplayBgm(), { once: true });
       } catch {}
 
       const tryUnlock = () => {
-        if (this.bgmSuspended || this.muted || this.musicVolume <= 0) return;
-        this.startBgm();
+        if (!this.bgmEl || this.bgmSuspended || this.muted || this.musicVolume <= 0) return;
+        this.bgmEl.muted = false;
+        this.bgmEl.volume = this.musicVolume;
+        if (this.bgmEl.paused) {
+          const p = this.bgmEl.play();
+          if (p && p.catch) p.catch(() => {});
+        }
       };
 
       if (!this._bgmUnlockBound) {
         this._bgmUnlockBound = true;
         const onGesture = () => {
           tryUnlock();
-          if (this.bgmEl && !this.bgmEl.paused) {
+          if (this.bgmEl && !this.bgmEl.paused && !this.bgmEl.muted) {
             window.removeEventListener('pointerdown', onGesture);
+            window.removeEventListener('touchstart', onGesture);
             window.removeEventListener('keydown', onGesture);
+            window.removeEventListener('wheel', onGesture);
           }
         };
         window.addEventListener('pointerdown', onGesture, { passive: true });
+        window.addEventListener('touchstart', onGesture, { passive: true });
         window.addEventListener('keydown', onGesture, { passive: true });
+        window.addEventListener('wheel', onGesture, { passive: true });
       }
 
-      // Attempt immediate playback if browser allows it
-      this.startBgm();
+      this._tryAutoplayBgm();
+    }
+
+    _tryAutoplayBgm() {
+      if (!this.bgmEl || this.bgmSuspended || this.muted || this.musicVolume <= 0) return;
+      this.bgmEl.muted = false;
+      this.bgmEl.volume = this.musicVolume;
+      const p = this.bgmEl.play();
+      if (p && p.catch) {
+        p.catch(() => {
+          // If browser blocks unmuted autoplay before first gesture, pre-roll muted so unmute is instant
+          if (!this.bgmEl || this.bgmSuspended) return;
+          this.bgmEl.muted = true;
+          const p2 = this.bgmEl.play();
+          if (p2 && p2.catch) p2.catch(() => {});
+        });
+      }
     }
 
     _fadeBgmTo(targetVol, durMs = 500, pauseAfter = false) {
