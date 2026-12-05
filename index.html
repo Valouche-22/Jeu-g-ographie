@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TERRA BREAKER 3D — Maintenance en cours</title>
+  <title>TERRA BREAKER 3D — Maintenance</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,900;1,800&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       height: 100%;
-      background: radial-gradient(circle at 50% 38%, #151b28 0%, #090b10 72%);
+      background: radial-gradient(circle at 50% 40%, #151c2b 0%, #080a0f 72%);
       color: #f4f1ea;
       font-family: 'Space Grotesk', system-ui, sans-serif;
       display: grid;
@@ -19,59 +19,32 @@
       overflow: hidden;
     }
     .card {
-      width: min(560px, 90vw);
-      padding: 46px 40px;
-      background: rgba(16, 20, 28, 0.88);
-      border: 1px solid rgba(244, 241, 234, 0.14);
-      border-top: 4px solid #ff3b1d;
+      width: min(480px, 90vw);
+      padding: 44px 36px;
+      background: rgba(16, 20, 28, 0.9);
+      border: 1px solid rgba(244, 241, 234, 0.12);
+      border-top: 3px solid #ff462a;
       text-align: center;
-      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65);
-      position: relative;
-    }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      padding: 6px 14px;
-      background: rgba(255, 59, 29, 0.12);
-      border: 1px solid rgba(255, 59, 29, 0.45);
-      color: #ff6248;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      margin-bottom: 22px;
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #ff3b1d;
-      box-shadow: 0 0 12px #ff3b1d;
-      animation: pulse 1.6s ease-in-out infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.35; transform: scale(0.8); }
+      box-shadow: 0 32px 85px rgba(0, 0, 0, 0.65);
     }
     h1 {
       font-family: 'Barlow Condensed', Impact, sans-serif;
       font-weight: 900;
-      font-size: clamp(38px, 6vw, 56px);
-      letter-spacing: 0.04em;
+      font-size: clamp(36px, 6vw, 52px);
+      letter-spacing: 0.05em;
       text-transform: uppercase;
       line-height: 1;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
     h1 span { color: #ccff00; }
     p {
-      font-size: 17px;
-      color: rgba(244, 241, 234, 0.78);
-      line-height: 1.55;
-      margin-bottom: 28px;
+      font-size: 18px;
+      font-weight: 600;
+      color: rgba(244, 241, 234, 0.88);
+      margin-bottom: 26px;
     }
     .bar {
-      height: 4px;
+      height: 3px;
       width: 100%;
       background: rgba(244, 241, 234, 0.1);
       overflow: hidden;
@@ -81,29 +54,21 @@
       content: '';
       position: absolute;
       inset: 0;
-      width: 38%;
-      background: linear-gradient(90deg, transparent, #ccff00, #ff3b1d, transparent);
-      animation: glide 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      width: 36%;
+      background: linear-gradient(90deg, transparent, #ccff00, #ff462a, transparent);
+      animation: glide 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
     @keyframes glide {
       from { transform: translateX(-110%); }
       to { transform: translateX(300%); }
     }
-    .sub {
-      margin-top: 18px;
-      font-size: 13px;
-      color: rgba(244, 241, 234, 0.45);
-      letter-spacing: 0.06em;
-    }
   </style>
 </head>
 <body>
   <main class="card">
-    <div class="badge"><span class="dot"></span> MISE À JOUR MAJEURE EN COURS</div>
     <h1>TERRA BREAKER <span>3D</span></h1>
-    <p><strong>Maintenance en cours, veuillez patienter.</strong><br/>Nous repensons entièrement la lisibilité, les animations esport et de nouveaux modes de jeu.</p>
+    <p>Maintenance en cours, veuillez patienter.</p>
     <div class="bar"></div>
-    <div class="sub">Le site reviendra automatiquement en ligne dès la fin du déploiement.</div>
   </main>
 </body>
 </html>
