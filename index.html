@@ -1140,6 +1140,26 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .go-row > div:nth-child(n + 4) { display: none; }
 }
 
+/* Background Music Volume Slider in Settings */
+.music-vol-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.music-vol-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--lime); }
+.music-slider {
+  width: 100%; height: 6px; border-radius: 999px;
+  -webkit-appearance: none; appearance: none;
+  background: rgba(255, 255, 255, 0.14); outline: none; cursor: pointer;
+}
+.music-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 15px; height: 15px; border-radius: 50%;
+  background: var(--lime); border: 2px solid #0b1222;
+  box-shadow: 0 0 10px rgba(204, 255, 0, 0.55); cursor: pointer;
+}
+.music-slider::-moz-range-thumb {
+  width: 15px; height: 15px; border-radius: 50%;
+  background: var(--lime); border: 2px solid #0b1222;
+  box-shadow: 0 0 10px rgba(204, 255, 0, 0.55); cursor: pointer;
+}
+
 </style>
 </head>
 <body>
@@ -1189,6 +1209,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         <button type="button" id="btn-toggle-clouds" class="chip-btn">Nuages : OFF</button>
         <button type="button" id="btn-toggle-mute" class="chip-btn active">Son : ON</button>
       </div>
+    </div>
+    <div class="set-group">
+      <div class="music-vol-head">
+        <span class="set-label" style="margin:0">Musique de fond</span>
+        <span id="music-vol-val" class="music-vol-val">50%</span>
+      </div>
+      <input type="range" id="slider-music-vol" class="music-slider" min="0" max="100" step="1" value="50" />
     </div>
     <div class="set-group set-shortcuts">
       Raccourcis : <strong>Q/W/E/R</strong> Pouvoirs • <strong>1–8</strong> Emotes • <strong>Espace</strong> Suivant
@@ -4170,9 +4197,119 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.ctx = null;
       this.muted = false;
       this.volume = 0.5;
+      this.musicVolume = 0.5; // 50% default
+      this.bgmEl = null;
+      this.bgmSuspended = false;
+      this._bgmFadeRaf = null;
+      this._bgmUnlockBound = false;
       try {
         if (localStorage.getItem('tb3d_muted') === '1') this.muted = true;
+        const savedVol = localStorage.getItem('tb3d_music_vol');
+        if (savedVol !== null && !Number.isNaN(parseFloat(savedVol))) {
+          this.musicVolume = Math.max(0, Math.min(1, parseFloat(savedVol)));
+        }
       } catch {}
+      this._initBgm();
+    }
+
+    _initBgm() {
+      if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
+      try {
+        const audio = new Audio('./bgm-theme.mp3?v=9.4.0');
+        audio.loop = true;
+        audio.preload = 'auto';
+        audio.volume = this.muted ? 0 : this.musicVolume;
+        this.bgmEl = audio;
+      } catch {}
+
+      const tryUnlock = () => {
+        if (this.bgmSuspended || this.muted || this.musicVolume <= 0) return;
+        this.startBgm();
+      };
+
+      if (!this._bgmUnlockBound) {
+        this._bgmUnlockBound = true;
+        const onGesture = () => {
+          tryUnlock();
+          if (this.bgmEl && !this.bgmEl.paused) {
+            window.removeEventListener('pointerdown', onGesture);
+            window.removeEventListener('keydown', onGesture);
+          }
+        };
+        window.addEventListener('pointerdown', onGesture, { passive: true });
+        window.addEventListener('keydown', onGesture, { passive: true });
+      }
+
+      // Attempt immediate playback if browser allows it
+      this.startBgm();
+    }
+
+    _fadeBgmTo(targetVol, durMs = 500, pauseAfter = false) {
+      if (!this.bgmEl) return;
+      if (this._bgmFadeRaf) {
+        cancelAnimationFrame(this._bgmFadeRaf);
+        this._bgmFadeRaf = null;
+      }
+      const startVol = this.bgmEl.volume;
+      const t0 = performance.now();
+      const step = () => {
+        if (!this.bgmEl) return;
+        const p = Math.min(1, (performance.now() - t0) / Math.max(16, durMs));
+        this.bgmEl.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * p));
+        if (p < 1) {
+          this._bgmFadeRaf = requestAnimationFrame(step);
+        } else {
+          this._bgmFadeRaf = null;
+          if (pauseAfter) {
+            try { this.bgmEl.pause(); } catch {}
+          }
+        }
+      };
+      this._bgmFadeRaf = requestAnimationFrame(step);
+    }
+
+    startBgm() {
+      if (!this.bgmEl || this.bgmSuspended || this.muted || this.musicVolume <= 0) return;
+      this.bgmEl.volume = this.musicVolume;
+      if (this.bgmEl.paused) {
+        const p = this.bgmEl.play();
+        if (p && p.catch) p.catch(() => {});
+      }
+    }
+
+    setMusicVolume(vol01) {
+      const v = Math.max(0, Math.min(1, Number(vol01)));
+      this.musicVolume = Number.isFinite(v) ? v : 0.5;
+      try { localStorage.setItem('tb3d_music_vol', String(this.musicVolume)); } catch {}
+      if (!this.bgmEl) return;
+      if (this._bgmFadeRaf) {
+        cancelAnimationFrame(this._bgmFadeRaf);
+        this._bgmFadeRaf = null;
+      }
+      if (this.muted || this.bgmSuspended || this.musicVolume <= 0) {
+        this.bgmEl.volume = 0;
+        if (this.musicVolume <= 0 && !this.bgmEl.paused) {
+          try { this.bgmEl.pause(); } catch {}
+        }
+      } else {
+        this.bgmEl.volume = this.musicVolume;
+        if (this.bgmEl.paused) this.startBgm();
+      }
+    }
+
+    suspendBgm(fadeMs = 450) {
+      this.bgmSuspended = true;
+      if (!this.bgmEl || this.bgmEl.paused) return;
+      this._fadeBgmTo(0, fadeMs, true);
+    }
+
+    resumeBgm(fadeMs = 650) {
+      this.bgmSuspended = false;
+      if (!this.bgmEl || this.muted || this.musicVolume <= 0) return;
+      this.bgmEl.volume = 0;
+      const p = this.bgmEl.play();
+      if (p && p.catch) p.catch(() => {});
+      this._fadeBgmTo(this.musicVolume, fadeMs, false);
     }
 
     _ensure() {
@@ -4189,6 +4326,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     setMuted(m) {
       this.muted = Boolean(m);
       try { localStorage.setItem('tb3d_muted', this.muted ? '1' : '0'); } catch {}
+      if (this.bgmEl) {
+        if (this.muted) {
+          this._fadeBgmTo(0, 180, true);
+        } else if (!this.bgmSuspended && this.musicVolume > 0) {
+          this.resumeBgm(300);
+        }
+      }
     }
 
     toggleMute() {
@@ -12891,6 +13035,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (!this.demoVictoryActive) return;
       this.demoVictoryActive = false;
       if (this.victory3d && this.victory3d.running) this.victory3d.stop();
+      if (this.sound && this.sound.resumeBgm) this.sound.resumeBgm(700);
       const rematchBtn = document.getElementById('btn-go-rematch');
       const leaveBtn = document.getElementById('btn-go-leave');
       if (rematchBtn) rematchBtn.textContent = 'Rejouer dans ce salon';
@@ -12912,6 +13057,19 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (mBtn) {
         mBtn.classList.toggle('active', !this.sound.muted);
         mBtn.textContent = this.sound.muted ? 'Son : OFF' : 'Son : ON';
+      }
+      const mSlider = document.getElementById('slider-music-vol');
+      const mVal = document.getElementById('music-vol-val');
+      const pct = Math.round((this.sound.musicVolume != null ? this.sound.musicVolume : 0.5) * 100);
+      if (mSlider) mSlider.value = String(pct);
+      if (mVal) mVal.textContent = `${pct}%`;
+      if (mSlider && !mSlider.dataset.bound) {
+        mSlider.dataset.bound = '1';
+        mSlider.addEventListener('input', () => {
+          const v = Math.max(0, Math.min(100, parseInt(mSlider.value, 10) || 0));
+          if (mVal) mVal.textContent = `${v}%`;
+          if (this.sound && this.sound.setMusicVolume) this.sound.setMusicVolume(v / 100);
+        });
       }
     }
 
@@ -13019,6 +13177,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
         this._syncGlobeHomeFraming();
         this._syncViewerPower();
+        if (nextPhase !== 'GAMEOVER' && this.sound && this.sound.bgmSuspended && this.sound.resumeBgm) {
+          this.sound.resumeBgm(700);
+        }
 
         if (inLobby) this._renderLobby(state, myId);
         if (inMatch) this.updateScoreboardOnly(state, myId);
@@ -13462,6 +13623,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       };
 
+      // Fade out background music cleanly when the Victory Cinematic launches!
+      if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(500);
+
       // Hold the silky Esport Stinger curtain on "RÉSULTATS" until the 3D scene,
       // .glb models, GPU shaders & audio are 100% pre-compiled & ready -> ZERO stutter!
       if (this.motion && this.motion.playVictoryLoaderSweep && this.victory3d && this.victory3d.prepareAsync) {
@@ -13586,7 +13750,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '9.3.0';
+  const APP_VERSION = '9.4.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {

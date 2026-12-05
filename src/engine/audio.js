@@ -10,9 +10,119 @@
       this.ctx = null;
       this.muted = false;
       this.volume = 0.5;
+      this.musicVolume = 0.5; // 50% default
+      this.bgmEl = null;
+      this.bgmSuspended = false;
+      this._bgmFadeRaf = null;
+      this._bgmUnlockBound = false;
       try {
         if (localStorage.getItem('tb3d_muted') === '1') this.muted = true;
+        const savedVol = localStorage.getItem('tb3d_music_vol');
+        if (savedVol !== null && !Number.isNaN(parseFloat(savedVol))) {
+          this.musicVolume = Math.max(0, Math.min(1, parseFloat(savedVol)));
+        }
       } catch {}
+      this._initBgm();
+    }
+
+    _initBgm() {
+      if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
+      try {
+        const audio = new Audio('./bgm-theme.mp3?v=9.4.0');
+        audio.loop = true;
+        audio.preload = 'auto';
+        audio.volume = this.muted ? 0 : this.musicVolume;
+        this.bgmEl = audio;
+      } catch {}
+
+      const tryUnlock = () => {
+        if (this.bgmSuspended || this.muted || this.musicVolume <= 0) return;
+        this.startBgm();
+      };
+
+      if (!this._bgmUnlockBound) {
+        this._bgmUnlockBound = true;
+        const onGesture = () => {
+          tryUnlock();
+          if (this.bgmEl && !this.bgmEl.paused) {
+            window.removeEventListener('pointerdown', onGesture);
+            window.removeEventListener('keydown', onGesture);
+          }
+        };
+        window.addEventListener('pointerdown', onGesture, { passive: true });
+        window.addEventListener('keydown', onGesture, { passive: true });
+      }
+
+      // Attempt immediate playback if browser allows it
+      this.startBgm();
+    }
+
+    _fadeBgmTo(targetVol, durMs = 500, pauseAfter = false) {
+      if (!this.bgmEl) return;
+      if (this._bgmFadeRaf) {
+        cancelAnimationFrame(this._bgmFadeRaf);
+        this._bgmFadeRaf = null;
+      }
+      const startVol = this.bgmEl.volume;
+      const t0 = performance.now();
+      const step = () => {
+        if (!this.bgmEl) return;
+        const p = Math.min(1, (performance.now() - t0) / Math.max(16, durMs));
+        this.bgmEl.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * p));
+        if (p < 1) {
+          this._bgmFadeRaf = requestAnimationFrame(step);
+        } else {
+          this._bgmFadeRaf = null;
+          if (pauseAfter) {
+            try { this.bgmEl.pause(); } catch {}
+          }
+        }
+      };
+      this._bgmFadeRaf = requestAnimationFrame(step);
+    }
+
+    startBgm() {
+      if (!this.bgmEl || this.bgmSuspended || this.muted || this.musicVolume <= 0) return;
+      this.bgmEl.volume = this.musicVolume;
+      if (this.bgmEl.paused) {
+        const p = this.bgmEl.play();
+        if (p && p.catch) p.catch(() => {});
+      }
+    }
+
+    setMusicVolume(vol01) {
+      const v = Math.max(0, Math.min(1, Number(vol01)));
+      this.musicVolume = Number.isFinite(v) ? v : 0.5;
+      try { localStorage.setItem('tb3d_music_vol', String(this.musicVolume)); } catch {}
+      if (!this.bgmEl) return;
+      if (this._bgmFadeRaf) {
+        cancelAnimationFrame(this._bgmFadeRaf);
+        this._bgmFadeRaf = null;
+      }
+      if (this.muted || this.bgmSuspended || this.musicVolume <= 0) {
+        this.bgmEl.volume = 0;
+        if (this.musicVolume <= 0 && !this.bgmEl.paused) {
+          try { this.bgmEl.pause(); } catch {}
+        }
+      } else {
+        this.bgmEl.volume = this.musicVolume;
+        if (this.bgmEl.paused) this.startBgm();
+      }
+    }
+
+    suspendBgm(fadeMs = 450) {
+      this.bgmSuspended = true;
+      if (!this.bgmEl || this.bgmEl.paused) return;
+      this._fadeBgmTo(0, fadeMs, true);
+    }
+
+    resumeBgm(fadeMs = 650) {
+      this.bgmSuspended = false;
+      if (!this.bgmEl || this.muted || this.musicVolume <= 0) return;
+      this.bgmEl.volume = 0;
+      const p = this.bgmEl.play();
+      if (p && p.catch) p.catch(() => {});
+      this._fadeBgmTo(this.musicVolume, fadeMs, false);
     }
 
     _ensure() {
@@ -29,6 +139,13 @@
     setMuted(m) {
       this.muted = Boolean(m);
       try { localStorage.setItem('tb3d_muted', this.muted ? '1' : '0'); } catch {}
+      if (this.bgmEl) {
+        if (this.muted) {
+          this._fadeBgmTo(0, 180, true);
+        } else if (!this.bgmSuspended && this.musicVolume > 0) {
+          this.resumeBgm(300);
+        }
+      }
     }
 
     toggleMute() {

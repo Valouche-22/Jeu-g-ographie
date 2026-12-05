@@ -597,6 +597,7 @@
       if (!this.demoVictoryActive) return;
       this.demoVictoryActive = false;
       if (this.victory3d && this.victory3d.running) this.victory3d.stop();
+      if (this.sound && this.sound.resumeBgm) this.sound.resumeBgm(700);
       const rematchBtn = document.getElementById('btn-go-rematch');
       const leaveBtn = document.getElementById('btn-go-leave');
       if (rematchBtn) rematchBtn.textContent = 'Rejouer dans ce salon';
@@ -618,6 +619,19 @@
       if (mBtn) {
         mBtn.classList.toggle('active', !this.sound.muted);
         mBtn.textContent = this.sound.muted ? 'Son : OFF' : 'Son : ON';
+      }
+      const mSlider = document.getElementById('slider-music-vol');
+      const mVal = document.getElementById('music-vol-val');
+      const pct = Math.round((this.sound.musicVolume != null ? this.sound.musicVolume : 0.5) * 100);
+      if (mSlider) mSlider.value = String(pct);
+      if (mVal) mVal.textContent = `${pct}%`;
+      if (mSlider && !mSlider.dataset.bound) {
+        mSlider.dataset.bound = '1';
+        mSlider.addEventListener('input', () => {
+          const v = Math.max(0, Math.min(100, parseInt(mSlider.value, 10) || 0));
+          if (mVal) mVal.textContent = `${v}%`;
+          if (this.sound && this.sound.setMusicVolume) this.sound.setMusicVolume(v / 100);
+        });
       }
     }
 
@@ -725,6 +739,9 @@
 
         this._syncGlobeHomeFraming();
         this._syncViewerPower();
+        if (nextPhase !== 'GAMEOVER' && this.sound && this.sound.bgmSuspended && this.sound.resumeBgm) {
+          this.sound.resumeBgm(700);
+        }
 
         if (inLobby) this._renderLobby(state, myId);
         if (inMatch) this.updateScoreboardOnly(state, myId);
@@ -1167,6 +1184,9 @@
           }
         }
       };
+
+      // Fade out background music cleanly when the Victory Cinematic launches!
+      if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(500);
 
       // Hold the silky Esport Stinger curtain on "RÉSULTATS" until the 3D scene,
       // .glb models, GPU shaders & audio are 100% pre-compiled & ready -> ZERO stutter!
