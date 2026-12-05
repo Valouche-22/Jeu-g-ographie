@@ -22,38 +22,38 @@
     const MatClass = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
 
     const hull = new MatClass({
-      color: 0xe6eef9,
-      metalness: 0.84,
-      roughness: 0.26,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.14,
-      envMapIntensity: 1.48
+      color: 0xd5deec,
+      metalness: 0.72,
+      roughness: 0.32,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.22,
+      envMapIntensity: 0.92
     });
     const armor = new MatClass({
-      color: 0x182133,
-      metalness: 0.82,
-      roughness: 0.30,
-      clearcoat: 0.52,
-      clearcoatRoughness: 0.18,
-      envMapIntensity: 1.38
+      color: 0x1a2232,
+      metalness: 0.74,
+      roughness: 0.36,
+      clearcoat: 0.28,
+      clearcoatRoughness: 0.24,
+      envMapIntensity: 0.88
     });
     const gold = new MatClass({
-      color: 0xf4cf6b,
-      metalness: 0.96,
-      roughness: 0.14,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: 1.65
+      color: 0xdcb858,
+      metalness: 0.88,
+      roughness: 0.22,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.16,
+      envMapIntensity: 1.05
     });
     const glass = new MatClass({
-      color: 0x051428,
+      color: 0x071526,
       emissive: col,
-      emissiveIntensity: 0.36,
-      metalness: 0.95,
-      roughness: 0.04,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.03,
-      envMapIntensity: 2.0
+      emissiveIntensity: 0.16,
+      metalness: 0.90,
+      roughness: 0.08,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.06,
+      envMapIntensity: 1.15
     });
 
     if (pbrTex) {
@@ -79,9 +79,9 @@
       accent: new THREE.MeshStandardMaterial({
         color: col,
         emissive: col,
-        emissiveIntensity: 1.65,
+        emissiveIntensity: 0.72,
         metalness: 0.30,
-        roughness: 0.16
+        roughness: 0.22
       }),
       flameShader,
       flameOuter: flameShader || new THREE.MeshBasicMaterial({
@@ -624,7 +624,7 @@
       this.renderer.setSize(size, size);
       if (THREE.ACESFilmicToneMapping) {
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.22;
+        this.renderer.toneMappingExposure = 1.0;
       }
       if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
       containerEl.prepend(this.renderer.domElement);
@@ -636,15 +636,15 @@
           : null;
       if (this._studioEnv) this.scene.environment = this._studioEnv.envMap;
 
-      // Dramatic Esport 3-Point Studio Lighting!
-      this.scene.add(new THREE.AmbientLight(0xdce8ff, 0.72));
-      const key = new THREE.DirectionalLight(0xfff6e5, 2.15);
+      // Balanced Natural 3-Point Studio Lighting (crisp detail, zero glare!)
+      this.scene.add(new THREE.AmbientLight(0xdce8ff, 0.65));
+      const key = new THREE.DirectionalLight(0xfff6e5, 1.38);
       key.position.set(3.2, 4.2, 3.2);
-      const rim = new THREE.DirectionalLight(0x38bdf8, 1.65);
+      const rim = new THREE.DirectionalLight(0x38bdf8, 0.95);
       rim.position.set(-4, 1.8, -3);
-      const backGold = new THREE.DirectionalLight(0xffd166, 0.85);
+      const backGold = new THREE.DirectionalLight(0xe8c468, 0.45);
       backGold.position.set(1.5, -1.2, -3.5);
-      this.accentLight = new THREE.PointLight(0xccff00, 1.8, 6);
+      this.accentLight = new THREE.PointLight(0xccff00, 0.95, 5.5);
       this.accentLight.position.set(0, -0.65, 0.95);
       this.scene.add(key, rim, backGold, this.accentLight);
 

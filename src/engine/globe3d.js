@@ -170,7 +170,7 @@
       this.renderer.setClearColor(THEMES[this.themeKey].bgHex, 1);
       if (THREE.ACESFilmicToneMapping) {
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.12;
+        this.renderer.toneMappingExposure = 1.0;
       }
       if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.container.innerHTML = '';
@@ -187,18 +187,18 @@
       this.pinLayerEl.className = 'globe-pin-layer';
       this.container.appendChild(this.pinLayerEl);
 
-      this.ambientLight = new THREE.AmbientLight(0xeef4ff, 1.05);
+      this.ambientLight = new THREE.AmbientLight(0xeef4ff, 0.92);
       this.scene.add(this.ambientLight);
 
-      this.sunLight = new THREE.DirectionalLight(0xfff8ea, 1.55);
+      this.sunLight = new THREE.DirectionalLight(0xfff8ea, 1.12);
       this.sunLight.position.set(7, 5, 8);
       this.scene.add(this.sunLight);
 
-      this.fillLight = new THREE.DirectionalLight(0x7cc4ff, 0.65);
+      this.fillLight = new THREE.DirectionalLight(0x7cc4ff, 0.42);
       this.fillLight.position.set(-7, -3, -6);
       this.scene.add(this.fillLight);
 
-      this.rimLight = new THREE.DirectionalLight(0xffd699, 0.38);
+      this.rimLight = new THREE.DirectionalLight(0xffd699, 0.22);
       this.rimLight.position.set(-3, 7, -8);
       this.scene.add(this.rimLight);
 
@@ -475,12 +475,12 @@
         map: mapTex,
         roughnessMap: roughTex,
         bumpMap: bumpTex,
-        bumpScale: 0.022,
-        metalness: 0.08,
-        roughness: 0.88,
-        clearcoat: 0.24,
-        clearcoatRoughness: 0.34,
-        envMapIntensity: 0.92
+        bumpScale: 0.020,
+        metalness: 0.05,
+        roughness: 0.90,
+        clearcoat: 0.16,
+        clearcoatRoughness: 0.38,
+        envMapIntensity: 0.56
       });
       this.earthMesh = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_RADIUS, 96, 64), this.earthMat);
       this.scene.add(this.earthMesh);

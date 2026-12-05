@@ -41,7 +41,10 @@
             if (obj.isMesh) {
               if (obj.geometry) obj.geometry.userData.sharedCached = true;
               if (obj.material) {
-                obj.material.envMapIntensity = 1.48;
+                obj.material.envMapIntensity = 0.92;
+                if (obj.material.emissiveIntensity != null && obj.material.emissiveIntensity > 0.6) {
+                  obj.material.emissiveIntensity = 0.45;
+                }
                 obj.material.needsUpdate = true;
               }
             }
@@ -92,21 +95,21 @@
       };
 
       if (variant === 'studio') {
-        envScene.background = new THREE.Color(0x091022);
-        // Classic 4-panel automotive/aerospace Blender softbox rig!
-        addPanel(0, 22, 8, 30, 12, 0xfff8ea, 1.4);      // Warm Overhead Softbox
-        addPanel(20, 8, 12, 16, 18, 0xe0f2fe, 1.25);    // Crisp Key Strip Right
-        addPanel(-22, 5, -6, 18, 18, 0x38bdf8, 1.35);   // Sapphire Rim Light Left
-        addPanel(6, -4, -22, 22, 10, 0xffd166, 1.05);   // Golden Back Accent
-        addPanel(0, -18, 0, 34, 34, 0x101c38, 0.8);     // Subtle Cool Floor Bounce
+        envScene.background = new THREE.Color(0x091020);
+        // Balanced natural Blender softbox rig (zero overexposure!)
+        addPanel(0, 22, 8, 28, 12, 0xfaf3e6, 0.95);
+        addPanel(20, 8, 12, 16, 18, 0xdbeafe, 0.82);
+        addPanel(-22, 5, -6, 18, 18, 0x38bdf8, 0.72);
+        addPanel(6, -4, -22, 22, 10, 0xe8c468, 0.60);
+        addPanel(0, -18, 0, 34, 34, 0x0d162c, 0.55);
       } else {
-        // Deep-Space Cosmic Reflection Rig (Earth + Victory Cinema)
-        envScene.background = new THREE.Color(0x050916);
-        addPanel(16, 18, 14, 24, 14, 0xfff3d4, 1.45);   // Solar Key Reflection
-        addPanel(-22, 6, -8, 22, 20, 0x38bdf8, 1.35);   // Planetary Sapphire Rim
-        addPanel(22, -6, -12, 20, 14, 0x818cf8, 1.1);   // Nebula Violet Fill
-        addPanel(-8, 16, -20, 16, 10, 0xffd166, 1.0);   // Warm Starburst Rim
-        addPanel(0, -20, 4, 34, 34, 0x0b1736, 0.75);    // Deep Space Bounce
+        // Balanced Deep-Space Reflection Rig (natural metallic highlights, zero glare!)
+        envScene.background = new THREE.Color(0x050914);
+        addPanel(16, 18, 14, 24, 14, 0xf6ebd4, 0.92);
+        addPanel(-22, 6, -8, 22, 20, 0x38bdf8, 0.70);
+        addPanel(22, -6, -12, 20, 14, 0x6366f1, 0.52);
+        addPanel(-8, 16, -20, 16, 10, 0xe8c468, 0.50);
+        addPanel(0, -20, 4, 34, 34, 0x091228, 0.45);
       }
 
       const rt = pmrem.fromScene(envScene, 0.04);
@@ -328,11 +331,11 @@
           float tipFade = smoothstep(0.0, 0.45, axial) * smoothstep(1.0, 0.92, axial);
           float nozzleHot = smoothstep(0.42, 0.94, axial);
 
-          vec3 hotWhite = vec3(1.0, 0.98, 0.94);
-          vec3 col = mix(uColor * 1.4, hotWhite, clamp(core * 0.58 + nozzleHot * 0.55, 0.0, 1.0));
-          float alpha = tipFade * (0.32 + 0.68 * core) * mach * turb;
+          vec3 hotWhite = vec3(0.95, 0.96, 1.0);
+          vec3 col = mix(uColor * 0.92, hotWhite, clamp(core * 0.40 + nozzleHot * 0.38, 0.0, 0.82));
+          float alpha = tipFade * (0.24 + 0.56 * core) * mach * turb;
 
-          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.96));
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.76));
         }
       `,
       transparent: true,
@@ -348,8 +351,9 @@
   const CinemaGradeShader = {
     uniforms: {
       tDiffuse: { value: null },
-      uAberration: { value: 0.0008 },
-      uVignette: { value: 0.28 }
+      uAberration: { value: 0.0004 },
+      uVignette: { value: 0.22 },
+      uExposure: { value: 0.96 }
     },
     vertexShader: `
       varying vec2 vUv;
@@ -362,22 +366,32 @@
       uniform sampler2D tDiffuse;
       uniform float uAberration;
       uniform float uVignette;
+      uniform float uExposure;
       varying vec2 vUv;
+
       void main() {
         vec2 centered = vUv - 0.5;
         float dist2 = dot(centered, centered);
-        vec2 offset = centered * uAberration * (1.0 + dist2 * 4.0);
+        vec2 offset = centered * uAberration * (1.0 + dist2 * 2.5);
 
         float r = texture2D(tDiffuse, vUv + offset).r;
         float g = texture2D(tDiffuse, vUv).g;
         float b = texture2D(tDiffuse, vUv - offset).b;
-        vec3 col = vec3(r, g, b);
+        vec3 col = vec3(r, g, b) * uExposure;
 
-        // Soft studio edge vignette (preserves center 100% crisp)
-        float vig = 1.0 - smoothstep(0.24, 0.92, dist2 * 1.45) * uVignette;
+        // Preserve natural colors faithfully; gently shoulder-roll off only harsh >0.82 highlights
+        float peak = max(col.r, max(col.g, col.b));
+        if (peak > 0.82) {
+          float excess = peak - 0.82;
+          float compressed = 0.82 + (excess / (1.0 + excess * 2.8)) * 0.16;
+          col *= compressed / peak;
+        }
+
+        // Subtle cinema edge vignette (center stays 100% natural & crisp)
+        float vig = 1.0 - smoothstep(0.28, 0.96, dist2 * 1.35) * uVignette;
         col *= vig;
 
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
       }
     `
   };
@@ -402,13 +416,14 @@
       const renderPass = new THREE.RenderPass(scene, camera);
       const bloomPass = new THREE.UnrealBloomPass(
         new THREE.Vector2(w, h),
-        opts.strength != null ? opts.strength : 0.65,
-        opts.radius != null ? opts.radius : 0.52,
-        opts.threshold != null ? opts.threshold : 0.62
+        opts.strength != null ? opts.strength : 0.20,
+        opts.radius != null ? opts.radius : 0.35,
+        opts.threshold != null ? opts.threshold : 0.86
       );
       const cinemaPass = new THREE.ShaderPass(CinemaGradeShader);
-      cinemaPass.uniforms.uAberration.value = opts.aberration != null ? opts.aberration : 0.0008;
-      cinemaPass.uniforms.uVignette.value = opts.vignette != null ? opts.vignette : 0.24;
+      cinemaPass.uniforms.uAberration.value = opts.aberration != null ? opts.aberration : 0.0004;
+      cinemaPass.uniforms.uVignette.value = opts.vignette != null ? opts.vignette : 0.22;
+      cinemaPass.uniforms.uExposure.value = opts.exposure != null ? opts.exposure : 0.96;
 
       composer.addPass(renderPass);
       composer.addPass(bloomPass);
