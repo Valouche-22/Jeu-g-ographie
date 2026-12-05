@@ -9,9 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
 /* ============================================================================
-   TERRA BREAKER 3D v3 — Ultra-Clean Esport Broadcast Architecture
-   Focus-first typography, generous breathing room, crisp contrast,
-   and slow, choreographed VALORANT / F1-grade broadcast motion.
+   TERRA BREAKER 3D v4 — AAA Esport Broadcast & 60fps 3D VFX Architecture
    ============================================================================ */
 
 :root {
@@ -1330,7 +1328,142 @@ button, input, select {
    CHOREOGRAPHED, SLOWER, AAA ESPORT BROADCAST ANIMATIONS
    ============================================================================ */
 
-/* 1. Slow Multi-Layered Broadcast Stinger (1.85s graceful curtain glide!) */
+/* ============================================================================
+   60FPS ESPORT VFX CANVAS & LIVE AUTO-MAINTENANCE OVERLAY
+   ============================================================================ */
+.vfx-esport-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 84;
+  pointer-events: none;
+}
+
+.vs-ship-stage {
+  width: 118px;
+  height: 118px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.08), transparent 72%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.vs-ship-stage canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.live-maint-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: #050811;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  animation: fadeInSoft 0.65s ease;
+}
+.live-maint-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.live-maint-card {
+  position: relative;
+  z-index: 2;
+  width: min(560px, 92vw);
+  padding: 48px 42px 42px;
+  background: rgba(10, 15, 26, 0.78);
+  border: 1px solid rgba(204, 255, 0, 0.3);
+  backdrop-filter: blur(18px);
+  text-align: center;
+  box-shadow: 0 36px 110px rgba(0, 0, 0, 0.82), 0 0 70px rgba(255, 70, 42, 0.16);
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
+}
+.live-maint-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--vermilion), var(--volt), transparent);
+}
+.live-maint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(255, 70, 42, 0.14);
+  border: 1px solid rgba(255, 70, 42, 0.55);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #ff826c;
+  margin-bottom: 22px;
+}
+.live-maint-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--vermilion);
+  box-shadow: 0 0 14px var(--vermilion);
+  animation: maintBlink 1.6s ease-in-out infinite;
+}
+@keyframes maintBlink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+.live-maint-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: clamp(46px, 7.5vw, 72px);
+  line-height: 0.94;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.live-maint-title span { color: var(--volt); }
+.live-maint-text {
+  font-size: 19px;
+  font-weight: 600;
+  color: rgba(245, 247, 250, 0.92);
+  margin-bottom: 30px;
+}
+.live-maint-bar {
+  height: 4px;
+  width: 100%;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  position: relative;
+}
+.live-maint-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, var(--vermilion), var(--volt), transparent);
+  animation: maintSweep 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes maintSweep {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(280%); }
+}
+.live-maint-sub {
+  margin-top: 20px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--ink-dim);
+}
+
+/* 1. Slow Multi-Layered Broadcast Stinger (legacy class fallback) */
 .stinger-stage {
   position: fixed;
   inset: 0;
@@ -2082,16 +2215,7 @@ button, input, select {
   </section>
 
   <!-- CHOREOGRAPHED ESPORT BROADCAST OVERLAYS -->
-  <div id="stinger-stage" class="stinger-stage">
-    <div class="stinger-curtain c-accent"></div>
-    <div class="stinger-curtain c-dark"></div>
-    <div class="stinger-curtain c-blade"></div>
-    <div class="stinger-center">
-      <div id="stinger-kicker" class="stinger-kicker">CATÉGORIE</div>
-      <div id="stinger-main" class="stinger-main">MANCHE 01</div>
-      <div class="stinger-rule"></div>
-    </div>
-  </div>
+  <canvas id="vfx-esport-canvas" class="vfx-esport-canvas"></canvas>
 
   <div id="versus-overlay" class="versus-overlay hidden">
     <div class="cinema-bar top"></div>
@@ -2102,9 +2226,16 @@ button, input, select {
     <div id="vs-countdown" class="vs-countdown"></div>
   </div>
 
-  <div id="impact-banner" class="impact-ribbon hidden">
-    <div id="impact-title" class="impact-title">BULLSEYE</div>
-    <div id="impact-sub" class="impact-sub">+2 400 PTS</div>
+  <!-- Live Automatic Maintenance Overlay (triggers live with zero page refresh!) -->
+  <div id="live-maintenance-overlay" class="live-maint-overlay hidden">
+    <canvas id="live-maint-canvas" class="live-maint-canvas"></canvas>
+    <div class="live-maint-card">
+      <div class="live-maint-pill"><span class="live-maint-dot"></span> MAINTENANCE</div>
+      <h1 class="live-maint-title">TERRA BREAKER <span>3D</span></h1>
+      <p class="live-maint-text">Maintenance en cours, veuillez patienter.</p>
+      <div class="live-maint-bar"></div>
+      <div class="live-maint-sub">RECONNEXION AUTOMATIQUE DÈS LA FIN DE LA MAINTENANCE</div>
+    </div>
   </div>
 
   <div id="emp-overlay" class="emp-overlay hidden">
@@ -4915,10 +5046,857 @@ button, input, select {
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>/* === src/engine/vfx-esport.js === */
+// ============================================================================
+// TERRA BREAKER 3D v4 — 60fps AAA Esport Broadcast VFX Engine
+// Full-viewport hardware-accelerated Canvas 2D engine:
+//  - Multi-stage Valorantesque Broadcast Stingers (chrome doors, anamorphic lens
+//    flares, volumetric light beams, rotating geometric crest & laser slice!)
+//  - VERSUS Split-Screen Energy Plasma Rift, Sparks & Countdown Hex Rings
+//  - Esport Finisher Emblems (BULLSEYE / KO / MANCHE REMPORTÉE winged crests!)
+//  - Continuous Champion Podium Stadium Spotlights, 3D-spin Confetti & Fireworks
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  function easeOutExpo(t) {
+    return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t);
+  }
+  function easeInOutQuart(t) {
+    return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+  }
+  function easeOutBack(t) {
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+
+  class EsportVFX {
+    constructor(canvasEl) {
+      this.canvas = canvasEl;
+      this.ctx = canvasEl ? canvasEl.getContext('2d') : null;
+      this.W = window.innerWidth;
+      this.H = window.innerHeight;
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      this.sparks = [];
+      this.rings = [];
+      this.flares = [];
+      this.confetti = [];
+      this.fireworkShells = [];
+
+      this.stinger = null;
+      this.finisher = null;
+      this.versusFx = null;
+      this.victoryMode = false;
+      this._victoryTimer = 0;
+
+      if (this.canvas) {
+        this._resize();
+        window.addEventListener('resize', () => this._resize());
+        this._last = performance.now();
+        this._loop();
+      }
+    }
+
+    _resize() {
+      this.W = window.innerWidth;
+      this.H = window.innerHeight;
+      this.canvas.width = Math.floor(this.W * this.dpr);
+      this.canvas.height = Math.floor(this.H * this.dpr);
+      this.canvas.style.width = this.W + 'px';
+      this.canvas.style.height = this.H + 'px';
+      if (this.ctx) this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    }
+
+    // =========================================================================
+    // 1. MULTI-STAGE ESPORT BROADCAST STINGER (2.15 seconds — majestic & sharp!)
+    // =========================================================================
+    playStinger({ mainText, kickerText, isSpecial = false, accentColor }) {
+      const accent = accentColor || (isSpecial ? '#FFB800' : '#FF462A');
+      const sec = isSpecial ? '#FF462A' : '#CCFF00';
+      this.stinger = {
+        age: 0,
+        duration: 2.15,
+        mainText: String(mainText || 'MANCHE'),
+        kickerText: String(kickerText || ''),
+        accent,
+        sec,
+        isSpecial,
+        burstFired: false,
+        sliceFired: false
+      };
+    }
+
+    // =========================================================================
+    // 2. VERSUS ENERGY RIFT & PULSING HEXAGON RINGS (4.1s)
+    // =========================================================================
+    playVersusFx(colors = ['#CCFF00', '#FF462A']) {
+      this.versusFx = {
+        age: 0,
+        duration: 4.15,
+        leftColor: colors[0] || '#CCFF00',
+        rightColor: colors[1] || '#FF462A',
+        slamFired: false,
+        beatsFired: [false, false, false]
+      };
+    }
+
+    // =========================================================================
+    // 3. ESPORT FINISHER CREST (BULLSEYE / KO / MANCHE REMPORTÉE — 2.9s!)
+    // =========================================================================
+    playFinisher({ title, sub, color = '#CCFF00', style = 'bullseye' }) {
+      this.finisher = {
+        age: 0,
+        duration: 2.9,
+        title: String(title || 'BULLSEYE'),
+        sub: String(sub || ''),
+        color,
+        style
+      };
+      const cx = this.W * 0.5;
+      const cy = this.H * 0.25;
+      this.spawnBurst(cx, cy, color, style === 'ko' ? 95 : 80, 1.3);
+      this.spawnBurst(cx, cy, '#FFFFFF', 28, 0.9);
+      this.spawnFlare(cx, cy, color, 1.4);
+      this.rings.push({ x: cx, y: cy, r: 16, maxR: Math.min(this.W, this.H) * 0.45, color, age: 0, dur: 1.05, sides: style === 'ko' ? 4 : 6 });
+      this.rings.push({ x: cx, y: cy, r: 10, maxR: Math.min(this.W, this.H) * 0.3, color: '#FFFFFF', age: -0.1, dur: 0.9, sides: 0 });
+    }
+
+    // =========================================================================
+    // 4. CLICK ORBITAL STRIKE SCREEN SPARK + EMOTE BURST
+    // =========================================================================
+    spawnEmoteBurst(color) {
+      const x = this.W - 90;
+      const y = this.H - 110;
+      this.spawnBurst(x, y, color || '#CCFF00', 36, 0.85);
+      this.rings.push({ x, y, r: 10, maxR: 130, color: color || '#CCFF00', age: 0, dur: 0.7, sides: 6 });
+    }
+
+    spawnBurst(x, y, color, count = 45, power = 1.0) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (90 + Math.random() * 440) * power;
+        const isShard = Math.random() < 0.35;
+        this.sparks.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: isShard ? 3 + Math.random() * 5 : 1.5 + Math.random() * 3.2,
+          len: isShard ? 14 + Math.random() * 24 : 8 + Math.random() * 14,
+          color: Math.random() < 0.2 ? '#FFFFFF' : color,
+          age: 0,
+          dur: 0.55 + Math.random() * 0.75,
+          drag: 0.93 + Math.random() * 0.035,
+          gravity: isShard ? 140 : 60,
+          shard: isShard
+        });
+      }
+    }
+
+    spawnFlare(x, y, color, dur = 1.1) {
+      this.flares.push({ x, y, color, age: 0, dur });
+    }
+
+    // =========================================================================
+    // 5. CONTINUOUS CHAMPION PODIUM CELEBRATION (FIREWORKS + 3D CONFETTI)
+    // =========================================================================
+    setVictoryCelebration(active, primaryColor = '#CCFF00') {
+      this.victoryMode = Boolean(active);
+      this._victoryColor = primaryColor;
+      if (active) {
+        this._victoryTimer = 0;
+        // Immediate celebratory salvo!
+        this._launchFirework(this.W * 0.22, this.H * 0.24, primaryColor);
+        this._launchFirework(this.W * 0.78, this.H * 0.22, '#FFB800');
+        this._launchFirework(this.W * 0.5, this.H * 0.16, '#FF462A');
+        for (let i = 0; i < 90; i++) this._spawnConfetti(true);
+      } else {
+        this.confetti = [];
+        this.fireworkShells = [];
+      }
+    }
+
+    _launchFirework(tx, ty, color) {
+      this.fireworkShells.push({
+        x: tx + (Math.random() - 0.5) * 80,
+        y: this.H + 20,
+        tx,
+        ty,
+        color,
+        age: 0,
+        dur: 0.65 + Math.random() * 0.35
+      });
+    }
+
+    _spawnConfetti(randomY = false) {
+      const palette = [this._victoryColor || '#CCFF00', '#FFB800', '#FF462A', '#38BDF8', '#FFFFFF'];
+      this.confetti.push({
+        x: Math.random() * this.W,
+        y: randomY ? Math.random() * this.H * 0.8 : -20,
+        vx: (Math.random() - 0.5) * 65,
+        vy: 55 + Math.random() * 110,
+        w: 6 + Math.random() * 7,
+        h: 10 + Math.random() * 10,
+        rot: Math.random() * Math.PI * 2,
+        rotSpd: (Math.random() - 0.5) * 7,
+        tilt: Math.random() * Math.PI * 2,
+        tiltSpd: 3 + Math.random() * 5,
+        color: palette[Math.floor(Math.random() * palette.length)]
+      });
+    }
+
+    // =========================================================================
+    // MAIN 60FPS RENDER LOOP
+    // =========================================================================
+    _loop() {
+      requestAnimationFrame(() => this._loop());
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - this._last) / 1000);
+      this._last = now;
+
+      const ctx = this.ctx;
+      if (!ctx) return;
+
+      const hasWork =
+        this.stinger ||
+        this.finisher ||
+        this.versusFx ||
+        this.victoryMode ||
+        this.sparks.length > 0 ||
+        this.rings.length > 0 ||
+        this.flares.length > 0 ||
+        this.confetti.length > 0 ||
+        this.fireworkShells.length > 0;
+
+      ctx.clearRect(0, 0, this.W, this.H);
+      if (!hasWork) return;
+
+      if (this.victoryMode) this._drawVictoryBackdrop(ctx, dt, now);
+      if (this.versusFx) this._drawVersusFx(ctx, dt);
+      if (this.stinger) this._drawStinger(ctx, dt);
+      if (this.finisher) this._drawFinisher(ctx, dt);
+      this._drawRings(ctx, dt);
+      this._drawFlares(ctx, dt);
+      this._drawSparks(ctx, dt);
+      this._drawConfetti(ctx, dt);
+      this._drawFireworkShells(ctx, dt);
+    }
+
+    _drawStinger(ctx, dt) {
+      const s = this.stinger;
+      s.age += dt;
+      if (s.age >= s.duration) {
+        this.stinger = null;
+        return;
+      }
+
+      const W = this.W, H = this.H;
+      const t = s.age;
+
+      // Phase timeline:
+      // 0.00 -> 0.52s : Dual diagonal armored doors slam inward + lock!
+      // 0.52 -> 1.48s : Dramatic hold with rotating geometric HUD emblem, scanning light rays & metallic text sheen!
+      // 1.48 -> 2.15s : Diagonal laser slice + smooth doors parting outward revealing the globe!
+      let closeP = 0;
+      let openP = 0;
+      if (t < 0.52) {
+        closeP = easeOutExpo(t / 0.52);
+      } else if (t < 1.48) {
+        closeP = 1;
+      } else {
+        closeP = 1;
+        openP = easeInOutQuart((t - 1.48) / 0.67);
+      }
+
+      // Impact sparks + lens flare the instant doors lock at 0.48s!
+      if (t >= 0.46 && !s.burstFired) {
+        s.burstFired = true;
+        this.spawnBurst(W * 0.5, H * 0.5, s.sec, 65, 1.35);
+        this.spawnBurst(W * 0.5, H * 0.5, s.accent, 40, 1.1);
+        this.spawnFlare(W * 0.5, H * 0.5, s.sec, 1.0);
+        this.rings.push({ x: W * 0.5, y: H * 0.5, r: 24, maxR: Math.min(W, H) * 0.52, color: s.sec, age: 0, dur: 0.95, sides: 6 });
+      }
+      if (t >= 1.46 && !s.sliceFired) {
+        s.sliceFired = true;
+        this.spawnFlare(W * 0.5, H * 0.5, s.accent, 0.75);
+      }
+
+      const skew = H * 0.22;
+      const halfW = W * 0.5 + skew * 0.5;
+      const slideIn = (1 - closeP) * (halfW + 120);
+      const slideOut = openP * (halfW + 140);
+      const offset = slideIn + slideOut;
+
+      ctx.save();
+
+      // LEFT ARMORED BROADCAST WING
+      ctx.beginPath();
+      ctx.moveTo(-skew - offset, 0);
+      ctx.lineTo(W * 0.5 + skew * 0.5 - offset, 0);
+      ctx.lineTo(W * 0.5 - skew * 0.5 - offset, H);
+      ctx.lineTo(-skew - offset, H);
+      ctx.closePath();
+      const gradL = ctx.createLinearGradient(0, 0, W * 0.55, H);
+      gradL.addColorStop(0, '#070b14');
+      gradL.addColorStop(0.72, '#111a2d');
+      gradL.addColorStop(1, '#1a2740');
+      ctx.fillStyle = gradL;
+      ctx.fill();
+      ctx.strokeStyle = s.accent;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // RIGHT ARMORED BROADCAST WING
+      ctx.beginPath();
+      ctx.moveTo(W * 0.5 + skew * 0.5 + offset, 0);
+      ctx.lineTo(W + skew + offset, 0);
+      ctx.lineTo(W + skew + offset, H);
+      ctx.lineTo(W * 0.5 - skew * 0.5 + offset, H);
+      ctx.closePath();
+      const gradR = ctx.createLinearGradient(W, 0, W * 0.45, H);
+      gradR.addColorStop(0, '#070b14');
+      gradR.addColorStop(0.72, '#111a2d');
+      gradR.addColorStop(1, '#192439');
+      ctx.fillStyle = gradR;
+      ctx.fill();
+      ctx.strokeStyle = s.sec;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Subtle architectural speed stripes inside doors while closed
+      const holdAlpha = Math.max(0, Math.min(1, (t - 0.28) / 0.22)) * Math.max(0, 1 - openP * 2.2);
+      if (holdAlpha > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = holdAlpha;
+
+        // Rotating Geometric Esport Compass Crest behind typography!
+        const cx = W * 0.5, cy = H * 0.5;
+        const rot = t * 0.7;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+        ctx.strokeStyle = s.sec;
+        ctx.globalAlpha = holdAlpha * 0.25;
+        ctx.lineWidth = 2;
+        this._tracePolygon(ctx, 0, 0, Math.min(W, H) * 0.24, 6);
+        ctx.stroke();
+
+        ctx.rotate(-rot * 2.2);
+        ctx.strokeStyle = s.accent;
+        ctx.globalAlpha = holdAlpha * 0.35;
+        ctx.setLineDash([18, 12]);
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.min(W, H) * 0.19, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Volumetric diagonal spotlight beams
+        const beamGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, W * 0.42);
+        beamGrad.addColorStop(0, s.isSpecial ? 'rgba(255, 184, 0, 0.22)' : 'rgba(255, 70, 42, 0.18)');
+        beamGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Kicker text
+        const scalePop = t < 0.7 ? 1.14 - 0.14 * easeOutExpo((t - 0.3) / 0.4) : 1;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scalePop, scalePop);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        ctx.font = '700 16px "JetBrains Mono", monospace';
+        ctx.fillStyle = s.sec;
+        ctx.fillText(s.kickerText.toUpperCase().split('').join(' '), 0, -64);
+
+        // Massive Kinetic Esport Headline with Metallic Light Sweep!
+        const fontSize = Math.max(54, Math.min(126, W * 0.088));
+        ctx.font = `italic 900 ${fontSize}px "Barlow Condensed", Impact, sans-serif`;
+
+        // Subtle chromatic offset echo on impact
+        if (t > 0.45 && t < 0.85) {
+          const ch = (1 - (t - 0.45) / 0.4) * 6;
+          ctx.globalAlpha = holdAlpha * 0.55;
+          ctx.fillStyle = s.accent;
+          ctx.fillText(s.mainText.toUpperCase(), -ch, 4);
+          ctx.fillStyle = '#38BDF8';
+          ctx.fillText(s.mainText.toUpperCase(), ch, 4);
+          ctx.globalAlpha = holdAlpha;
+        }
+
+        // Sheen gradient sweeping across the letters
+        const sheenX = ((t - 0.4) / 1.1) * W * 0.8 - W * 0.4;
+        const textGrad = ctx.createLinearGradient(sheenX - 110, -40, sheenX + 110, 40);
+        textGrad.addColorStop(0, '#F5F7FA');
+        textGrad.addColorStop(0.5, '#FFFFFF');
+        textGrad.addColorStop(0.55, s.sec);
+        textGrad.addColorStop(1, '#E2E8F4');
+        ctx.fillStyle = textGrad;
+        ctx.shadowColor = 'rgba(0,0,0,0.65)';
+        ctx.shadowBlur = 30;
+        ctx.fillText(s.mainText.toUpperCase(), 0, 4);
+        ctx.shadowBlur = 0;
+
+        // Sharp laser underline expanding symmetrically
+        const lineW = Math.min(340, W * 0.38) * easeOutExpo(Math.max(0, (t - 0.42) / 0.45));
+        ctx.fillStyle = s.accent;
+        ctx.fillRect(-lineW * 0.5, fontSize * 0.52, lineW, 4);
+        ctx.restore();
+        ctx.restore();
+      }
+
+      // Bright diagonal laser seam glow while opening/closing
+      if (closeP > 0.82 && openP < 0.35) {
+        const seamAlpha = (1 - openP / 0.35) * 0.9;
+        ctx.save();
+        ctx.globalAlpha = seamAlpha;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.shadowColor = s.sec;
+        ctx.shadowBlur = 24;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.5 + skew * 0.5, 0);
+        ctx.lineTo(W * 0.5 - skew * 0.5, H);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    _drawVersusFx(ctx, dt) {
+      const v = this.versusFx;
+      v.age += dt;
+      if (v.age >= v.duration) {
+        this.versusFx = null;
+        return;
+      }
+      const W = this.W, H = this.H, t = v.age;
+      const fade = t < 0.4 ? t / 0.4 : t > v.duration - 0.5 ? (v.duration - t) / 0.5 : 1;
+
+      if (t >= 0.42 && !v.slamFired) {
+        v.slamFired = true;
+        this.spawnBurst(W * 0.5, H * 0.5, v.leftColor, 50, 1.2);
+        this.spawnBurst(W * 0.5, H * 0.5, v.rightColor, 50, 1.2);
+        this.spawnFlare(W * 0.5, H * 0.5, '#FFFFFF', 1.25);
+        this.rings.push({ x: W * 0.5, y: H * 0.5, r: 20, maxR: Math.min(W, H) * 0.55, color: '#FF462A', age: 0, dur: 1.15, sides: 6 });
+      }
+
+      // Rhythmic hex shockwave pulses on 3 - 2 - 1 beats!
+      const beatTimes = [1.8, 2.5, 3.2];
+      beatTimes.forEach((bt, idx) => {
+        if (t >= bt && !v.beatsFired[idx]) {
+          v.beatsFired[idx] = true;
+          this.rings.push({
+            x: W * 0.5,
+            y: H * 0.78,
+            r: 18,
+            maxR: idx === 2 ? 260 : 170,
+            color: idx === 2 ? '#CCFF00' : '#FFFFFF',
+            age: 0,
+            dur: 0.65,
+            sides: 6
+          });
+          if (idx === 2) this.spawnBurst(W * 0.5, H * 0.78, '#CCFF00', 42, 0.9);
+        }
+      });
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fade);
+
+      // Dual ambient team-color side stage spotlights!
+      const gL = ctx.createRadialGradient(W * 0.16, H * 0.5, 10, W * 0.16, H * 0.5, W * 0.45);
+      gL.addColorStop(0, this._hexToRgba(v.leftColor, 0.22));
+      gL.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gL;
+      ctx.fillRect(0, 0, W, H);
+
+      const gR = ctx.createRadialGradient(W * 0.84, H * 0.5, 10, W * 0.84, H * 0.5, W * 0.45);
+      gR.addColorStop(0, this._hexToRgba(v.rightColor, 0.22));
+      gR.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gR;
+      ctx.fillRect(0, 0, W, H);
+
+      // Animated electric plasma rift down the center!
+      ctx.save();
+      ctx.strokeStyle = '#FF462A';
+      ctx.shadowColor = '#FF462A';
+      ctx.shadowBlur = 22;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      const segs = 18;
+      for (let i = 0; i <= segs; i++) {
+        const py = (i / segs) * H;
+        const jitter = i === 0 || i === segs ? 0 : Math.sin(t * 14 + i * 2.1) * 14 + Math.cos(t * 9 - i * 3.4) * 8;
+        const px = W * 0.5 + (0.5 - i / segs) * (H * 0.16) + jitter;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+
+      // Gentle rising glowing stage embers
+      if (Math.random() < 0.55) {
+        const side = Math.random() < 0.5;
+        this.sparks.push({
+          x: side ? Math.random() * W * 0.45 : W * 0.55 + Math.random() * W * 0.45,
+          y: H + 8,
+          vx: (Math.random() - 0.5) * 40,
+          vy: -(90 + Math.random() * 160),
+          size: 1.5 + Math.random() * 2.5,
+          len: 6,
+          color: side ? v.leftColor : v.rightColor,
+          age: 0,
+          dur: 1.5 + Math.random() * 1.1,
+          drag: 0.99,
+          gravity: -15,
+          shard: false
+        });
+      }
+
+      ctx.restore();
+    }
+
+    _drawFinisher(ctx, dt) {
+      const f = this.finisher;
+      f.age += dt;
+      if (f.age >= f.duration) {
+        this.finisher = null;
+        return;
+      }
+
+      const W = this.W, H = this.H, t = f.age;
+      const cx = W * 0.5, cy = H * 0.25;
+      const inP = Math.min(1, t / 0.42);
+      const outP = t > f.duration - 0.55 ? (t - (f.duration - 0.55)) / 0.55 : 0;
+      const alpha = easeOutExpo(inP) * (1 - easeInOutQuart(outP));
+      const wingSpread = easeOutExpo(inP) * Math.min(340, W * 0.34);
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+
+      // Symmetrical Esport Winged Crest Banner (VALORANT Finisher vibe!)
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Dark translucent beveled banner backplate
+      ctx.beginPath();
+      ctx.moveTo(-wingSpread - 36, 0);
+      ctx.lineTo(-wingSpread + 12, -46);
+      ctx.lineTo(wingSpread - 12, -46);
+      ctx.lineTo(wingSpread + 36, 0);
+      ctx.lineTo(wingSpread - 12, 46);
+      ctx.lineTo(-wingSpread + 12, 46);
+      ctx.closePath();
+      const bg = ctx.createLinearGradient(-wingSpread, 0, wingSpread, 0);
+      bg.addColorStop(0, 'rgba(8, 13, 22, 0.1)');
+      bg.addColorStop(0.22, 'rgba(9, 14, 24, 0.92)');
+      bg.addColorStop(0.78, 'rgba(9, 14, 24, 0.92)');
+      bg.addColorStop(1, 'rgba(8, 13, 22, 0.1)');
+      ctx.fillStyle = bg;
+      ctx.fill();
+
+      // Top & bottom glowing energy rails
+      ctx.strokeStyle = f.color;
+      ctx.shadowColor = f.color;
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-wingSpread + 8, -46);
+      ctx.lineTo(wingSpread - 8, -46);
+      ctx.moveTo(-wingSpread + 8, 46);
+      ctx.lineTo(wingSpread - 8, 46);
+      ctx.stroke();
+
+      // Outer chevron blades on both sides
+      for (const dir of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(dir * (wingSpread + 12), -32);
+        ctx.lineTo(dir * (wingSpread + 44), 0);
+        ctx.lineTo(dir * (wingSpread + 12), 32);
+        ctx.strokeStyle = f.color;
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(dir * (wingSpread + 28), -20);
+        ctx.lineTo(dir * (wingSpread + 56), 0);
+        ctx.lineTo(dir * (wingSpread + 28), 20);
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+
+      // Rotating geometric crest diamond behind title
+      ctx.save();
+      ctx.rotate(t * 0.55);
+      ctx.strokeStyle = f.color;
+      ctx.globalAlpha = alpha * 0.25;
+      ctx.lineWidth = 2;
+      this._tracePolygon(ctx, 0, 0, 62, f.style === 'ko' ? 4 : 6);
+      ctx.stroke();
+      ctx.restore();
+
+      // Bold Italic Esport Title + Metallic Sheen
+      const pop = easeOutBack(Math.min(1, t / 0.38));
+      ctx.scale(pop, pop);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'italic 900 54px "Barlow Condensed", Impact, sans-serif';
+      ctx.fillStyle = f.color;
+      ctx.shadowColor = f.color;
+      ctx.shadowBlur = 22;
+      ctx.fillText(f.title.toUpperCase(), 0, -8);
+      ctx.shadowBlur = 0;
+
+      if (f.sub) {
+        ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#F5F7FA';
+        ctx.fillText(f.sub.toUpperCase(), 0, 28);
+      }
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    _drawVictoryBackdrop(ctx, dt, now) {
+      this._victoryTimer += dt;
+      // Launch periodic celebratory fireworks!
+      if (this._victoryTimer > 1.05) {
+        this._victoryTimer = 0;
+        const colors = [this._victoryColor || '#CCFF00', '#FFB800', '#FF462A', '#38BDF8'];
+        const c = colors[Math.floor(Math.random() * colors.length)];
+        this._launchFirework(this.W * (0.12 + Math.random() * 0.76), this.H * (0.12 + Math.random() * 0.35), c);
+      }
+      if (this.confetti.length < 110 && Math.random() < 0.6) {
+        this._spawnConfetti(false);
+      }
+
+      // Volumetric sweeping championship stadium spotlights from bottom corners!
+      const t = now * 0.0007;
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const ox = this.W * (i === 0 ? 0.1 : i === 1 ? 0.5 : 0.9);
+        const oy = this.H + 40;
+        const ang = -Math.PI * 0.5 + Math.sin(t + i * 2.1) * 0.42;
+        const len = Math.max(this.W, this.H) * 1.25;
+        const spread = 0.14;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ox + Math.cos(ang - spread) * len, oy + Math.sin(ang - spread) * len);
+        ctx.lineTo(ox + Math.cos(ang + spread) * len, oy + Math.sin(ang + spread) * len);
+        ctx.closePath();
+        const g = ctx.createLinearGradient(ox, oy, ox + Math.cos(ang) * len, oy + Math.sin(ang) * len);
+        g.addColorStop(0, this._hexToRgba(i === 1 ? '#CCFF00' : '#FFB800', 0.14));
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _drawRings(ctx, dt) {
+      for (let i = this.rings.length - 1; i >= 0; i--) {
+        const r = this.rings[i];
+        r.age += dt;
+        if (r.age < 0) continue;
+        const p = r.age / r.dur;
+        if (p >= 1) {
+          this.rings.splice(i, 1);
+          continue;
+        }
+        const e = easeOutExpo(p);
+        const rad = r.r + (r.maxR - r.r) * e;
+        ctx.save();
+        ctx.globalAlpha = (1 - p) * 0.85;
+        ctx.strokeStyle = r.color;
+        ctx.shadowColor = r.color;
+        ctx.shadowBlur = 16;
+        ctx.lineWidth = Math.max(1, (1 - p) * 5);
+        if (r.sides >= 3) {
+          ctx.translate(r.x, r.y);
+          ctx.rotate(e * 0.45);
+          this._tracePolygon(ctx, 0, 0, rad, r.sides);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, rad, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    _drawFlares(ctx, dt) {
+      for (let i = this.flares.length - 1; i >= 0; i--) {
+        const fl = this.flares[i];
+        fl.age += dt;
+        const p = fl.age / fl.dur;
+        if (p >= 1) {
+          this.flares.splice(i, 1);
+          continue;
+        }
+        const a = Math.sin(p * Math.PI);
+        const w = this.W * (0.55 + easeOutExpo(p) * 0.55);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = a * 0.92;
+        const grad = ctx.createLinearGradient(fl.x - w * 0.5, fl.y, fl.x + w * 0.5, fl.y);
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(0.42, this._hexToRgba(fl.color, 0.55));
+        grad.addColorStop(0.5, '#FFFFFF');
+        grad.addColorStop(0.58, this._hexToRgba(fl.color, 0.55));
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(fl.x - w * 0.5, fl.y - 3, w, 6);
+
+        const core = ctx.createRadialGradient(fl.x, fl.y, 1, fl.x, fl.y, 120 * a + 20);
+        core.addColorStop(0, '#FFFFFF');
+        core.addColorStop(0.35, this._hexToRgba(fl.color, 0.6));
+        core.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = core;
+        ctx.beginPath();
+        ctx.arc(fl.x, fl.y, 140, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    _drawSparks(ctx, dt) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = this.sparks.length - 1; i >= 0; i--) {
+        const sp = this.sparks[i];
+        sp.age += dt;
+        const p = sp.age / sp.dur;
+        if (p >= 1) {
+          this.sparks.splice(i, 1);
+          continue;
+        }
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vy += sp.gravity * dt;
+        sp.vx *= sp.drag;
+        sp.vy *= sp.drag;
+
+        const alpha = 1 - p * p;
+        ctx.globalAlpha = alpha;
+        const ang = Math.atan2(sp.vy, sp.vx);
+        if (sp.shard) {
+          ctx.save();
+          ctx.translate(sp.x, sp.y);
+          ctx.rotate(ang);
+          ctx.fillStyle = sp.color;
+          ctx.beginPath();
+          ctx.moveTo(sp.len * 0.5, 0);
+          ctx.lineTo(0, sp.size * 0.5);
+          ctx.lineTo(-sp.len * 0.5, 0);
+          ctx.lineTo(0, -sp.size * 0.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.strokeStyle = sp.color;
+          ctx.lineWidth = sp.size;
+          ctx.beginPath();
+          ctx.moveTo(sp.x, sp.y);
+          ctx.lineTo(sp.x - Math.cos(ang) * sp.len, sp.y - Math.sin(ang) * sp.len);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawFireworkShells(ctx, dt) {
+      for (let i = this.fireworkShells.length - 1; i >= 0; i--) {
+        const sh = this.fireworkShells[i];
+        sh.age += dt;
+        const p = Math.min(1, sh.age / sh.dur);
+        const e = easeOutExpo(p);
+        const x = sh.x + (sh.tx - sh.x) * e;
+        const y = sh.y + (sh.ty - sh.y) * e;
+        ctx.save();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.shadowColor = sh.color;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(x, y, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        if (p >= 1) {
+          this.spawnBurst(sh.tx, sh.ty, sh.color, 55, 1.05);
+          this.spawnFlare(sh.tx, sh.ty, sh.color, 0.55);
+          this.fireworkShells.splice(i, 1);
+        }
+      }
+    }
+
+    _drawConfetti(ctx, dt) {
+      for (let i = this.confetti.length - 1; i >= 0; i--) {
+        const c = this.confetti[i];
+        c.x += c.vx * dt + Math.sin(c.tilt) * 28 * dt;
+        c.y += c.vy * dt;
+        c.rot += c.rotSpd * dt;
+        c.tilt += c.tiltSpd * dt;
+        if (c.y > this.H + 30) {
+          if (this.victoryMode) {
+            c.y = -20;
+            c.x = Math.random() * this.W;
+          } else {
+            this.confetti.splice(i, 1);
+            continue;
+          }
+        }
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.scale(1, Math.cos(c.tilt));
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.w * 0.5, -c.h * 0.5, c.w, c.h);
+        ctx.restore();
+      }
+    }
+
+    _tracePolygon(ctx, cx, cy, r, sides) {
+      ctx.beginPath();
+      for (let i = 0; i < sides; i++) {
+        const a = (i / sides) * Math.PI * 2 - Math.PI * 0.5;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    }
+
+    _hexToRgba(hex, alpha) {
+      const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '#CCFF00');
+      if (!m) return `rgba(204,255,0,${alpha})`;
+      return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${alpha})`;
+    }
+  }
+
+  global.TBVFX = { EsportVFX };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script>/* === src/engine/globe3d.js === */
 // ============================================================================
-// TERRA BREAKER 3D v3 — High-Contrast 3D Globe, Smooth Cinematic Camera,
-// Progressive Geodesic Laser Arcs, Country Highlighting & 3D Player Avatars
+// TERRA BREAKER 3D v4 — AAA 3D Globe Spectacle Engine
+// Features:
+//  - High-contrast 4K cartographic globe with coastal shelf bathymetry glow
+//  - 3D raised multi-tier Country Hologram levitation + energy light curtains
+//  - Orbital Strike drop beams + camera recoil shake + seismic rings
+//  - Dual-core glowing 3D geodesic plasma arcs with flying Photon Pulse orbs
+//  - Live 3D Player Spacecraft with glowing orbital engine trails & barrel-rolls
+//  - Cinematic warp-entry camera + dual segmented holographic orbital rings
 // ============================================================================
 (function (global) {
   'use strict';
@@ -4928,51 +5906,51 @@ button, input, select {
   const THEMES = {
     tactical: {
       name: 'CARTOGRAPHIE PRO',
-      oceanTop: '#0E223D',
-      oceanMid: '#0A182D',
-      gridColor: 'rgba(180, 215, 255, 0.055)',
-      equatorColor: 'rgba(255, 78, 48, 0.24)',
-      landFill: '#33455E',
-      landInnerShade: '#2A3A50',
-      landGlow: 'rgba(180, 220, 255, 0.22)',
-      borderStroke: 'rgba(218, 232, 248, 0.48)',
-      coastStroke: 'rgba(240, 246, 255, 0.85)',
-      atmoColor: [0.42, 0.72, 1.0],
-      atmoIntensity: 0.48,
-      bgHex: 0x070c14,
-      specularHex: 0x1b3759
+      oceanTop: '#0E2442',
+      oceanMid: '#09182D',
+      gridColor: 'rgba(175, 215, 255, 0.055)',
+      equatorColor: 'rgba(255, 78, 48, 0.25)',
+      shelfGlow: 'rgba(56, 189, 248, 0.22)',
+      landFill: '#354863',
+      landInnerShade: '#2B3C54',
+      borderStroke: 'rgba(222, 236, 252, 0.50)',
+      coastStroke: 'rgba(244, 249, 255, 0.90)',
+      atmoColor: [0.35, 0.72, 1.0],
+      atmoIntensity: 0.54,
+      bgHex: 0x060b14,
+      specularHex: 0x1d3f66
     },
     daylight: {
       name: 'ATLAS CLAIR',
-      oceanTop: '#1A4E82',
-      oceanMid: '#133C66',
-      gridColor: 'rgba(255, 255, 255, 0.075)',
+      oceanTop: '#1A528A',
+      oceanMid: '#123D69',
+      gridColor: 'rgba(255, 255, 255, 0.07)',
       equatorColor: 'rgba(255, 195, 70, 0.34)',
-      landFill: '#E6DFCE',
-      landInnerShade: '#D7CEBA',
-      landGlow: 'rgba(255, 252, 242, 0.3)',
-      borderStroke: 'rgba(32, 42, 54, 0.56)',
-      coastStroke: 'rgba(20, 28, 38, 0.88)',
-      atmoColor: [0.65, 0.86, 1.0],
-      atmoIntensity: 0.46,
-      bgHex: 0x0a1524,
-      specularHex: 0x2b6296
+      shelfGlow: 'rgba(125, 211, 252, 0.28)',
+      landFill: '#E8E1D0',
+      landInnerShade: '#D9D0BC',
+      borderStroke: 'rgba(28, 38, 50, 0.58)',
+      coastStroke: 'rgba(18, 25, 36, 0.90)',
+      atmoColor: [0.62, 0.86, 1.0],
+      atmoIntensity: 0.50,
+      bgHex: 0x091423,
+      specularHex: 0x2d68a1
     },
     obsidian: {
       name: 'NUIT OBSIDIENNE',
-      oceanTop: '#0D1119',
-      oceanMid: '#080B10',
+      oceanTop: '#0D121B',
+      oceanMid: '#070A10',
       gridColor: 'rgba(242, 238, 229, 0.045)',
-      equatorColor: 'rgba(255, 59, 29, 0.24)',
-      landFill: '#28303E',
-      landInnerShade: '#202733',
-      landGlow: 'rgba(242, 238, 229, 0.16)',
-      borderStroke: 'rgba(242, 238, 229, 0.42)',
-      coastStroke: 'rgba(242, 238, 229, 0.78)',
+      equatorColor: 'rgba(255, 70, 42, 0.26)',
+      shelfGlow: 'rgba(204, 255, 0, 0.12)',
+      landFill: '#293242',
+      landInnerShade: '#212836',
+      borderStroke: 'rgba(242, 238, 229, 0.44)',
+      coastStroke: 'rgba(242, 238, 229, 0.82)',
       atmoColor: [0.95, 0.92, 0.85],
-      atmoIntensity: 0.42,
-      bgHex: 0x06080c,
-      specularHex: 0x1b2434
+      atmoIntensity: 0.45,
+      bgHex: 0x05070c,
+      specularHex: 0x1d2738
     }
   };
 
@@ -4997,76 +5975,75 @@ button, input, select {
     const primaryMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(colorHex),
       emissive: new THREE.Color(colorHex),
-      emissiveIntensity: 0.42,
+      emissiveIntensity: 0.55,
       metalness: 0.65,
-      roughness: 0.22
+      roughness: 0.2
     });
     const darkMat = new THREE.MeshStandardMaterial({
-      color: 0x181c26,
-      metalness: 0.82,
-      roughness: 0.28
+      color: 0x161c28,
+      metalness: 0.85,
+      roughness: 0.25
     });
     const glowMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color(colorHex),
       transparent: true,
-      opacity: 0.88
+      opacity: 0.92
     });
 
     if (type === 'satellite') {
-      const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), darkMat);
-      const wings = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.008, 0.048), primaryMat);
-      const dish = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.025, 10), primaryMat);
-      dish.position.y = -0.042;
+      const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.044, 0), darkMat);
+      const wings = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.008, 0.05), primaryMat);
+      const dish = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.028, 12), primaryMat);
+      dish.position.y = -0.044;
       group.add(body, wings, dish);
     } else if (type === 'prism') {
-      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.052, 0), primaryMat);
-      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.007, 8, 28), glowMat);
-      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.005, 8, 24), darkMat);
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.056, 0), primaryMat);
+      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.007, 8, 28), glowMat);
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.005, 8, 24), darkMat);
       ring2.rotation.x = Math.PI / 2;
       group.add(core, ring1, ring2);
     } else if (type === 'valkyrie') {
-      const hull = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.14, 4), darkMat);
+      const hull = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.15, 4), darkMat);
       hull.rotation.x = Math.PI / 2;
-      const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.01, 0.045), primaryMat);
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.01, 0.048), primaryMat);
       wingL.position.set(0, 0, -0.015);
-      const podL = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.09, 8), primaryMat);
+      const podL = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.095, 8), primaryMat);
       podL.rotation.x = Math.PI / 2;
-      podL.position.set(-0.058, 0, -0.015);
+      podL.position.set(-0.062, 0, -0.015);
       const podR = podL.clone();
-      podR.position.x = 0.058;
+      podR.position.x = 0.062;
       group.add(hull, wingL, podL, podR);
     } else if (type === 'crown') {
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 6), primaryMat);
-      const base = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.01, 8, 24), glowMat);
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.13, 6), primaryMat);
+      const base = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 8, 24), glowMat);
       base.rotation.x = Math.PI / 2;
       base.position.y = -0.02;
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 12), darkMat);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 12), darkMat);
       orb.position.y = -0.02;
       group.add(spire, base, orb);
     } else {
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.145, 5), primaryMat);
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.155, 5), primaryMat);
       nose.rotation.x = Math.PI / 2;
-      const delta = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.009, 0.065), darkMat);
+      const delta = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.009, 0.068), darkMat);
       delta.position.z = -0.025;
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.045, 0.05), primaryMat);
-      fin.position.set(0, 0.02, -0.035);
-      const thruster = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), glowMat);
-      thruster.position.z = -0.07;
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.048, 0.052), primaryMat);
+      fin.position.set(0, 0.022, -0.035);
+      const thruster = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), glowMat);
+      thruster.position.z = -0.075;
       group.add(nose, delta, fin, thruster);
     }
 
     const halo = new THREE.Mesh(
-      new THREE.RingGeometry(0.085, 0.098, 24),
+      new THREE.RingGeometry(0.09, 0.104, 28),
       new THREE.MeshBasicMaterial({
         color: new THREE.Color(colorHex),
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.42
+        opacity: 0.45
       })
     );
     halo.rotation.x = Math.PI / 2;
     group.add(halo);
-
     return group;
   }
 
@@ -5076,11 +6053,10 @@ button, input, select {
       this.worldMap = worldMap;
       this.callbacks = callbacks;
       this.themeKey = 'tactical';
-      this.cloudsEnabled = false; // OFF by default for 10/10 geographic clarity!
+      this.cloudsEnabled = false;
       this.isBossMode = false;
       this.interactive = true;
 
-      // Smooth cinematic camera spherical coordinates
       this.camLat = 26;
       this.camLon = 10;
       this.camDist = 5.15;
@@ -5092,6 +6068,11 @@ button, input, select {
       this.velLon = 0;
       this.autoSpin = true;
 
+      // 3D Camera Shake state
+      this.shakeMag = 0;
+      this.shakeAge = 0;
+      this.shakeDur = 0.35;
+
       // Pointer drag state
       this.isDragging = false;
       this.lastPointerPos = { x: 0, y: 0 };
@@ -5101,19 +6082,20 @@ button, input, select {
       this.hoveredCountryId = null;
       this.lastHoverCheck = 0;
 
-      // Dynamic 3D scene elements
+      // Dynamic 3D scene groups & VFX pools
       this.revealGroup = new THREE.Group();
       this.radarGroup = new THREE.Group();
       this.hoverGroup = new THREE.Group();
       this.previewGroup = new THREE.Group();
       this.particles = [];
       this.shockwaves = [];
-      this.animatedArcs = []; // progressive draw-in geodesic laser tubes!
+      this.orbitalBeams = []; // fading laser strike beams from space!
+      this.animatedArcs = []; // dual-core plasma tubes + flying photon orbs!
+      this.holoPulseMeshes = [];
       this.avatars = new Map();
       this.screenPins = [];
       this.pinLayerEl = null;
 
-      // Reveal canvas overlay for illuminating exact country interiors
       this.highlightCanvas = document.createElement('canvas');
       this.highlightCanvas.width = 2048;
       this.highlightCanvas.height = 1024;
@@ -5121,7 +6103,7 @@ button, input, select {
       this.highlightTexture = null;
 
       this._initThree();
-      this._initStarfieldAndRings();
+      this._initSpaceEnvironment();
       this._initGlobe();
       this._initReticle();
       this._initInput();
@@ -5133,7 +6115,7 @@ button, input, select {
       const h = this.container.clientHeight || window.innerHeight;
 
       this.scene = new THREE.Scene();
-      this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 200);
+      this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 220);
 
       this.renderer = new THREE.WebGLRenderer({
         antialias: true,
@@ -5150,15 +6132,14 @@ button, input, select {
       this.pinLayerEl.className = 'globe-pin-layer';
       this.container.appendChild(this.pinLayerEl);
 
-      // Clean high-clarity studio lighting (even illumination so dark hemisphere is still readable!)
       this.ambientLight = new THREE.AmbientLight(0xf6f8fc, 1.55);
       this.scene.add(this.ambientLight);
 
-      this.sunLight = new THREE.DirectionalLight(0xfff9ee, 0.85);
+      this.sunLight = new THREE.DirectionalLight(0xfff9ee, 0.9);
       this.sunLight.position.set(6, 5, 8);
       this.scene.add(this.sunLight);
 
-      this.fillLight = new THREE.DirectionalLight(0x9ec5ff, 0.35);
+      this.fillLight = new THREE.DirectionalLight(0x88c0ff, 0.42);
       this.fillLight.position.set(-7, -3, -6);
       this.scene.add(this.fillLight);
 
@@ -5177,45 +6158,63 @@ button, input, select {
       window.addEventListener('resize', this._onResize);
     }
 
-    _initStarfieldAndRings() {
-      const starCount = 1100;
+    _initSpaceEnvironment() {
+      // 2-layer parallax starfield (colored giant stars + deep dust stars)
+      const starCount = 1500;
       const positions = new Float32Array(starCount * 3);
+      const colors = new Float32Array(starCount * 3);
       for (let i = 0; i < starCount; i++) {
-        const r = 28 + Math.random() * 65;
+        const r = 24 + Math.random() * 75;
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
         positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
         positions[i * 3 + 1] = r * Math.cos(phi);
         positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+        const c = Math.random();
+        if (c < 0.7) { colors[i * 3] = 0.88; colors[i * 3 + 1] = 0.93; colors[i * 3 + 2] = 1.0; }
+        else if (c < 0.86) { colors[i * 3] = 1.0; colors[i * 3 + 1] = 0.82; colors[i * 3 + 2] = 0.56; }
+        else { colors[i * 3] = 0.72; colors[i * 3 + 1] = 1.0; colors[i * 3 + 2] = 0.65; }
       }
       const starGeo = new THREE.BufferGeometry();
       starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       this.starfield = new THREE.Points(
         starGeo,
         new THREE.PointsMaterial({
-          color: 0xe2e8f4,
-          size: 0.14,
+          size: 0.16,
+          vertexColors: true,
           transparent: true,
-          opacity: 0.55,
+          opacity: 0.68,
           sizeAttenuation: true
         })
       );
       this.scene.add(this.starfield);
 
-      // Subtle, tasteful orbital compass ring far enough to frame the planet without distraction
-      this.orbitalRingGroup = new THREE.Group();
-      const ring1 = new THREE.Mesh(
-        new THREE.RingGeometry(GLOBE_RADIUS * 1.28, GLOBE_RADIUS * 1.283, 128),
-        new THREE.MeshBasicMaterial({
-          color: 0xf2eee5,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.08
-        })
-      );
-      ring1.rotation.x = Math.PI / 2;
-      this.orbitalRingGroup.add(ring1);
-      this.scene.add(this.orbitalRingGroup);
+      // Dual counter-rotating Esport Holographic Telemetry Gyro Rings!
+      this.outerGyro = new THREE.Group();
+      this.innerGyro = new THREE.Group();
+
+      const segMat1 = new THREE.MeshBasicMaterial({ color: 0x9ec5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.14 });
+      const segMat2 = new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true, opacity: 0.18 });
+      for (let i = 0; i < 4; i++) {
+        const arc1 = new THREE.Mesh(
+          new THREE.RingGeometry(GLOBE_RADIUS * 1.32, GLOBE_RADIUS * 1.326, 36, 1, i * Math.PI * 0.5 + 0.15, Math.PI * 0.32),
+          segMat1
+        );
+        arc1.rotation.x = Math.PI / 2;
+        this.outerGyro.add(arc1);
+      }
+      for (let i = 0; i < 3; i++) {
+        const arc2 = new THREE.Mesh(
+          new THREE.RingGeometry(GLOBE_RADIUS * 1.24, GLOBE_RADIUS * 1.245, 28, 1, i * (Math.PI * 2 / 3), Math.PI * 0.25),
+          segMat2
+        );
+        arc2.rotation.x = Math.PI / 2.25;
+        arc2.rotation.z = 0.35;
+        this.innerGyro.add(arc2);
+      }
+      this.scene.add(this.outerGyro, this.innerGyro);
     }
 
     _bakeWorldTextures(themeKey) {
@@ -5235,29 +6234,25 @@ button, input, select {
       ctx.fillStyle = oceanGrad;
       ctx.fillRect(0, 0, W, H);
 
-      // Clean subtle graticule grid
+      // Subtle latitude/longitude graticule
       ctx.strokeStyle = t.gridColor;
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       for (let lon = -180; lon <= 180; lon += 15) {
         const x = ((lon + 180) / 360) * W;
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, H);
+        ctx.moveTo(x, 0); ctx.lineTo(x, H);
       }
       for (let lat = -75; lat <= 75; lat += 15) {
         const y = ((90 - lat) / 180) * H;
-        ctx.moveTo(0, y);
-        ctx.lineTo(W, y);
+        ctx.moveTo(0, y); ctx.lineTo(W, y);
       }
       ctx.stroke();
 
-      // Subtle Equator line
       ctx.strokeStyle = t.equatorColor;
       ctx.lineWidth = 1.8;
       ctx.setLineDash([14, 12]);
       ctx.beginPath();
-      ctx.moveTo(0, H * 0.5);
-      ctx.lineTo(W, H * 0.5);
+      ctx.moveTo(0, H * 0.5); ctx.lineTo(W, H * 0.5);
       ctx.stroke();
       ctx.setLineDash([]);
 
@@ -5265,7 +6260,7 @@ button, input, select {
       specCanvas.width = 1024;
       specCanvas.height = 512;
       const sctx = specCanvas.getContext('2d');
-      sctx.fillStyle = '#484848';
+      sctx.fillStyle = '#4c4c4c';
       sctx.fillRect(0, 0, 1024, 512);
 
       const traceCountry = (c, scaleX, scaleY, geom) => {
@@ -5286,7 +6281,17 @@ button, input, select {
         }
       };
 
-      // Pass 1: High-contrast landmasses + gentle subtle alternating tone so neighboring countries stand out!
+      // Pass 0: Coastal bathymetry outer luminous shelf halo!
+      ctx.save();
+      ctx.strokeStyle = t.shelfGlow;
+      ctx.lineWidth = 14;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (const geom of this.worldMap.values()) traceCountry(ctx, W, H, geom);
+      ctx.stroke();
+      ctx.restore();
+
+      // Pass 1: High-contrast alternating landmasses
       let idx = 0;
       for (const geom of this.worldMap.values()) {
         ctx.fillStyle = idx % 2 === 0 ? t.landFill : t.landInnerShade;
@@ -5324,7 +6329,6 @@ button, input, select {
         }
       }
 
-      // Specular land mask
       sctx.fillStyle = '#060606';
       for (const geom of this.worldMap.values()) {
         for (const rings of geom.polygons) {
@@ -5334,7 +6338,7 @@ button, input, select {
         }
       }
 
-      // Pass 2: Ultra-crisp country borders & coastlines (ZERO text labels!)
+      // Pass 2: Ultra-crisp borders & coastlines
       ctx.save();
       ctx.strokeStyle = t.borderStroke;
       ctx.lineWidth = 2.4;
@@ -5395,7 +6399,7 @@ button, input, select {
         map: mapTex,
         specularMap: specTex,
         specular: new THREE.Color(t.specularHex),
-        shininess: 14
+        shininess: 16
       });
       this.earthMesh = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_RADIUS, 96, 64), this.earthMat);
       this.scene.add(this.earthMesh);
@@ -5425,13 +6429,13 @@ button, input, select {
       this.cloudMesh.visible = this.cloudsEnabled;
       this.scene.add(this.cloudMesh);
 
-      // Smooth Fresnel Atmosphere Halo
+      // Rich Fresnel Atmosphere Halo Shader
       this.atmoUniforms = {
         uColor: { value: new THREE.Vector3(...t.atmoColor) },
         uIntensity: { value: t.atmoIntensity }
       };
       this.atmoMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(GLOBE_RADIUS * 1.125, 64, 48),
+        new THREE.SphereGeometry(GLOBE_RADIUS * 1.135, 64, 48),
         new THREE.ShaderMaterial({
           uniforms: this.atmoUniforms,
           vertexShader: `
@@ -5446,8 +6450,8 @@ button, input, select {
             uniform float uIntensity;
             varying vec3 vNormal;
             void main() {
-              float rim = pow(0.67 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.2);
-              gl_FragColor = vec4(uColor, clamp(rim * uIntensity, 0.0, 0.92));
+              float rim = pow(0.69 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.0);
+              gl_FragColor = vec4(uColor, clamp(rim * uIntensity, 0.0, 0.95));
             }
           `,
           blending: THREE.AdditiveBlending,
@@ -5462,24 +6466,28 @@ button, input, select {
     _initReticle() {
       this.reticleGroup = new THREE.Group();
       const outerRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.044, 0.054, 32),
-        new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+        new THREE.RingGeometry(0.046, 0.056, 36),
+        new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true, opacity: 0.96 })
+      );
+      const innerRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.022, 0.026, 24),
+        new THREE.MeshBasicMaterial({ color: 0xff462a, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
       );
       const innerDot = new THREE.Mesh(
-        new THREE.CircleGeometry(0.011, 16),
-        new THREE.MeshBasicMaterial({ color: 0xff462a, side: THREE.DoubleSide })
+        new THREE.CircleGeometry(0.009, 16),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
       );
       const crossPts = [
-        new THREE.Vector3(-0.082, 0, 0), new THREE.Vector3(-0.056, 0, 0),
-        new THREE.Vector3(0.056, 0, 0), new THREE.Vector3(0.082, 0, 0),
-        new THREE.Vector3(0, -0.082, 0), new THREE.Vector3(0, -0.056, 0),
-        new THREE.Vector3(0, 0.056, 0), new THREE.Vector3(0, 0.082, 0)
+        new THREE.Vector3(-0.088, 0, 0), new THREE.Vector3(-0.058, 0, 0),
+        new THREE.Vector3(0.058, 0, 0), new THREE.Vector3(0.088, 0, 0),
+        new THREE.Vector3(0, -0.088, 0), new THREE.Vector3(0, -0.058, 0),
+        new THREE.Vector3(0, 0.058, 0), new THREE.Vector3(0, 0.088, 0)
       ];
       const cross = new THREE.LineSegments(
         new THREE.BufferGeometry().setFromPoints(crossPts),
-        new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
+        new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 })
       );
-      this.reticleGroup.add(outerRing, innerDot, cross);
+      this.reticleGroup.add(outerRing, innerRing, innerDot, cross);
       this.reticleGroup.visible = false;
       this.scene.add(this.reticleGroup);
     }
@@ -5608,12 +6616,7 @@ button, input, select {
       if (!countryId) return;
       const geom = this.worldMap.get(countryId);
       if (!geom) return;
-      // Crisp bright gold-ivory outline when hovering over a country (zero name revealed!)
-      const mat = new THREE.LineBasicMaterial({
-        color: 0xffd166,
-        transparent: true,
-        opacity: 0.92
-      });
+      const mat = new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.95 });
       this._addCountryLinesToGroup(geom, this.hoverGroup, GLOBE_RADIUS * 1.006, mat);
     }
 
@@ -5626,10 +6629,84 @@ button, input, select {
             const v = global.TBGeo.latLonToVec3(ring[i][1], ring[i][0], radius);
             pts[i] = new THREE.Vector3(v.x, v.y, v.z);
           }
-          const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
-          group.add(new THREE.LineLoop(lineGeo, material));
+          group.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), material));
         }
       }
+    }
+
+    /**
+     * 3D Multi-Tier Raised Hologram Country Levitation + Vertical Energy Curtain!
+     */
+    _addCountryHologram(geom, colorHex) {
+      const c = new THREE.Color(colorHex);
+      const tiers = [
+        { r: GLOBE_RADIUS * 1.006, op: 1.0 },
+        { r: GLOBE_RADIUS * 1.02, op: 0.62 },
+        { r: GLOBE_RADIUS * 1.036, op: 0.34 }
+      ];
+      for (const tier of tiers) {
+        const mat = new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: tier.op });
+        this._addCountryLinesToGroup(geom, this.revealGroup, tier.r, mat);
+        this.holoPulseMeshes.push({ mat, baseOp: tier.op });
+      }
+
+      // Vertical holographic light-curtain pillars sampled around the country perimeter
+      const pillarPts = [];
+      for (const rings of geom.polygons) {
+        const outer = rings[0];
+        if (!outer || outer.length < 4) continue;
+        const step = Math.max(1, Math.floor(outer.length / 26));
+        for (let i = 0; i < outer.length; i += step) {
+          const pLow = global.TBGeo.latLonToVec3(outer[i][1], outer[i][0], GLOBE_RADIUS * 1.004);
+          const pHigh = global.TBGeo.latLonToVec3(outer[i][1], outer[i][0], GLOBE_RADIUS * 1.044);
+          pillarPts.push(new THREE.Vector3(pLow.x, pLow.y, pLow.z), new THREE.Vector3(pHigh.x, pHigh.y, pHigh.z));
+        }
+      }
+      if (pillarPts.length > 0) {
+        const pMat = new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.42 });
+        const segs = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pillarPts), pMat);
+        this.revealGroup.add(segs);
+        this.holoPulseMeshes.push({ mat: pMat, baseOp: 0.42 });
+      }
+    }
+
+    /**
+     * Spawn an Orbital Strike Laser Beam shooting from high orbit down to (lat, lon)!
+     */
+    _spawnOrbitalBeam(lat, lon, colorHex, dur = 0.85) {
+      const v = global.TBGeo.latLonToVec3(lat, lon, 1);
+      const normal = new THREE.Vector3(v.x, v.y, v.z).normalize();
+      const beamH = 2.6;
+
+      const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 });
+      const glowMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(colorHex),
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const group = new THREE.Group();
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, beamH, 10), coreMat);
+      const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.055, beamH, 12), glowMat);
+      group.add(core, glow);
+      group.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + beamH * 0.5));
+      group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+      this.scene.add(group);
+      this.orbitalBeams.push({ group, coreMat, glowMat, age: 0, dur });
+    }
+
+    triggerShake(magnitude = 0.04, duration = 0.38) {
+      this.shakeMag = Math.max(this.shakeMag, magnitude);
+      this.shakeAge = 0;
+      this.shakeDur = duration;
+    }
+
+    playWarpEntry() {
+      this.camDist = 9.4;
+      this.targetCamDist = 5.1;
+      this.camEaseSpeed = 1.65;
     }
 
     setTheme(themeKey) {
@@ -5660,7 +6737,7 @@ button, input, select {
       const t = THEMES[this.themeKey];
       if (active) {
         this.atmoUniforms.uColor.value.set(1.0, 0.25, 0.14);
-        this.atmoUniforms.uIntensity.value = 0.82;
+        this.atmoUniforms.uIntensity.value = 0.88;
       } else {
         this.atmoUniforms.uColor.value.set(...t.atmoColor);
         this.atmoUniforms.uIntensity.value = t.atmoIntensity;
@@ -5679,14 +6756,11 @@ button, input, select {
       this.autoSpin = val;
     }
 
-    /**
-     * Smooth, deliberate cinematic swoop toward (lat, lon)!
-     */
-    focusLatLon(lat, lon, dist = 3.75, slowCinematic = true) {
+    focusLatLon(lat, lon, dist = 3.7, slowCinematic = true) {
       this.autoSpin = false;
       this.velLat = 0;
       this.velLon = 0;
-      this.camEaseSpeed = slowCinematic ? 2.6 : 6.5;
+      this.camEaseSpeed = slowCinematic ? 2.4 : 6.5;
       this.targetCamLat = Math.max(-78, Math.min(78, lat));
       let diff = ((lon - this.targetCamLon + 540) % 360) - 180;
       this.targetCamLon += diff;
@@ -5709,7 +6783,7 @@ button, input, select {
     }
 
     resetOverview() {
-      this.camEaseSpeed = 3.6;
+      this.camEaseSpeed = 3.4;
       this.targetCamDist = 5.1;
       this.targetCamLat = 24;
     }
@@ -5719,6 +6793,7 @@ button, input, select {
       for (const [id, av] of this.avatars.entries()) {
         if (!activeIds.has(id)) {
           this.scene.remove(av.mesh);
+          if (av.trailLine) this.scene.remove(av.trailLine);
           this.avatars.delete(id);
         }
       }
@@ -5728,41 +6803,67 @@ button, input, select {
           existing.locked = Boolean(p.hasGuessed);
           return;
         }
-        if (existing) this.scene.remove(existing.mesh);
+        if (existing) {
+          this.scene.remove(existing.mesh);
+          if (existing.trailLine) this.scene.remove(existing.trailLine);
+        }
         const mesh = buildAvatarMesh(p.avatar || 'interceptor', p.color || '#CCFF00');
         this.scene.add(mesh);
+
+        // Luminous 3D engine ribbon trail!
+        const trailLen = 28;
+        const trailPositions = new Float32Array(trailLen * 3);
+        const trailGeo = new THREE.BufferGeometry();
+        trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+        const trailLine = new THREE.Line(
+          trailGeo,
+          new THREE.LineBasicMaterial({
+            color: new THREE.Color(p.color || '#CCFF00'),
+            transparent: true,
+            opacity: 0.62
+          })
+        );
+        this.scene.add(trailLine);
+
         this.avatars.set(p.id, {
           id: p.id,
           name: p.name,
           mesh,
+          trailLine,
+          trailHistory: [],
+          trailLen,
           modelType: p.avatar || 'interceptor',
           color: p.color || '#CCFF00',
           orbitAngle: (idx * Math.PI * 2) / Math.max(1, players.length) + 0.5,
-          orbitIncl: 0.32 + (idx % 3) * 0.34 * (idx % 2 === 0 ? 1 : -1),
+          orbitIncl: 0.34 + (idx % 3) * 0.34 * (idx % 2 === 0 ? 1 : -1),
           orbitRadius: GLOBE_RADIUS + 0.52 + (idx % 3) * 0.14,
-          orbitSpeed: 0.26 + (idx % 3) * 0.08,
+          orbitSpeed: 0.28 + (idx % 3) * 0.08,
           locked: Boolean(p.hasGuessed),
-          diveTarget: null
+          diveTarget: null,
+          barrelRoll: 0
         });
       });
     }
 
-    pulseAvatar(playerId, colorHex) {
+    pulseAvatar(playerId, colorHex, doRoll = false) {
       const av = this.avatars.get(playerId);
       if (!av) return;
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.05, 0.085, 24),
-        new THREE.MeshBasicMaterial({
-          color: new THREE.Color(colorHex || av.color),
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.92
-        })
-      );
-      ring.position.copy(av.mesh.position);
-      ring.lookAt(this.camera.position);
-      this.scene.add(ring);
-      this.shockwaves.push({ mesh: ring, age: 0, maxAge: 1.15, maxScale: 4.5, faceCam: true });
+      if (doRoll) av.barrelRoll = Math.PI * 4;
+      for (let k = 0; k < (doRoll ? 3 : 1); k++) {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.05, 0.085, 28),
+          new THREE.MeshBasicMaterial({
+            color: new THREE.Color(colorHex || av.color),
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.92
+          })
+        );
+        ring.position.copy(av.mesh.position);
+        ring.lookAt(this.camera.position);
+        this.scene.add(ring);
+        this.shockwaves.push({ mesh: ring, age: -k * 0.14, maxAge: 1.25, maxScale: 5.0 + k * 1.4, faceCam: true });
+      }
     }
 
     showOwnLockedPin(lat, lon, colorHex) {
@@ -5771,20 +6872,23 @@ button, input, select {
       const normal = new THREE.Vector3(v.x, v.y, v.z).normalize();
 
       const pillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.008, 0.017, 0.24, 12),
+        new THREE.CylinderGeometry(0.008, 0.018, 0.26, 12),
         new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex || '#CCFF00') })
       );
-      pillar.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.12));
+      pillar.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.13));
       pillar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
 
       const head = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.036, 0),
-        new THREE.MeshBasicMaterial({ color: 0xf6f8fc })
+        new THREE.OctahedronGeometry(0.038, 0),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
       );
-      head.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.25));
+      head.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.27));
 
       this.previewGroup.add(pillar, head);
-      this._spawnSurfaceShockwave(lat, lon, colorHex || '#CCFF00', 1.1, 3.8);
+      this._spawnOrbitalBeam(lat, lon, colorHex || '#CCFF00', 0.72);
+      this._spawnSurfaceShockwave(lat, lon, colorHex || '#CCFF00', 1.15, 4.2);
+      this._spawnSurfaceShockwave(lat, lon, '#FFFFFF', 0.85, 2.5);
+      this.triggerShake(0.028, 0.28);
     }
 
     clearPreviewPin() {
@@ -5795,17 +6899,17 @@ button, input, select {
       this.clearRadarZone();
       const angularRad = radiusKm / global.TBGeo.EARTH_RADIUS_KM;
       const ringR = GLOBE_RADIUS * Math.sin(angularRad);
-      const liftR = GLOBE_RADIUS * Math.cos(angularRad) + 0.014;
+      const liftR = GLOBE_RADIUS * Math.cos(angularRad) + 0.015;
       const normal = global.TBGeo.latLonToVec3(centerLat, centerLon, 1);
       const nVec = new THREE.Vector3(normal.x, normal.y, normal.z).normalize();
 
       const outer = new THREE.Mesh(
-        new THREE.RingGeometry(ringR * 0.96, ringR, 64),
+        new THREE.RingGeometry(ringR * 0.955, ringR, 64),
         new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
       );
       const fill = new THREE.Mesh(
         new THREE.CircleGeometry(ringR, 64),
-        new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true, opacity: 0.14, depthWrite: false })
+        new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true, opacity: 0.15, depthWrite: false })
       );
       const mid = new THREE.Mesh(
         new THREE.RingGeometry(ringR * 0.48, ringR * 0.5, 48),
@@ -5817,7 +6921,8 @@ button, input, select {
       holder.position.copy(nVec.clone().multiplyScalar(liftR));
       holder.lookAt(nVec.clone().multiplyScalar(liftR * 2));
       this.radarGroup.add(holder);
-      this.focusLatLon(centerLat, centerLon, 4.35, true);
+      this._spawnOrbitalBeam(centerLat, centerLon, '#CCFF00', 0.8);
+      this.focusLatLon(centerLat, centerLon, 4.3, true);
     }
 
     clearRadarZone() {
@@ -5829,6 +6934,7 @@ button, input, select {
       this.clearPreviewPin();
       this.clearRadarZone();
       this.animatedArcs = [];
+      this.holoPulseMeshes = [];
       this.highlightCtx.clearRect(0, 0, this.highlightCanvas.width, this.highlightCanvas.height);
       this.highlightTexture.needsUpdate = true;
       this.screenPins = [];
@@ -5841,38 +6947,37 @@ button, input, select {
       this.clearRadarZone();
       this._clearGroup(this.revealGroup);
       this.animatedArcs = [];
+      this.holoPulseMeshes = [];
       this.screenPins = [];
       if (this.pinLayerEl) this.pinLayerEl.innerHTML = '';
 
-      let focusLat = 0, focusLon = 0, focusDist = 3.65;
+      let focusLat = 0, focusLon = 0, focusDist = 3.6;
 
+      // 1. 3D Multi-tier Levitating Country Hologram!
       const countryGeom = question.countryId ? this.worldMap.get(question.countryId) : null;
       if (countryGeom) {
         this._paintCountryHighlight(
           countryGeom,
           question.targetType === 'country' ? '#CCFF00' : 'rgba(204,255,0,0.34)'
         );
-        const borderMat = new THREE.LineBasicMaterial({
-          color: question.targetType === 'country' ? 0xccff00 : 0xffb800,
-          transparent: true,
-          opacity: 0.98
-        });
-        this._addCountryLinesToGroup(countryGeom, this.revealGroup, GLOBE_RADIUS * 1.008, borderMat);
+        this._addCountryHologram(countryGeom, question.targetType === 'country' ? '#CCFF00' : '#FFB800');
       }
 
       if (question.targetType === 'point' && question.lat != null && question.lon != null) {
         focusLat = question.lat;
         focusLon = question.lon;
-        focusDist = 3.35;
+        focusDist = 3.3;
         this._addTargetBeacon(question.lat, question.lon, question.answerTitle);
       } else if (countryGeom) {
         const cInfo = global.TBCountries.BY_ID.get(question.countryId);
         focusLat = cInfo && cInfo.capLat != null ? cInfo.capLat : countryGeom.center.lat;
         focusLon = cInfo && cInfo.capLon != null ? cInfo.capLon : countryGeom.center.lon;
-        focusDist = countryGeom.totalArea > 80 ? 4.4 : countryGeom.totalArea > 15 ? 3.8 : 3.25;
-        this._spawnSurfaceShockwave(focusLat, focusLon, '#CCFF00', 1.7, 5.6);
+        focusDist = countryGeom.totalArea > 80 ? 4.35 : countryGeom.totalArea > 15 ? 3.75 : 3.2;
+        this._spawnOrbitalBeam(focusLat, focusLon, '#CCFF00', 1.15);
+        this._spawnSurfaceShockwave(focusLat, focusLon, '#CCFF00', 1.8, 6.2);
       }
 
+      // 2. Player Beacons + Ship Dives + Dual-Core Plasma Arcs + Flying Photon Orbs!
       let anyBullseye = false;
       results.forEach((r, idx) => {
         if (r.timedOut || r.clickLat == null || r.clickLon == null) return;
@@ -5880,57 +6985,104 @@ button, input, select {
 
         const av = this.avatars.get(r.playerId);
         if (av) {
-          const vDive = global.TBGeo.latLonToVec3(r.clickLat, r.clickLon, GLOBE_RADIUS + 0.36);
+          const vDive = global.TBGeo.latLonToVec3(r.clickLat, r.clickLon, GLOBE_RADIUS + 0.42);
           av.diveTarget = new THREE.Vector3(vDive.x, vDive.y, vDive.z);
         }
 
         const v = global.TBGeo.latLonToVec3(r.clickLat, r.clickLon, 1);
         const normal = new THREE.Vector3(v.x, v.y, v.z).normalize();
 
-        const pillarH = r.bullseye ? 0.34 : 0.23;
+        const pillarH = r.bullseye ? 0.36 : 0.25;
         const pillar = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.009, 0.018, pillarH, 10),
+          new THREE.CylinderGeometry(0.009, 0.02, pillarH, 12),
           new THREE.MeshBasicMaterial({ color: new THREE.Color(pColor) })
         );
         pillar.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + pillarH * 0.5));
         pillar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
 
         const cap = new THREE.Mesh(
-          new THREE.SphereGeometry(0.032, 12, 12),
-          new THREE.MeshBasicMaterial({ color: r.bullseye ? 0xccff00 : new THREE.Color(pColor) })
+          new THREE.OctahedronGeometry(0.038, 0),
+          new THREE.MeshBasicMaterial({ color: r.bullseye ? 0xccff00 : 0xffffff })
         );
         cap.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + pillarH));
-        this.revealGroup.add(pillar, cap);
-        this._spawnSurfaceShockwave(r.clickLat, r.clickLon, pColor, 1.35, 3.6);
 
-        // Progressive animated 3D geodesic laser beam from click -> nearest border!
+        const halo = new THREE.Mesh(
+          new THREE.RingGeometry(0.042, 0.058, 28),
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(pColor), side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+        );
+        halo.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS * 1.009));
+        halo.lookAt(normal.clone().multiplyScalar(GLOBE_RADIUS * 2));
+
+        this.revealGroup.add(pillar, cap, halo);
+        this._spawnOrbitalBeam(r.clickLat, r.clickLon, pColor, 0.9);
+        this._spawnSurfaceShockwave(r.clickLat, r.clickLon, pColor, 1.45, 3.9);
+
         if (r.distKm > 1 && r.nearestLat != null && r.nearestLon != null) {
           const arcPts = global.TBGeo.sampleGeodesicArc(
-            r.clickLat, r.clickLon, r.nearestLat, r.nearestLon, GLOBE_RADIUS * 1.008, 48
+            r.clickLat, r.clickLon, r.nearestLat, r.nearestLon, GLOBE_RADIUS * 1.01, 56
           );
           const curve = new THREE.CatmullRomCurve3(arcPts.map((pt) => new THREE.Vector3(pt.x, pt.y, pt.z)));
-          const tubeGeo = new THREE.TubeGeometry(curve, 48, 0.01, 6, false);
-          const totalIndices = tubeGeo.index ? tubeGeo.index.count : tubeGeo.attributes.position.count;
-          tubeGeo.setDrawRange(0, 0);
-          const tubeMesh = new THREE.Mesh(
-            tubeGeo,
-            new THREE.MeshBasicMaterial({ color: new THREE.Color(pColor), transparent: true, opacity: 0.94 })
+
+          // Outer glowing plasma sheath + inner white core!
+          const outerGeo = new THREE.TubeGeometry(curve, 56, 0.018, 8, false);
+          const innerGeo = new THREE.TubeGeometry(curve, 56, 0.006, 6, false);
+          const outerTotal = outerGeo.index ? outerGeo.index.count : outerGeo.attributes.position.count;
+          const innerTotal = innerGeo.index ? innerGeo.index.count : innerGeo.attributes.position.count;
+          outerGeo.setDrawRange(0, 0);
+          innerGeo.setDrawRange(0, 0);
+
+          const outerMesh = new THREE.Mesh(
+            outerGeo,
+            new THREE.MeshBasicMaterial({
+              color: new THREE.Color(pColor),
+              transparent: true,
+              opacity: 0.55,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false
+            })
           );
-          this.revealGroup.add(tubeMesh);
+          const innerMesh = new THREE.Mesh(
+            innerGeo,
+            new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 })
+          );
+
+          // Blazing 3D Photon Pulse Orb flying along the curve!
+          const orb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.038, 12, 12),
+            new THREE.MeshBasicMaterial({ color: 0xffffff })
+          );
+          const orbHalo = new THREE.Mesh(
+            new THREE.SphereGeometry(0.068, 12, 12),
+            new THREE.MeshBasicMaterial({
+              color: new THREE.Color(pColor),
+              transparent: true,
+              opacity: 0.5,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false
+            })
+          );
+          orb.add(orbHalo);
+          orb.visible = false;
+
+          this.revealGroup.add(outerMesh, innerMesh, orb);
           this.animatedArcs.push({
-            geo: tubeGeo,
-            totalIndices,
-            age: -idx * 0.14,
-            duration: 0.95,
+            curve,
+            outerGeo,
+            innerGeo,
+            outerTotal,
+            innerTotal,
+            orb,
+            age: -idx * 0.22 - 0.15,
+            duration: 1.08,
             hitLat: r.nearestLat,
             hitLon: r.nearestLon,
             hitColor: pColor,
             impactSpawned: false
           });
 
-          const nb = global.TBGeo.latLonToVec3(r.nearestLat, r.nearestLon, GLOBE_RADIUS * 1.012);
+          const nb = global.TBGeo.latLonToVec3(r.nearestLat, r.nearestLon, GLOBE_RADIUS * 1.014);
           const nbDot = new THREE.Mesh(
-            new THREE.SphereGeometry(0.023, 10, 10),
+            new THREE.SphereGeometry(0.026, 10, 10),
             new THREE.MeshBasicMaterial({ color: 0xccff00 })
           );
           nbDot.position.set(nb.x, nb.y, nb.z);
@@ -5941,7 +7093,7 @@ button, input, select {
         }
 
         const distTxt = r.bullseye ? 'BULLSEYE' : `${Math.round(r.distKm).toLocaleString('fr-FR')} km`;
-        this._addScreenPin(r.clickLat, r.clickLon, GLOBE_RADIUS + pillarH + 0.08, {
+        this._addScreenPin(r.clickLat, r.clickLon, GLOBE_RADIUS + pillarH + 0.09, {
           name: r.name,
           sub: `${distTxt} • +${r.points}`,
           color: pColor,
@@ -5949,7 +7101,12 @@ button, input, select {
         });
       });
 
-      if (anyBullseye) this._spawnFireworks(focusLat, focusLon, '#CCFF00');
+      if (anyBullseye) {
+        this._spawnFireworks(focusLat, focusLon, '#CCFF00');
+        this.triggerShake(0.055, 0.5);
+      } else {
+        this.triggerShake(0.025, 0.3);
+      }
       this.focusLatLon(focusLat, focusLon, focusDist, true);
     }
 
@@ -5960,7 +7117,7 @@ button, input, select {
       ctx.clearRect(0, 0, W, H);
       ctx.save();
       ctx.fillStyle = fillStyle;
-      ctx.globalAlpha = 0.48;
+      ctx.globalAlpha = 0.52;
       for (const rings of geom.polygons) {
         ctx.beginPath();
         for (const ring of rings) {
@@ -6001,28 +7158,30 @@ button, input, select {
       const normal = new THREE.Vector3(v.x, v.y, v.z).normalize();
 
       const spire = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.007, 0.022, 0.5, 12),
-        new THREE.MeshBasicMaterial({ color: 0xccff00, transparent: true, opacity: 0.95 })
+        new THREE.CylinderGeometry(0.007, 0.026, 0.56, 12),
+        new THREE.MeshBasicMaterial({ color: 0xccff00, transparent: true, opacity: 0.96 })
       );
-      spire.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.25));
+      spire.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.28));
       spire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
 
       const diamond = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.054, 0),
-        new THREE.MeshBasicMaterial({ color: 0xccff00 })
+        new THREE.OctahedronGeometry(0.06, 0),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
       );
-      diamond.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.52));
+      diamond.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.58));
 
       const baseRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.032, 0.068, 32),
+        new THREE.RingGeometry(0.036, 0.078, 36),
         new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide })
       );
       baseRing.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS * 1.008));
       baseRing.lookAt(normal.clone().multiplyScalar(GLOBE_RADIUS * 2));
 
       this.revealGroup.add(spire, diamond, baseRing);
-      this._spawnSurfaceShockwave(lat, lon, '#CCFF00', 1.75, 6.2);
-      this._addScreenPin(lat, lon, GLOBE_RADIUS + 0.58, {
+      this._spawnOrbitalBeam(lat, lon, '#CCFF00', 1.25);
+      this._spawnSurfaceShockwave(lat, lon, '#CCFF00', 1.85, 6.8);
+      this._spawnSurfaceShockwave(lat, lon, '#FFFFFF', 1.2, 4.0);
+      this._addScreenPin(lat, lon, GLOBE_RADIUS + 0.64, {
         name: label,
         sub: 'CIBLE EXACTE',
         color: '#CCFF00',
@@ -6048,15 +7207,15 @@ button, input, select {
       });
     }
 
-    _spawnSurfaceShockwave(lat, lon, colorHex, maxAge = 1.4, maxScale = 4.4) {
-      const v = global.TBGeo.latLonToVec3(lat, lon, GLOBE_RADIUS * 1.01);
+    _spawnSurfaceShockwave(lat, lon, colorHex, maxAge = 1.45, maxScale = 4.6) {
+      const v = global.TBGeo.latLonToVec3(lat, lon, GLOBE_RADIUS * 1.012);
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.03, 0.048, 32),
+        new THREE.RingGeometry(0.032, 0.052, 36),
         new THREE.MeshBasicMaterial({
           color: new THREE.Color(colorHex),
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.92
+          opacity: 0.94
         })
       );
       ring.position.set(v.x, v.y, v.z);
@@ -6068,7 +7227,7 @@ button, input, select {
     _spawnFireworks(lat, lon, colorHex) {
       const origin = global.TBGeo.latLonToVec3(lat, lon, GLOBE_RADIUS * 1.02);
       const normal = new THREE.Vector3(origin.x, origin.y, origin.z).normalize();
-      const count = 56;
+      const count = 80;
       const positions = new Float32Array(count * 3);
       const velocities = [];
       for (let i = 0; i < count; i++) {
@@ -6076,20 +7235,20 @@ button, input, select {
         positions[i * 3 + 1] = origin.y;
         positions[i * 3 + 2] = origin.z;
         const rand = new THREE.Vector3(
-          (Math.random() - 0.5) * 1.5,
-          (Math.random() - 0.5) * 1.5,
-          (Math.random() - 0.5) * 1.5
+          (Math.random() - 0.5) * 1.65,
+          (Math.random() - 0.5) * 1.65,
+          (Math.random() - 0.5) * 1.65
         );
-        velocities.push(normal.clone().multiplyScalar(0.75 + Math.random() * 0.95).add(rand).multiplyScalar(0.72));
+        velocities.push(normal.clone().multiplyScalar(0.85 + Math.random() * 1.1).add(rand).multiplyScalar(0.78));
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       const pts = new THREE.Points(
         geo,
-        new THREE.PointsMaterial({ color: new THREE.Color(colorHex), size: 0.055, transparent: true, opacity: 1 })
+        new THREE.PointsMaterial({ color: new THREE.Color(colorHex), size: 0.065, transparent: true, opacity: 1 })
       );
       this.scene.add(pts);
-      this.particles.push({ mesh: pts, velocities, age: 0, maxAge: 1.85 });
+      this.particles.push({ mesh: pts, velocities, age: 0, maxAge: 2.1 });
     }
 
     _clearGroup(group) {
@@ -6112,7 +7271,7 @@ button, input, select {
       this._lastTime = now;
 
       if (this.autoSpin) {
-        this.targetCamLon += dt * 5.2;
+        this.targetCamLon += dt * 5.0;
       } else if (!this.isDragging) {
         this.targetCamLon += this.velLon;
         this.targetCamLat = Math.max(-83, Math.min(83, this.targetCamLat + this.velLat));
@@ -6120,43 +7279,90 @@ button, input, select {
         this.velLat *= 0.91;
       }
 
-      // Smooth exponential camera damping (slower & cinematic during reveals!)
       const alpha = 1 - Math.exp(-this.camEaseSpeed * dt);
       this.camLat += (this.targetCamLat - this.camLat) * alpha;
       this.camLon += (this.targetCamLon - this.camLon) * alpha;
       this.camDist += (this.targetCamDist - this.camDist) * alpha;
 
       const camPos = global.TBGeo.latLonToVec3(this.camLat, this.camLon, this.camDist);
-      this.camera.position.set(camPos.x, camPos.y, camPos.z);
+      let sx = 0, sy = 0, sz = 0;
+      if (this.shakeMag > 0.001) {
+        this.shakeAge += dt;
+        const p = Math.min(1, this.shakeAge / this.shakeDur);
+        const cur = this.shakeMag * (1 - p) * (1 - p);
+        sx = (Math.random() - 0.5) * cur * 2;
+        sy = (Math.random() - 0.5) * cur * 2;
+        sz = (Math.random() - 0.5) * cur * 2;
+        if (p >= 1) this.shakeMag = 0;
+      }
+      this.camera.position.set(camPos.x + sx, camPos.y + sy, camPos.z + sz);
       this.camera.lookAt(0, 0, 0);
 
       if (this.cloudMesh && this.cloudsEnabled) this.cloudMesh.rotation.y += dt * 0.01;
-      if (this.orbitalRingGroup) this.orbitalRingGroup.rotation.y += dt * 0.025;
-      if (this.starfield) this.starfield.rotation.y -= dt * 0.0025;
-      if (this.reticleGroup && this.reticleGroup.visible) this.reticleGroup.children[0].rotation.z += dt * 1.1;
+      if (this.outerGyro) this.outerGyro.rotation.y += dt * 0.06;
+      if (this.innerGyro) this.innerGyro.rotation.y -= dt * 0.095;
+      if (this.starfield) this.starfield.rotation.y -= dt * 0.003;
+      if (this.reticleGroup && this.reticleGroup.visible) {
+        this.reticleGroup.children[0].rotation.z += dt * 1.2;
+        this.reticleGroup.children[1].rotation.z -= dt * 1.8;
+      }
 
-      // Progressive geodesic laser arc tracing animation!
-      for (const arc of this.animatedArcs) {
-        if (arc.age >= arc.duration) continue;
-        arc.age += dt;
-        const p = Math.max(0, Math.min(1, arc.age / arc.duration));
-        const eased = 1 - Math.pow(1 - p, 3);
-        const count = Math.floor(eased * arc.totalIndices);
-        arc.geo.setDrawRange(0, count);
-        if (p >= 1 && !arc.impactSpawned) {
-          arc.impactSpawned = true;
-          this._spawnSurfaceShockwave(arc.hitLat, arc.hitLon, arc.hitColor, 1.0, 2.8);
+      // Gentle holographic country contour pulse
+      if (this.holoPulseMeshes.length > 0) {
+        const pulse = 0.78 + Math.sin(now * 0.0055) * 0.22;
+        for (const hm of this.holoPulseMeshes) hm.mat.opacity = hm.baseOp * pulse;
+      }
+
+      // Fading Orbital Strike drop beams!
+      for (let i = this.orbitalBeams.length - 1; i >= 0; i--) {
+        const b = this.orbitalBeams[i];
+        b.age += dt;
+        const p = b.age / b.dur;
+        if (p >= 1) {
+          this.scene.remove(b.group);
+          b.coreMat.dispose();
+          b.glowMat.dispose();
+          this.orbitalBeams.splice(i, 1);
+        } else {
+          const inv = 1 - p;
+          b.coreMat.opacity = inv * inv;
+          b.glowMat.opacity = inv * 0.55;
+          b.group.scale.set(1 + p * 1.4, 1, 1 + p * 1.4);
         }
       }
 
-      // Smooth 3D orbital player ships
+      // Progressive Dual-Core Plasma Arcs + Flying Photon Pulse Orbs!
+      for (const arc of this.animatedArcs) {
+        if (arc.age >= arc.duration) continue;
+        arc.age += dt;
+        if (arc.age < 0) continue;
+        const p = Math.min(1, arc.age / arc.duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        arc.outerGeo.setDrawRange(0, Math.floor(eased * arc.outerTotal));
+        arc.innerGeo.setDrawRange(0, Math.floor(eased * arc.innerTotal));
+
+        const pt = arc.curve.getPoint(eased);
+        arc.orb.position.copy(pt);
+        arc.orb.visible = p < 0.99;
+
+        if (p >= 1 && !arc.impactSpawned) {
+          arc.impactSpawned = true;
+          arc.orb.visible = false;
+          this._spawnSurfaceShockwave(arc.hitLat, arc.hitLon, arc.hitColor, 1.25, 3.8);
+          this._spawnSurfaceShockwave(arc.hitLat, arc.hitLon, '#FFFFFF', 0.85, 2.2);
+          this._spawnFireworks(arc.hitLat, arc.hitLon, arc.hitColor);
+          this.triggerShake(0.026, 0.24);
+        }
+      }
+
+      // Animate 3D Player Spacecraft + Glowing Engine Plasma Ribbon Trails + Emote Barrel-Rolls!
       for (const av of this.avatars.values()) {
         if (av.diveTarget) {
           av.mesh.position.lerp(av.diveTarget, Math.min(1, dt * 2.8));
           av.mesh.lookAt(0, 0, 0);
         } else {
-          av.orbitAngle += dt * av.orbitSpeed * (av.locked ? 1.55 : 1.0);
-          const r = av.orbitRadius + (av.locked ? 0.12 : 0);
+          av.orbitAngle += dt * av.orbitSpeed * (av.locked ? 1.65 : 1.0);
+          const r = av.orbitRadius + (av.locked ? 0.14 : 0);
           const x0 = Math.cos(av.orbitAngle) * r;
           const z0 = Math.sin(av.orbitAngle) * r;
           const y = Math.sin(av.orbitAngle) * Math.sin(av.orbitIncl) * r;
@@ -6166,12 +7372,33 @@ button, input, select {
           av.mesh.position.lerp(nextPos, Math.min(1, dt * 4.5));
           if (prevPos.lengthSq() > 0.01) av.mesh.lookAt(nextPos.clone().add(nextPos.clone().sub(prevPos)));
         }
+
+        if (av.barrelRoll > 0) {
+          const step = Math.min(av.barrelRoll, dt * 11);
+          av.barrelRoll -= step;
+          av.mesh.rotateZ(step);
+        }
+
+        // Update luminous engine ribbon trail
+        if (av.trailLine) {
+          av.trailHistory.unshift(av.mesh.position.clone());
+          if (av.trailHistory.length > av.trailLen) av.trailHistory.pop();
+          const attr = av.trailLine.geometry.attributes.position;
+          for (let k = 0; k < av.trailLen; k++) {
+            const pt = av.trailHistory[Math.min(k, av.trailHistory.length - 1)] || av.mesh.position;
+            attr.array[k * 3] = pt.x;
+            attr.array[k * 3 + 1] = pt.y;
+            attr.array[k * 3 + 2] = pt.z;
+          }
+          attr.needsUpdate = true;
+        }
       }
 
       // Update shockwaves
       for (let i = this.shockwaves.length - 1; i >= 0; i--) {
         const sw = this.shockwaves[i];
         sw.age += dt;
+        if (sw.age < 0) continue;
         const p = sw.age / sw.maxAge;
         if (p >= 1) {
           this.scene.remove(sw.mesh);
@@ -6181,12 +7408,12 @@ button, input, select {
         } else {
           const ease = 1 - Math.pow(1 - p, 3);
           sw.mesh.scale.setScalar(1 + ease * sw.maxScale);
-          sw.mesh.material.opacity = (1 - p) * 0.85;
+          sw.mesh.material.opacity = (1 - p) * 0.88;
           if (sw.faceCam) sw.mesh.lookAt(this.camera.position);
         }
       }
 
-      // Update fireworks
+      // Update 3D fireworks particles
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const fw = this.particles[i];
         fw.age += dt;
@@ -6240,12 +7467,8 @@ button, input, select {
 
       ctx.strokeStyle = 'rgba(220, 234, 250, 0.08)';
       ctx.lineWidth = 1;
-      for (let x = 28; x < W; x += 28) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-      }
-      for (let y = 28; y < H; y += 28) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-      }
+      for (let x = 28; x < W; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 28; y < H; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
 
       const geom = this.worldMap.get(countryId);
       const cInfo = global.TBCountries.BY_ID.get(countryId);
@@ -6290,11 +7513,11 @@ button, input, select {
       ctx.translate(W * 0.5, H * 0.5);
       if (rotDeg) ctx.rotate((rotDeg * Math.PI) / 180);
 
-      ctx.fillStyle = 'rgba(204, 255, 0, 0.22)';
+      ctx.fillStyle = 'rgba(204, 255, 0, 0.24)';
       ctx.strokeStyle = '#CCFF00';
       ctx.lineWidth = 2.4;
-      ctx.shadowColor = 'rgba(204, 255, 0, 0.45)';
-      ctx.shadowBlur = 10;
+      ctx.shadowColor = 'rgba(204, 255, 0, 0.5)';
+      ctx.shadowBlur = 12;
 
       for (const rings of projectedPolys) {
         ctx.beginPath();
@@ -7901,8 +9124,12 @@ button, input, select {
 
         if (msg.kind === 'emp') {
           this.sound.playPowerup('emp');
-          if (msg.playerId !== this.net.myId) this.ui.triggerEMPGlitch(msg.name);
-          else this.ui.showSubtleNotice('Frappe EMP envoyée !', '#CCFF00');
+          if (msg.playerId !== this.net.myId) {
+            this.globe.triggerShake?.(0.06, 0.55);
+            this.ui.triggerEMPGlitch(msg.name);
+          } else {
+            this.ui.showSubtleNotice('Frappe EMP envoyée !', '#CCFF00');
+          }
         } else if (msg.kind === 'allin' && msg.playerId !== this.net.myId) {
           this.ui.showSubtleNotice(`${msg.name} joue ALL-IN ×2`, '#FFB800');
         }
@@ -7911,7 +9138,7 @@ button, input, select {
 
       if (msg.type === 'EMOTE_EVENT') {
         this.sound.playEmote();
-        this.globe.pulseAvatar(msg.playerId, msg.color);
+        this.globe.pulseAvatar(msg.playerId, msg.color, true);
         const em = EMOTES.find((e) => e.id === msg.emoteId) || EMOTES[0];
         this.ui.showBroadcastEmote(msg.name, msg.color, em);
         return;
@@ -8181,6 +9408,8 @@ button, input, select {
       this.globe = null;
       this.sound = null;
       this.avatarPreview = null;
+      this.vfx = null;
+      this._vsPreviewRenderers = [];
       this.activeModeTab = 'popular';
       this.emoteDrawerOpen = false;
       this.settingsOpen = false;
@@ -8197,6 +9426,9 @@ button, input, select {
       this.sound = sound;
 
       this.avatarPreview = new AvatarPreview3D(document.getElementById('avatar-preview-stage'));
+      if (global.TBVFX) {
+        this.vfx = new global.TBVFX.EsportVFX(document.getElementById('vfx-esport-canvas'));
+      }
       this._renderPilotCustomizers();
       this.syncProfileInputs(game.profile);
       this._renderEmoteDrawer();
@@ -8576,6 +9808,7 @@ button, input, select {
 
       if (inLobby) this._renderLobby(state, myId);
       if (inMatch) this.updateScoreboardOnly(state, myId);
+      if (!inGameOver && this.vfx) this.vfx.setVictoryCelebration(false);
     }
 
     _renderLobby(state, myId) {
@@ -9032,24 +10265,31 @@ button, input, select {
       document.getElementById('btn-go-rematch').classList.toggle('hidden', !isHost);
       document.getElementById('btn-go-lobby').classList.toggle('hidden', !isHost);
       document.getElementById('go-guest-note').classList.toggle('hidden', isHost);
+
+      if (this.vfx) {
+        const winColor = winners.length > 0 ? winners[0].color : '#CCFF00';
+        this.vfx.setVictoryCelebration(true, winColor);
+      }
     }
 
     // =========================================================================
-    // SLOW, CHOREOGRAPHED ESPORT BROADCAST ANIMATIONS
+    // AAA 60FPS ESPORT BROADCAST VFX (STINGERS, 3D VS SHOWDOWN, FINISHERS)
     // =========================================================================
     playStinger(mainText, kickerText, isSpecial = false) {
-      const stage = document.getElementById('stinger-stage');
-      if (!stage) return;
-      clearTimeout(this._stingerTimeout);
-      stage.classList.remove('active', 'special');
-      void stage.offsetWidth;
-      document.getElementById('stinger-main').textContent = mainText;
-      document.getElementById('stinger-kicker').textContent = kickerText || '';
-      if (isSpecial) stage.classList.add('special');
-      stage.classList.add('active');
-      this._stingerTimeout = setTimeout(() => {
-        stage.classList.remove('active', 'special');
-      }, 2000);
+      if (this.vfx) {
+        this.vfx.playStinger({ mainText, kickerText, isSpecial });
+      }
+      if (this.globe && this.globe.triggerShake) {
+        setTimeout(() => this.globe.triggerShake(isSpecial ? 0.045 : 0.025, 0.34), 460);
+      }
+    }
+
+    _disposeVsRenderers() {
+      for (const r of this._vsPreviewRenderers) {
+        r.stopped = true;
+        try { r.renderer.dispose(); } catch {}
+      }
+      this._vsPreviewRenderers = [];
     }
 
     playVersusIntro({ players, settings }) {
@@ -9057,6 +10297,7 @@ button, input, select {
       if (!ov) return;
       this._vsTimers.forEach((t) => clearTimeout(t));
       this._vsTimers = [];
+      this._disposeVsRenderers();
 
       const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === settings.mode);
       const regObj = global.TBDeck.REGION_FILTERS.find((r) => r.id === settings.region);
@@ -9068,12 +10309,55 @@ button, input, select {
       players.forEach((p, idx) => {
         if (idx > 0) parts.push(`<div class="vs-sep">VS</div>`);
         parts.push(`
-          <div class="vs-card" style="--vs-color:${escHtml(p.color)};animation-delay:${0.18 + idx * 0.14}s">
+          <div class="vs-card" style="--vs-color:${escHtml(p.color)};animation-delay:${0.2 + idx * 0.14}s">
+            <div class="vs-ship-stage" id="vs-ship-${idx}"></div>
             <div class="vs-card-ship" style="color:${escHtml(p.color)}">${escHtml((p.avatar || 'interceptor').toUpperCase())}</div>
             <div class="vs-card-name">${escHtml(p.name)}</div>
           </div>`);
       });
       document.getElementById('vs-roster-row').innerHTML = parts.join('');
+
+      // Mount live spinning 3D spacecraft inside EVERY player's VS card!
+      if (typeof THREE !== 'undefined') {
+        players.forEach((p, idx) => {
+          const holder = document.getElementById(`vs-ship-${idx}`);
+          if (!holder) return;
+          const scene = new THREE.Scene();
+          const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 10);
+          cam.position.set(0, 0.22, 0.56);
+          cam.lookAt(0, 0, 0);
+          const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(118, 118);
+          holder.appendChild(renderer.domElement);
+          scene.add(new THREE.AmbientLight(0xffffff, 1.55));
+          const dl = new THREE.DirectionalLight(0xfff6e5, 1.35);
+          dl.position.set(2, 3, 2);
+          scene.add(dl);
+          const mesh = global.TBGlobe.buildAvatarMesh(p.avatar || 'interceptor', p.color || '#CCFF00');
+          mesh.scale.setScalar(1.95);
+          scene.add(mesh);
+          const entry = { renderer, stopped: false };
+          this._vsPreviewRenderers.push(entry);
+          const spin = () => {
+            if (entry.stopped) return;
+            requestAnimationFrame(spin);
+            mesh.rotation.y += 0.025;
+            mesh.rotation.x = Math.sin(performance.now() * 0.002 + idx) * 0.24;
+            renderer.render(scene, cam);
+          };
+          spin();
+        });
+      }
+
+      // Launch 60fps Plasma Rift VFX + Deep-Space 3D Globe Warp Dolly!
+      if (this.vfx) {
+        const cols = players.length >= 2 ? [players[0].color, players[1].color] : [players[0]?.color || '#CCFF00', '#FF462A'];
+        this.vfx.playVersusFx(cols);
+      }
+      if (this.globe && this.globe.playWarpEntry) {
+        this.globe.playWarpEntry();
+      }
 
       const cdEl = document.getElementById('vs-countdown');
       cdEl.textContent = '';
@@ -9082,20 +10366,22 @@ button, input, select {
       this._vsTimers.push(setTimeout(() => { cdEl.textContent = '3'; }, 1800));
       this._vsTimers.push(setTimeout(() => { cdEl.textContent = '2'; }, 2500));
       this._vsTimers.push(setTimeout(() => { cdEl.textContent = '1'; }, 3200));
-      this._vsTimers.push(setTimeout(() => { ov.classList.add('hidden'); }, 3950));
+      this._vsTimers.push(
+        setTimeout(() => {
+          ov.classList.add('hidden');
+          this._disposeVsRenderers();
+        }, 3980)
+      );
     }
 
     flashImpactBanner(title, sub, colorHex) {
-      const el = document.getElementById('impact-banner');
-      if (!el) return;
-      clearTimeout(this._impactTimeout);
-      el.classList.add('hidden');
-      void el.offsetWidth;
-      el.style.setProperty('--imp-color', colorHex || '#CCFF00');
-      document.getElementById('impact-title').textContent = title;
-      document.getElementById('impact-sub').textContent = sub || '';
-      el.classList.remove('hidden');
-      this._impactTimeout = setTimeout(() => el.classList.add('hidden'), 2750);
+      if (this.vfx) {
+        const style = String(title || '').includes('K.O') ? 'ko' : 'bullseye';
+        this.vfx.playFinisher({ title, sub, color: colorHex || '#CCFF00', style });
+      }
+      if (this.globe && this.globe.triggerShake) {
+        this.globe.triggerShake(0.05, 0.45);
+      }
     }
 
     triggerEMPGlitch(attackerName) {
@@ -9124,6 +10410,7 @@ button, input, select {
     }
 
     showBroadcastEmote(senderName, senderColor, emote) {
+      if (this.vfx) this.vfx.spawnEmoteBurst(emote.accent);
       const layer = document.getElementById('emote-pop-layer');
       if (!layer) return;
       const el = document.createElement('div');
@@ -9195,10 +10482,120 @@ button, input, select {
 </script>
 <script>/* === src/app.js === */
 // ============================================================================
-// TERRA BREAKER 3D — Application Bootstrapper
+// TERRA BREAKER 3D v4 — Application Bootstrapper & Live Auto-Maintenance Watcher
 // ============================================================================
 (function (global) {
   'use strict';
+
+  const APP_VERSION = '4.0.0';
+  const STATUS_URL = 'https://raw.githubusercontent.com/Valouche-22/Jeu-g-ographie/main/status.json';
+
+  function startMaintenanceCanvas(canvas) {
+    if (!canvas || canvas._running) return;
+    canvas._running = true;
+    const ctx = canvas.getContext('2d');
+    let W = window.innerWidth, H = window.innerHeight;
+    const resize = () => {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const stars = Array.from({ length: 160 }, () => ({
+      x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.8, a: Math.random() * 6.28
+    }));
+    const pts = [];
+    for (let lat = -70; lat <= 70; lat += 14) {
+      for (let lon = 0; lon < 360; lon += 14) {
+        const p = ((90 - lat) * Math.PI) / 180;
+        const t = (lon * Math.PI) / 180;
+        pts.push({ x: Math.sin(p) * Math.cos(t), y: Math.cos(p), z: Math.sin(p) * Math.sin(t) });
+      }
+    }
+
+    const frame = (now) => {
+      if (!canvas._running) return;
+      requestAnimationFrame(frame);
+      const t = now * 0.00055;
+      ctx.fillStyle = '#050811';
+      ctx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.5, cy = H * 0.5, R = Math.min(W, H) * 0.36;
+      const halo = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.65);
+      halo.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+      halo.addColorStop(0.55, 'rgba(255, 70, 42, 0.08)');
+      halo.addColorStop(1, 'rgba(5, 8, 17, 0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, W, H);
+
+      for (const s of stars) {
+        const al = 0.25 + 0.5 * Math.sin(t * 2 + s.a);
+        ctx.fillStyle = 'rgba(220,235,255,' + al + ')';
+        ctx.fillRect(s.x * W, s.y * H, s.r, s.r);
+      }
+
+      const cosY = Math.cos(t), sinY = Math.sin(t);
+      const cosX = Math.cos(0.32), sinX = Math.sin(0.32);
+      for (const p of pts) {
+        const x1 = p.x * cosY - p.z * sinY;
+        const z1 = p.x * sinY + p.z * cosY;
+        const y2 = p.y * cosX - z1 * sinX;
+        const z2 = p.y * sinX + z1 * cosX;
+        if (z2 < -0.25) continue;
+        const depth = (z2 + 1) * 0.5;
+        ctx.fillStyle = z2 > 0.45 ? 'rgba(204,255,0,' + depth * 0.75 + ')' : 'rgba(56,189,248,' + depth * 0.45 + ')';
+        ctx.beginPath();
+        ctx.arc(cx + x1 * R, cy + y2 * R, 1.1 + depth * 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (let i = 0; i < 2; i++) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(i === 0 ? -0.28 + Math.sin(t) * 0.04 : 0.35 - Math.cos(t) * 0.04);
+        ctx.scale(1, 0.32);
+        ctx.strokeStyle = i === 0 ? 'rgba(204,255,0,0.44)' : 'rgba(255,70,42,0.46)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, R * (1.28 + i * 0.14), t * (i === 0 ? 1.8 : -1.4), t * (i === 0 ? 1.8 : -1.4) + Math.PI * 1.35);
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+    requestAnimationFrame(frame);
+  }
+
+  function startLiveMaintenanceWatcher() {
+    if (!location.hostname || !location.hostname.includes('github.io')) return;
+    let inMaint = false;
+    const overlay = document.getElementById('live-maintenance-overlay');
+    const canvas = document.getElementById('live-maint-canvas');
+
+    const checkStatus = async () => {
+      try {
+        const res = await fetch(`${STATUS_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data) return;
+
+        if (data.maintenance === true) {
+          if (!inMaint && overlay) {
+            inMaint = true;
+            overlay.classList.remove('hidden');
+            startMaintenanceCanvas(canvas);
+          }
+        } else if (data.maintenance === false) {
+          if (inMaint || (data.version && data.version !== APP_VERSION)) {
+            location.replace(location.pathname + '?v=' + encodeURIComponent(data.version || Date.now()));
+          }
+        }
+      } catch {}
+    };
+
+    checkStatus();
+    setInterval(checkStatus, 4500);
+  }
 
   function bootTerraBreaker() {
     const loader = document.getElementById('boot-loader');
@@ -9241,20 +10638,20 @@ button, input, select {
       });
 
       game.start();
+      startLiveMaintenanceWatcher();
 
-      // Expose cleanly for debug/testing if needed
-      global.TerraBreaker = { game, globe, deck, sound, ui, worldMap };
+      global.TerraBreaker = { game, globe, deck, sound, ui, worldMap, version: APP_VERSION };
 
       if (loader) {
         loader.style.opacity = '0';
-        setTimeout(() => loader.remove(), 350);
+        setTimeout(() => loader.remove(), 450);
       }
     } catch (err) {
       console.error('Boot error:', err);
       if (loader) {
-        loader.innerHTML = `<div style="max-width:440px;padding:24px;border:2px solid #FF3B1D;background:#111318;text-align:center">
-          <div style="font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:900;color:#FF3B1D">ERREUR D'INITIALISATION</div>
-          <p style="margin-top:8px;font-size:13px;color:#F2EEE5">${err.message}</p>
+        loader.innerHTML = `<div style="max-width:440px;padding:24px;border:2px solid #FF462A;background:#101725;text-align:center">
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:900;color:#FF462A">ERREUR D'INITIALISATION</div>
+          <p style="margin-top:8px;font-size:13px;color:#F5F7FA">${err.message}</p>
         </div>`;
       }
     }

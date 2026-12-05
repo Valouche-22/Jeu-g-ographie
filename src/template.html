@@ -261,16 +261,7 @@
   </section>
 
   <!-- CHOREOGRAPHED ESPORT BROADCAST OVERLAYS -->
-  <div id="stinger-stage" class="stinger-stage">
-    <div class="stinger-curtain c-accent"></div>
-    <div class="stinger-curtain c-dark"></div>
-    <div class="stinger-curtain c-blade"></div>
-    <div class="stinger-center">
-      <div id="stinger-kicker" class="stinger-kicker">CATÉGORIE</div>
-      <div id="stinger-main" class="stinger-main">MANCHE 01</div>
-      <div class="stinger-rule"></div>
-    </div>
-  </div>
+  <canvas id="vfx-esport-canvas" class="vfx-esport-canvas"></canvas>
 
   <div id="versus-overlay" class="versus-overlay hidden">
     <div class="cinema-bar top"></div>
@@ -281,9 +272,16 @@
     <div id="vs-countdown" class="vs-countdown"></div>
   </div>
 
-  <div id="impact-banner" class="impact-ribbon hidden">
-    <div id="impact-title" class="impact-title">BULLSEYE</div>
-    <div id="impact-sub" class="impact-sub">+2 400 PTS</div>
+  <!-- Live Automatic Maintenance Overlay (triggers live with zero page refresh!) -->
+  <div id="live-maintenance-overlay" class="live-maint-overlay hidden">
+    <canvas id="live-maint-canvas" class="live-maint-canvas"></canvas>
+    <div class="live-maint-card">
+      <div class="live-maint-pill"><span class="live-maint-dot"></span> MAINTENANCE</div>
+      <h1 class="live-maint-title">TERRA BREAKER <span>3D</span></h1>
+      <p class="live-maint-text">Maintenance en cours, veuillez patienter.</p>
+      <div class="live-maint-bar"></div>
+      <div class="live-maint-sub">RECONNEXION AUTOMATIQUE DÈS LA FIN DE LA MAINTENANCE</div>
+    </div>
   </div>
 
   <div id="emp-overlay" class="emp-overlay hidden">

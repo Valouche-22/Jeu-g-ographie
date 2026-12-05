@@ -1,7 +1,5 @@
 /* ============================================================================
-   TERRA BREAKER 3D v3 — Ultra-Clean Esport Broadcast Architecture
-   Focus-first typography, generous breathing room, crisp contrast,
-   and slow, choreographed VALORANT / F1-grade broadcast motion.
+   TERRA BREAKER 3D v4 — AAA Esport Broadcast & 60fps 3D VFX Architecture
    ============================================================================ */
 
 :root {
@@ -1320,7 +1318,142 @@ button, input, select {
    CHOREOGRAPHED, SLOWER, AAA ESPORT BROADCAST ANIMATIONS
    ============================================================================ */
 
-/* 1. Slow Multi-Layered Broadcast Stinger (1.85s graceful curtain glide!) */
+/* ============================================================================
+   60FPS ESPORT VFX CANVAS & LIVE AUTO-MAINTENANCE OVERLAY
+   ============================================================================ */
+.vfx-esport-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 84;
+  pointer-events: none;
+}
+
+.vs-ship-stage {
+  width: 118px;
+  height: 118px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.08), transparent 72%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.vs-ship-stage canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.live-maint-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: #050811;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  animation: fadeInSoft 0.65s ease;
+}
+.live-maint-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.live-maint-card {
+  position: relative;
+  z-index: 2;
+  width: min(560px, 92vw);
+  padding: 48px 42px 42px;
+  background: rgba(10, 15, 26, 0.78);
+  border: 1px solid rgba(204, 255, 0, 0.3);
+  backdrop-filter: blur(18px);
+  text-align: center;
+  box-shadow: 0 36px 110px rgba(0, 0, 0, 0.82), 0 0 70px rgba(255, 70, 42, 0.16);
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
+}
+.live-maint-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--vermilion), var(--volt), transparent);
+}
+.live-maint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(255, 70, 42, 0.14);
+  border: 1px solid rgba(255, 70, 42, 0.55);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #ff826c;
+  margin-bottom: 22px;
+}
+.live-maint-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--vermilion);
+  box-shadow: 0 0 14px var(--vermilion);
+  animation: maintBlink 1.6s ease-in-out infinite;
+}
+@keyframes maintBlink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+.live-maint-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: clamp(46px, 7.5vw, 72px);
+  line-height: 0.94;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.live-maint-title span { color: var(--volt); }
+.live-maint-text {
+  font-size: 19px;
+  font-weight: 600;
+  color: rgba(245, 247, 250, 0.92);
+  margin-bottom: 30px;
+}
+.live-maint-bar {
+  height: 4px;
+  width: 100%;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  position: relative;
+}
+.live-maint-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, var(--vermilion), var(--volt), transparent);
+  animation: maintSweep 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes maintSweep {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(280%); }
+}
+.live-maint-sub {
+  margin-top: 20px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--ink-dim);
+}
+
+/* 1. Slow Multi-Layered Broadcast Stinger (legacy class fallback) */
 .stinger-stage {
   position: fixed;
   inset: 0;

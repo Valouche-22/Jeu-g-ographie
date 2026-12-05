@@ -900,8 +900,12 @@
 
         if (msg.kind === 'emp') {
           this.sound.playPowerup('emp');
-          if (msg.playerId !== this.net.myId) this.ui.triggerEMPGlitch(msg.name);
-          else this.ui.showSubtleNotice('Frappe EMP envoyée !', '#CCFF00');
+          if (msg.playerId !== this.net.myId) {
+            this.globe.triggerShake?.(0.06, 0.55);
+            this.ui.triggerEMPGlitch(msg.name);
+          } else {
+            this.ui.showSubtleNotice('Frappe EMP envoyée !', '#CCFF00');
+          }
         } else if (msg.kind === 'allin' && msg.playerId !== this.net.myId) {
           this.ui.showSubtleNotice(`${msg.name} joue ALL-IN ×2`, '#FFB800');
         }
@@ -910,7 +914,7 @@
 
       if (msg.type === 'EMOTE_EVENT') {
         this.sound.playEmote();
-        this.globe.pulseAvatar(msg.playerId, msg.color);
+        this.globe.pulseAvatar(msg.playerId, msg.color, true);
         const em = EMOTES.find((e) => e.id === msg.emoteId) || EMOTES[0];
         this.ui.showBroadcastEmote(msg.name, msg.color, em);
         return;

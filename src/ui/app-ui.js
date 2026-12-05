@@ -82,6 +82,8 @@
       this.globe = null;
       this.sound = null;
       this.avatarPreview = null;
+      this.vfx = null;
+      this._vsPreviewRenderers = [];
       this.activeModeTab = 'popular';
       this.emoteDrawerOpen = false;
       this.settingsOpen = false;
@@ -98,6 +100,9 @@
       this.sound = sound;
 
       this.avatarPreview = new AvatarPreview3D(document.getElementById('avatar-preview-stage'));
+      if (global.TBVFX) {
+        this.vfx = new global.TBVFX.EsportVFX(document.getElementById('vfx-esport-canvas'));
+      }
       this._renderPilotCustomizers();
       this.syncProfileInputs(game.profile);
       this._renderEmoteDrawer();
@@ -477,6 +482,7 @@
 
       if (inLobby) this._renderLobby(state, myId);
       if (inMatch) this.updateScoreboardOnly(state, myId);
+      if (!inGameOver && this.vfx) this.vfx.setVictoryCelebration(false);
     }
 
     _renderLobby(state, myId) {
@@ -933,24 +939,31 @@
       document.getElementById('btn-go-rematch').classList.toggle('hidden', !isHost);
       document.getElementById('btn-go-lobby').classList.toggle('hidden', !isHost);
       document.getElementById('go-guest-note').classList.toggle('hidden', isHost);
+
+      if (this.vfx) {
+        const winColor = winners.length > 0 ? winners[0].color : '#CCFF00';
+        this.vfx.setVictoryCelebration(true, winColor);
+      }
     }
 
     // =========================================================================
-    // SLOW, CHOREOGRAPHED ESPORT BROADCAST ANIMATIONS
+    // AAA 60FPS ESPORT BROADCAST VFX (STINGERS, 3D VS SHOWDOWN, FINISHERS)
     // =========================================================================
     playStinger(mainText, kickerText, isSpecial = false) {
-      const stage = document.getElementById('stinger-stage');
-      if (!stage) return;
-      clearTimeout(this._stingerTimeout);
-      stage.classList.remove('active', 'special');
-      void stage.offsetWidth;
-      document.getElementById('stinger-main').textContent = mainText;
-      document.getElementById('stinger-kicker').textContent = kickerText || '';
-      if (isSpecial) stage.classList.add('special');
-      stage.classList.add('active');
-      this._stingerTimeout = setTimeout(() => {
-        stage.classList.remove('active', 'special');
-      }, 2000);
+      if (this.vfx) {
+        this.vfx.playStinger({ mainText, kickerText, isSpecial });
+      }
+      if (this.globe && this.globe.triggerShake) {
+        setTimeout(() => this.globe.triggerShake(isSpecial ? 0.045 : 0.025, 0.34), 460);
+      }
+    }
+
+    _disposeVsRenderers() {
+      for (const r of this._vsPreviewRenderers) {
+        r.stopped = true;
+        try { r.renderer.dispose(); } catch {}
+      }
+      this._vsPreviewRenderers = [];
     }
 
     playVersusIntro({ players, settings }) {
@@ -958,6 +971,7 @@
       if (!ov) return;
       this._vsTimers.forEach((t) => clearTimeout(t));
       this._vsTimers = [];
+      this._disposeVsRenderers();
 
       const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === settings.mode);
       const regObj = global.TBDeck.REGION_FILTERS.find((r) => r.id === settings.region);
@@ -969,12 +983,55 @@
       players.forEach((p, idx) => {
         if (idx > 0) parts.push(`<div class="vs-sep">VS</div>`);
         parts.push(`
-          <div class="vs-card" style="--vs-color:${escHtml(p.color)};animation-delay:${0.18 + idx * 0.14}s">
+          <div class="vs-card" style="--vs-color:${escHtml(p.color)};animation-delay:${0.2 + idx * 0.14}s">
+            <div class="vs-ship-stage" id="vs-ship-${idx}"></div>
             <div class="vs-card-ship" style="color:${escHtml(p.color)}">${escHtml((p.avatar || 'interceptor').toUpperCase())}</div>
             <div class="vs-card-name">${escHtml(p.name)}</div>
           </div>`);
       });
       document.getElementById('vs-roster-row').innerHTML = parts.join('');
+
+      // Mount live spinning 3D spacecraft inside EVERY player's VS card!
+      if (typeof THREE !== 'undefined') {
+        players.forEach((p, idx) => {
+          const holder = document.getElementById(`vs-ship-${idx}`);
+          if (!holder) return;
+          const scene = new THREE.Scene();
+          const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 10);
+          cam.position.set(0, 0.22, 0.56);
+          cam.lookAt(0, 0, 0);
+          const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(118, 118);
+          holder.appendChild(renderer.domElement);
+          scene.add(new THREE.AmbientLight(0xffffff, 1.55));
+          const dl = new THREE.DirectionalLight(0xfff6e5, 1.35);
+          dl.position.set(2, 3, 2);
+          scene.add(dl);
+          const mesh = global.TBGlobe.buildAvatarMesh(p.avatar || 'interceptor', p.color || '#CCFF00');
+          mesh.scale.setScalar(1.95);
+          scene.add(mesh);
+          const entry = { renderer, stopped: false };
+          this._vsPreviewRenderers.push(entry);
+          const spin = () => {
+            if (entry.stopped) return;
+            requestAnimationFrame(spin);
+            mesh.rotation.y += 0.025;
+            mesh.rotation.x = Math.sin(performance.now() * 0.002 + idx) * 0.24;
+            renderer.render(scene, cam);
+          };
+          spin();
+        });
+      }
+
+      // Launch 60fps Plasma Rift VFX + Deep-Space 3D Globe Warp Dolly!
+      if (this.vfx) {
+        const cols = players.length >= 2 ? [players[0].color, players[1].color] : [players[0]?.color || '#CCFF00', '#FF462A'];
+        this.vfx.playVersusFx(cols);
+      }
+      if (this.globe && this.globe.playWarpEntry) {
+        this.globe.playWarpEntry();
+      }
 
       const cdEl = document.getElementById('vs-countdown');
       cdEl.textContent = '';
@@ -983,20 +1040,22 @@
       this._vsTimers.push(setTimeout(() => { cdEl.textContent = '3'; }, 1800));
       this._vsTimers.push(setTimeout(() => { cdEl.textContent = '2'; }, 2500));
       this._vsTimers.push(setTimeout(() => { cdEl.textContent = '1'; }, 3200));
-      this._vsTimers.push(setTimeout(() => { ov.classList.add('hidden'); }, 3950));
+      this._vsTimers.push(
+        setTimeout(() => {
+          ov.classList.add('hidden');
+          this._disposeVsRenderers();
+        }, 3980)
+      );
     }
 
     flashImpactBanner(title, sub, colorHex) {
-      const el = document.getElementById('impact-banner');
-      if (!el) return;
-      clearTimeout(this._impactTimeout);
-      el.classList.add('hidden');
-      void el.offsetWidth;
-      el.style.setProperty('--imp-color', colorHex || '#CCFF00');
-      document.getElementById('impact-title').textContent = title;
-      document.getElementById('impact-sub').textContent = sub || '';
-      el.classList.remove('hidden');
-      this._impactTimeout = setTimeout(() => el.classList.add('hidden'), 2750);
+      if (this.vfx) {
+        const style = String(title || '').includes('K.O') ? 'ko' : 'bullseye';
+        this.vfx.playFinisher({ title, sub, color: colorHex || '#CCFF00', style });
+      }
+      if (this.globe && this.globe.triggerShake) {
+        this.globe.triggerShake(0.05, 0.45);
+      }
     }
 
     triggerEMPGlitch(attackerName) {
@@ -1025,6 +1084,7 @@
     }
 
     showBroadcastEmote(senderName, senderColor, emote) {
+      if (this.vfx) this.vfx.spawnEmoteBurst(emote.accent);
       const layer = document.getElementById('emote-pop-layer');
       if (!layer) return;
       const el = document.createElement('div');
