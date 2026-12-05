@@ -1154,32 +1154,55 @@
         }
       };
 
-      const launchVictoryStage = () => {
-        this.onStateUpdate(state, myId);
-        if (this.victory3d) {
-          topBanner?.classList.add('hidden');
-          bottomDock?.classList.add('hidden');
-          skipBtn?.classList.remove('hidden');
-          this.victory3d.start({
-            summary,
-            winnerIds: state.winnerIds || [],
-            sound: this.sound,
-            onLanded: revealPodiumUI,
-            onMusicEnded: () => {
-              if (this.demoVictoryActive) {
-                this.playScreenWipe(() => this.closeDemoVictory());
-              } else if (this.game && this.game.state.phase === 'GAMEOVER') {
-                this.game.leaveCurrentRoom();
-              }
-            }
-          });
-        } else {
-          revealPodiumUI();
+      const victoryOpts = {
+        summary,
+        winnerIds: state.winnerIds || [],
+        sound: this.sound,
+        onLanded: revealPodiumUI,
+        onMusicEnded: () => {
+          if (this.demoVictoryActive) {
+            this.playScreenWipe(() => this.closeDemoVictory());
+          } else if (this.game && this.game.state.phase === 'GAMEOVER') {
+            this.game.leaveCurrentRoom();
+          }
         }
       };
 
-      // Clean wordless liquid-silk transition directly into the 3D Hyperspace Launch!
-      this.playScreenWipe(launchVictoryStage);
+      // Hold the silky Esport Stinger curtain on "RÉSULTATS" until the 3D scene,
+      // .glb models, GPU shaders & audio are 100% pre-compiled & ready -> ZERO stutter!
+      if (this.motion && this.motion.playVictoryLoaderSweep && this.victory3d && this.victory3d.prepareAsync) {
+        this.sound.playStinger(true);
+        this.motion.playVictoryLoaderSweep({
+          title: 'RÉSULTATS',
+          kicker: 'FIN DE PARTIE',
+          variant: 'special',
+          minHoldSec: 0.85,
+          maxWaitSec: 5.5,
+          onCovered: async () => {
+            this.onStateUpdate(state, myId);
+            topBanner?.classList.add('hidden');
+            bottomDock?.classList.add('hidden');
+            skipBtn?.classList.remove('hidden');
+            await this.victory3d.prepareAsync(victoryOpts);
+          },
+          onBeforeExit: () => {
+            this.victory3d.beginPlayback();
+          }
+        });
+      } else {
+        const launchVictoryStage = () => {
+          this.onStateUpdate(state, myId);
+          if (this.victory3d) {
+            topBanner?.classList.add('hidden');
+            bottomDock?.classList.add('hidden');
+            skipBtn?.classList.remove('hidden');
+            this.victory3d.start(victoryOpts);
+          } else {
+            revealPodiumUI();
+          }
+        };
+        this.playScreenWipe(launchVictoryStage);
+      }
     }
 
     triggerEMPGlitch(attackerName) {

@@ -384,18 +384,25 @@
       this.gainNode = null;
     }
 
-    start({ summary = [], winnerIds = [], sound = null, onLanded = null, onMusicEnded = null }) {
+    start(opts = {}) {
+      this.prepareAsync(opts).then((ok) => {
+        if (ok) this.beginPlayback();
+      });
+    }
+
+    async prepareAsync({ summary = [], winnerIds = [], sound = null, onLanded = null, onMusicEnded = null } = {}) {
       this.stop();
       if (!this.container || typeof THREE === 'undefined') {
         if (onLanded) onLanded();
-        return;
+        return false;
       }
 
-      if (global.TBAssets3D && global.TBAssets3D.preloadGLBModels) {
-        global.TBAssets3D.preloadGLBModels();
-      }
+      this._sessionToken = (this._sessionToken || 0) + 1;
+      const myToken = this._sessionToken;
 
       this.running = true;
+      this._prepared = false;
+      this._playbackStarted = false;
       this.sound = sound;
       this.onLanded = onLanded;
       this.onMusicEnded = onMusicEnded;
@@ -417,6 +424,13 @@
       this._lastShot = -1;
       this._nextFireworkAt = 0;
       this._flashEl = document.getElementById('victory-flash');
+
+      // Start pre-buffering audio & awaiting .glb studio models in parallel while curtain covers screen!
+      const audioReadyPromise = this._preloadEpicOutroAudio();
+      if (global.TBAssets3D && global.TBAssets3D.whenModelsReady) {
+        await global.TBAssets3D.whenModelsReady(2000);
+      }
+      if (!this.running || this._sessionToken !== myToken) return false;
 
       const w = this.container.clientWidth || window.innerWidth;
       const h = this.container.clientHeight || window.innerHeight;
@@ -492,8 +506,53 @@
       this._buildAsteroids();
       this._buildShips();
       this._buildPodiumArena();
-      this._startEpicOutroAudio();
 
+      // Pre-position Shot 1 launch frame & pre-compile ALL GPU shaders + shadow maps + Bloom pass!
+      const startPos = this.flightCurve.getPoint(0);
+      const startLook = this.flightCurve.getPoint(0.025);
+      this.winnerShipPivot.position.copy(startPos);
+      this.winnerShipPivot.lookAt(startLook);
+      if (this.rivalShipPivot) {
+        this.rivalShipPivot.position.copy(this.rivalCurve.getPoint(0.03));
+        this.rivalShipPivot.lookAt(this.rivalCurve.getPoint(0.055));
+      }
+      const ang0 = -0.55;
+      this.camera.position.copy(startPos).add(new THREE.Vector3(Math.sin(ang0) * 5.6, -0.5, -Math.cos(ang0) * 5.2));
+      this.camera.fov = 42;
+      this.camera.updateProjectionMatrix();
+      this.camera.lookAt(startPos.clone().add(new THREE.Vector3(0, 0.1, -1.0)));
+      if (this.skyDomeWrap) this.skyDomeWrap.mesh.position.copy(this.camera.position);
+
+      try {
+        this.renderer.compile(this.scene, this.camera);
+      } catch {}
+
+      // Render 2 silent GPU warm-up frames behind the opaque curtain so textures & shaders upload cleanly!
+      const renderWarmFrame = () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => {
+            if (this.running && this._sessionToken === myToken && this.renderer && this.scene && this.camera) {
+              if (this.composerWrap) this.composerWrap.render();
+              else this.renderer.render(this.scene, this.camera);
+            }
+            resolve();
+          });
+        });
+
+      await renderWarmFrame();
+      await renderWarmFrame();
+      await audioReadyPromise;
+
+      if (!this.running || this._sessionToken !== myToken) return false;
+      this._prepared = true;
+      return true;
+    }
+
+    beginPlayback() {
+      if (!this.running || !this._prepared || this._playbackStarted) return;
+      this._playbackStarted = true;
+      this.elapsed = 0;
+      this._startPreparedAudio();
       this._lastTime = performance.now();
       this._tick();
     }
@@ -510,15 +569,48 @@
       });
     }
 
-    _startEpicOutroAudio() {
+    _preloadEpicOutroAudio() {
+      return new Promise((resolve) => {
+        try {
+          const audio = new Audio('./epic-outro.mp3?v=8.2.0');
+          audio.preload = 'auto';
+          if (location.protocol && location.protocol.startsWith('http')) {
+            audio.crossOrigin = 'anonymous';
+          }
+          audio.volume = 1.0;
+          this.audioEl = audio;
+
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            resolve();
+          };
+          if (audio.readyState >= 3) {
+            finish();
+            return;
+          }
+          audio.addEventListener('canplay', finish, { once: true });
+          audio.addEventListener('canplaythrough', finish, { once: true });
+          audio.addEventListener('error', finish, { once: true });
+          try { audio.load(); } catch {}
+          setTimeout(finish, 1600);
+        } catch {
+          resolve();
+        }
+      });
+    }
+
+    _startPreparedAudio() {
       const isMuted = this.sound && this.sound.muted;
       try {
-        const audio = new Audio('./epic-outro.mp3?v=8.2.0');
+        const audio = this.audioEl || new Audio('./epic-outro.mp3?v=8.2.0');
         audio.preload = 'auto';
         if (location.protocol && location.protocol.startsWith('http')) {
           audio.crossOrigin = 'anonymous';
         }
         audio.volume = 1.0;
+        audio.currentTime = 0;
         this.audioEl = audio;
 
         const AC = global.AudioContext || global.webkitAudioContext;

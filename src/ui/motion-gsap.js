@@ -50,6 +50,12 @@
         return;
       }
 
+      if (this._holdLoopTl) {
+        this._holdLoopTl.kill();
+        this._holdLoopTl = null;
+      }
+      this._loaderRunId = (this._loaderRunId || 0) + 1;
+
       if (this._sweepTl) {
         if (this._pendingMidpoint) {
           const fn = this._pendingMidpoint;
@@ -220,6 +226,187 @@
         onMidpoint,
         onComplete
       });
+    }
+
+    // 4. Async Hold-Until-Ready Championship Stinger (same silk blade speed, holds
+    //    smoothly on "RÉSULTATS" while 3D shaders, .glb assets & audio finish loading,
+    //    then glides cleanly out at locked 60 FPS with ZERO stutter!)
+    playVictoryLoaderSweep({
+      title = 'RÉSULTATS',
+      kicker = 'FIN DE PARTIE',
+      variant = 'special',
+      minHoldSec = 0.85,
+      maxWaitSec = 5.5,
+      onCovered = null,
+      onBeforeExit = null,
+      onComplete = null
+    } = {}) {
+      const root = document.getElementById('es-stinger-wipe');
+      if (!root || !hasGSAP()) {
+        Promise.resolve(onCovered ? onCovered() : null).then(() => {
+          if (onBeforeExit) onBeforeExit();
+          if (onComplete) onComplete();
+        });
+        return;
+      }
+
+      if (this._holdLoopTl) {
+        this._holdLoopTl.kill();
+        this._holdLoopTl = null;
+      }
+      this._loaderRunId = (this._loaderRunId || 0) + 1;
+
+      if (this._sweepTl) {
+        if (this._pendingMidpoint) {
+          const fn = this._pendingMidpoint;
+          this._pendingMidpoint = null;
+          fn();
+        }
+        this._sweepTl.kill();
+        this._sweepTl = null;
+      }
+      const runId = this._loaderRunId;
+
+      const gsap = global.gsap;
+      const b1 = root.querySelector('.sw-blade-1');
+      const b2 = root.querySelector('.sw-blade-2');
+      const b3 = root.querySelector('.sw-blade-3');
+      const aura = root.querySelector('.sw-aura');
+      const streaks = root.querySelectorAll('.sw-streak');
+      const motes = root.querySelectorAll('.sw-mote');
+      const sheen = root.querySelector('.sw-sheen');
+      const stamp = root.querySelector('.sw-stamp');
+      const titleEl = document.getElementById('sw-title');
+      const kickerEl = document.getElementById('sw-kicker');
+      const barWrap = root.querySelector('.sw-bar-wrap');
+      const barEl = root.querySelector('.sw-bar');
+      const barFlare = root.querySelector('.sw-bar-flare');
+
+      const hasText = Boolean(title || kicker);
+      root.dataset.variant = variant;
+      if (titleEl) {
+        titleEl.textContent = title;
+        titleEl.parentElement?.classList.toggle('hidden', !title);
+      }
+      if (kickerEl) {
+        kickerEl.textContent = kicker;
+        kickerEl.parentElement?.classList.toggle('hidden', !kicker);
+      }
+      if (barWrap) barWrap.classList.toggle('hidden', !hasText);
+      root.classList.remove('hidden');
+
+      gsap.set([b1, b2, b3], { xPercent: -108, skewX: -16 });
+      gsap.set(aura, { scale: 0.82, opacity: 0, skewX: 16 });
+      gsap.set(sheen, { xPercent: -155 });
+      gsap.set(stamp, { x: -20, opacity: 1 });
+      gsap.set(kickerEl, { yPercent: 120, opacity: 0 });
+      gsap.set(titleEl, { yPercent: 112, opacity: 0 });
+      gsap.set(barEl, { scaleX: 0, opacity: 1 });
+      gsap.set(barFlare, { xPercent: -140, opacity: 0 });
+      streaks.forEach((st, i) => gsap.set(st, { x: `${-55 - i * 12}vw`, opacity: 0 }));
+      motes.forEach((m, i) => {
+        const startVw = 12 + ((i * 19) % 62);
+        gsap.set(m, {
+          x: `${startVw}vw`,
+          y: ((i % 3) - 1) * 14,
+          scale: 0.48 + (i % 4) * 0.18,
+          opacity: 0,
+          rotation: 45
+        });
+      });
+
+      const runExitCascade = () => {
+        if (this._loaderRunId !== runId) return;
+        if (this._holdLoopTl) {
+          this._holdLoopTl.kill();
+          this._holdLoopTl = null;
+        }
+        // Start the already-prewarmed 3D victory loop right as the silk curtain glides open!
+        if (onBeforeExit) onBeforeExit();
+
+        const exitTl = gsap.timeline({
+          onComplete: () => {
+            if (this._loaderRunId !== runId) return;
+            root.classList.add('hidden');
+            this._sweepTl = null;
+            if (onComplete) onComplete();
+          }
+        });
+        if (hasText) {
+          exitTl
+            .to(kickerEl, { yPercent: -120, opacity: 0, duration: 0.34, ease: 'power2.in' }, 0.0)
+            .to(titleEl, { yPercent: -112, opacity: 0, duration: 0.36, ease: 'power2.in' }, 0.02)
+            .to(barEl, { scaleX: 0, opacity: 0, duration: 0.32, ease: 'power2.in' }, 0.0)
+            .to(stamp, { x: 48, duration: 0.42, ease: 'power2.in' }, 0.0);
+        }
+        exitTl
+          .to(motes, { opacity: 0, duration: 0.30, ease: 'sine.in' }, 0.0)
+          .to(streaks, { opacity: 0, duration: 0.28, ease: 'sine.in' }, 0.0)
+          .to(aura, { opacity: 0, duration: 0.42, ease: 'sine.in' }, 0.04)
+          // Exact original silk exit speed (0.78s, 115ms stagger — ZERO stutter!)
+          .to(b3, { xPercent: 108, duration: 0.78, ease: 'power2.inOut' }, 0.10)
+          .to(b2, { xPercent: 108, duration: 0.78, ease: 'power2.inOut' }, 0.215)
+          .to(b1, { xPercent: 108, duration: 0.76, ease: 'power2.inOut' }, 0.33);
+
+        this._sweepTl = exitTl;
+      };
+
+      const startHoldAndLoad = () => {
+        if (this._loaderRunId !== runId) return;
+
+        // Gentle alive shimmer loop while holding on the covered curtain
+        const holdTl = gsap.timeline({ repeat: -1 });
+        holdTl
+          .fromTo(barFlare, { xPercent: -140, opacity: 0.92 }, { xPercent: 420, opacity: 0, duration: 1.15, ease: 'sine.inOut' }, 0)
+          .fromTo(sheen, { xPercent: -155 }, { xPercent: 285, duration: 1.65, ease: 'sine.inOut' }, 0.1)
+          .to(aura, { scale: 1.14, duration: 0.85, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 0);
+        this._holdLoopTl = holdTl;
+
+        const minDelay = new Promise((r) => setTimeout(r, Math.max(0, minHoldSec * 1000)));
+        const maxCeil = new Promise((r) => setTimeout(r, Math.max(1500, maxWaitSec * 1000)));
+        const loadTask = Promise.resolve()
+          .then(() => (onCovered ? onCovered() : null))
+          .catch(() => {});
+
+        Promise.race([Promise.all([loadTask, minDelay]), maxCeil]).then(() => {
+          if (this._loaderRunId !== runId) return;
+          // Give the browser 2 clean RAF ticks after GPU pre-compile so the exit sweep hits locked 60 FPS!
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              runExitCascade();
+            });
+          });
+        });
+      };
+
+      // PHASE 1: Exact same liquid-silk 3-blade glide IN (0.00 -> 1.05s)
+      const introTl = gsap.timeline({ onComplete: startHoldAndLoad });
+      introTl
+        .to(b1, { xPercent: 0, duration: 0.78, ease: 'power2.inOut' }, 0.0)
+        .to(b2, { xPercent: 0, duration: 0.80, ease: 'power2.inOut' }, 0.115)
+        .to(b3, { xPercent: 0, duration: 0.82, ease: 'power2.inOut' }, 0.23)
+        .to(aura, { scale: 1.06, opacity: 1, duration: 0.85, ease: 'sine.out' }, 0.34)
+        .to(streaks, { x: '165vw', duration: 1.15, stagger: 0.08, ease: 'sine.inOut' }, 0.28)
+        .to(streaks, { opacity: 0.48, duration: 0.35, stagger: 0.08, ease: 'sine.out' }, 0.28)
+        .to(sheen, { xPercent: 285, duration: 1.15, ease: 'sine.inOut' }, 0.36);
+
+      motes.forEach((m, i) => {
+        const driftStart = 0.36 + (i % 5) * 0.06;
+        introTl
+          .to(m, { x: `+=${16 + (i % 4) * 5}vw`, y: `+=${(i % 2 === 0 ? -1 : 1) * 14}`, rotation: 115, duration: 0.95, ease: 'sine.inOut' }, driftStart)
+          .to(m, { opacity: 0.72, duration: 0.38, ease: 'sine.out' }, driftStart);
+      });
+
+      if (hasText) {
+        if (kicker) introTl.to(kickerEl, { yPercent: 0, opacity: 1, duration: 0.52, ease: 'power3.out' }, 0.44);
+        if (title) introTl.to(titleEl, { yPercent: 0, opacity: 1, duration: 0.60, ease: 'power3.out' }, 0.48);
+        introTl
+          .to(barEl, { scaleX: 1, duration: 0.56, ease: 'power2.out' }, 0.54)
+          .fromTo(barFlare, { xPercent: -140, opacity: 0.9 }, { xPercent: 420, opacity: 0, duration: 0.74, ease: 'sine.inOut' }, 0.66)
+          .to(stamp, { x: 10, duration: 0.62, ease: 'sine.out' }, 0.40);
+      }
+
+      this._sweepTl = introTl;
     }
 
     // ========================================================================

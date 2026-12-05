@@ -4392,6 +4392,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
   const _modelCache = new Map();
   let _preloadStarted = false;
+  let _preloadPromise = null;
   let _shipTextures = null;
   let _softSparkTex = null;
   let _deckTextures = null;
@@ -4400,39 +4401,61 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   // 1. BLENDER-COMPATIBLE glTF 2.0 (.glb) LOADER & CLONER
   // ==========================================================================
   function preloadGLBModels() {
-    if (_preloadStarted) return;
+    if (_preloadStarted) return _preloadPromise || Promise.resolve();
     _preloadStarted = true;
-    if (typeof THREE === 'undefined' || !THREE.GLTFLoader) return;
+    if (typeof THREE === 'undefined' || !THREE.GLTFLoader) {
+      _preloadPromise = Promise.resolve();
+      return _preloadPromise;
+    }
     // Skip XHR fetch on file:// where browser CORS blocks local binary reads
-    if (typeof location !== 'undefined' && location.protocol === 'file:') return;
+    if (typeof location !== 'undefined' && location.protocol === 'file:') {
+      _preloadPromise = Promise.resolve();
+      return _preloadPromise;
+    }
 
     const loader = new THREE.GLTFLoader();
-    Object.entries(MODEL_URLS).forEach(([key, url]) => {
-      loader.load(
-        url,
-        (gltf) => {
-          const root = gltf && gltf.scene ? gltf.scene : null;
-          if (!root) return;
-          root.traverse((obj) => {
-            if (obj.isMesh) {
-              if (obj.geometry) obj.geometry.userData.sharedCached = true;
-              if (obj.material) {
-                obj.material.envMapIntensity = 0.92;
-                if (obj.material.emissiveIntensity != null && obj.material.emissiveIntensity > 0.6) {
-                  obj.material.emissiveIntensity = 0.45;
-                }
-                obj.material.needsUpdate = true;
+    const tasks = Object.entries(MODEL_URLS).map(
+      ([key, url]) =>
+        new Promise((resolve) => {
+          loader.load(
+            url,
+            (gltf) => {
+              const root = gltf && gltf.scene ? gltf.scene : null;
+              if (root) {
+                root.traverse((obj) => {
+                  if (obj.isMesh) {
+                    if (obj.geometry) obj.geometry.userData.sharedCached = true;
+                    if (obj.material) {
+                      obj.material.envMapIntensity = 0.92;
+                      if (obj.material.emissiveIntensity != null && obj.material.emissiveIntensity > 0.6) {
+                        obj.material.emissiveIntensity = 0.45;
+                      }
+                      obj.material.needsUpdate = true;
+                    }
+                  }
+                });
+                _modelCache.set(key, root);
               }
+              resolve();
+            },
+            undefined,
+            () => {
+              // Graceful silent fallback to procedural mesh if offline/unavailable
+              resolve();
             }
-          });
-          _modelCache.set(key, root);
-        },
-        undefined,
-        () => {
-          // Graceful silent fallback to procedural mesh if offline/unavailable
-        }
-      );
-    });
+          );
+        })
+    );
+    _preloadPromise = Promise.all(tasks);
+    return _preloadPromise;
+  }
+
+  function whenModelsReady(timeoutMs = 2200) {
+    const p = preloadGLBModels();
+    return Promise.race([
+      p,
+      new Promise((resolve) => setTimeout(resolve, timeoutMs))
+    ]);
   }
 
   function cloneModel(key) {
@@ -5087,6 +5110,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
   global.TBAssets3D = {
     preloadGLBModels,
+    whenModelsReady,
     cloneModel,
     createStudioEnvMap,
     getShipPBRTextures,
@@ -6327,18 +6351,25 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.gainNode = null;
     }
 
-    start({ summary = [], winnerIds = [], sound = null, onLanded = null, onMusicEnded = null }) {
+    start(opts = {}) {
+      this.prepareAsync(opts).then((ok) => {
+        if (ok) this.beginPlayback();
+      });
+    }
+
+    async prepareAsync({ summary = [], winnerIds = [], sound = null, onLanded = null, onMusicEnded = null } = {}) {
       this.stop();
       if (!this.container || typeof THREE === 'undefined') {
         if (onLanded) onLanded();
-        return;
+        return false;
       }
 
-      if (global.TBAssets3D && global.TBAssets3D.preloadGLBModels) {
-        global.TBAssets3D.preloadGLBModels();
-      }
+      this._sessionToken = (this._sessionToken || 0) + 1;
+      const myToken = this._sessionToken;
 
       this.running = true;
+      this._prepared = false;
+      this._playbackStarted = false;
       this.sound = sound;
       this.onLanded = onLanded;
       this.onMusicEnded = onMusicEnded;
@@ -6360,6 +6391,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this._lastShot = -1;
       this._nextFireworkAt = 0;
       this._flashEl = document.getElementById('victory-flash');
+
+      // Start pre-buffering audio & awaiting .glb studio models in parallel while curtain covers screen!
+      const audioReadyPromise = this._preloadEpicOutroAudio();
+      if (global.TBAssets3D && global.TBAssets3D.whenModelsReady) {
+        await global.TBAssets3D.whenModelsReady(2000);
+      }
+      if (!this.running || this._sessionToken !== myToken) return false;
 
       const w = this.container.clientWidth || window.innerWidth;
       const h = this.container.clientHeight || window.innerHeight;
@@ -6435,8 +6473,53 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this._buildAsteroids();
       this._buildShips();
       this._buildPodiumArena();
-      this._startEpicOutroAudio();
 
+      // Pre-position Shot 1 launch frame & pre-compile ALL GPU shaders + shadow maps + Bloom pass!
+      const startPos = this.flightCurve.getPoint(0);
+      const startLook = this.flightCurve.getPoint(0.025);
+      this.winnerShipPivot.position.copy(startPos);
+      this.winnerShipPivot.lookAt(startLook);
+      if (this.rivalShipPivot) {
+        this.rivalShipPivot.position.copy(this.rivalCurve.getPoint(0.03));
+        this.rivalShipPivot.lookAt(this.rivalCurve.getPoint(0.055));
+      }
+      const ang0 = -0.55;
+      this.camera.position.copy(startPos).add(new THREE.Vector3(Math.sin(ang0) * 5.6, -0.5, -Math.cos(ang0) * 5.2));
+      this.camera.fov = 42;
+      this.camera.updateProjectionMatrix();
+      this.camera.lookAt(startPos.clone().add(new THREE.Vector3(0, 0.1, -1.0)));
+      if (this.skyDomeWrap) this.skyDomeWrap.mesh.position.copy(this.camera.position);
+
+      try {
+        this.renderer.compile(this.scene, this.camera);
+      } catch {}
+
+      // Render 2 silent GPU warm-up frames behind the opaque curtain so textures & shaders upload cleanly!
+      const renderWarmFrame = () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => {
+            if (this.running && this._sessionToken === myToken && this.renderer && this.scene && this.camera) {
+              if (this.composerWrap) this.composerWrap.render();
+              else this.renderer.render(this.scene, this.camera);
+            }
+            resolve();
+          });
+        });
+
+      await renderWarmFrame();
+      await renderWarmFrame();
+      await audioReadyPromise;
+
+      if (!this.running || this._sessionToken !== myToken) return false;
+      this._prepared = true;
+      return true;
+    }
+
+    beginPlayback() {
+      if (!this.running || !this._prepared || this._playbackStarted) return;
+      this._playbackStarted = true;
+      this.elapsed = 0;
+      this._startPreparedAudio();
       this._lastTime = performance.now();
       this._tick();
     }
@@ -6453,15 +6536,48 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       });
     }
 
-    _startEpicOutroAudio() {
+    _preloadEpicOutroAudio() {
+      return new Promise((resolve) => {
+        try {
+          const audio = new Audio('./epic-outro.mp3?v=8.2.0');
+          audio.preload = 'auto';
+          if (location.protocol && location.protocol.startsWith('http')) {
+            audio.crossOrigin = 'anonymous';
+          }
+          audio.volume = 1.0;
+          this.audioEl = audio;
+
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            resolve();
+          };
+          if (audio.readyState >= 3) {
+            finish();
+            return;
+          }
+          audio.addEventListener('canplay', finish, { once: true });
+          audio.addEventListener('canplaythrough', finish, { once: true });
+          audio.addEventListener('error', finish, { once: true });
+          try { audio.load(); } catch {}
+          setTimeout(finish, 1600);
+        } catch {
+          resolve();
+        }
+      });
+    }
+
+    _startPreparedAudio() {
       const isMuted = this.sound && this.sound.muted;
       try {
-        const audio = new Audio('./epic-outro.mp3?v=8.2.0');
+        const audio = this.audioEl || new Audio('./epic-outro.mp3?v=8.2.0');
         audio.preload = 'auto';
         if (location.protocol && location.protocol.startsWith('http')) {
           audio.crossOrigin = 'anonymous';
         }
         audio.volume = 1.0;
+        audio.currentTime = 0;
         this.audioEl = audio;
 
         const AC = global.AudioContext || global.webkitAudioContext;
@@ -11375,6 +11491,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         return;
       }
 
+      if (this._holdLoopTl) {
+        this._holdLoopTl.kill();
+        this._holdLoopTl = null;
+      }
+      this._loaderRunId = (this._loaderRunId || 0) + 1;
+
       if (this._sweepTl) {
         if (this._pendingMidpoint) {
           const fn = this._pendingMidpoint;
@@ -11545,6 +11667,187 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         onMidpoint,
         onComplete
       });
+    }
+
+    // 4. Async Hold-Until-Ready Championship Stinger (same silk blade speed, holds
+    //    smoothly on "RÉSULTATS" while 3D shaders, .glb assets & audio finish loading,
+    //    then glides cleanly out at locked 60 FPS with ZERO stutter!)
+    playVictoryLoaderSweep({
+      title = 'RÉSULTATS',
+      kicker = 'FIN DE PARTIE',
+      variant = 'special',
+      minHoldSec = 0.85,
+      maxWaitSec = 5.5,
+      onCovered = null,
+      onBeforeExit = null,
+      onComplete = null
+    } = {}) {
+      const root = document.getElementById('es-stinger-wipe');
+      if (!root || !hasGSAP()) {
+        Promise.resolve(onCovered ? onCovered() : null).then(() => {
+          if (onBeforeExit) onBeforeExit();
+          if (onComplete) onComplete();
+        });
+        return;
+      }
+
+      if (this._holdLoopTl) {
+        this._holdLoopTl.kill();
+        this._holdLoopTl = null;
+      }
+      this._loaderRunId = (this._loaderRunId || 0) + 1;
+
+      if (this._sweepTl) {
+        if (this._pendingMidpoint) {
+          const fn = this._pendingMidpoint;
+          this._pendingMidpoint = null;
+          fn();
+        }
+        this._sweepTl.kill();
+        this._sweepTl = null;
+      }
+      const runId = this._loaderRunId;
+
+      const gsap = global.gsap;
+      const b1 = root.querySelector('.sw-blade-1');
+      const b2 = root.querySelector('.sw-blade-2');
+      const b3 = root.querySelector('.sw-blade-3');
+      const aura = root.querySelector('.sw-aura');
+      const streaks = root.querySelectorAll('.sw-streak');
+      const motes = root.querySelectorAll('.sw-mote');
+      const sheen = root.querySelector('.sw-sheen');
+      const stamp = root.querySelector('.sw-stamp');
+      const titleEl = document.getElementById('sw-title');
+      const kickerEl = document.getElementById('sw-kicker');
+      const barWrap = root.querySelector('.sw-bar-wrap');
+      const barEl = root.querySelector('.sw-bar');
+      const barFlare = root.querySelector('.sw-bar-flare');
+
+      const hasText = Boolean(title || kicker);
+      root.dataset.variant = variant;
+      if (titleEl) {
+        titleEl.textContent = title;
+        titleEl.parentElement?.classList.toggle('hidden', !title);
+      }
+      if (kickerEl) {
+        kickerEl.textContent = kicker;
+        kickerEl.parentElement?.classList.toggle('hidden', !kicker);
+      }
+      if (barWrap) barWrap.classList.toggle('hidden', !hasText);
+      root.classList.remove('hidden');
+
+      gsap.set([b1, b2, b3], { xPercent: -108, skewX: -16 });
+      gsap.set(aura, { scale: 0.82, opacity: 0, skewX: 16 });
+      gsap.set(sheen, { xPercent: -155 });
+      gsap.set(stamp, { x: -20, opacity: 1 });
+      gsap.set(kickerEl, { yPercent: 120, opacity: 0 });
+      gsap.set(titleEl, { yPercent: 112, opacity: 0 });
+      gsap.set(barEl, { scaleX: 0, opacity: 1 });
+      gsap.set(barFlare, { xPercent: -140, opacity: 0 });
+      streaks.forEach((st, i) => gsap.set(st, { x: `${-55 - i * 12}vw`, opacity: 0 }));
+      motes.forEach((m, i) => {
+        const startVw = 12 + ((i * 19) % 62);
+        gsap.set(m, {
+          x: `${startVw}vw`,
+          y: ((i % 3) - 1) * 14,
+          scale: 0.48 + (i % 4) * 0.18,
+          opacity: 0,
+          rotation: 45
+        });
+      });
+
+      const runExitCascade = () => {
+        if (this._loaderRunId !== runId) return;
+        if (this._holdLoopTl) {
+          this._holdLoopTl.kill();
+          this._holdLoopTl = null;
+        }
+        // Start the already-prewarmed 3D victory loop right as the silk curtain glides open!
+        if (onBeforeExit) onBeforeExit();
+
+        const exitTl = gsap.timeline({
+          onComplete: () => {
+            if (this._loaderRunId !== runId) return;
+            root.classList.add('hidden');
+            this._sweepTl = null;
+            if (onComplete) onComplete();
+          }
+        });
+        if (hasText) {
+          exitTl
+            .to(kickerEl, { yPercent: -120, opacity: 0, duration: 0.34, ease: 'power2.in' }, 0.0)
+            .to(titleEl, { yPercent: -112, opacity: 0, duration: 0.36, ease: 'power2.in' }, 0.02)
+            .to(barEl, { scaleX: 0, opacity: 0, duration: 0.32, ease: 'power2.in' }, 0.0)
+            .to(stamp, { x: 48, duration: 0.42, ease: 'power2.in' }, 0.0);
+        }
+        exitTl
+          .to(motes, { opacity: 0, duration: 0.30, ease: 'sine.in' }, 0.0)
+          .to(streaks, { opacity: 0, duration: 0.28, ease: 'sine.in' }, 0.0)
+          .to(aura, { opacity: 0, duration: 0.42, ease: 'sine.in' }, 0.04)
+          // Exact original silk exit speed (0.78s, 115ms stagger — ZERO stutter!)
+          .to(b3, { xPercent: 108, duration: 0.78, ease: 'power2.inOut' }, 0.10)
+          .to(b2, { xPercent: 108, duration: 0.78, ease: 'power2.inOut' }, 0.215)
+          .to(b1, { xPercent: 108, duration: 0.76, ease: 'power2.inOut' }, 0.33);
+
+        this._sweepTl = exitTl;
+      };
+
+      const startHoldAndLoad = () => {
+        if (this._loaderRunId !== runId) return;
+
+        // Gentle alive shimmer loop while holding on the covered curtain
+        const holdTl = gsap.timeline({ repeat: -1 });
+        holdTl
+          .fromTo(barFlare, { xPercent: -140, opacity: 0.92 }, { xPercent: 420, opacity: 0, duration: 1.15, ease: 'sine.inOut' }, 0)
+          .fromTo(sheen, { xPercent: -155 }, { xPercent: 285, duration: 1.65, ease: 'sine.inOut' }, 0.1)
+          .to(aura, { scale: 1.14, duration: 0.85, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 0);
+        this._holdLoopTl = holdTl;
+
+        const minDelay = new Promise((r) => setTimeout(r, Math.max(0, minHoldSec * 1000)));
+        const maxCeil = new Promise((r) => setTimeout(r, Math.max(1500, maxWaitSec * 1000)));
+        const loadTask = Promise.resolve()
+          .then(() => (onCovered ? onCovered() : null))
+          .catch(() => {});
+
+        Promise.race([Promise.all([loadTask, minDelay]), maxCeil]).then(() => {
+          if (this._loaderRunId !== runId) return;
+          // Give the browser 2 clean RAF ticks after GPU pre-compile so the exit sweep hits locked 60 FPS!
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              runExitCascade();
+            });
+          });
+        });
+      };
+
+      // PHASE 1: Exact same liquid-silk 3-blade glide IN (0.00 -> 1.05s)
+      const introTl = gsap.timeline({ onComplete: startHoldAndLoad });
+      introTl
+        .to(b1, { xPercent: 0, duration: 0.78, ease: 'power2.inOut' }, 0.0)
+        .to(b2, { xPercent: 0, duration: 0.80, ease: 'power2.inOut' }, 0.115)
+        .to(b3, { xPercent: 0, duration: 0.82, ease: 'power2.inOut' }, 0.23)
+        .to(aura, { scale: 1.06, opacity: 1, duration: 0.85, ease: 'sine.out' }, 0.34)
+        .to(streaks, { x: '165vw', duration: 1.15, stagger: 0.08, ease: 'sine.inOut' }, 0.28)
+        .to(streaks, { opacity: 0.48, duration: 0.35, stagger: 0.08, ease: 'sine.out' }, 0.28)
+        .to(sheen, { xPercent: 285, duration: 1.15, ease: 'sine.inOut' }, 0.36);
+
+      motes.forEach((m, i) => {
+        const driftStart = 0.36 + (i % 5) * 0.06;
+        introTl
+          .to(m, { x: `+=${16 + (i % 4) * 5}vw`, y: `+=${(i % 2 === 0 ? -1 : 1) * 14}`, rotation: 115, duration: 0.95, ease: 'sine.inOut' }, driftStart)
+          .to(m, { opacity: 0.72, duration: 0.38, ease: 'sine.out' }, driftStart);
+      });
+
+      if (hasText) {
+        if (kicker) introTl.to(kickerEl, { yPercent: 0, opacity: 1, duration: 0.52, ease: 'power3.out' }, 0.44);
+        if (title) introTl.to(titleEl, { yPercent: 0, opacity: 1, duration: 0.60, ease: 'power3.out' }, 0.48);
+        introTl
+          .to(barEl, { scaleX: 1, duration: 0.56, ease: 'power2.out' }, 0.54)
+          .fromTo(barFlare, { xPercent: -140, opacity: 0.9 }, { xPercent: 420, opacity: 0, duration: 0.74, ease: 'sine.inOut' }, 0.66)
+          .to(stamp, { x: 10, duration: 0.62, ease: 'sine.out' }, 0.40);
+      }
+
+      this._sweepTl = introTl;
     }
 
     // ========================================================================
@@ -12953,32 +13256,55 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       };
 
-      const launchVictoryStage = () => {
-        this.onStateUpdate(state, myId);
-        if (this.victory3d) {
-          topBanner?.classList.add('hidden');
-          bottomDock?.classList.add('hidden');
-          skipBtn?.classList.remove('hidden');
-          this.victory3d.start({
-            summary,
-            winnerIds: state.winnerIds || [],
-            sound: this.sound,
-            onLanded: revealPodiumUI,
-            onMusicEnded: () => {
-              if (this.demoVictoryActive) {
-                this.playScreenWipe(() => this.closeDemoVictory());
-              } else if (this.game && this.game.state.phase === 'GAMEOVER') {
-                this.game.leaveCurrentRoom();
-              }
-            }
-          });
-        } else {
-          revealPodiumUI();
+      const victoryOpts = {
+        summary,
+        winnerIds: state.winnerIds || [],
+        sound: this.sound,
+        onLanded: revealPodiumUI,
+        onMusicEnded: () => {
+          if (this.demoVictoryActive) {
+            this.playScreenWipe(() => this.closeDemoVictory());
+          } else if (this.game && this.game.state.phase === 'GAMEOVER') {
+            this.game.leaveCurrentRoom();
+          }
         }
       };
 
-      // Clean wordless liquid-silk transition directly into the 3D Hyperspace Launch!
-      this.playScreenWipe(launchVictoryStage);
+      // Hold the silky Esport Stinger curtain on "RÉSULTATS" until the 3D scene,
+      // .glb models, GPU shaders & audio are 100% pre-compiled & ready -> ZERO stutter!
+      if (this.motion && this.motion.playVictoryLoaderSweep && this.victory3d && this.victory3d.prepareAsync) {
+        this.sound.playStinger(true);
+        this.motion.playVictoryLoaderSweep({
+          title: 'RÉSULTATS',
+          kicker: 'FIN DE PARTIE',
+          variant: 'special',
+          minHoldSec: 0.85,
+          maxWaitSec: 5.5,
+          onCovered: async () => {
+            this.onStateUpdate(state, myId);
+            topBanner?.classList.add('hidden');
+            bottomDock?.classList.add('hidden');
+            skipBtn?.classList.remove('hidden');
+            await this.victory3d.prepareAsync(victoryOpts);
+          },
+          onBeforeExit: () => {
+            this.victory3d.beginPlayback();
+          }
+        });
+      } else {
+        const launchVictoryStage = () => {
+          this.onStateUpdate(state, myId);
+          if (this.victory3d) {
+            topBanner?.classList.add('hidden');
+            bottomDock?.classList.add('hidden');
+            skipBtn?.classList.remove('hidden');
+            this.victory3d.start(victoryOpts);
+          } else {
+            revealPodiumUI();
+          }
+        };
+        this.playScreenWipe(launchVictoryStage);
+      }
     }
 
     triggerEMPGlitch(attackerName) {
@@ -13068,7 +13394,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '9.1.0';
+  const APP_VERSION = '9.2.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {

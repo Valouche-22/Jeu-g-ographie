@@ -18,6 +18,7 @@
 
   const _modelCache = new Map();
   let _preloadStarted = false;
+  let _preloadPromise = null;
   let _shipTextures = null;
   let _softSparkTex = null;
   let _deckTextures = null;
@@ -26,39 +27,61 @@
   // 1. BLENDER-COMPATIBLE glTF 2.0 (.glb) LOADER & CLONER
   // ==========================================================================
   function preloadGLBModels() {
-    if (_preloadStarted) return;
+    if (_preloadStarted) return _preloadPromise || Promise.resolve();
     _preloadStarted = true;
-    if (typeof THREE === 'undefined' || !THREE.GLTFLoader) return;
+    if (typeof THREE === 'undefined' || !THREE.GLTFLoader) {
+      _preloadPromise = Promise.resolve();
+      return _preloadPromise;
+    }
     // Skip XHR fetch on file:// where browser CORS blocks local binary reads
-    if (typeof location !== 'undefined' && location.protocol === 'file:') return;
+    if (typeof location !== 'undefined' && location.protocol === 'file:') {
+      _preloadPromise = Promise.resolve();
+      return _preloadPromise;
+    }
 
     const loader = new THREE.GLTFLoader();
-    Object.entries(MODEL_URLS).forEach(([key, url]) => {
-      loader.load(
-        url,
-        (gltf) => {
-          const root = gltf && gltf.scene ? gltf.scene : null;
-          if (!root) return;
-          root.traverse((obj) => {
-            if (obj.isMesh) {
-              if (obj.geometry) obj.geometry.userData.sharedCached = true;
-              if (obj.material) {
-                obj.material.envMapIntensity = 0.92;
-                if (obj.material.emissiveIntensity != null && obj.material.emissiveIntensity > 0.6) {
-                  obj.material.emissiveIntensity = 0.45;
-                }
-                obj.material.needsUpdate = true;
+    const tasks = Object.entries(MODEL_URLS).map(
+      ([key, url]) =>
+        new Promise((resolve) => {
+          loader.load(
+            url,
+            (gltf) => {
+              const root = gltf && gltf.scene ? gltf.scene : null;
+              if (root) {
+                root.traverse((obj) => {
+                  if (obj.isMesh) {
+                    if (obj.geometry) obj.geometry.userData.sharedCached = true;
+                    if (obj.material) {
+                      obj.material.envMapIntensity = 0.92;
+                      if (obj.material.emissiveIntensity != null && obj.material.emissiveIntensity > 0.6) {
+                        obj.material.emissiveIntensity = 0.45;
+                      }
+                      obj.material.needsUpdate = true;
+                    }
+                  }
+                });
+                _modelCache.set(key, root);
               }
+              resolve();
+            },
+            undefined,
+            () => {
+              // Graceful silent fallback to procedural mesh if offline/unavailable
+              resolve();
             }
-          });
-          _modelCache.set(key, root);
-        },
-        undefined,
-        () => {
-          // Graceful silent fallback to procedural mesh if offline/unavailable
-        }
-      );
-    });
+          );
+        })
+    );
+    _preloadPromise = Promise.all(tasks);
+    return _preloadPromise;
+  }
+
+  function whenModelsReady(timeoutMs = 2200) {
+    const p = preloadGLBModels();
+    return Promise.race([
+      p,
+      new Promise((resolve) => setTimeout(resolve, timeoutMs))
+    ]);
   }
 
   function cloneModel(key) {
@@ -713,6 +736,7 @@
 
   global.TBAssets3D = {
     preloadGLBModels,
+    whenModelsReady,
     cloneModel,
     createStudioEnvMap,
     getShipPBRTextures,
