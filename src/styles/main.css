@@ -661,6 +661,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   background:
     linear-gradient(180deg, rgba(4, 7, 16, 0.72) 0%, transparent 24%, transparent 66%, rgba(4, 7, 16, 0.88) 100%);
 }
+.victory-flash {
+  position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #fef08a 42%, rgba(56, 189, 248, 0.65) 100%);
+}
 .go-skip-btn {
   position: fixed; bottom: 26px; right: 28px; z-index: 12;
   background: rgba(10, 15, 28, 0.86); border-color: rgba(186, 230, 253, 0.35);

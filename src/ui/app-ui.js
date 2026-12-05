@@ -40,6 +40,8 @@
       this.sound = null;
       this.motion = global.TBMotion ? new global.TBMotion.EsportMotion() : null;
       this.victory3d = null;
+      this.demoVictoryActive = false;
+      this._secretCodeBuf = '';
       this.homeShipViewer = null;
       this.hangarViewer = null;
       this._vsViewers = [];
@@ -477,9 +479,18 @@
         nextBtn.textContent = '✓ Prêt';
       });
 
-      document.getElementById('btn-go-rematch')?.addEventListener('click', () => this.game.startMatch());
-      document.getElementById('btn-go-lobby')?.addEventListener('click', () => this.game.returnToLobbyInRoom());
-      document.getElementById('btn-go-leave')?.addEventListener('click', () => this.game.leaveCurrentRoom());
+      document.getElementById('btn-go-rematch')?.addEventListener('click', () => {
+        if (this.demoVictoryActive) { this.launchDemoVictory(); return; }
+        this.game.startMatch();
+      });
+      document.getElementById('btn-go-lobby')?.addEventListener('click', () => {
+        if (this.demoVictoryActive) { this.closeDemoVictory(); return; }
+        this.game.returnToLobbyInRoom();
+      });
+      document.getElementById('btn-go-leave')?.addEventListener('click', () => {
+        if (this.demoVictoryActive) { this.closeDemoVictory(); return; }
+        this.game.leaveCurrentRoom();
+      });
       document.getElementById('btn-skip-victory')?.addEventListener('click', () => {
         this.sound.playClick();
         if (this.victory3d) this.victory3d.skipToPodium();
@@ -493,6 +504,17 @@
     _bindHotkeys() {
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
+
+        // Secret Demo Trigger: type 22590 anywhere on the site to preview the 2P Epic Victory Cinematic!
+        if (/^[0-9]$/.test(e.key)) {
+          this._secretCodeBuf = (this._secretCodeBuf + e.key).slice(-5);
+          if (this._secretCodeBuf === '22590') {
+            this._secretCodeBuf = '';
+            this.launchDemoVictory();
+            return;
+          }
+        }
+
         const k = e.key.toLowerCase();
         if (this.game.state.phase === 'PLAYING') {
           if (k === 'q' || k === 'a') this.game.activatePowerup('radar');
@@ -504,19 +526,83 @@
           e.preventDefault();
           this.game.readyForNextRound();
         }
-        if (this.game.state.phase !== 'MENU') {
+        if (this.game.state.phase !== 'MENU' && !this.demoVictoryActive) {
           const num = parseInt(e.key, 10);
           if (num >= 1 && num <= global.TBGame.EMOTES.length) {
             this.game.sendEmote(global.TBGame.EMOTES[num - 1].id);
           }
         }
         if (e.key === 'Escape') {
+          if (this.demoVictoryActive) { this.closeDemoVictory(); return; }
           document.getElementById('photo-lightbox')?.classList.add('hidden');
           this._closeHangar();
           document.getElementById('settings-popover')?.classList.add('hidden');
           this.settingsOpen = false;
         }
       });
+    }
+
+    launchDemoVictory() {
+      const prof = this.game?.profile || {};
+      const myName = (prof.name && prof.name.trim()) ? prof.name.trim() : 'VALENTIN';
+      const myAvatar = prof.avatar || 'crown';
+      const myColor = prof.color || '#38BDF8';
+      const rivalAvatar = myAvatar === 'valkyrie' ? 'interceptor' : 'valkyrie';
+      const rivalColor = myColor === '#F43F8E' ? '#FFB800' : '#F43F8E';
+
+      this.demoVictoryActive = true;
+      const demoState = {
+        phase: 'GAMEOVER',
+        hostId: 'demo_p1',
+        roundNum: 8,
+        settings: { mode: 'chaos' },
+        winnerIds: ['demo_p1'],
+        matchSummary: [
+          {
+            id: 'demo_p1',
+            name: myName,
+            avatar: myAvatar,
+            color: myColor,
+            score: 10480,
+            roundWins: 5,
+            hp: 6000,
+            bullseyes: 4,
+            bestDistKm: 0,
+            maxStreak: 5
+          },
+          {
+            id: 'demo_p2',
+            name: 'NOVA',
+            avatar: rivalAvatar,
+            color: rivalColor,
+            score: 8920,
+            roundWins: 3,
+            hp: 1850,
+            bullseyes: 2,
+            bestDistKm: 38,
+            maxStreak: 3
+          }
+        ]
+      };
+      this.onGameOver(demoState, 'demo_p1');
+      const rematchBtn = document.getElementById('btn-go-rematch');
+      const lobbyBtn = document.getElementById('btn-go-lobby');
+      const leaveBtn = document.getElementById('btn-go-leave');
+      if (rematchBtn) rematchBtn.textContent = 'Rejouer la démo';
+      if (lobbyBtn) lobbyBtn.classList.add('hidden');
+      if (leaveBtn) leaveBtn.textContent = 'Fermer la démo';
+    }
+
+    closeDemoVictory() {
+      if (!this.demoVictoryActive) return;
+      this.demoVictoryActive = false;
+      if (this.victory3d && this.victory3d.running) this.victory3d.stop();
+      const rematchBtn = document.getElementById('btn-go-rematch');
+      const leaveBtn = document.getElementById('btn-go-leave');
+      if (rematchBtn) rematchBtn.textContent = 'Rejouer dans ce salon';
+      if (leaveBtn) leaveBtn.textContent = 'Quitter';
+      this.lastPhase = this.game.state.phase;
+      this.onStateUpdate(this.game.state, this.game.net.myId);
     }
 
     _syncSettingsUI() {
