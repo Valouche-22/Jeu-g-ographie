@@ -410,8 +410,8 @@
       this.net.broadcastFromHost(payload);
       this._clientHandleMessage(payload);
 
-      // Account for sleek 0.6s non-blocking round ribbon + round duration + network grace
-      this._hostRoundDeadlineMs = Date.now() + (this.state.roundDurationSec + 1.8) * 1000;
+      // Account for crisp 0.9s Twitch stinger sweep + round duration + network grace
+      this._hostRoundDeadlineMs = Date.now() + (this.state.roundDurationSec + 2.2) * 1000;
       this._hostDeadlineChecker = setInterval(() => {
         if (this.state.phase !== 'PLAYING') {
           clearInterval(this._hostDeadlineChecker);
@@ -854,17 +854,21 @@
 
         const me = this.state.players.find((p) => p.id === this.net.myId);
         const canPlay = me ? me.alive : true;
-
-        this.globe.clearRoundVisuals();
-        this.globe.syncPlayers(this.state.players);
-        this.globe.setBossVisuals(msg.isBoss);
-        this.globe.setAutoSpin(false);
-        if (this.state.settings.region && this.state.settings.region !== 'ALL') {
-          this.globe.focusRegion(this.state.settings.region);
-        } else {
-          this.globe.resetOverview();
-        }
         this.globe.setInteractive(false);
+
+        const applyRoundVisuals = () => {
+          if (this.state.phase !== 'PLAYING') return;
+          this.globe.clearRoundVisuals();
+          this.globe.syncPlayers(this.state.players);
+          this.globe.setBossVisuals(msg.isBoss);
+          this.globe.setAutoSpin(false);
+          if (this.state.settings.region && this.state.settings.region !== 'ALL') {
+            this.globe.focusRegion(this.state.settings.region);
+          } else {
+            this.globe.resetOverview();
+          }
+          this.ui.onRoundStart(this.state, this.net.myId);
+        };
 
         const stingerTitle = msg.isMatchPoint
           ? 'BALLE DE MATCH'
@@ -873,17 +877,21 @@
             : `MANCHE ${String(msg.roundNum).padStart(2, '0')}`;
 
         this.sound.playStinger(msg.isBoss || msg.isMatchPoint);
-        this.ui.playStinger(stingerTitle, msg.question.typeLabel, msg.isBoss || msg.isMatchPoint);
-        this.ui.onRoundStart(this.state, this.net.myId);
+        const handledByStinger =
+          this.ui.playStinger &&
+          this.ui.playStinger(stingerTitle, msg.question.typeLabel, msg.isBoss || msg.isMatchPoint, applyRoundVisuals) === true;
+        if (!handledByStinger) {
+          applyRoundVisuals();
+        }
 
-        // Start clock promptly while the transparent horizontal round ribbon fades cleanly
+        // Open clicks & start clock right as the Twitch stinger sweep uncovers the 3D Earth!
         this._stingerDelayTimer = setTimeout(() => {
           if (this.state.phase !== 'PLAYING') return;
           this.localRoundState.roundStartLocalMs = performance.now();
           this.localRoundState.canAcceptClick = true;
           this.globe.setInteractive(canPlay);
           this._startClientCountdown();
-        }, 600);
+        }, 900);
         return;
       }
 
@@ -936,30 +944,39 @@
         this.state.roundWinnerName = msg.roundWinnerName;
         this.globe.setInteractive(false);
         this.globe.syncPlayers(this.state.players);
-        this.globe.renderReveal({ question: msg.question, results: msg.results });
 
         const myRes = msg.results.find((r) => r.playerId === this.net.myId);
-        if (myRes) {
-          if (myRes.bullseye) {
-            this.sound.playReveal('bullseye');
-            this.ui.flashImpactBanner('BULLSEYE', `IMPACT DIRECT • +${myRes.points.toLocaleString('fr-FR')} PTS`, '#CCFF00');
-          } else if (myRes.points > 0) {
-            this.sound.playReveal('good');
+        const applyRevealVisuals = () => {
+          if (this.state.phase !== 'REVEAL') return;
+          this.globe.renderReveal({ question: msg.question, results: msg.results });
+          this.ui.onRoundReveal(this.state, this.net.myId, msg.revealDurationSec || 7.5);
+          if (myRes) {
+            if (myRes.bullseye) this.sound.playReveal('bullseye');
+            else if (myRes.points > 0) this.sound.playReveal('good');
+            else this.sound.playReveal('miss');
           } else {
-            this.sound.playReveal('miss');
+            this.sound.playReveal('good');
           }
+        };
+
+        const showPostSweepCallout = () => {
+          if (this.state.phase !== 'REVEAL') return;
+          if (msg.eliminatedNames && msg.eliminatedNames.length > 0) {
+            this.sound.playKO();
+            this.ui.flashImpactBanner('ÉLIMINATION K.O.', msg.eliminatedNames.join(' & '), '#F43F8E');
+          } else if (myRes && myRes.bullseye) {
+            this.ui.flashImpactBanner('BULLSEYE', `IMPACT DIRECT • +${myRes.points.toLocaleString('fr-FR')} PTS`, '#CCFF00');
+          } else if (msg.roundWinnerName && this.state.players.length > 1) {
+            this.ui.flashImpactBanner('MANCHE REMPORTÉE', msg.roundWinnerName, '#CCFF00');
+          }
+        };
+
+        if (this.ui.playReplayStinger) {
+          this.ui.playReplayStinger(applyRevealVisuals, showPostSweepCallout);
         } else {
-          this.sound.playReveal('good');
+          applyRevealVisuals();
+          showPostSweepCallout();
         }
-
-        if (msg.eliminatedNames && msg.eliminatedNames.length > 0) {
-          this.sound.playKO();
-          this.ui.flashImpactBanner('ÉLIMINATION K.O.', msg.eliminatedNames.join(' & '), '#F43F8E');
-        } else if (msg.roundWinnerName && this.state.players.length > 1) {
-          this.ui.flashImpactBanner('MANCHE REMPORTÉE', msg.roundWinnerName, '#CCFF00');
-        }
-
-        this.ui.onRoundReveal(this.state, this.net.myId, msg.revealDurationSec || 7.5);
         return;
       }
 

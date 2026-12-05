@@ -676,82 +676,84 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .go-guest-note { margin-top: 14px; font-size: 13px; color: var(--lime); font-weight: 600; }
 
 /* ============================================================================
-   CLASSIC BROADCAST 2D ESPORT MOTION GRAPHICS OVERLAYS (GSAP 3 — NON-BLOCKING!)
-   Sleek, restrained, pro-broadcast style inspired by VALORANT / LEC / F1.
-   ZERO opaque walls during rounds — the live 3D Earth stays visible!
+   TWITCH / BROADCAST ESPORT STINGER SWEEP OVERLAYS (GSAP 3 — 60FPS GPU)
+   Authentic 3-blade Left-to-Right diagonal stinger cascade (LEC / VCT / RLCS).
+   All blades share identical 150vw width & -16deg slant for razor perfection.
    ============================================================================ */
 .es-overlay {
   position: fixed; inset: 0; pointer-events: none; overflow: hidden;
   contain: layout style paint;
 }
 
-/* 1. Classic Unified Diagonal Screen Wipe (0.58s, screen switches only) */
-.es-wipe { z-index: 125; }
-.esw-band {
-  position: absolute; top: -8vh; bottom: -8vh; left: -20vw; width: 140vw;
-  background: linear-gradient(135deg, #080b14 0%, #0e1424 100%);
-  border-right: 5px solid var(--accent);
-  border-left: 4px solid var(--lime);
-  transform: skewX(-12deg) translateZ(0);
+.es-stinger-wipe {
+  z-index: 125;
   display: grid; place-items: center;
+  --sw-b1: var(--lime);
+  --sw-b2: var(--accent);
+}
+.es-stinger-wipe[data-variant="special"] {
+  --sw-b1: var(--gold);
+  --sw-b2: var(--accent);
+}
+.es-stinger-wipe[data-variant="replay"] {
+  --sw-b1: var(--sky);
+  --sw-b2: var(--lime);
+}
+
+.sw-blade {
+  position: absolute; top: -10vh; bottom: -10vh; left: -25vw; width: 150vw;
+  transform: skewX(-16deg) translateZ(0);
   will-change: transform;
 }
-.esw-mark {
-  transform: skewX(12deg);
-  font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 40px; letter-spacing: 0.08em; text-transform: uppercase;
-  color: #fff; will-change: transform, opacity;
+.sw-blade-1 { z-index: 1; background: var(--sw-b1); }
+.sw-blade-2 { z-index: 2; background: var(--sw-b2); }
+.sw-blade-3 {
+  z-index: 3; overflow: hidden;
+  background: linear-gradient(135deg, #070a13 0%, #0d1424 55%, #070a13 100%);
+  border-left: 4px solid rgba(255, 255, 255, 0.85);
+  border-right: 4px solid rgba(255, 255, 255, 0.85);
 }
-.esw-mark span { color: var(--accent); }
-
-/* 2. Classic Transparent Horizontal Round Ribbon (VALORANT / CS2 style) */
-.es-stinger {
-  position: fixed; left: 0; right: 0; top: 50%; transform: translateY(-50%);
-  z-index: 118; pointer-events: none;
-  --st-accent: var(--lime);
-}
-.es-stinger.is-special { --st-accent: var(--gold); }
-
-.est-ribbon {
-  position: relative; overflow: hidden;
-  padding: 20px 24px 22px; text-align: center;
-  background: linear-gradient(
+.sw-pattern {
+  position: absolute; inset: 0; opacity: 0.06;
+  background: repeating-linear-gradient(
     90deg,
-    rgba(7, 10, 18, 0) 0%,
-    rgba(7, 10, 18, 0.78) 22%,
-    rgba(9, 13, 24, 0.88) 50%,
-    rgba(7, 10, 18, 0.78) 78%,
-    rgba(7, 10, 18, 0) 100%
+    transparent 0 56px,
+    #fff 56px 60px,
+    transparent 60px 140px
   );
-  will-change: transform, opacity;
 }
-.est-line {
-  position: absolute; left: 10%; right: 10%; height: 1.5px;
-  background: linear-gradient(90deg, transparent, var(--st-accent) 50%, transparent);
-  transform-origin: center; will-change: transform, opacity;
-}
-.est-line-top { top: 0; }
-.est-line-bot { bottom: 0; }
-
-.est-glint {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 22vw;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
-  transform: skewX(-18deg);
+.sw-sheen {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 28vw;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
   will-change: transform;
 }
-.est-kicker {
-  position: relative; z-index: 2;
-  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
-  letter-spacing: 0.24em; text-transform: uppercase; color: var(--st-accent);
-  margin-bottom: 4px; will-change: transform, opacity;
-}
-.est-title {
-  position: relative; z-index: 2;
-  font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: clamp(44px, 6.2vw, 72px); line-height: 0.96;
-  letter-spacing: 0.05em; text-transform: uppercase; color: #fff;
-  text-shadow: 0 6px 26px rgba(0, 0, 0, 0.75);
+
+.sw-stamp {
+  position: relative; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 0 24px;
   will-change: transform, opacity;
+}
+.sw-emblem {
+  color: var(--sw-b1);
+  margin-bottom: 10px;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.55));
+}
+.sw-kicker {
+  font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+  letter-spacing: 0.26em; text-transform: uppercase;
+  color: var(--sw-b1); margin-bottom: 6px;
+}
+.sw-title {
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: clamp(54px, 8.2vw, 108px); line-height: 0.92;
+  letter-spacing: 0.05em; text-transform: uppercase; color: #fff;
+  text-shadow: 0 12px 36px rgba(0, 0, 0, 0.72);
+}
+.sw-bar {
+  width: 220px; height: 4px; margin-top: 14px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--sw-b2), var(--sw-b1));
+  transform-origin: center; will-change: transform;
 }
 
 /* 3. Classic Transparent Broadcast Matchup Intro (Live 3D Earth stays visible!) */

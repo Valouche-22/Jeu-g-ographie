@@ -296,27 +296,29 @@
   </section>
 
   <!-- ======================================================================
-       CLASSIC BROADCAST 2D ESPORT MOTION GRAPHICS OVERLAYS (GSAP 3 — NON-BLOCKING!)
+       TWITCH / BROADCAST ESPORT STINGER SWEEP OVERLAYS (GSAP 3 — 60FPS GPU)
        ====================================================================== -->
-  <!-- 1. Clean Unified Diagonal Screen Wipe (0.58s, screen transitions only) -->
-  <div id="es-wipe" class="es-overlay es-wipe hidden" aria-hidden="true">
-    <div class="esw-band">
-      <div class="esw-mark">TERRA <span>BREAKER</span></div>
+  <!-- 1. Unified 3-Blade Left->Right Esport Stinger Sweep (Screens, Rounds & Replay!) -->
+  <div id="es-stinger-wipe" class="es-overlay es-stinger-wipe hidden" data-variant="brand" aria-hidden="true">
+    <div class="sw-blade sw-blade-1"></div>
+    <div class="sw-blade sw-blade-2"></div>
+    <div class="sw-blade sw-blade-3">
+      <div class="sw-pattern"></div>
+      <div class="sw-sheen"></div>
+    </div>
+    <div class="sw-stamp">
+      <svg class="sw-emblem" viewBox="0 0 64 40" width="60" height="38" fill="none">
+        <path d="M8 6L24 20L8 34" stroke="currentColor" stroke-width="4.5" stroke-linecap="square" />
+        <path d="M24 6L40 20L24 34" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="square" />
+        <path d="M40 6L56 20L40 34" stroke="var(--sw-b2)" stroke-width="4.5" stroke-linecap="square" />
+      </svg>
+      <div id="sw-kicker" class="sw-kicker">CATÉGORIE</div>
+      <div id="sw-title" class="sw-title">TERRA BREAKER</div>
+      <div class="sw-bar"></div>
     </div>
   </div>
 
-  <!-- 2. Classic Transparent Horizontal Round Ribbon (Live 3D Earth stays 100% visible!) -->
-  <div id="es-stinger" class="es-stinger hidden" aria-hidden="true">
-    <div class="est-ribbon">
-      <div class="est-line est-line-top"></div>
-      <div class="est-glint"></div>
-      <div id="est-kicker" class="est-kicker">CATÉGORIE</div>
-      <div id="est-title" class="est-title">MANCHE 01</div>
-      <div class="est-line est-line-bot"></div>
-    </div>
-  </div>
-
-  <!-- 3. Classic Transparent Broadcast VERSUS Intro (Live 3D Earth stays visible!) -->
+  <!-- 2. Classic Transparent Broadcast VERSUS Intro (Live 3D Earth stays visible!) -->
   <div id="es-versus" class="es-overlay es-versus hidden" aria-hidden="true">
     <div class="esv-scrim"></div>
     <div class="esv-letterbox esv-letterbox-top"></div>
@@ -331,7 +333,7 @@
     </div>
   </div>
 
-  <!-- 4. Classic Top Broadcast Callout Bar (F1 / LEC / VALORANT — NEVER covers center globe!) -->
+  <!-- 3. Classic Top Broadcast Callout Bar (F1 / LEC / VALORANT — NEVER covers center globe!) -->
   <div id="es-impact" class="es-impact hidden" aria-hidden="true">
     <div class="esi-bar">
       <div class="esi-accent"></div>

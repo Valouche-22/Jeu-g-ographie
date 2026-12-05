@@ -109,20 +109,33 @@
     }
 
     // =========================================================================
-    // 60FPS PURE GPU 2D ESPORT MOTION TRIGGERS (GSAP 3)
+    // 60FPS TWITCH / BROADCAST ESPORT STINGER SWEEPS (GSAP 3)
     // =========================================================================
-    playScreenWipe(onMidpoint) {
+    playScreenWipe(onMidpoint, label = 'TERRA BREAKER') {
       this.sound.playStinger(false);
       if (this.motion) {
-        this.motion.playScreenWipe(onMidpoint);
+        this.motion.playScreenWipe(onMidpoint, label);
       } else if (onMidpoint) {
         onMidpoint();
       }
     }
 
-    playStinger(mainText, kickerText, isSpecial = false) {
+    playStinger(mainText, kickerText, isSpecial = false, onMidpoint = null) {
       if (this.motion) {
-        this.motion.playRoundStinger(mainText, kickerText, isSpecial);
+        this.motion.playRoundStinger(mainText, kickerText, isSpecial, onMidpoint);
+      } else if (onMidpoint) {
+        onMidpoint();
+      }
+      return true;
+    }
+
+    playReplayStinger(onMidpoint = null, onComplete = null) {
+      this.sound.playStinger(false);
+      if (this.motion) {
+        this.motion.playReplayStinger(onMidpoint, onComplete);
+      } else {
+        if (onMidpoint) onMidpoint();
+        if (onComplete) onComplete();
       }
     }
 
@@ -630,7 +643,8 @@
           (prevPhase === 'REVEAL' && nextPhase === 'GAMEOVER'));
 
       if (shouldWipe) {
-        this.playScreenWipe(applyScreens);
+        const wipeLabel = nextPhase === 'GAMEOVER' ? 'FIN DE PARTIE' : nextPhase === 'LOBBY' ? 'SALON' : 'TERRA BREAKER';
+        this.playScreenWipe(applyScreens, wipeLabel);
       } else {
         applyScreens();
       }
