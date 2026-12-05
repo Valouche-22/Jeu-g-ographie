@@ -19,6 +19,7 @@ const scriptOrder = [
   'src/engine/globe3d.js',
   'src/engine/network.js',
   'src/engine/game.js',
+  'src/ui/motion-gsap.js',
   'src/ui/app-ui.js',
   'src/app.js'
 ];

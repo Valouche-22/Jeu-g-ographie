@@ -561,6 +561,7 @@
     constructor(containerEl, { size = 240, interactive = false, pedestal = true } = {}) {
       this.container = containerEl;
       this.stopped = false;
+      this.paused = false;
       this.dragRotY = 0.55;
       this.dragRotX = 0.22;
       this.isDragging = false;
@@ -642,13 +643,23 @@
       if (this.accentLight) this.accentLight.color.set(colorHex || '#CCFF00');
     }
 
+    setPaused(paused) {
+      const next = Boolean(paused);
+      if (this.paused === next) return;
+      this.paused = next;
+      if (!this.paused && !this.stopped) {
+        this._tick();
+      }
+    }
+
     dispose() {
       this.stopped = true;
+      this.paused = true;
       try { this.renderer && this.renderer.dispose(); } catch {}
     }
 
     _tick() {
-      if (this.stopped) return;
+      if (this.stopped || this.paused) return;
       requestAnimationFrame(() => this._tick());
       const t = performance.now() * 0.001;
       if (this.ship) {

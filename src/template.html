@@ -11,8 +11,11 @@
 </head>
 <body>
   <!-- Boot Loader -->
-  <div id="boot-loader" style="position:fixed;inset:0;z-index:200;background:#080a0f;display:grid;place-items:center;transition:opacity 0.5s ease">
-    <div style="font-family:'Barlow Condensed',sans-serif;font-weight:900;font-style:italic;font-size:48px;letter-spacing:0.06em;color:#F8FAFC">TERRA <span style="color:#FF3D2E">BREAKER</span></div>
+  <div id="boot-loader" style="position:fixed;inset:0;z-index:200;background:#070a12;display:grid;place-items:center;transition:opacity 0.45s ease">
+    <div style="text-align:center">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:900;font-style:italic;font-size:52px;letter-spacing:0.06em;color:#F8FAFC">TERRA <span style="color:#FF3B30">BREAKER</span></div>
+      <div style="margin-top:8px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.24em;color:rgba(248,250,252,0.5)">CHARGEMENT DU GLOBE 3D…</div>
+    </div>
   </div>
 
   <!-- Full-Viewport Interactive 3D Globe -->
@@ -20,18 +23,19 @@
   <div class="vignette"></div>
   <div id="boss-border-pulse" class="boss-border-pulse hidden"></div>
 
-  <!-- Ultra-Minimal Top Bar (ONLY Wordmark + Profile + Settings) -->
+  <!-- Clean Minimal Top Bar -->
   <header class="top-bar">
     <div class="brand-wordmark">
       <span id="net-dot" class="net-dot" title="Statut réseau"></span>
       TERRA <span>BREAKER</span>
     </div>
     <div class="top-actions">
-      <button type="button" id="btn-open-hangar" class="nav-pill">
+      <button type="button" id="btn-open-hangar" class="nav-pill" title="Personnaliser votre profil et vaisseau 3D">
         <span id="nav-color-dot" class="nav-color-dot"></span>
         <span id="nav-player-name">Pilote</span>
+        <span class="nav-pill-tag">✦ Vaisseau</span>
       </button>
-      <button type="button" id="btn-open-settings" class="nav-pill" title="Réglages">⚙</button>
+      <button type="button" id="btn-open-settings" class="nav-pill" title="Réglages">⚙ Réglages</button>
       <button type="button" id="btn-leave-hud" class="nav-pill danger hidden">Quitter</button>
     </div>
   </header>
@@ -39,7 +43,7 @@
   <!-- Settings Popover -->
   <aside id="settings-popover" class="settings-popover hidden">
     <div class="set-group">
-      <span class="set-label">Globe 3D</span>
+      <span class="set-label">Style du Globe 3D</span>
       <div id="theme-pills" class="chip-row">
         <button type="button" class="chip-btn active" data-theme="tactical">Carto Pro</button>
         <button type="button" class="chip-btn" data-theme="daylight">Atlas Clair</button>
@@ -47,82 +51,131 @@
       </div>
     </div>
     <div class="set-group">
-      <span class="set-label">Options</span>
+      <span class="set-label">Affichage &amp; Audio</span>
       <div class="chip-row">
         <button type="button" id="btn-toggle-clouds" class="chip-btn">Nuages : OFF</button>
         <button type="button" id="btn-toggle-mute" class="chip-btn active">Son : ON</button>
       </div>
     </div>
-    <div class="set-group" style="font-size:12px;color:var(--ink-dim);border-top:1px solid var(--line);padding-top:10px">
+    <div class="set-group set-shortcuts">
       Raccourcis : <strong>Q/W/E/R</strong> Pouvoirs • <strong>1–8</strong> Emotes • <strong>Espace</strong> Suivant
     </div>
   </aside>
 
-  <!-- SCREEN 1 : RADICALLY CLEAN CENTERED HOME -->
-  <main id="screen-menu" class="screen-layer">
-    <div class="home-center">
-      <h1 class="home-title">TERRA <span>BREAKER</span></h1>
-      <p class="home-sub">Défiez vos amis sur le globe 3D sans noms de pays.</p>
-      <div class="home-cta-row">
-        <button type="button" id="btn-create-room" class="btn-primary">Créer une partie</button>
-        <button type="button" id="btn-open-join" class="btn-outline">Rejoindre</button>
+  <!-- ======================================================================
+       SCREEN 1 : ASYMMETRIC CLEAN HOME (Left Controls + Full 3D Earth Right!)
+       ====================================================================== -->
+  <main id="screen-menu" class="screen-layer home-stage">
+    <div class="home-panel">
+      <div class="home-hero anim-stagger">
+        <div class="home-kicker">ARÈNE GÉOGRAPHIQUE 3D</div>
+        <h1 class="home-title">TERRA <span>BREAKER</span></h1>
+        <p class="home-sub">Localisez le monde sur un globe 3D sans noms de pays — en solo ou jusqu'à 5 joueurs en direct.</p>
       </div>
-      <button type="button" id="btn-solo-arena" class="home-solo-link">ou jouer en solo →</button>
+
+      <!-- IMMEDIATE 1-CLICK PROFILE & 3D SHIP CARD (IMPOSSIBLE TO MISS!) -->
+      <div class="pilot-card anim-stagger">
+        <button type="button" id="btn-home-ship-preview" class="pilot-ship-box" title="Cliquer pour changer de vaisseau 3D">
+          <div id="home-ship-stage" class="pilot-ship-canvas"></div>
+          <span class="pilot-ship-edit-badge">360°</span>
+        </button>
+
+        <div class="pilot-card-body">
+          <label class="pilot-field-label" for="home-name-input">Votre pseudo</label>
+          <input id="home-name-input" class="pilot-name-input" type="text" maxlength="18" placeholder="Entrez votre pseudo…" autocomplete="off" />
+
+          <div class="pilot-meta-row">
+            <span id="home-ship-name" class="pilot-ship-name">VALKYRIE X-9</span>
+            <div id="home-color-swatches" class="pilot-mini-colors"></div>
+          </div>
+
+          <button type="button" id="btn-open-hangar-home" class="pilot-change-btn">
+            <span>✦ Changer de vaisseau 3D</span>
+            <span class="pilot-arrow">→</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- CLEAR PLAY ACTIONS -->
+      <div class="home-actions anim-stagger">
+        <div class="home-primary-row">
+          <button type="button" id="btn-create-room" class="btn-primary">Créer un salon</button>
+          <button type="button" id="btn-solo-arena" class="btn-secondary">Solo</button>
+        </div>
+        <button type="button" id="btn-open-join" class="btn-outline btn-join-full">
+          <span>Rejoindre un salon (code ou direct)</span>
+          <span id="home-rooms-badge" class="rooms-count-pill hidden">0 ouvert</span>
+        </button>
+      </div>
     </div>
   </main>
 
-  <!-- SCREEN 1B : FOCUSED JOIN VIEW (Live Auto-Discovered Rooms + Code) -->
+  <!-- SCREEN 1B : FOCUSED JOIN VIEW (Direct Code + Auto-Discovered Live Rooms) -->
   <section id="screen-join" class="screen-layer hidden">
     <div class="centered-sheet-wrap">
       <div class="sheet-card">
-        <div class="sheet-head">
+        <div class="sheet-head anim-stagger">
           <h2 class="sheet-title">Rejoindre un salon</h2>
-          <button type="button" id="btn-back-home" class="nav-pill">← Retour</button>
+          <button type="button" id="btn-back-home" class="nav-pill">← Accueil</button>
         </div>
 
-        <span class="set-label">Code d'accès direct</span>
-        <div class="join-code-row">
-          <input id="join-code-input" class="text-input code-input" type="text" maxlength="6" placeholder="EX : G001" autocomplete="off" />
-          <button type="button" id="btn-join-code" class="btn-lime">Rejoindre</button>
+        <div class="anim-stagger">
+          <span class="set-label">Code d'accès direct</span>
+          <div class="join-code-row">
+            <input id="join-code-input" class="text-input code-input" type="text" maxlength="6" placeholder="EX : G001" autocomplete="off" />
+            <button type="button" id="btn-join-code" class="btn-lime">Rejoindre</button>
+          </div>
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <span class="set-label" style="margin-bottom:0">Salons ouverts en direct</span>
-          <span id="scan-status-label" style="font-size:12px;color:var(--lime)">Recherche…</span>
-        </div>
-        <div class="scan-bar"><div id="scan-bar-fill" class="scan-bar-fill"></div></div>
-        <div id="discovered-rooms-list" class="rooms-list">
-          <div class="empty-rooms">Recherche automatique des salons disponibles…</div>
+        <div class="anim-stagger">
+          <div class="scan-head">
+            <span class="set-label" style="margin-bottom:0">Salons ouverts en direct</span>
+            <span id="scan-status-label" class="scan-status">Recherche…</span>
+          </div>
+          <div class="scan-bar"><div id="scan-bar-fill" class="scan-bar-fill"></div></div>
+          <div id="discovered-rooms-list" class="rooms-list">
+            <div class="empty-rooms">Recherche automatique des salons disponibles…</div>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 3D HANGAR & PROFILE MODAL -->
+  <!-- 360° 3D HANGAR & PROFILE MODAL -->
   <div id="hangar-modal-backdrop" class="modal-backdrop hidden">
-    <div class="hangar-modal">
-      <div class="sheet-head" style="margin-bottom:8px">
-        <h2 class="sheet-title">Profil &amp; Vaisseau 3D</h2>
+    <div id="hangar-modal-card" class="hangar-modal">
+      <div class="sheet-head" style="margin-bottom:16px">
+        <div>
+          <h2 class="sheet-title">Hangar 3D &amp; Profil</h2>
+          <div class="sheet-subtitle">Choisissez votre vaisseau orbital, votre couleur et votre pseudo</div>
+        </div>
         <button type="button" id="btn-close-hangar" class="nav-pill">Fermer ✕</button>
       </div>
       <div class="hangar-grid">
         <div id="avatar-preview-stage" class="avatar-stage">
           <span id="avatar-stage-label" class="avatar-stage-label">VALKYRIE X-9</span>
+          <span class="avatar-stage-hint">Glissez pour tourner à 360°</span>
         </div>
-        <div>
-          <label class="set-label" for="player-name-input">Pseudo (sauvegardé)</label>
-          <input id="player-name-input" class="text-input" type="text" maxlength="18" placeholder="Votre pseudo…" autocomplete="off" style="margin-bottom:16px" />
+        <div class="hangar-controls">
+          <div>
+            <label class="set-label" for="player-name-input">Pseudo (sauvegardé)</label>
+            <input id="player-name-input" class="text-input" type="text" maxlength="18" placeholder="Votre pseudo…" autocomplete="off" />
+          </div>
 
-          <span class="set-label">Vaisseau 3D (glissez pour tourner)</span>
-          <div id="avatar-chips" class="chip-row" style="margin-bottom:8px"></div>
-          <div id="avatar-desc" style="font-size:12.5px;color:var(--ink-soft);margin-bottom:14px;min-height:18px"></div>
+          <div>
+            <span class="set-label">Modèle de vaisseau 3D</span>
+            <div id="avatar-chips" class="ship-select-grid"></div>
+            <div id="avatar-desc" class="avatar-desc"></div>
+          </div>
 
-          <span class="set-label">Couleur</span>
-          <div id="color-swatches" class="color-row"></div>
+          <div>
+            <span class="set-label">Couleur d'équipe</span>
+            <div id="color-swatches" class="color-row"></div>
+          </div>
         </div>
       </div>
-      <div style="text-align:right">
-        <button type="button" id="btn-save-hangar" class="btn-lime">Enregistrer ✓</button>
+      <div class="hangar-footer">
+        <button type="button" id="btn-save-hangar" class="btn-lime">Valider mon vaisseau ✓</button>
       </div>
     </div>
   </div>
@@ -131,32 +184,40 @@
   <section id="screen-lobby" class="screen-layer hidden">
     <div class="centered-sheet-wrap">
       <div class="lobby-sheet">
-        <div class="lobby-top">
+        <div class="lobby-top anim-stagger">
           <div class="lobby-code-group">
             <div>
               <div class="set-label" style="margin-bottom:2px">Code du salon</div>
               <div id="lobby-room-code" class="lobby-code-val">G001</div>
             </div>
-            <button type="button" id="btn-copy-code" class="btn-lime" style="height:38px;font-size:16px;padding:0 16px">Copier</button>
+            <button type="button" id="btn-copy-code" class="btn-lime btn-sm">Copier</button>
           </div>
-          <button type="button" id="btn-leave-lobby" class="nav-pill danger">Quitter le salon</button>
+          <div class="lobby-top-right">
+            <button type="button" id="btn-lobby-hangar" class="nav-pill">✦ Mon vaisseau</button>
+            <button type="button" id="btn-leave-lobby" class="nav-pill danger">Quitter</button>
+          </div>
         </div>
 
-        <div id="lobby-roster" class="roster-row"></div>
+        <div id="lobby-roster" class="roster-row anim-stagger"></div>
 
-        <div id="lobby-mode-tabs" class="mode-tabs"></div>
-        <div id="lobby-modes-grid" class="modes-grid"></div>
-        <div id="lobby-settings-grid" class="rules-bar"></div>
+        <div class="anim-stagger">
+          <div id="lobby-mode-tabs" class="mode-tabs"></div>
+          <div id="lobby-modes-grid" class="modes-grid"></div>
+        </div>
 
-        <button type="button" id="btn-start-match" class="btn-primary" style="width:100%">Lancer la partie</button>
-        <div id="lobby-guest-wait" class="hidden" style="text-align:center;padding:15px;border-radius:10px;border:1px dashed var(--line-strong);color:var(--lime);font-weight:600">
-          En attente du lancement par l'hôte…
+        <div id="lobby-settings-grid" class="rules-bar anim-stagger"></div>
+
+        <div class="anim-stagger">
+          <button type="button" id="btn-start-match" class="btn-primary btn-full">Lancer la partie</button>
+          <div id="lobby-guest-wait" class="guest-wait-box hidden">
+            En attente du lancement par l'hôte…
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SCREEN 3 : RADICALLY CLEAN IN-GAME HUD -->
+  <!-- SCREEN 3 : ULTRA-CLEAN FOCUSED IN-GAME HUD -->
   <section id="screen-hud" class="hud-layer hidden">
     <!-- Top-Left Minimal Score List -->
     <div id="mini-scores" class="mini-scores"></div>
@@ -167,7 +228,7 @@
       <div class="q-head">
         <div id="q-meta" class="q-meta">MANCHE 01 • PAYS</div>
         <div class="q-timer-wrap">
-          <button type="button" id="btn-collapse-q" class="chip-btn" style="padding:3px 9px;font-size:11px">Masquer</button>
+          <button type="button" id="btn-collapse-q" class="chip-btn chip-mini">Masquer</button>
           <span id="q-timer-num" class="q-timer">15.0</span>
         </div>
       </div>
@@ -187,7 +248,7 @@
 
     <!-- Bottom Minimal Action Strip -->
     <div id="bottom-dock" class="bottom-dock is-hidden">
-      <div id="powerup-bar" style="display:flex;gap:5px;align-items:center">
+      <div id="powerup-bar" class="powerup-bar">
         <button type="button" class="dock-btn" data-powerup="radar" title="Radar 3D [Q]">📡 Radar <span class="pu-cnt">×2</span></button>
         <button type="button" class="dock-btn" data-powerup="allin" title="All-In ×2 [W]">⚡ ×2 <span class="pu-cnt">×2</span></button>
         <button type="button" class="dock-btn" data-powerup="cryo" title="+5 secondes [E]">❄️ +5s <span class="pu-cnt">×2</span></button>
@@ -197,11 +258,11 @@
       <button type="button" id="btn-reset-cam" class="dock-btn" title="Recentrer le globe">🌐</button>
       <div class="emote-anchor">
         <div id="emote-drawer" class="emote-drawer hidden"></div>
-        <button type="button" id="btn-emote-toggle" class="dock-btn" style="color:var(--lime)">★ Emotes</button>
+        <button type="button" id="btn-emote-toggle" class="dock-btn dock-emote-btn">★ Emotes</button>
       </div>
     </div>
 
-    <!-- Minimal Bottom Reveal Results -->
+    <!-- Clean Bottom Reveal Results -->
     <div id="reveal-panel" class="reveal-card hidden">
       <div class="reveal-top">
         <div class="reveal-id">
@@ -211,7 +272,7 @@
             <div id="reveal-fact" class="reveal-fact"></div>
           </div>
         </div>
-        <button type="button" id="btn-reveal-next" class="btn-lime" style="height:40px;font-size:16px;white-space:nowrap">Suivant ▶</button>
+        <button type="button" id="btn-reveal-next" class="btn-lime btn-next">Suivant ▶</button>
       </div>
       <div id="reveal-rows" class="reveal-players"></div>
     </div>
@@ -220,65 +281,88 @@
   <!-- SCREEN 4 : CLEAN PODIUM -->
   <section id="screen-gameover" class="gameover-overlay hidden">
     <div class="gameover-card">
-      <div id="go-kicker" class="go-kicker">FIN DE PARTIE</div>
-      <h2 id="go-winner" class="go-winner">VICTOIRE</h2>
-      <div id="go-table" class="go-table"></div>
-      <div class="go-actions">
+      <div id="go-kicker" class="go-kicker anim-stagger">FIN DE PARTIE</div>
+      <h2 id="go-winner" class="go-winner anim-stagger">VICTOIRE</h2>
+      <div id="go-table" class="go-table anim-stagger"></div>
+      <div class="go-actions anim-stagger">
         <button type="button" id="btn-go-rematch" class="btn-primary">Rejouer dans ce salon</button>
-        <button type="button" id="btn-go-lobby" class="btn-lime" style="height:56px">Changer de mode</button>
+        <button type="button" id="btn-go-lobby" class="btn-lime btn-go-alt">Changer de mode</button>
         <button type="button" id="btn-go-leave" class="btn-outline">Quitter</button>
       </div>
-      <div id="go-guest-note" class="hidden" style="margin-top:14px;font-size:13px;color:var(--lime);font-weight:600">
+      <div id="go-guest-note" class="go-guest-note hidden">
         Toujours connecté au salon — en attente de la revanche par l'hôte…
       </div>
     </div>
   </section>
 
   <!-- ======================================================================
-       PURE 2D ESPORT MOTION GRAPHICS OVERLAYS (RAZOR-SHARP 2D!)
+       STUDIO 60FPS PURE GPU 2D ESPORT MOTION GRAPHICS OVERLAYS (GSAP 3)
        ====================================================================== -->
-  <!-- 1. 5-Layer Diagonal Round Stinger -->
-  <div id="stinger-2d" class="stinger-2d">
-    <div class="s2d-blade b1"></div>
-    <div class="s2d-blade b2"></div>
-    <div class="s2d-blade b5"></div>
-    <div class="s2d-blade b3"></div>
-    <div class="s2d-blade b4"></div>
-    <div class="s2d-stage">
-      <div id="s2d-ghost" class="s2d-ghost">MANCHE</div>
-      <div class="s2d-mask"><div id="s2d-kicker" class="s2d-kicker">CATÉGORIE</div></div>
-      <div class="s2d-mask"><div id="s2d-title" class="s2d-title">MANCHE 01</div></div>
-      <div class="s2d-rule"></div>
+  <!-- 1. Broadcast Diagonal Screen Wipe -->
+  <div id="es-wipe" class="es-overlay es-wipe hidden" aria-hidden="true">
+    <div class="esw-blade esw-blade-accent"></div>
+    <div class="esw-blade esw-blade-dark"></div>
+    <div class="esw-blade esw-blade-lime"></div>
+    <div class="esw-crest">
+      <svg viewBox="0 0 120 120" width="96" height="96" fill="none">
+        <polygon class="esw-crest-stroke" points="60,8 112,60 60,112 8,60" stroke="#CCFF00" stroke-width="3.5" />
+        <polygon points="60,26 94,60 60,94 26,60" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
+        <text x="60" y="68" text-anchor="middle" fill="#F8FAFC" font-family="Barlow Condensed, sans-serif" font-weight="900" font-style="italic" font-size="30" letter-spacing="2">TB</text>
+      </svg>
     </div>
   </div>
 
-  <!-- 2. 3-Layer Screen-Change Wipe -->
-  <div id="wipe-2d" class="wipe-2d">
-    <div class="w2d-blade w1"></div>
-    <div class="w2d-blade w2"></div>
-    <div class="w2d-blade w3"></div>
+  <!-- 2. Broadcast Round Stinger (Opposing Split Doors + Animated SVG Crest) -->
+  <div id="es-stinger" class="es-overlay es-stinger hidden" aria-hidden="true">
+    <div class="est-strip est-strip-l"></div>
+    <div class="est-strip est-strip-r"></div>
+    <div class="est-door est-door-l"></div>
+    <div class="est-door est-door-r"></div>
+    <div class="est-glint"></div>
+    <div class="est-stage">
+      <svg class="est-crest" viewBox="0 0 220 220" width="220" height="220" fill="none">
+        <polygon class="est-crest-path" points="110,12 180,40 208,110 180,180 110,208 40,180 12,110 40,40" stroke="currentColor" stroke-width="2" opacity="0.55" />
+        <polygon class="est-crest-path" points="110,36 184,110 110,184 36,110" stroke="currentColor" stroke-width="2.5" opacity="0.85" />
+        <line class="est-crest-path" x1="110" y1="2" x2="110" y2="218" stroke="currentColor" stroke-width="1" opacity="0.28" />
+        <line class="est-crest-path" x1="2" y1="110" x2="218" y2="110" stroke="currentColor" stroke-width="1" opacity="0.28" />
+      </svg>
+      <div class="est-mask"><div id="est-kicker" class="est-kicker">CATÉGORIE</div></div>
+      <div class="est-mask"><div id="est-title" class="est-title">MANCHE 01</div></div>
+      <div class="est-rule"></div>
+    </div>
   </div>
 
-  <!-- 3. 2D Split-Screen VERSUS Intro -->
-  <div id="versus-2d" class="versus-2d hidden">
-    <div class="vs2d-split-left"></div>
-    <div class="vs2d-split-right"></div>
-    <div class="vs2d-slash"></div>
-    <div id="vs2d-ghost-bg" class="vs2d-ghost-bg">VERSUS</div>
-    <div class="vs2d-bar top"></div>
-    <div class="vs2d-bar bot"></div>
-    <div id="vs-mode-title" class="vs2d-mode">CHAOS TOTAL</div>
-    <div id="vs-roster-row" class="vs2d-roster"></div>
-    <div id="vs-countdown" class="vs2d-cd"></div>
-  </div>
-
-  <!-- 4. 2D Kinetic Impact Slash (BULLSEYE / KO / MANCHE) -->
-  <div id="impact-2d" class="impact-2d">
-    <div class="imp2d-ribbon">
-      <div class="imp2d-inner">
-        <div id="imp2d-title" class="imp2d-title">BULLSEYE</div>
-        <div id="imp2d-sub" class="imp2d-sub">+2 400 PTS</div>
+  <!-- 3. Broadcast Split-Screen VERSUS Matchup Intro -->
+  <div id="es-versus" class="es-overlay es-versus hidden" aria-hidden="true">
+    <div class="esv-half esv-half-l"></div>
+    <div class="esv-half esv-half-r"></div>
+    <div class="esv-slash"></div>
+    <div class="esv-content">
+      <div class="esv-head">
+        <div class="esv-kicker">MATCH OFFICIEL</div>
+        <div id="esv-mode" class="esv-mode">CHAOS TOTAL</div>
       </div>
+      <div id="esv-roster" class="esv-roster"></div>
+      <div id="esv-cd" class="esv-cd"></div>
+    </div>
+  </div>
+
+  <!-- 4. Upper Broadcast Impact Ribbon (Top-Center — NEVER covers center globe!) -->
+  <div id="es-impact" class="es-impact hidden" aria-hidden="true">
+    <div class="esi-wrap">
+      <div class="esi-brk esi-brk-l"></div>
+      <div class="esi-ribbon">
+        <div class="esi-sheen"></div>
+        <svg class="esi-icon" viewBox="0 0 40 40" width="32" height="32" fill="none">
+          <polygon class="esi-icon-stroke" points="20,4 36,20 20,36 4,20" stroke="currentColor" stroke-width="2.6" />
+          <circle cx="20" cy="20" r="4" fill="currentColor" />
+        </svg>
+        <div class="esi-text">
+          <div id="esi-title" class="esi-title">BULLSEYE</div>
+          <div id="esi-sub" class="esi-sub">IMPACT DIRECT • +2 400 PTS</div>
+        </div>
+      </div>
+      <div class="esi-brk esi-brk-r"></div>
     </div>
   </div>
 
@@ -311,6 +395,7 @@
   <div id="approval-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/build/three.min.js'"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/gsap@3.12.5/dist/gsap.min.js'"></script>
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'"></script>
   <!-- INLINE_SCRIPTS -->
 </body>

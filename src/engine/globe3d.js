@@ -97,13 +97,16 @@
       this.isBossMode = false;
       this.interactive = true;
 
-      this.camLat = 26;
-      this.camLon = 10;
-      this.camDist = 5.15;
-      this.targetCamLat = 26;
-      this.targetCamLon = 10;
-      this.targetCamDist = 5.15;
-      this.camEaseSpeed = 6.0;
+      this.camLat = 24;
+      this.camLon = 14;
+      this.camDist = 7.45;
+      this.targetCamLat = 24;
+      this.targetCamLon = 14;
+      this.targetCamDist = 7.45;
+      this.camEaseSpeed = 5.5;
+      this.viewShiftX = 0;
+      this.targetViewShiftX = 0;
+      this.isRevealMode = false;
       this.velLat = 0;
       this.velLon = 0;
       this.autoSpin = true;
@@ -192,10 +195,29 @@
         const nw = this.container.clientWidth || window.innerWidth;
         const nh = this.container.clientHeight || window.innerHeight;
         this.camera.aspect = nw / nh;
-        this.camera.updateProjectionMatrix();
         this.renderer.setSize(nw, nh);
+        this._applyCameraViewOffset(nw, nh);
       };
       window.addEventListener('resize', this._onResize);
+    }
+
+    _applyCameraViewOffset(w, h) {
+      const nw = w || this.container.clientWidth || window.innerWidth;
+      const nh = h || this.container.clientHeight || window.innerHeight;
+      if (Math.abs(this.viewShiftX) > 0.0005 && nw >= 960) {
+        this.camera.setViewOffset(nw, nh, -nw * this.viewShiftX, 0, nw, nh);
+      } else {
+        this.camera.clearViewOffset();
+      }
+      this.camera.updateProjectionMatrix();
+    }
+
+    setViewShift(shiftRatioX = 0, distOverride = null) {
+      this.targetViewShiftX = shiftRatioX;
+      if (distOverride != null) {
+        this.camEaseSpeed = 3.6;
+        this.targetCamDist = distOverride;
+      }
     }
 
     _initSpaceEnvironment() {
@@ -572,8 +594,8 @@
         (e) => {
           e.preventDefault();
           this.camEaseSpeed = 7.5;
-          const delta = Math.sign(e.deltaY) * 0.36;
-          this.targetCamDist = Math.max(2.38, Math.min(7.6, this.targetCamDist + delta));
+          const delta = Math.sign(e.deltaY) * 0.40;
+          this.targetCamDist = Math.max(2.38, Math.min(9.4, this.targetCamDist + delta));
         },
         { passive: false }
       );
@@ -654,39 +676,17 @@
     }
 
     /**
-     * 3D Multi-Tier Raised Hologram Country Levitation + Vertical Energy Curtain!
+     * Clean, razor-sharp luminous country outline (zero cluttered vertical bars!)
      */
     _addCountryHologram(geom, colorHex) {
       const c = new THREE.Color(colorHex);
-      const tiers = [
-        { r: GLOBE_RADIUS * 1.006, op: 1.0 },
-        { r: GLOBE_RADIUS * 1.02, op: 0.62 },
-        { r: GLOBE_RADIUS * 1.036, op: 0.34 }
-      ];
-      for (const tier of tiers) {
-        const mat = new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: tier.op });
-        this._addCountryLinesToGroup(geom, this.revealGroup, tier.r, mat);
-        this.holoPulseMeshes.push({ mat, baseOp: tier.op });
-      }
+      const primaryMat = new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 1.0 });
+      this._addCountryLinesToGroup(geom, this.revealGroup, GLOBE_RADIUS * 1.0045, primaryMat);
+      this.holoPulseMeshes.push({ mat: primaryMat, baseOp: 1.0 });
 
-      // Vertical holographic light-curtain pillars sampled around the country perimeter
-      const pillarPts = [];
-      for (const rings of geom.polygons) {
-        const outer = rings[0];
-        if (!outer || outer.length < 4) continue;
-        const step = Math.max(1, Math.floor(outer.length / 26));
-        for (let i = 0; i < outer.length; i += step) {
-          const pLow = global.TBGeo.latLonToVec3(outer[i][1], outer[i][0], GLOBE_RADIUS * 1.004);
-          const pHigh = global.TBGeo.latLonToVec3(outer[i][1], outer[i][0], GLOBE_RADIUS * 1.044);
-          pillarPts.push(new THREE.Vector3(pLow.x, pLow.y, pLow.z), new THREE.Vector3(pHigh.x, pHigh.y, pHigh.z));
-        }
-      }
-      if (pillarPts.length > 0) {
-        const pMat = new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.42 });
-        const segs = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pillarPts), pMat);
-        this.revealGroup.add(segs);
-        this.holoPulseMeshes.push({ mat: pMat, baseOp: 0.42 });
-      }
+      const outerMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42 });
+      this._addCountryLinesToGroup(geom, this.revealGroup, GLOBE_RADIUS * 1.009, outerMat);
+      this.holoPulseMeshes.push({ mat: outerMat, baseOp: 0.42 });
     }
 
     /**
@@ -803,7 +803,7 @@
 
     resetOverview() {
       this.camEaseSpeed = 3.4;
-      this.targetCamDist = 5.1;
+      this.targetCamDist = 6.75;
       this.targetCamLat = 24;
     }
 
@@ -890,24 +890,29 @@
       const v = global.TBGeo.latLonToVec3(lat, lon, 1);
       const normal = new THREE.Vector3(v.x, v.y, v.z).normalize();
 
+      const pillarH = 0.13;
       const pillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.008, 0.018, 0.26, 12),
+        new THREE.CylinderGeometry(0.004, 0.008, pillarH, 10),
         new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex || '#CCFF00') })
       );
-      pillar.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.13));
+      pillar.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + pillarH * 0.5));
       pillar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
 
       const head = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.038, 0),
+        new THREE.OctahedronGeometry(0.024, 0),
         new THREE.MeshBasicMaterial({ color: 0xffffff })
       );
-      head.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.27));
+      head.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + pillarH + 0.01));
 
-      this.previewGroup.add(pillar, head);
-      this._spawnOrbitalBeam(lat, lon, colorHex || '#CCFF00', 0.72);
-      this._spawnSurfaceShockwave(lat, lon, colorHex || '#CCFF00', 1.15, 4.2);
-      this._spawnSurfaceShockwave(lat, lon, '#FFFFFF', 0.85, 2.5);
-      this.triggerShake(0.028, 0.28);
+      const base = new THREE.Mesh(
+        new THREE.RingGeometry(0.022, 0.032, 24),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex || '#CCFF00'), side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      base.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS * 1.007));
+      base.lookAt(normal.clone().multiplyScalar(GLOBE_RADIUS * 2));
+
+      this.previewGroup.add(pillar, head, base);
+      this._spawnSurfaceShockwave(lat, lon, colorHex || '#CCFF00', 0.85, 2.8);
     }
 
     clearPreviewPin() {
@@ -940,8 +945,8 @@
       holder.position.copy(nVec.clone().multiplyScalar(liftR));
       holder.lookAt(nVec.clone().multiplyScalar(liftR * 2));
       this.radarGroup.add(holder);
-      this._spawnOrbitalBeam(centerLat, centerLon, '#CCFF00', 0.8);
-      this.focusLatLon(centerLat, centerLon, 4.3, true);
+      this._spawnSurfaceShockwave(centerLat, centerLon, '#CCFF00', 1.15, 4.2);
+      this.focusLatLon(centerLat, centerLon, 4.5, true);
     }
 
     clearRadarZone() {
@@ -949,6 +954,7 @@
     }
 
     clearRoundVisuals() {
+      this.isRevealMode = false;
       this._clearGroup(this.revealGroup);
       this.clearPreviewPin();
       this.clearRadarZone();
@@ -958,21 +964,26 @@
       this.highlightTexture.needsUpdate = true;
       this.screenPins = [];
       if (this.pinLayerEl) this.pinLayerEl.innerHTML = '';
-      for (const av of this.avatars.values()) av.diveTarget = null;
+      for (const av of this.avatars.values()) {
+        av.diveTarget = null;
+        av.mesh.visible = true;
+        if (av.trailLine) av.trailLine.visible = true;
+      }
     }
 
     renderReveal({ question, results }) {
       this.clearPreviewPin();
       this.clearRadarZone();
       this._clearGroup(this.revealGroup);
+      this.isRevealMode = true;
       this.animatedArcs = [];
       this.holoPulseMeshes = [];
       this.screenPins = [];
       if (this.pinLayerEl) this.pinLayerEl.innerHTML = '';
 
-      let focusLat = 0, focusLon = 0, focusDist = 3.6;
+      let focusLat = 0, focusLon = 0, focusDist = 3.9;
 
-      // 1. 3D Multi-tier Levitating Country Hologram!
+      // 1. Crystal-Clear Country Surface Highlight + Crisp Single Outline (ZERO clutter!)
       const countryGeom = question.countryId ? this.worldMap.get(question.countryId) : null;
       if (countryGeom) {
         this._paintCountryHighlight(
@@ -985,66 +996,60 @@
       if (question.targetType === 'point' && question.lat != null && question.lon != null) {
         focusLat = question.lat;
         focusLon = question.lon;
-        focusDist = 3.3;
+        focusDist = 3.55;
         this._addTargetBeacon(question.lat, question.lon, question.answerTitle);
       } else if (countryGeom) {
         const cInfo = global.TBCountries.BY_ID.get(question.countryId);
         focusLat = cInfo && cInfo.capLat != null ? cInfo.capLat : countryGeom.center.lat;
         focusLon = cInfo && cInfo.capLon != null ? cInfo.capLon : countryGeom.center.lon;
-        focusDist = countryGeom.totalArea > 80 ? 4.35 : countryGeom.totalArea > 15 ? 3.75 : 3.2;
-        this._spawnOrbitalBeam(focusLat, focusLon, '#CCFF00', 1.15);
-        this._spawnSurfaceShockwave(focusLat, focusLon, '#CCFF00', 1.8, 6.2);
+        focusDist = countryGeom.totalArea > 80 ? 4.85 : countryGeom.totalArea > 15 ? 4.15 : 3.55;
+        this._spawnSurfaceShockwave(focusLat, focusLon, '#CCFF00', 1.35, 3.8);
       }
 
-      // 2. Player Beacons + Ship Dives + Dual-Core Plasma Arcs + Flying Photon Orbs!
-      let anyBullseye = false;
+      // 2. Clean Low-Profile Player Pins + Sleek Geodesic Line (ZERO ships diving over country!)
       results.forEach((r, idx) => {
         if (r.timedOut || r.clickLat == null || r.clickLon == null) return;
         const pColor = r.color || '#FF462A';
 
+        // Keep spacecraft in outer orbit — NEVER block the revealed country or pin!
         const av = this.avatars.get(r.playerId);
-        if (av) {
-          const vDive = global.TBGeo.latLonToVec3(r.clickLat, r.clickLon, GLOBE_RADIUS + 0.42);
-          av.diveTarget = new THREE.Vector3(vDive.x, vDive.y, vDive.z);
-        }
+        if (av) av.diveTarget = null;
 
         const v = global.TBGeo.latLonToVec3(r.clickLat, r.clickLon, 1);
         const normal = new THREE.Vector3(v.x, v.y, v.z).normalize();
 
-        const pillarH = r.bullseye ? 0.36 : 0.25;
+        const pillarH = r.bullseye ? 0.16 : 0.12;
         const pillar = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.009, 0.02, pillarH, 12),
+          new THREE.CylinderGeometry(0.0045, 0.009, pillarH, 10),
           new THREE.MeshBasicMaterial({ color: new THREE.Color(pColor) })
         );
         pillar.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + pillarH * 0.5));
         pillar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
 
         const cap = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.038, 0),
+          new THREE.OctahedronGeometry(0.024, 0),
           new THREE.MeshBasicMaterial({ color: r.bullseye ? 0xccff00 : 0xffffff })
         );
-        cap.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + pillarH));
+        cap.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + pillarH + 0.008));
 
         const halo = new THREE.Mesh(
-          new THREE.RingGeometry(0.042, 0.058, 28),
-          new THREE.MeshBasicMaterial({ color: new THREE.Color(pColor), side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+          new THREE.RingGeometry(0.024, 0.036, 28),
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(pColor), side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
         );
-        halo.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS * 1.009));
+        halo.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS * 1.007));
         halo.lookAt(normal.clone().multiplyScalar(GLOBE_RADIUS * 2));
 
         this.revealGroup.add(pillar, cap, halo);
-        this._spawnOrbitalBeam(r.clickLat, r.clickLon, pColor, 0.9);
-        this._spawnSurfaceShockwave(r.clickLat, r.clickLon, pColor, 1.45, 3.9);
+        this._spawnSurfaceShockwave(r.clickLat, r.clickLon, pColor, 1.1, 2.8);
 
         if (r.distKm > 1 && r.nearestLat != null && r.nearestLon != null) {
           const arcPts = global.TBGeo.sampleGeodesicArc(
-            r.clickLat, r.clickLon, r.nearestLat, r.nearestLon, GLOBE_RADIUS * 1.01, 56
+            r.clickLat, r.clickLon, r.nearestLat, r.nearestLon, GLOBE_RADIUS * 1.008, 48
           );
           const curve = new THREE.CatmullRomCurve3(arcPts.map((pt) => new THREE.Vector3(pt.x, pt.y, pt.z)));
 
-          // Outer glowing plasma sheath + inner white core!
-          const outerGeo = new THREE.TubeGeometry(curve, 56, 0.018, 8, false);
-          const innerGeo = new THREE.TubeGeometry(curve, 56, 0.006, 6, false);
+          const outerGeo = new THREE.TubeGeometry(curve, 48, 0.008, 8, false);
+          const innerGeo = new THREE.TubeGeometry(curve, 48, 0.003, 6, false);
           const outerTotal = outerGeo.index ? outerGeo.index.count : outerGeo.attributes.position.count;
           const innerTotal = innerGeo.index ? innerGeo.index.count : innerGeo.attributes.position.count;
           outerGeo.setDrawRange(0, 0);
@@ -1055,32 +1060,18 @@
             new THREE.MeshBasicMaterial({
               color: new THREE.Color(pColor),
               transparent: true,
-              opacity: 0.55,
-              blending: THREE.AdditiveBlending,
-              depthWrite: false
+              opacity: 0.85
             })
           );
           const innerMesh = new THREE.Mesh(
             innerGeo,
-            new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 })
+            new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 })
           );
 
-          // Blazing 3D Photon Pulse Orb flying along the curve!
           const orb = new THREE.Mesh(
-            new THREE.SphereGeometry(0.038, 12, 12),
+            new THREE.SphereGeometry(0.022, 10, 10),
             new THREE.MeshBasicMaterial({ color: 0xffffff })
           );
-          const orbHalo = new THREE.Mesh(
-            new THREE.SphereGeometry(0.068, 12, 12),
-            new THREE.MeshBasicMaterial({
-              color: new THREE.Color(pColor),
-              transparent: true,
-              opacity: 0.5,
-              blending: THREE.AdditiveBlending,
-              depthWrite: false
-            })
-          );
-          orb.add(orbHalo);
           orb.visible = false;
 
           this.revealGroup.add(outerMesh, innerMesh, orb);
@@ -1091,28 +1082,29 @@
             outerTotal,
             innerTotal,
             orb,
-            age: -idx * 0.22 - 0.15,
-            duration: 1.08,
+            age: -idx * 0.16 - 0.1,
+            duration: 0.88,
             hitLat: r.nearestLat,
             hitLon: r.nearestLon,
             hitColor: pColor,
             impactSpawned: false
           });
 
-          const nb = global.TBGeo.latLonToVec3(r.nearestLat, r.nearestLon, GLOBE_RADIUS * 1.014);
+          const nb = global.TBGeo.latLonToVec3(r.nearestLat, r.nearestLon, GLOBE_RADIUS * 1.01);
           const nbDot = new THREE.Mesh(
-            new THREE.SphereGeometry(0.026, 10, 10),
+            new THREE.SphereGeometry(0.018, 10, 10),
             new THREE.MeshBasicMaterial({ color: 0xccff00 })
           );
           nbDot.position.set(nb.x, nb.y, nb.z);
           this.revealGroup.add(nbDot);
         } else {
-          anyBullseye = true;
-          this._spawnFireworks(r.clickLat, r.clickLon, pColor);
+          // Clean precision double concentric surface ripple for Bullseye (zero smoke/explosions!)
+          this._spawnSurfaceShockwave(r.clickLat, r.clickLon, '#CCFF00', 1.25, 3.8);
+          this._spawnSurfaceShockwave(r.clickLat, r.clickLon, '#FFFFFF', 0.9, 2.2);
         }
 
         const distTxt = r.bullseye ? 'BULLSEYE' : `${Math.round(r.distKm).toLocaleString('fr-FR')} km`;
-        this._addScreenPin(r.clickLat, r.clickLon, GLOBE_RADIUS + pillarH + 0.09, {
+        this._addScreenPin(r.clickLat, r.clickLon, GLOBE_RADIUS + pillarH + 0.06, {
           name: r.name,
           sub: `${distTxt} • +${r.points}`,
           color: pColor,
@@ -1120,12 +1112,6 @@
         });
       });
 
-      if (anyBullseye) {
-        this._spawnFireworks(focusLat, focusLon, '#CCFF00');
-        this.triggerShake(0.055, 0.5);
-      } else {
-        this.triggerShake(0.025, 0.3);
-      }
       this.focusLatLon(focusLat, focusLon, focusDist, true);
     }
 
@@ -1176,31 +1162,30 @@
       const v = global.TBGeo.latLonToVec3(lat, lon, 1);
       const normal = new THREE.Vector3(v.x, v.y, v.z).normalize();
 
+      const spireH = 0.24;
       const spire = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.007, 0.026, 0.56, 12),
+        new THREE.CylinderGeometry(0.005, 0.012, spireH, 10),
         new THREE.MeshBasicMaterial({ color: 0xccff00, transparent: true, opacity: 0.96 })
       );
-      spire.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.28));
+      spire.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + spireH * 0.5));
       spire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
 
       const diamond = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.06, 0),
+        new THREE.OctahedronGeometry(0.036, 0),
         new THREE.MeshBasicMaterial({ color: 0xffffff })
       );
-      diamond.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + 0.58));
+      diamond.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS + spireH + 0.014));
 
       const baseRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.036, 0.078, 36),
+        new THREE.RingGeometry(0.024, 0.044, 32),
         new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide })
       );
-      baseRing.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS * 1.008));
+      baseRing.position.copy(normal.clone().multiplyScalar(GLOBE_RADIUS * 1.007));
       baseRing.lookAt(normal.clone().multiplyScalar(GLOBE_RADIUS * 2));
 
       this.revealGroup.add(spire, diamond, baseRing);
-      this._spawnOrbitalBeam(lat, lon, '#CCFF00', 1.25);
-      this._spawnSurfaceShockwave(lat, lon, '#CCFF00', 1.85, 6.8);
-      this._spawnSurfaceShockwave(lat, lon, '#FFFFFF', 1.2, 4.0);
-      this._addScreenPin(lat, lon, GLOBE_RADIUS + 0.64, {
+      this._spawnSurfaceShockwave(lat, lon, '#CCFF00', 1.35, 3.8);
+      this._addScreenPin(lat, lon, GLOBE_RADIUS + spireH + 0.08, {
         name: label,
         sub: 'CIBLE EXACTE',
         color: '#CCFF00',
@@ -1303,6 +1288,14 @@
       this.camLon += (this.targetCamLon - this.camLon) * alpha;
       this.camDist += (this.targetCamDist - this.camDist) * alpha;
 
+      if (Math.abs(this.targetViewShiftX - this.viewShiftX) > 0.0004) {
+        this.viewShiftX += (this.targetViewShiftX - this.viewShiftX) * Math.min(1, dt * 6.5);
+        this._applyCameraViewOffset();
+      } else if (this.viewShiftX !== this.targetViewShiftX) {
+        this.viewShiftX = this.targetViewShiftX;
+        this._applyCameraViewOffset();
+      }
+
       const camPos = global.TBGeo.latLonToVec3(this.camLat, this.camLon, this.camDist);
       let sx = 0, sy = 0, sz = 0;
       if (this.shakeMag > 0.001) {
@@ -1367,30 +1360,29 @@
         if (p >= 1 && !arc.impactSpawned) {
           arc.impactSpawned = true;
           arc.orb.visible = false;
-          this._spawnSurfaceShockwave(arc.hitLat, arc.hitLon, arc.hitColor, 1.25, 3.8);
-          this._spawnSurfaceShockwave(arc.hitLat, arc.hitLon, '#FFFFFF', 0.85, 2.2);
-          this._spawnFireworks(arc.hitLat, arc.hitLon, arc.hitColor);
-          this.triggerShake(0.026, 0.24);
+          this._spawnSurfaceShockwave(arc.hitLat, arc.hitLon, arc.hitColor, 1.0, 2.8);
         }
       }
 
-      // Animate 3D Player Spacecraft + Glowing Engine Plasma Ribbon Trails + Emote Barrel-Rolls!
+      // Animate 3D Player Spacecraft in Peripheral Orbit (NEVER crossing in front of Reveal country!)
+      const camDirNorm = this.camera.position.clone().normalize();
       for (const av of this.avatars.values()) {
-        if (av.diveTarget) {
-          av.mesh.position.lerp(av.diveTarget, Math.min(1, dt * 2.8));
-          av.mesh.lookAt(0, 0, 0);
-        } else {
-          av.orbitAngle += dt * av.orbitSpeed * (av.locked ? 1.65 : 1.0);
-          const r = av.orbitRadius + (av.locked ? 0.14 : 0);
-          const x0 = Math.cos(av.orbitAngle) * r;
-          const z0 = Math.sin(av.orbitAngle) * r;
-          const y = Math.sin(av.orbitAngle) * Math.sin(av.orbitIncl) * r;
-          const z = z0 * Math.cos(av.orbitIncl);
-          const nextPos = new THREE.Vector3(x0, y, z);
-          const prevPos = av.mesh.position.clone();
-          av.mesh.position.lerp(nextPos, Math.min(1, dt * 4.5));
-          if (prevPos.lengthSq() > 0.01) av.mesh.lookAt(nextPos.clone().add(nextPos.clone().sub(prevPos)));
-        }
+        av.orbitAngle += dt * av.orbitSpeed * (av.locked ? 1.55 : 1.0);
+        const r = av.orbitRadius + (this.isRevealMode ? 0.32 : av.locked ? 0.14 : 0);
+        const x0 = Math.cos(av.orbitAngle) * r;
+        const z0 = Math.sin(av.orbitAngle) * r;
+        const y = Math.sin(av.orbitAngle) * Math.sin(av.orbitIncl) * r;
+        const z = z0 * Math.cos(av.orbitIncl);
+        const nextPos = new THREE.Vector3(x0, y, z);
+        const prevPos = av.mesh.position.clone();
+        av.mesh.position.lerp(nextPos, Math.min(1, dt * 4.5));
+        if (prevPos.lengthSq() > 0.01) av.mesh.lookAt(nextPos.clone().add(nextPos.clone().sub(prevPos)));
+
+        // During Reveal, cleanly hide any ship passing directly in front of the central country!
+        const shipDir = av.mesh.position.clone().normalize();
+        const blocksCenter = this.isRevealMode && shipDir.dot(camDirNorm) > 0.62;
+        av.mesh.visible = !blocksCenter;
+        if (av.trailLine) av.trailLine.visible = !blocksCenter;
 
         if (av.barrelRoll > 0) {
           const step = Math.min(av.barrelRoll, dt * 11);

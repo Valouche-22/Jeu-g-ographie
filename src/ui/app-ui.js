@@ -1,7 +1,7 @@
 // ============================================================================
-// TERRA BREAKER 3D v6 — Radical Minimalist UI + Pure 2D Esport Motion Engine
-// Clean 1-purpose screens, 5-layer 2D stingers, 3-layer screen wipes,
-// 2D split-screen VERSUS intro & sculpted 360° 3D ships in Hangar & VS.
+// TERRA BREAKER 3D v7 — Clean Broadcast UI Controller + GSAP 60fps Motion
+// Asymmetric full-Earth Home, 1-click Pilot & 3D Ship card, smart GPU-paused
+// StudioShipViewers, and silky GPU-composited Esport animations.
 // ============================================================================
 (function (global) {
   'use strict';
@@ -38,19 +38,18 @@
       this.game = null;
       this.globe = null;
       this.sound = null;
+      this.motion = global.TBMotion ? new global.TBMotion.EsportMotion() : null;
+      this.homeShipViewer = null;
       this.hangarViewer = null;
       this._vsViewers = [];
       this.activeModeTab = 'popular';
       this.inJoinView = false;
+      this.hangarOpen = false;
       this.lastPhase = 'MENU';
       this.emoteDrawerOpen = false;
       this.settingsOpen = false;
       this._empTimeout = null;
       this._revealCountdownInt = null;
-      this._stingerTimer = null;
-      this._wipeTimer = null;
-      this._impactTimer = null;
-      this._vsTimers = [];
     }
 
     bind({ game, globe, sound }) {
@@ -59,10 +58,24 @@
       this.sound = sound;
 
       if (global.TBShips && global.TBShips.StudioShipViewer) {
-        this.hangarViewer = new global.TBShips.StudioShipViewer(
-          document.getElementById('avatar-preview-stage'),
-          { size: 240, interactive: true, pedestal: true }
-        );
+        const homeStage = document.getElementById('home-ship-stage');
+        if (homeStage) {
+          this.homeShipViewer = new global.TBShips.StudioShipViewer(homeStage, {
+            size: 96,
+            interactive: false,
+            pedestal: false
+          });
+        }
+        const hangarStage = document.getElementById('avatar-preview-stage');
+        if (hangarStage) {
+          this.hangarViewer = new global.TBShips.StudioShipViewer(hangarStage, {
+            size: 256,
+            interactive: true,
+            pedestal: true
+          });
+          // Pause hidden Hangar renderer until opened (keeps animations locked at 60fps!)
+          this.hangarViewer.setPaused(true);
+        }
       }
 
       this._renderPilotCustomizers();
@@ -71,51 +84,52 @@
       this._bindDOMEvents();
       this._bindHotkeys();
       this._syncSettingsUI();
+      this._syncGlobeHomeFraming(true);
+
+      // Gentle entrance for Home panel
+      if (this.motion) {
+        this.motion.animatePanelIn(document.getElementById('screen-menu'));
+      }
+    }
+
+    _syncViewerPower() {
+      const onHome = this.lastPhase === 'MENU' && !this.inJoinView && !this.hangarOpen;
+      if (this.homeShipViewer) this.homeShipViewer.setPaused(!onHome);
+      if (this.hangarViewer) this.hangarViewer.setPaused(!this.hangarOpen);
+    }
+
+    _syncGlobeHomeFraming(immediateDist = false) {
+      if (!this.globe || !this.globe.setViewShift) return;
+      const onHome = this.lastPhase === 'MENU' && !this.inJoinView;
+      if (onHome) {
+        this.globe.setViewShift(0.20, immediateDist ? 7.45 : 7.45);
+      } else {
+        this.globe.setViewShift(0);
+      }
     }
 
     // =========================================================================
-    // PURE 2D ESPORT MOTION GRAPHICS TRIGGERS (RAZOR-SHARP 2D!)
+    // 60FPS PURE GPU 2D ESPORT MOTION TRIGGERS (GSAP 3)
     // =========================================================================
     playScreenWipe(onMidpoint) {
-      const el = document.getElementById('wipe-2d');
-      if (!el) {
-        if (onMidpoint) onMidpoint();
-        return;
-      }
-      clearTimeout(this._wipeTimer);
-      el.classList.remove('active');
-      void el.offsetWidth;
-      el.classList.add('active');
       this.sound.playStinger(false);
-      setTimeout(() => { if (onMidpoint) onMidpoint(); }, 370);
-      this._wipeTimer = setTimeout(() => el.classList.remove('active'), 1020);
+      if (this.motion) {
+        this.motion.playScreenWipe(onMidpoint);
+      } else if (onMidpoint) {
+        onMidpoint();
+      }
     }
 
     playStinger(mainText, kickerText, isSpecial = false) {
-      const el = document.getElementById('stinger-2d');
-      if (!el) return;
-      clearTimeout(this._stingerTimer);
-      el.classList.remove('active', 'special');
-      void el.offsetWidth;
-      document.getElementById('s2d-title').textContent = mainText;
-      document.getElementById('s2d-kicker').textContent = kickerText || '';
-      document.getElementById('s2d-ghost').textContent = mainText;
-      if (isSpecial) el.classList.add('special');
-      el.classList.add('active');
-      this._stingerTimer = setTimeout(() => el.classList.remove('active', 'special'), 1980);
+      if (this.motion) {
+        this.motion.playRoundStinger(mainText, kickerText, isSpecial);
+      }
     }
 
     flashImpactBanner(title, sub, colorHex) {
-      const el = document.getElementById('impact-2d');
-      if (!el) return;
-      clearTimeout(this._impactTimer);
-      el.classList.remove('active');
-      void el.offsetWidth;
-      el.style.setProperty('--imp-color', colorHex || '#B8FF00');
-      document.getElementById('imp2d-title').textContent = title;
-      document.getElementById('imp2d-sub').textContent = sub || '';
-      el.classList.add('active');
-      this._impactTimer = setTimeout(() => el.classList.remove('active'), 2580);
+      if (this.motion) {
+        this.motion.playImpactBanner(title, sub, colorHex);
+      }
     }
 
     _disposeVsViewers() {
@@ -124,76 +138,61 @@
     }
 
     playVersusIntro({ players, settings }) {
-      const ov = document.getElementById('versus-2d');
-      if (!ov) return;
-      this._vsTimers.forEach((t) => clearTimeout(t));
-      this._vsTimers = [];
       this._disposeVsViewers();
+      const rosterEl = document.getElementById('esv-roster');
+      if (!rosterEl) return;
 
       const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === settings.mode);
       const regObj = global.TBDeck.REGION_FILTERS.find((r) => r.id === settings.region);
-      document.getElementById('vs-mode-title').textContent =
+      const modeTitle =
         (modeObj ? modeObj.name : settings.mode.toUpperCase()) +
         (settings.region && settings.region !== 'ALL' ? ` — ${regObj?.label.toUpperCase()}` : '');
-      document.getElementById('vs2d-ghost-bg').textContent = modeObj ? modeObj.name : 'VERSUS';
-
-      ov.style.setProperty('--vs-left', players[0]?.color || '#B8FF00');
-      ov.style.setProperty('--vs-right', players[1]?.color || '#FF3D2E');
 
       const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
       const parts = [];
       players.forEach((p, idx) => {
-        if (idx > 0) parts.push(`<div class="vs2d-emblem">VS</div>`);
+        if (idx > 0) {
+          parts.push(`<div class="esv-vs-wrap"><div class="esv-vs-ring"></div><div class="esv-vs">VS</div></div>`);
+        }
         const avName = (models.find((m) => m.id === p.avatar) || models[0]).name;
         parts.push(`
-          <div class="vs2d-card" style="--vs-color:${escHtml(p.color)};animation-delay:${0.18 + idx * 0.14}s">
-            <div class="vs-ship-stage" id="vs-ship-${idx}"></div>
-            <div class="vs2d-name">${escHtml(p.name)}</div>
-            <div class="vs2d-ship">${escHtml(avName)}</div>
+          <div class="esv-card" style="--vs-color:${escHtml(p.color)}">
+            <div class="esv-ship-stage" id="vs-ship-${idx}"></div>
+            <div class="esv-name">${escHtml(p.name)}</div>
+            <div class="esv-ship">${escHtml(avName)}</div>
           </div>`);
       });
-      document.getElementById('vs-roster-row').innerHTML = parts.join('');
+      rosterEl.innerHTML = parts.join('');
 
       if (global.TBShips && global.TBShips.StudioShipViewer) {
         players.forEach((p, idx) => {
           const holder = document.getElementById(`vs-ship-${idx}`);
           if (!holder) return;
-          const viewer = new global.TBShips.StudioShipViewer(holder, { size: 132, interactive: false, pedestal: false });
-          viewer.setShip(p.avatar || 'interceptor', p.color || '#B8FF00');
+          const viewer = new global.TBShips.StudioShipViewer(holder, { size: 126, interactive: false, pedestal: false });
+          viewer.setShip(p.avatar || 'interceptor', p.color || '#CCFF00');
           this._vsViewers.push(viewer);
         });
       }
 
-      const cdEl = document.getElementById('vs-countdown');
-      const setCd = (txt) => {
-        cdEl.classList.remove('pop');
-        void cdEl.offsetWidth;
-        cdEl.textContent = txt;
-        cdEl.classList.add('pop');
-      };
-      cdEl.textContent = '';
-      ov.classList.remove('hidden');
-
-      this._vsTimers.push(setTimeout(() => setCd('3'), 1750));
-      this._vsTimers.push(setTimeout(() => setCd('2'), 2450));
-      this._vsTimers.push(setTimeout(() => setCd('1'), 3150));
-      this._vsTimers.push(
-        setTimeout(() => {
-          ov.classList.add('hidden');
-          this._disposeVsViewers();
-        }, 3950)
-      );
+      if (this.motion) {
+        this.motion.playVersusIntro({
+          players,
+          modeTitle,
+          onDone: () => this._disposeVsViewers()
+        });
+      }
     }
 
     // =========================================================================
-    // PILOT CUSTOMIZER & EVENTS
+    // 1-CLICK PILOT & 3D SHIP CUSTOMIZERS (HOME CARD + 360° HANGAR MODAL)
     // =========================================================================
     _renderPilotCustomizers() {
-      const avRow = document.getElementById('avatar-chips');
       const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
+
+      const avRow = document.getElementById('avatar-chips');
       if (avRow) {
         avRow.innerHTML = models
-          .map((a) => `<button type="button" class="chip-btn" data-avatar="${a.id}">${escHtml(a.name)}</button>`)
+          .map((a) => `<button type="button" class="ship-opt-btn" data-avatar="${a.id}">${escHtml(a.name)}</button>`)
           .join('');
         avRow.querySelectorAll('[data-avatar]').forEach((btn) => {
           btn.addEventListener('click', () => {
@@ -204,46 +203,77 @@
         });
       }
 
-      const colRow = document.getElementById('color-swatches');
-      if (colRow) {
-        colRow.innerHTML = global.TBGlobe.PLAYER_COLORS.map(
-          (c) => `<button type="button" class="color-swatch" data-color="${c.hex}" style="background:${c.hex};color:${c.hex}" title="${escHtml(c.name)}"></button>`
+      const bindSwatches = (containerId, cls) => {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        el.innerHTML = global.TBGlobe.PLAYER_COLORS.map(
+          (c) => `<button type="button" class="${cls}" data-color="${c.hex}" style="background:${c.hex}" title="${escHtml(c.name)}"></button>`
         ).join('');
-        colRow.querySelectorAll('[data-color]').forEach((btn) => {
+        el.querySelectorAll('[data-color]').forEach((btn) => {
           btn.addEventListener('click', () => {
             this.sound.playClick();
             this.game.updateProfile({ color: btn.dataset.color });
             this.syncProfileInputs(this.game.profile);
           });
         });
-      }
+      };
+
+      bindSwatches('color-swatches', 'color-swatch');
+      bindSwatches('home-color-swatches', 'mini-swatch');
     }
 
     syncProfileInputs(profile) {
-      const nameInput = document.getElementById('player-name-input');
-      if (nameInput && document.activeElement !== nameInput) nameInput.value = profile.name || '';
+      const modalName = document.getElementById('player-name-input');
+      const homeName = document.getElementById('home-name-input');
+      if (modalName && document.activeElement !== modalName) modalName.value = profile.name || '';
+      if (homeName && document.activeElement !== homeName) homeName.value = profile.name || '';
 
       const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
       const avObj = models.find((a) => a.id === profile.avatar) || models[0];
-      const displayName = profile.name && profile.name.trim() ? profile.name.trim() : 'Profil';
+      const displayName = profile.name && profile.name.trim() ? profile.name.trim() : 'Pilote';
+      const color = profile.color || '#CCFF00';
 
       const navName = document.getElementById('nav-player-name');
       const navDot = document.getElementById('nav-color-dot');
       if (navName) navName.textContent = displayName;
-      if (navDot) navDot.style.background = profile.color || '#B8FF00';
+      if (navDot) navDot.style.background = color;
+
+      const homeShipName = document.getElementById('home-ship-name');
+      if (homeShipName) homeShipName.textContent = avObj.name;
 
       document.querySelectorAll('#avatar-chips [data-avatar]').forEach((b) => {
         b.classList.toggle('active', b.dataset.avatar === profile.avatar);
       });
-      document.querySelectorAll('#color-swatches [data-color]').forEach((b) => {
-        b.classList.toggle('active', b.dataset.color === profile.color);
+      document.querySelectorAll('#color-swatches [data-color], #home-color-swatches [data-color]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.color === color);
       });
 
       const avLabel = document.getElementById('avatar-stage-label');
       const avDesc = document.getElementById('avatar-desc');
       if (avLabel) avLabel.textContent = avObj.name;
       if (avDesc) avDesc.textContent = avObj.desc || '';
-      if (this.hangarViewer) this.hangarViewer.setShip(profile.avatar || 'interceptor', profile.color || '#B8FF00');
+
+      if (this.homeShipViewer) this.homeShipViewer.setShip(profile.avatar || 'interceptor', color);
+      if (this.hangarViewer) this.hangarViewer.setShip(profile.avatar || 'interceptor', color);
+    }
+
+    _openHangar() {
+      const hangarModal = document.getElementById('hangar-modal-backdrop');
+      if (!hangarModal) return;
+      this.sound.playClick();
+      this.hangarOpen = true;
+      hangarModal.classList.remove('hidden');
+      this._syncViewerPower();
+      if (this.motion) this.motion.animateModalIn(document.getElementById('hangar-modal-card'));
+    }
+
+    _closeHangar() {
+      const hangarModal = document.getElementById('hangar-modal-backdrop');
+      if (!hangarModal || !this.hangarOpen) return;
+      this.sound.playClick();
+      this.hangarOpen = false;
+      hangarModal.classList.add('hidden');
+      this._syncViewerPower();
     }
 
     _renderEmoteDrawer() {
@@ -253,7 +283,7 @@
         (em, idx) => `
         <button type="button" class="emote-btn" data-emote="${em.id}">
           <span class="emote-lbl" style="color:${em.accent}">${escHtml(em.icon)} ${escHtml(em.label)}</span>
-          <span style="font-size:9.5px;color:var(--ink-dim)">[${idx + 1}]</span>
+          <span style="font-size:10px;color:var(--ink-dim)">[${idx + 1}]</span>
         </button>`
       ).join('');
       drawer.querySelectorAll('[data-emote]').forEach((btn) => {
@@ -266,36 +296,52 @@
     }
 
     _bindDOMEvents() {
-      // Home <-> Join View with crisp 2D Screen Wipe!
+      // Home <-> Join View with silky 60fps GSAP Broadcast Wipe!
       document.getElementById('btn-open-join')?.addEventListener('click', () => {
         this.playScreenWipe(() => {
           this.inJoinView = true;
           document.getElementById('screen-menu')?.classList.add('hidden');
-          document.getElementById('screen-join')?.classList.remove('hidden');
+          const joinEl = document.getElementById('screen-join');
+          joinEl?.classList.remove('hidden');
+          this._syncGlobeHomeFraming();
+          this._syncViewerPower();
+          if (this.motion) this.motion.animatePanelIn(joinEl);
         });
       });
+
       document.getElementById('btn-back-home')?.addEventListener('click', () => {
         this.playScreenWipe(() => {
           this.inJoinView = false;
           document.getElementById('screen-join')?.classList.add('hidden');
-          document.getElementById('screen-menu')?.classList.remove('hidden');
+          const menuEl = document.getElementById('screen-menu');
+          menuEl?.classList.remove('hidden');
+          this._syncGlobeHomeFraming();
+          this._syncViewerPower();
+          if (this.motion) this.motion.animatePanelIn(menuEl);
         });
       });
 
-      // Hangar 3D modal
-      const hangarModal = document.getElementById('hangar-modal-backdrop');
-      const openHangar = () => { this.sound.playClick(); hangarModal.classList.remove('hidden'); };
-      const closeHangar = () => { this.sound.playClick(); hangarModal.classList.add('hidden'); };
-      document.getElementById('btn-open-hangar')?.addEventListener('click', openHangar);
-      document.getElementById('btn-close-hangar')?.addEventListener('click', closeHangar);
-      document.getElementById('btn-save-hangar')?.addEventListener('click', closeHangar);
-      hangarModal?.addEventListener('click', (e) => { if (e.target === hangarModal) closeHangar(); });
-
-      const nameInput = document.getElementById('player-name-input');
-      nameInput?.addEventListener('input', () => {
-        this.game.updateProfile({ name: nameInput.value });
-        this.syncProfileInputs(this.game.profile);
+      // 4 Obvious Entry Points to the 360° 3D Hangar Modal!
+      document.getElementById('btn-open-hangar')?.addEventListener('click', () => this._openHangar());
+      document.getElementById('btn-open-hangar-home')?.addEventListener('click', () => this._openHangar());
+      document.getElementById('btn-home-ship-preview')?.addEventListener('click', () => this._openHangar());
+      document.getElementById('btn-lobby-hangar')?.addEventListener('click', () => this._openHangar());
+      document.getElementById('btn-close-hangar')?.addEventListener('click', () => this._closeHangar());
+      document.getElementById('btn-save-hangar')?.addEventListener('click', () => this._closeHangar());
+      document.getElementById('hangar-modal-backdrop')?.addEventListener('click', (e) => {
+        if (e.target && e.target.id === 'hangar-modal-backdrop') this._closeHangar();
       });
+
+      // Two-way live Pseudo input sync (Home Card <-> Hangar Modal)
+      const bindNameInput = (id) => {
+        const el = document.getElementById(id);
+        el?.addEventListener('input', () => {
+          this.game.updateProfile({ name: el.value });
+          this.syncProfileInputs(this.game.profile);
+        });
+      };
+      bindNameInput('player-name-input');
+      bindNameInput('home-name-input');
 
       // Settings popover
       const setPop = document.getElementById('settings-popover');
@@ -439,7 +485,7 @@
         }
         if (e.key === 'Escape') {
           document.getElementById('photo-lightbox')?.classList.add('hidden');
-          document.getElementById('hangar-modal-backdrop')?.classList.add('hidden');
+          this._closeHangar();
           document.getElementById('settings-popover')?.classList.add('hidden');
           this.settingsOpen = false;
         }
@@ -480,6 +526,17 @@
     }
 
     renderDiscoveredRooms(rooms) {
+      const openRooms = (rooms || []).filter((r) => !r.inGame && r.playersCount < r.maxPlayers);
+      const badge = document.getElementById('home-rooms-badge');
+      if (badge) {
+        if (openRooms.length > 0) {
+          badge.textContent = openRooms.length === 1 ? '1 salon ouvert' : `${openRooms.length} salons ouverts`;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
       const list = document.getElementById('discovered-rooms-list');
       if (!list) return;
       if (!rooms || rooms.length === 0) {
@@ -494,7 +551,7 @@
               <div class="room-row-name">Salon de ${escHtml(r.hostName)} <span style="color:var(--lime);font-family:var(--font-mono);font-size:13px">${escHtml(r.code)}</span></div>
               <div class="room-row-meta">${escHtml(r.mode)} • ${r.playersCount}/${r.maxPlayers} joueurs</div>
             </div>
-            <button type="button" class="btn-lime" style="height:36px;font-size:15px;padding:0 14px" data-join-code="${escHtml(r.code)}" ${r.inGame || r.playersCount >= r.maxPlayers ? 'disabled' : ''}>
+            <button type="button" class="btn-lime btn-sm" data-join-code="${escHtml(r.code)}" ${r.inGame || r.playersCount >= r.maxPlayers ? 'disabled' : ''}>
               ${r.inGame ? 'En cours' : 'Rejoindre'}
             </button>
           </div>`
@@ -519,7 +576,7 @@
     updateHoverCoords() {}
 
     // =========================================================================
-    // STATE TRANSITIONS WITH PURE 2D SCREEN WIPES!
+    // STATE TRANSITIONS WITH 60FPS GSAP BROADCAST SCREEN WIPES
     // =========================================================================
     onStateUpdate(state, myId) {
       const prevPhase = this.lastPhase;
@@ -546,8 +603,17 @@
         show('btn-leave-hud', inMatch);
         show('btn-open-hangar', inMenu || inLobby);
 
+        this._syncGlobeHomeFraming();
+        this._syncViewerPower();
+
         if (inLobby) this._renderLobby(state, myId);
         if (inMatch) this.updateScoreboardOnly(state, myId);
+
+        if (prevPhase !== nextPhase && this.motion) {
+          if (inMenu && !this.inJoinView) this.motion.animatePanelIn(document.getElementById('screen-menu'));
+          else if (inLobby) this.motion.animatePanelIn(document.getElementById('screen-lobby'));
+          else if (inGameOver) this.motion.animatePanelIn(document.getElementById('screen-gameover'));
+        }
       };
 
       const shouldWipe =
@@ -617,7 +683,6 @@
         });
       }
 
-      // Clean 4-column dropdown rules bar (zero clutter!)
       const setEl = document.getElementById('lobby-settings-grid');
       const ruleType = currentModeObj ? currentModeObj.ruleType : 'score';
       const dis = isHost ? '' : 'disabled';
@@ -687,7 +752,7 @@
     }
 
     // =========================================================================
-    // MINIMAL IN-GAME HUD
+    // FOCUSED IN-GAME HUD
     // =========================================================================
     updateScoreboardOnly(state) {
       const box = document.getElementById('mini-scores');
@@ -852,6 +917,7 @@
       const q = state.question;
       const panel = document.getElementById('reveal-panel');
       panel.classList.remove('hidden');
+      if (this.motion) this.motion.animatePanelIn(panel);
 
       const flagImg = document.getElementById('reveal-flag');
       if (flagImg && q.iso2) {
@@ -891,14 +957,11 @@
 
       (state.revealResults || []).forEach((r, i) => {
         const el = document.getElementById(`rollup-pts-${i}`);
-        if (!el || r.points <= 0) { if (el) el.textContent = '+0'; return; }
-        const t0 = performance.now();
-        const step = (now) => {
-          const p = Math.min(1, (now - t0) / 850);
-          el.textContent = '+' + Math.round((1 - Math.pow(1 - p, 3)) * r.points).toLocaleString('fr-FR');
-          if (p < 1) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
+        if (this.motion) {
+          this.motion.animateNumberRoll(el, r.points, '+');
+        } else if (el) {
+          el.textContent = `+${(r.points || 0).toLocaleString('fr-FR')}`;
+        }
       });
 
       const nextBtn = document.getElementById('btn-reveal-next');
@@ -974,7 +1037,7 @@
       if (!stack) return;
       const el = document.createElement('div');
       el.className = 'subtle-notice';
-      el.style.setProperty('--n-color', colorHex || '#B8FF00');
+      el.style.setProperty('--n-color', colorHex || '#CCFF00');
       el.textContent = text;
       stack.prepend(el);
       while (stack.children.length > 2) stack.lastElementChild.remove();
@@ -1016,7 +1079,7 @@
         <div class="set-label" style="margin-bottom:6px;color:var(--lime)">Demande d'accès</div>
         <div style="font-size:15.5px;font-weight:700;margin-bottom:14px">${escHtml(profile?.name || 'Un joueur')} souhaite rejoindre le salon.</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <button type="button" class="btn-lime" style="height:38px;font-size:15px" data-act="yes">Accepter</button>
+          <button type="button" class="btn-lime btn-sm" data-act="yes">Accepter</button>
           <button type="button" class="nav-pill" style="justify-content:center" data-act="no">Refuser</button>
         </div>`;
       host.appendChild(box);
