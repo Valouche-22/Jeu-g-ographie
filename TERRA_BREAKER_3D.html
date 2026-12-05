@@ -6080,7 +6080,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       embGeo.setAttribute('position', new THREE.BufferAttribute(embPos, 3));
       embGeo.setAttribute('color', new THREE.BufferAttribute(embCol, 3));
       this.emberMat = new THREE.PointsMaterial({
-        size: 0.24,
+        size: 0.16,
         vertexColors: true,
         transparent: true,
         opacity: 0,
@@ -6229,17 +6229,72 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
     }
 
-    _spawnPodiumFireworkBurst(playSfx = false, scale = 0.9) {
-      const angle = Math.random() * Math.PI * 2;
-      const r = 5.2 + Math.random() * 7.8;
+    _spawnPodiumFireworkBurst() {
+      // Dedicated subtle, classy distant sky firework — ALWAYS far behind & high above the podium!
+      // Zero blinding white fireball spheres, zero thick shockwave rings blocking the ships!
+      const side = Math.random() < 0.5 ? -1 : 1;
       const origin = new THREE.Vector3(
-        this.podiumCenter.x + Math.cos(angle) * r,
-        this.podiumCenter.y + 4.2 + Math.random() * 6.0,
-        this.podiumCenter.z + Math.sin(angle) * r - 3.5
+        this.podiumCenter.x + side * (9.5 + Math.random() * 11.5),
+        this.podiumCenter.y + 9.0 + Math.random() * 5.5,
+        this.podiumCenter.z - 16.0 - Math.random() * 10.0
       );
       const colA = Math.random() < 0.55 ? '#FFD166' : this.winner.color || '#38BDF8';
-      const colB = Math.random() < 0.5 ? '#38BDF8' : '#FFFFFF';
-      this._spawnExplosion(origin, colA, colB, scale, playSfx, 150);
+      const colB = Math.random() < 0.5 ? '#7DD3FC' : '#FDE68A';
+
+      const group = new THREE.Group();
+      group.position.copy(origin);
+
+      const pCount = 58;
+      const pPos = new Float32Array(pCount * 3);
+      const pCol = new Float32Array(pCount * 3);
+      const vels = [];
+      const cA = new THREE.Color(colA);
+      const cB = new THREE.Color(colB);
+
+      for (let i = 0; i < pCount; i++) {
+        pPos[i * 3] = 0;
+        pPos[i * 3 + 1] = 0;
+        pPos[i * 3 + 2] = 0;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const spd = 4.2 + Math.random() * 5.5;
+        vels.push(
+          new THREE.Vector3(
+            Math.sin(phi) * Math.cos(theta) * spd,
+            Math.cos(phi) * spd,
+            Math.sin(phi) * Math.sin(theta) * spd
+          )
+        );
+        const cp = i % 2 === 0 ? cA : cB;
+        pCol[i * 3] = cp.r;
+        pCol[i * 3 + 1] = cp.g;
+        pCol[i * 3 + 2] = cp.b;
+      }
+
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+      const pMat = new THREE.PointsMaterial({
+        size: 0.22,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const sparks = new THREE.Points(pGeo, pMat);
+      group.add(sparks);
+      this.scene.add(group);
+
+      this.explosions.push({
+        group,
+        isFireworkOnly: true,
+        sparks,
+        pMat,
+        vels,
+        age: 0,
+        maxAge: 2.0
+      });
     }
 
     _triggerPodiumTouchdown() {
@@ -6247,7 +6302,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.landedFired = true;
       this.dropAge = 0;
 
-      this._triggerFlash(0.94, 0.72);
+      // Soft tasteful arrival shimmer (never blinding!)
+      this._triggerFlash(0.42, 0.42);
 
       // Snap Winner & Rival ships cleanly onto their illuminated Podium pedestals
       this.winnerShipPivot.position.copy(this.podiumLandPos);
@@ -6265,36 +6321,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.tunnelMat.opacity = 0;
       for (const tr of this.trails) tr.line.visible = false;
 
-      // Ignite all 12 towering volumetric sky-beams!
+      // Ignite all 12 towering volumetric sky-beams gently
       for (const p of this.stadiumPillars) {
-        if (!p.isPedestalBeam) p.mat.opacity = 0.26;
+        if (!p.isPedestalBeam) p.mat.opacity = 0.16;
       }
 
-      // 4 Simultaneous Grand Touchdown Fireworks + Golden Supernova!
-      this._spawnExplosion(
-        new THREE.Vector3(this.podiumCenter.x, 3.2, this.podiumCenter.z - 2.0),
-        '#FFD166',
-        this.winner.color || '#38BDF8',
-        1.7,
-        true,
-        240
-      );
-      this._spawnExplosion(
-        new THREE.Vector3(this.podiumCenter.x - 7.5, 6.8, this.podiumCenter.z - 5.0),
-        '#38BDF8',
-        '#FFFFFF',
-        1.15,
-        false,
-        140
-      );
-      this._spawnExplosion(
-        new THREE.Vector3(this.podiumCenter.x + 7.5, 6.8, this.podiumCenter.z - 5.0),
-        '#FFD166',
-        '#F43F8E',
-        1.15,
-        false,
-        140
-      );
+      // Two classy high-sky background fireworks behind the stadium (podium stays 100% clear!)
+      this._spawnPodiumFireworkBurst();
+      setTimeout(() => { if (this.running) this._spawnPodiumFireworkBurst(); }, 350);
 
       setTimeout(() => {
         if (this.running && this.onLanded) this.onLanded();
@@ -6596,16 +6630,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         const postT = Math.max(0, t - LAND_SEC);
         this.dropAge = (this.dropAge || 0) + dt;
 
-        // Bonus DROP #2 (41.86s — right on the seamless splice!) GRAND FINALE SALVO!
+        // Bonus DROP #2 (41.86s) — subtle golden stadium pulse + 2 distant sky fireworks!
         if (!this.triggeredEvents.has('drop2_salvo') && t >= DROP2_SEC) {
           this.triggeredEvents.add('drop2_salvo');
-          this._triggerFlash(0.65, 0.55);
-          this.dropAge = 0; // Re-pulse the giant golden stadium shockwave!
-          for (let k = 0; k < 4; k++) {
-            setTimeout(() => {
-              if (this.running) this._spawnPodiumFireworkBurst(k === 0, 1.25);
-            }, k * 180);
-          }
+          this._triggerFlash(0.20, 0.45);
+          this.dropAge = 0;
+          this._spawnPodiumFireworkBurst();
+          setTimeout(() => { if (this.running) this._spawnPodiumFireworkBurst(); }, 450);
         }
 
         // Expanding Golden Stadium Supernova Ring!
@@ -6613,7 +6644,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           const dp = this.dropAge / 2.0;
           const easeD = 1 - Math.pow(1 - dp, 3);
           this.dropWave.scale.setScalar(1 + easeD * 16);
-          this.dropWaveMat.opacity = (1 - dp) * 0.94;
+          this.dropWaveMat.opacity = (1 - dp) * 0.65;
         } else {
           this.dropWaveMat.opacity = 0;
         }
@@ -6625,8 +6656,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           this.crown3D.rotation.y += dt * 1.1;
         }
 
-        // Rising Golden Star-Ember Confetti Curtain
-        this.emberMat.opacity = Math.min(0.88, this.emberMat.opacity + dt * 0.9);
+        // Subtle Rising Golden Star-Ember Curtain
+        this.emberMat.opacity = Math.min(0.48, this.emberMat.opacity + dt * 0.6);
         const eAttr = this.emberPoints.geometry.attributes.position;
         for (let i = 0; i < this.emberData.length; i++) {
           const em = this.emberData[i];
@@ -6678,10 +6709,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.camera.position.lerp(new THREE.Vector3(goalX, goalY, goalZ), Math.min(1, dt * 3.0));
         this.camera.lookAt(this.podiumCenter.x, 2.4, this.podiumCenter.z);
 
-        // Continuous rhythmic celebratory fireworks!
+        // Calm, classy distant sky fireworks every 3.2-4.6s (podium stays 100% readable!)
         if (postT >= this._nextFireworkAt) {
-          this._nextFireworkAt = postT + (postT < 5.0 ? 0.68 : 1.35 + Math.random() * 0.9);
-          this._spawnPodiumFireworkBurst(false, 0.92);
+          this._nextFireworkAt = postT + 3.2 + Math.random() * 1.4;
+          this._spawnPodiumFireworkBurst();
         }
       }
 
@@ -6732,25 +6763,28 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           this.explosions.splice(i, 1);
         } else {
           const easeOut = 1 - Math.pow(1 - p, 3);
-          ex.core.scale.setScalar(1 + easeOut * 4.5);
-          ex.coreMat.opacity = Math.max(0, 1 - p * 1.65);
-          ex.outer.scale.setScalar(1 + easeOut * 6.2);
-          ex.outerMat.opacity = Math.max(0, (1 - p) * 0.8);
-          ex.ring1.scale.setScalar(1 + easeOut * 8.2);
-          ex.ring2.scale.setScalar(1 + easeOut * 7.8);
-          ex.ring1.material.opacity = (1 - p) * 0.9;
-          ex.ring2.material.opacity = (1 - p) * 0.9;
+          if (!ex.isFireworkOnly) {
+            ex.core.scale.setScalar(1 + easeOut * 4.5);
+            ex.coreMat.opacity = Math.max(0, 1 - p * 1.65);
+            ex.outer.scale.setScalar(1 + easeOut * 6.2);
+            ex.outerMat.opacity = Math.max(0, (1 - p) * 0.8);
+            ex.ring1.scale.setScalar(1 + easeOut * 8.2);
+            ex.ring2.scale.setScalar(1 + easeOut * 7.8);
+            ex.ring1.material.opacity = (1 - p) * 0.9;
+            ex.ring2.material.opacity = (1 - p) * 0.9;
+          }
 
           const pAttr = ex.sparks.geometry.attributes.position;
           for (let k = 0; k < ex.vels.length; k++) {
             const v = ex.vels[k];
+            if (ex.isFireworkOnly) v.y -= 1.8 * dt; // Gentle gravity arc on distant sky fireworks!
             pAttr.array[k * 3] += v.x * dt;
             pAttr.array[k * 3 + 1] += v.y * dt;
             pAttr.array[k * 3 + 2] += v.z * dt;
-            v.multiplyScalar(Math.pow(0.25, dt));
+            v.multiplyScalar(Math.pow(ex.isFireworkOnly ? 0.42 : 0.25, dt));
           }
           pAttr.needsUpdate = true;
-          ex.pMat.opacity = 1 - p;
+          ex.pMat.opacity = (ex.isFireworkOnly ? 0.72 : 1.0) * (1 - p);
         }
       }
 
@@ -11872,7 +11906,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '8.3.0';
+  const APP_VERSION = '8.3.1';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {
