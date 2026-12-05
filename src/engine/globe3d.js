@@ -80,81 +80,11 @@
     { id: 'magenta', hex: '#F43F8E', name: 'Magenta' }
   ];
 
-  function buildAvatarMesh(type, colorHex) {
-    const group = new THREE.Group();
-    const primaryMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(colorHex),
-      emissive: new THREE.Color(colorHex),
-      emissiveIntensity: 0.55,
-      metalness: 0.65,
-      roughness: 0.2
-    });
-    const darkMat = new THREE.MeshStandardMaterial({
-      color: 0x161c28,
-      metalness: 0.85,
-      roughness: 0.25
-    });
-    const glowMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(colorHex),
-      transparent: true,
-      opacity: 0.92
-    });
-
-    if (type === 'satellite') {
-      const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.044, 0), darkMat);
-      const wings = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.008, 0.05), primaryMat);
-      const dish = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.028, 12), primaryMat);
-      dish.position.y = -0.044;
-      group.add(body, wings, dish);
-    } else if (type === 'prism') {
-      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.056, 0), primaryMat);
-      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.007, 8, 28), glowMat);
-      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.005, 8, 24), darkMat);
-      ring2.rotation.x = Math.PI / 2;
-      group.add(core, ring1, ring2);
-    } else if (type === 'valkyrie') {
-      const hull = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.15, 4), darkMat);
-      hull.rotation.x = Math.PI / 2;
-      const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.01, 0.048), primaryMat);
-      wingL.position.set(0, 0, -0.015);
-      const podL = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.095, 8), primaryMat);
-      podL.rotation.x = Math.PI / 2;
-      podL.position.set(-0.062, 0, -0.015);
-      const podR = podL.clone();
-      podR.position.x = 0.062;
-      group.add(hull, wingL, podL, podR);
-    } else if (type === 'crown') {
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.13, 6), primaryMat);
-      const base = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 8, 24), glowMat);
-      base.rotation.x = Math.PI / 2;
-      base.position.y = -0.02;
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 12), darkMat);
-      orb.position.y = -0.02;
-      group.add(spire, base, orb);
-    } else {
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.155, 5), primaryMat);
-      nose.rotation.x = Math.PI / 2;
-      const delta = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.009, 0.068), darkMat);
-      delta.position.z = -0.025;
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.048, 0.052), primaryMat);
-      fin.position.set(0, 0.022, -0.035);
-      const thruster = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), glowMat);
-      thruster.position.z = -0.075;
-      group.add(nose, delta, fin, thruster);
+  function buildAvatarMesh(type, colorHex, scale = 0.28) {
+    if (global.TBShips && global.TBShips.buildShipMesh) {
+      return global.TBShips.buildShipMesh(type, colorHex, scale);
     }
-
-    const halo = new THREE.Mesh(
-      new THREE.RingGeometry(0.09, 0.104, 28),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(colorHex),
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.45
-      })
-    );
-    halo.rotation.x = Math.PI / 2;
-    group.add(halo);
-    return group;
+    return new THREE.Group();
   }
 
   class GlobeEngine {
@@ -1488,6 +1418,9 @@
           av.barrelRoll -= step;
           av.mesh.rotateZ(step);
         }
+        if (global.TBShips && global.TBShips.animateShip) {
+          global.TBShips.animateShip(av.mesh, now * 0.001);
+        }
 
         // Update luminous engine ribbon trail
         if (av.trailLine) {
@@ -1650,7 +1583,7 @@
   global.TBGlobe = {
     GLOBE_RADIUS,
     THEMES,
-    AVATAR_MODELS,
+    AVATAR_MODELS: (global.TBShips && global.TBShips.AVATAR_MODELS) || AVATAR_MODELS,
     PLAYER_COLORS,
     GlobeEngine,
     buildAvatarMesh

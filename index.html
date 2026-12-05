@@ -3,1961 +3,1024 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TERRA BREAKER 3D — Arène Géographique Multijoueur</title>
+  <title>TERRA BREAKER 3D — Champions Arena</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
 /* ============================================================================
-   TERRA BREAKER 3D v4 — AAA Esport Broadcast & 60fps 3D VFX Architecture
+   TERRA BREAKER 3D v5 PRIME — LoL Worlds / LEC Live TV Esport Broadcast DA
+   Sharp chamfered championship plates, brushed gold (#E6C167) bevel rails,
+   broadcast crimson (#FF2A3C), electric cyan (#00F0FF) & volt (#CCFF00).
    ============================================================================ */
 
 :root {
-  --bg-void: #070c14;
-  --surface: rgba(13, 19, 30, 0.88);
-  --surface-solid: #101725;
-  --surface-elev: #192336;
-  --ink: #f5f7fa;
-  --ink-soft: rgba(245, 247, 250, 0.72);
-  --ink-dim: rgba(245, 247, 250, 0.45);
-  --border: rgba(226, 236, 250, 0.14);
-  --border-strong: rgba(226, 236, 250, 0.28);
-  --vermilion: #ff462a;
+  --bg-void: #05080f;
+  --chassis: linear-gradient(180deg, rgba(14, 20, 34, 0.94) 0%, rgba(8, 12, 22, 0.97) 100%);
+  --chassis-solid: #0b101d;
+  --chassis-elev: #151e33;
+  --ink: #f6f8fc;
+  --ink-soft: rgba(246, 248, 252, 0.76);
+  --ink-dim: rgba(246, 248, 252, 0.46);
+  --gold: #e6c167;
+  --gold-bright: #ffe18d;
+  --gold-dim: rgba(230, 193, 103, 0.34);
+  --crimson: #ff2a3c;
+  --cyan: #00f0ff;
   --volt: #ccff00;
-  --gold: #ffb800;
-  --sky: #38bdf8;
   --magenta: #f43f8e;
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --border: rgba(230, 193, 103, 0.22);
+  --border-steel: rgba(210, 226, 255, 0.16);
   --font-display: 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif;
   --font-ui: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', Consolas, monospace;
-  --ease-esport: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-tv: cubic-bezier(0.16, 1, 0.3, 1);
+  --cut-xs: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+  --cut-sm: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  --cut-md: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
 }
 
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
+  width: 100%; height: 100%; overflow: hidden;
   background: var(--bg-void);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: 15px;
-  line-height: 1.45;
+  font-size: 15px; line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   user-select: none;
 }
-
-button, input, select {
-  font-family: inherit;
-  color: inherit;
-}
-
+button, input, select { font-family: inherit; color: inherit; }
 .hidden { display: none !important; }
 
 /* ============================================================================
    3D GLOBE VIEWPORT & FLOATING 3D PINS
    ============================================================================ */
 #globe-stage {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  cursor: grab;
-  touch-action: none;
+  position: fixed; inset: 0; z-index: 1;
+  cursor: grab; touch-action: none;
 }
 #globe-stage:active { cursor: grabbing; }
 
-.globe-pin-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 3;
-}
+.globe-pin-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
 
 .globe-pin {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 5px 11px;
-  background: rgba(11, 16, 26, 0.94);
-  border-radius: 6px;
-  border-left: 3px solid var(--pin-color, #ccff00);
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  position: absolute; top: 0; left: 0;
+  display: flex; flex-direction: column;
+  padding: 5px 12px;
+  background: rgba(8, 12, 22, 0.95);
+  clip-path: var(--cut-xs);
+  border-left: 3px solid var(--pin-color, var(--gold));
+  border-top: 1px solid var(--gold-dim);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
   white-space: nowrap;
   transition: opacity 0.2s ease;
   will-change: transform, opacity;
 }
-.globe-pin.is-target {
-  background: var(--volt);
-  color: #091017;
-  border-color: #091017;
-}
+.globe-pin.is-target { background: var(--volt); color: #070b12; border-color: #070b12; }
 .globe-pin-name {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 16px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1.05;
+  font-family: var(--font-display); font-weight: 900; font-size: 16px;
+  letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.05;
 }
-.globe-pin-sub {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  opacity: 0.88;
-}
+.globe-pin-sub { font-family: var(--font-mono); font-size: 11px; opacity: 0.9; }
 
 .broadcast-vignette {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 4;
-  background: radial-gradient(circle at 55% 50%, transparent 56%, rgba(5, 9, 16, 0.48) 100%);
+  position: fixed; inset: 0; pointer-events: none; z-index: 4;
+  background: radial-gradient(circle at 55% 50%, transparent 56%, rgba(4, 7, 14, 0.56) 100%);
 }
 .boss-border-pulse {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 5;
-  box-shadow: inset 0 0 0 3px var(--vermilion), inset 0 0 65px rgba(255, 70, 42, 0.34);
-  animation: bossBreath 1.8s ease-in-out infinite alternate;
+  position: fixed; inset: 0; pointer-events: none; z-index: 5;
+  box-shadow: inset 0 0 0 3px var(--crimson), inset 0 0 80px rgba(255, 42, 60, 0.36);
+  animation: bossBreath 1.6s ease-in-out infinite alternate;
 }
-@keyframes bossBreath {
-  from { opacity: 0.4; }
-  to { opacity: 0.95; }
-}
+@keyframes bossBreath { from { opacity: 0.45; } to { opacity: 1; } }
 
 /* ============================================================================
-   MINIMAL TOP HEADER (Only Brand + Status + Single Settings Button!)
+   TOP LIVE TV BROADCAST CHYRON BAR (Brand + LIVE EQ + Settings)
    ============================================================================ */
 .top-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 60px;
-  z-index: 42;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 24px;
-  pointer-events: none;
+  position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 42;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 22px; pointer-events: none;
 }
 .top-bar > * { pointer-events: auto; }
 
-.brand-lockup {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-.brand-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  background: var(--vermilion);
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 19px;
-  color: #fff;
-  letter-spacing: 0.02em;
+.brand-lockup { display: flex; align-items: center; gap: 12px; }
+.brand-shield {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--gold-bright), #b38932);
+  color: #070b12;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  display: grid; place-items: center;
+  font-family: var(--font-display); font-weight: 900; font-size: 17px;
+  box-shadow: 0 0 20px rgba(230, 193, 103, 0.4);
 }
 .brand-title {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 26px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  line-height: 1;
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 26px; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1;
 }
-.brand-title span { color: var(--volt); }
+.brand-title span { color: var(--gold); }
 
-.top-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+/* Authentic Television ● LIVE Equalizer Pill */
+.live-tv-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 10px;
+  background: rgba(255, 42, 60, 0.16);
+  border: 1px solid rgba(255, 42, 60, 0.65);
+  clip-path: var(--cut-xs);
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.14em; color: #ff6b78;
 }
+.live-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
+.live-eq i {
+  display: block; width: 2px; background: var(--crimson);
+  animation: eqBounce 0.9s ease-in-out infinite alternate;
+}
+.live-eq i:nth-child(1) { height: 4px; animation-delay: 0s; }
+.live-eq i:nth-child(2) { height: 10px; animation-delay: 0.25s; }
+.live-eq i:nth-child(3) { height: 6px; animation-delay: 0.5s; }
+@keyframes eqBounce { from { height: 3px; } to { height: 10px; } }
+
+.top-right { display: flex; align-items: center; gap: 8px; }
 .net-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 13px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  backdrop-filter: blur(12px);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-soft);
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 34px; padding: 0 12px;
+  background: var(--chassis); border: 1px solid var(--border);
+  clip-path: var(--cut-xs);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--ink-soft);
 }
-.net-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 8px var(--gold);
-}
+.net-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
 .net-chip.online .net-dot { background: var(--volt); box-shadow: 0 0 9px var(--volt); }
-.net-chip.local .net-dot { background: var(--sky); box-shadow: 0 0 9px var(--sky); }
-.net-chip.error .net-dot { background: var(--vermilion); box-shadow: 0 0 9px var(--vermilion); }
+.net-chip.local .net-dot { background: var(--cyan); box-shadow: 0 0 9px var(--cyan); }
+.net-chip.error .net-dot { background: var(--crimson); box-shadow: 0 0 9px var(--crimson); }
 
-.icon-btn {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  backdrop-filter: blur(12px);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+.tv-btn {
+  height: 34px; padding: 0 14px;
+  background: var(--chassis); border: 1px solid var(--border);
+  clip-path: var(--cut-xs);
+  font-family: var(--font-display); font-weight: 800; font-size: 15px;
+  letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 7px;
+  transition: all 0.2s var(--ease-tv);
 }
-.icon-btn:hover {
-  background: var(--surface-elev);
-  border-color: var(--border-strong);
-}
-.icon-btn.danger {
-  border-color: rgba(255, 70, 42, 0.45);
-  color: #ff806c;
-}
-.icon-btn.danger:hover {
-  background: rgba(255, 70, 42, 0.16);
-  color: #fff;
-}
+.tv-btn:hover { background: var(--chassis-elev); border-color: var(--gold); color: var(--gold-bright); }
+.tv-btn.danger { border-color: rgba(255, 42, 60, 0.55); color: #ff7a86; }
+.tv-btn.danger:hover { background: rgba(255, 42, 60, 0.2); color: #fff; }
 
-/* Settings Popover (keeps top bar spotless!) */
+/* Settings Popover */
 .settings-popover {
-  position: fixed;
-  top: 66px;
-  right: 24px;
-  width: 310px;
-  z-index: 60;
-  background: var(--surface-solid);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
+  position: fixed; top: 64px; right: 22px; width: 320px; z-index: 62;
+  background: var(--chassis-solid);
+  border: 1px solid var(--gold-dim);
+  border-top: 2px solid var(--gold);
+  clip-path: var(--cut-sm);
   padding: 18px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
-  animation: popFade 0.26s var(--ease-esport);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.78);
+  animation: popSlide 0.28s var(--ease-tv);
 }
-@keyframes popFade {
-  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-.set-section {
-  margin-bottom: 14px;
-}
+@keyframes popSlide { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+.set-section { margin-bottom: 14px; }
 .set-section:last-child { margin-bottom: 0; }
 .set-label {
-  display: block;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-  margin-bottom: 8px;
+  display: block; font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin-bottom: 8px;
 }
-.pill-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
+.pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
 .pill-opt {
   padding: 6px 11px;
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.18s;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-steel);
+  clip-path: var(--cut-xs);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  cursor: pointer; transition: all 0.18s;
 }
-.pill-opt:hover { border-color: var(--ink-soft); }
-.pill-opt.active {
-  background: var(--volt);
-  color: #091017;
-  border-color: var(--volt);
-  font-weight: 700;
-}
-.pill-opt:disabled { opacity: 0.45; cursor: not-allowed; }
+.pill-opt:hover { border-color: var(--gold); color: var(--gold-bright); }
+.pill-opt.active { background: var(--gold); color: #070b12; border-color: var(--gold); }
+.pill-opt:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ============================================================================
-   SCREEN 1 : CLEAN, BREATHABLE MAIN MENU
+   CHAMPIONSHIP METALLIC PLATE & SHEEN EFFECTS (Used Across All Screens!)
    ============================================================================ */
-.screen-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  pointer-events: none;
+.tv-plate {
+  background: var(--chassis);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--gold);
+  clip-path: var(--cut-sm);
+  backdrop-filter: blur(14px);
+  padding: 20px 22px;
+  position: relative;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.56);
 }
+
+/* Primary Broadcast CTA Buttons with Live Metallic Sheen! */
+.btn-primary {
+  height: 52px; padding: 0 22px; border: none;
+  background: linear-gradient(135deg, var(--crimson) 0%, #c91429 100%);
+  color: #fff;
+  clip-path: var(--cut-sm);
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 23px; letter-spacing: 0.08em; text-transform: uppercase;
+  cursor: pointer; position: relative; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  box-shadow: 0 10px 30px rgba(255, 42, 60, 0.35);
+  transition: transform 0.2s var(--ease-tv), filter 0.2s;
+}
+.btn-primary::after, .btn-gold::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 65px; left: -90px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-22deg);
+  animation: btnSheen 4.2s ease-in-out infinite;
+}
+@keyframes btnSheen {
+  0%, 72% { left: -90px; }
+  100% { left: 130%; }
+}
+.btn-primary:hover { filter: brightness(1.12); transform: translateY(-2px); }
+.btn-primary:disabled { opacity: 0.5; cursor: wait; }
+
+.btn-gold {
+  height: 46px; padding: 0 18px; border: none;
+  background: linear-gradient(135deg, var(--gold-bright) 0%, #c89b3c 100%);
+  color: #070b12;
+  clip-path: var(--cut-sm);
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase;
+  cursor: pointer; position: relative; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: transform 0.18s var(--ease-tv), filter 0.18s;
+}
+.btn-gold:hover { filter: brightness(1.08); transform: translateY(-2px); }
+
+.btn-secondary {
+  height: 52px; padding: 0 18px;
+  background: rgba(230, 193, 103, 0.08);
+  color: var(--gold-bright);
+  border: 1px solid var(--gold-dim);
+  clip-path: var(--cut-sm);
+  font-family: var(--font-display); font-weight: 800; font-style: italic;
+  font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all 0.2s var(--ease-tv);
+}
+.btn-secondary:hover { background: var(--gold); color: #070b12; }
+
+/* ============================================================================
+   SCREEN 1 : GRAND FINALS STUDIO MAIN MENU + LIVE TV TICKER
+   ============================================================================ */
+.screen-layer { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
 .screen-layer > * { pointer-events: auto; }
 
 .menu-column {
-  position: absolute;
-  top: 76px;
-  left: 32px;
-  bottom: 28px;
-  width: min(440px, calc(100vw - 48px));
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  overflow-y: auto;
-  padding-right: 4px;
+  position: absolute; top: 72px; left: 32px; bottom: 52px;
+  width: min(455px, calc(100vw - 48px));
+  display: flex; flex-direction: column; gap: 14px;
+  overflow-y: auto; padding-right: 4px;
 }
 .menu-column::-webkit-scrollbar { width: 4px; }
-.menu-column::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+.menu-column::-webkit-scrollbar-thumb { background: var(--gold-dim); }
 
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  backdrop-filter: blur(16px);
-  padding: 20px 22px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
-}
-
-.hero-block {
-  padding: 8px 4px 4px;
+.hero-block { padding: 4px 2px; }
+.hero-kicker {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  letter-spacing: 0.22em; color: var(--gold); text-transform: uppercase;
+  margin-bottom: 6px;
 }
 .hero-title {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 56px;
-  line-height: 0.94;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  margin-bottom: 10px;
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 58px; line-height: 0.92; letter-spacing: 0.03em; text-transform: uppercase;
+  margin-bottom: 8px;
+  text-shadow: 0 12px 34px rgba(0, 0, 0, 0.6);
 }
-.hero-title em {
-  font-style: italic;
-  color: var(--volt);
-}
-.hero-desc {
-  font-size: 15px;
-  color: var(--ink-soft);
-  line-height: 1.5;
-}
+.hero-title span { color: var(--gold); }
+.hero-desc { font-size: 14.5px; color: var(--ink-soft); line-height: 1.48; }
 
-/* Compact Pilot Badge (opens clean 3D Hangar Modal!) */
-.pilot-pill {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 14px 16px;
-  background: var(--surface);
+/* Pilot Broadcast Plate with Live 3D Mini-Ship Preview */
+.pilot-plate {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 12px 16px;
+  background: var(--chassis);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  backdrop-filter: blur(16px);
+  border-left: 4px solid var(--pilot-color, var(--gold));
+  clip-path: var(--cut-sm);
+  backdrop-filter: blur(14px);
 }
-.pilot-pill-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-.pilot-dot {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: var(--pilot-color, var(--volt));
-  color: #091017;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 20px;
-  flex-shrink: 0;
-}
-.pilot-pill-name {
-  font-weight: 700;
-  font-size: 16px;
-  white-space: nowrap;
+.pilot-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pilot-mini-3d {
+  width: 62px; height: 62px; flex-shrink: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(230, 193, 103, 0.16), rgba(5, 8, 15, 0.92));
+  border: 1px solid var(--gold-dim);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
   overflow: hidden;
-  text-overflow: ellipsis;
 }
-.pilot-pill-sub {
-  font-size: 12px;
-  color: var(--ink-dim);
+.pilot-mini-3d canvas { width: 100% !important; height: 100% !important; display: block; }
+.pilot-name {
+  font-family: var(--font-display); font-weight: 900; font-size: 24px;
+  letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.05;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.btn-ghost {
-  padding: 8px 14px;
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid var(--border);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.18s;
-}
-.btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: var(--ink-soft);
-}
+.pilot-sub { font-family: var(--font-mono); font-size: 11px; color: var(--gold); letter-spacing: 0.08em; }
 
-/* Primary Buttons — Generous, Crisp, Unmistakable */
-.btn-primary {
-  height: 52px;
-  padding: 0 22px;
-  border-radius: var(--radius-sm);
-  background: var(--vermilion);
-  color: #fff;
-  border: none;
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 22px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  box-shadow: 0 10px 28px rgba(255, 70, 42, 0.34);
-  transition: transform 0.18s var(--ease-esport), filter 0.18s, box-shadow 0.2s;
-}
-.btn-primary:hover { filter: brightness(1.08); transform: translateY(-2px); box-shadow: 0 14px 34px rgba(255, 70, 42, 0.45); }
-.btn-primary:active { transform: translateY(0); }
-.btn-primary:disabled { opacity: 0.55; cursor: wait; }
-
-.btn-volt {
-  height: 46px;
-  padding: 0 18px;
-  border-radius: var(--radius-sm);
-  background: var(--volt);
-  color: #091017;
-  border: none;
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 19px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: transform 0.16s var(--ease-esport), filter 0.16s;
-}
-.btn-volt:hover { filter: brightness(1.06); transform: translateY(-1px); }
-
-.btn-secondary {
-  height: 52px;
-  padding: 0 18px;
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--ink);
-  border: 1px solid var(--border-strong);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 20px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: all 0.18s;
-}
-.btn-secondary:hover { background: var(--ink); color: #091017; }
-
-.play-actions {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.join-bar {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px;
-}
+.play-actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-bottom: 12px; }
+.join-bar { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .text-input {
-  width: 100%;
-  height: 44px;
-  padding: 0 14px;
-  border-radius: var(--radius-sm);
-  background: rgba(7, 12, 20, 0.85);
-  border: 1px solid var(--border-strong);
-  font-size: 15px;
-  font-weight: 600;
-  outline: none;
+  width: 100%; height: 44px; padding: 0 14px;
+  background: rgba(5, 8, 15, 0.88); border: 1px solid var(--border);
+  clip-path: var(--cut-xs);
+  font-size: 15px; font-weight: 600; outline: none;
   transition: border-color 0.2s;
 }
-.text-input:focus { border-color: var(--volt); }
+.text-input:focus { border-color: var(--gold-bright); }
 .text-input.code-input {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  text-align: center;
+  font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.18em; text-align: center;
 }
 
-/* Discovered Live Rooms Section */
-.rooms-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
+.rooms-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .rooms-title {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+  font-family: var(--font-display); font-weight: 800; font-size: 18px;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold);
 }
-.rooms-scan-txt {
-  font-size: 12px;
-  color: var(--volt);
-}
-.scan-line {
-  height: 2px;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 2px;
-  overflow: hidden;
-  margin-bottom: 12px;
-}
-.scan-line-fill {
-  height: 100%;
-  width: 30%;
-  background: linear-gradient(90deg, transparent, var(--volt));
-  transition: width 0.35s ease;
-}
-.rooms-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 185px;
-  overflow-y: auto;
-}
+.rooms-scan-txt { font-family: var(--font-mono); font-size: 11px; color: var(--cyan); }
+.scan-line { height: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-bottom: 10px; }
+.scan-line-fill { height: 100%; width: 30%; background: linear-gradient(90deg, transparent, var(--gold), var(--cyan)); transition: width 0.35s ease; }
+.rooms-list { display: flex; flex-direction: column; gap: 8px; max-height: 165px; overflow-y: auto; }
 .room-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 14px;
-  border-radius: var(--radius-sm);
-  background: rgba(7, 12, 20, 0.72);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--volt);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 14px;
+  background: rgba(5, 8, 15, 0.8);
+  border: 1px solid var(--border-steel); border-left: 3px solid var(--gold);
+  clip-path: var(--cut-xs);
 }
-.room-row-name { font-weight: 700; font-size: 14px; }
-.room-row-meta { font-size: 12px; color: var(--ink-dim); margin-top: 2px; }
-.empty-rooms {
-  font-size: 13px;
-  color: var(--ink-dim);
-  text-align: center;
-  padding: 14px 8px;
+.room-row-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; }
+.room-row-meta { font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); }
+.empty-rooms { font-family: var(--font-mono); font-size: 12px; color: var(--ink-dim); text-align: center; padding: 12px 6px; }
+
+/* Live Television Lower-Third Ticker Ribbon (Menu & Lobby only!) */
+.tv-ticker-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 34px; z-index: 35;
+  background: rgba(7, 10, 18, 0.94);
+  border-top: 1px solid var(--gold-dim);
+  display: flex; align-items: center; overflow: hidden;
+  pointer-events: none;
+}
+.tv-ticker-tag {
+  flex-shrink: 0; height: 100%; padding: 0 18px;
+  background: var(--crimson); color: #fff;
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 15px; letter-spacing: 0.1em; text-transform: uppercase;
+  display: flex; align-items: center; gap: 7px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  padding-right: 26px; z-index: 2;
+}
+.tv-ticker-track {
+  display: flex; white-space: nowrap; gap: 48px;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+  letter-spacing: 0.14em; color: var(--ink-soft);
+  animation: tickerScroll 34s linear infinite;
+}
+.tv-ticker-track span b { color: var(--gold); }
+@keyframes tickerScroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 
 /* ============================================================================
-   DEDICATED 3D HANGAR MODAL (Clean Pilot & Spacecraft Customization!)
+   DEDICATED 360° STUDIO HANGAR 3D MODAL
    ============================================================================ */
 .modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 85;
-  background: rgba(5, 9, 16, 0.78);
-  backdrop-filter: blur(8px);
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  animation: fadeInSoft 0.26s ease;
+  position: fixed; inset: 0; z-index: 86;
+  background: rgba(4, 7, 14, 0.84); backdrop-filter: blur(10px);
+  display: grid; place-items: center; padding: 24px;
+  animation: fadeInSoft 0.28s ease;
 }
 @keyframes fadeInSoft { from { opacity: 0; } to { opacity: 1; } }
 
 .hangar-modal {
-  width: min(620px, 100%);
-  background: var(--surface-solid);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  padding: 26px 28px;
-  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.75);
-  animation: modalRise 0.36s var(--ease-esport);
+  width: min(740px, 100%);
+  background: var(--chassis-solid);
+  border: 1px solid var(--gold-dim); border-top: 3px solid var(--gold);
+  clip-path: var(--cut-md);
+  padding: 26px 30px;
+  box-shadow: 0 36px 100px rgba(0, 0, 0, 0.85);
+  animation: modalRise 0.38s var(--ease-tv);
 }
-@keyframes modalRise {
-  from { opacity: 0; transform: translateY(20px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
+@keyframes modalRise { from { opacity: 0; transform: translateY(22px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .hangar-grid {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 22px;
-  align-items: center;
+  display: grid; grid-template-columns: 270px 1fr; gap: 26px; align-items: center;
   margin: 18px 0 22px;
 }
 .avatar-stage {
-  width: 200px;
-  height: 200px;
-  border-radius: var(--radius-md);
-  background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.14), rgba(7, 12, 20, 0.96));
-  border: 1px solid var(--border);
-  position: relative;
-  overflow: hidden;
+  width: 270px; height: 270px;
+  background: radial-gradient(circle at 50% 48%, rgba(230, 193, 103, 0.16), rgba(5, 8, 15, 0.98) 72%);
+  border: 1px solid var(--gold-dim);
+  clip-path: var(--cut-sm);
+  position: relative; overflow: hidden;
 }
 .avatar-stage canvas { width: 100% !important; height: 100% !important; display: block; }
 .avatar-stage-label {
-  position: absolute;
-  bottom: 10px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  color: var(--ink-soft);
+  position: absolute; bottom: 10px; left: 0; right: 0; text-align: center;
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 18px; letter-spacing: 0.1em; color: var(--gold-bright);
+  pointer-events: none;
 }
-.color-row {
-  display: flex;
-  gap: 10px;
-  margin-top: 8px;
+.avatar-stage-drag {
+  position: absolute; top: 8px; right: 10px;
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.1em;
+  color: var(--ink-dim); pointer-events: none;
 }
+.color-row { display: flex; gap: 10px; margin-top: 8px; }
 .color-swatch {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  cursor: pointer;
-  transition: transform 0.18s, border-color 0.18s;
+  width: 28px; height: 28px;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  border: 2px solid transparent; cursor: pointer;
+  transition: transform 0.18s, filter 0.18s;
 }
-.color-swatch:hover { transform: scale(1.12); }
-.color-swatch.active {
-  border-color: #fff;
-  box-shadow: 0 0 14px currentColor;
-  transform: scale(1.1);
-}
+.color-swatch:hover { transform: scale(1.16); }
+.color-swatch.active { transform: scale(1.22); filter: drop-shadow(0 0 8px currentColor); outline: 2px solid #fff; }
 
 /* ============================================================================
-   SCREEN 2 : CLEAN 3-TAB LOBBY WAR ROOM
+   SCREEN 2 : CHAMPIONSHIP LOBBY WAR ROOM
    ============================================================================ */
 .lobby-shell {
-  position: absolute;
-  top: 74px;
-  left: 28px;
-  right: 28px;
-  bottom: 24px;
-  max-width: 1180px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 320px 1fr;
-  gap: 20px;
-  align-items: start;
+  position: absolute; top: 68px; left: 28px; right: 28px; bottom: 48px;
+  max-width: 1200px; margin: 0 auto;
+  display: grid; grid-template-columns: 330px 1fr; gap: 18px; align-items: start;
 }
-
 .code-box {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 18px;
-  border-radius: var(--radius-md);
-  background: rgba(255, 70, 42, 0.1);
-  border: 1px solid rgba(255, 70, 42, 0.45);
-  margin-bottom: 18px;
-}
-.code-value {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 34px;
-  letter-spacing: 0.16em;
-  line-height: 1;
-}
-
-.roster-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px;
+  background: linear-gradient(135deg, rgba(255, 42, 60, 0.16), rgba(230, 193, 103, 0.08));
+  border: 1px solid rgba(255, 42, 60, 0.55);
+  clip-path: var(--cut-sm);
   margin-bottom: 16px;
 }
+.code-value { font-family: var(--font-mono); font-weight: 700; font-size: 34px; letter-spacing: 0.16em; line-height: 1; }
+.roster-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .roster-slot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: flex; align-items: center; justify-content: space-between;
   padding: 11px 14px;
-  border-radius: var(--radius-sm);
-  background: rgba(7, 12, 20, 0.72);
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--slot-color, var(--volt));
+  background: rgba(5, 8, 15, 0.8);
+  border: 1px solid var(--border-steel); border-left: 4px solid var(--slot-color, var(--gold));
+  clip-path: var(--cut-xs);
 }
-.roster-slot.empty {
-  border-style: dashed;
-  border-left-style: dashed;
-  border-color: rgba(255, 255, 255, 0.12);
-  color: var(--ink-dim);
-  font-size: 13px;
-}
-.roster-name { font-weight: 700; font-size: 15px; }
-.roster-sub { font-size: 12px; color: var(--ink-dim); }
+.roster-slot.empty { border-style: dashed; border-color: rgba(255, 255, 255, 0.12); color: var(--ink-dim); font-family: var(--font-mono); font-size: 11px; }
+.roster-name { font-family: var(--font-display); font-weight: 900; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.05; }
+.roster-sub { font-family: var(--font-mono); font-size: 10px; color: var(--gold); }
 .host-badge {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 4px;
-  background: var(--volt);
-  color: #091017;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  padding: 3px 8px; background: var(--gold); color: #070b12;
+  clip-path: var(--cut-xs);
 }
 
-/* 3-Tab Mode Selector (only 4 spacious cards shown at a time!) */
-.mode-tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 12px;
-}
+.mode-tabs { display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
 .mode-tab {
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: transparent;
-  border: 1px solid var(--border);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink-soft);
-  cursor: pointer;
-  transition: all 0.18s;
+  padding: 8px 18px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-steel);
+  clip-path: var(--cut-xs);
+  font-family: var(--font-display); font-weight: 800; font-size: 17px;
+  letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-soft);
+  cursor: pointer; transition: all 0.2s;
 }
-.mode-tab:hover { color: var(--ink); border-color: var(--border-strong); }
-.mode-tab.active {
-  background: var(--ink);
-  color: #091017;
-  border-color: var(--ink);
-  font-weight: 700;
-}
+.mode-tab:hover { color: var(--gold-bright); border-color: var(--gold-dim); }
+.mode-tab.active { background: var(--gold); color: #070b12; border-color: var(--gold); }
 
-.modes-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  margin-bottom: 18px;
-}
+.modes-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; margin-bottom: 16px; }
 .mode-card {
-  text-align: left;
-  padding: 16px 18px;
-  border-radius: var(--radius-md);
-  background: rgba(7, 12, 20, 0.72);
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--mode-accent, var(--vermilion));
-  cursor: pointer;
-  transition: transform 0.2s var(--ease-esport), border-color 0.2s, background 0.2s;
+  text-align: left; padding: 15px 18px;
+  background: rgba(5, 8, 15, 0.78);
+  border: 1px solid var(--border-steel);
+  border-left: 4px solid var(--mode-accent, var(--gold));
+  clip-path: var(--cut-sm);
+  cursor: pointer; position: relative; overflow: hidden;
+  transition: transform 0.2s var(--ease-tv), border-color 0.2s, background 0.2s;
 }
-.mode-card:hover { background: rgba(25, 35, 54, 0.9); transform: translateY(-2px); }
+.mode-card:hover { background: rgba(21, 30, 51, 0.94); border-color: var(--gold); transform: translateY(-2px); }
 .mode-card.active {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: var(--ink);
-  box-shadow: 0 0 0 1px var(--ink);
+  background: linear-gradient(135deg, rgba(230, 193, 103, 0.16), rgba(14, 20, 34, 0.95));
+  border-color: var(--gold-bright);
+  box-shadow: inset 0 0 0 1px var(--gold);
 }
 .mode-card.disabled { pointer-events: none; opacity: 0.75; }
-.mode-tag {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--mode-accent, var(--volt));
-  margin-bottom: 5px;
-}
-.mode-name {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 24px;
-  letter-spacing: 0.03em;
-  line-height: 1.05;
-  margin-bottom: 6px;
-}
-.mode-desc {
-  font-size: 13px;
-  color: var(--ink-soft);
-  line-height: 1.42;
-}
+.mode-tag { display: inline-block; font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; color: var(--mode-accent, var(--gold)); margin-bottom: 4px; }
+.mode-name { font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: 24px; letter-spacing: 0.04em; line-height: 1.05; margin-bottom: 5px; }
+.mode-desc { font-size: 13px; color: var(--ink-soft); line-height: 1.4; }
 
 .settings-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 14px;
-  padding: 16px;
-  border-radius: var(--radius-md);
-  background: rgba(7, 12, 20, 0.6);
-  border: 1px solid var(--border);
-  margin-bottom: 18px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 14px;
+  padding: 15px 16px;
+  background: rgba(5, 8, 15, 0.65); border: 1px solid var(--border-steel);
+  clip-path: var(--cut-sm); margin-bottom: 16px;
 }
 .select-clean {
-  width: 100%;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-solid);
-  border: 1px solid var(--border-strong);
-  font-size: 13px;
-  font-weight: 600;
-  outline: none;
+  width: 100%; height: 34px; padding: 0 10px;
+  background: var(--chassis-solid); border: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: 12px; font-weight: 600; outline: none;
 }
 
 /* ============================================================================
-   SCREEN 3 : LASER-FOCUSED IN-GAME HUD (ZERO CLUTTER!)
+   SCREEN 3 : AUTHENTIC LoL WORLDS / LEC LIVE TV MATCH HUD!!
    ============================================================================ */
-.hud-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 25;
-  pointer-events: none;
-}
+.hud-layer { position: fixed; inset: 0; z-index: 25; pointer-events: none; }
 .hud-layer > * { pointer-events: auto; }
 
-/* Top-Left Slim Standings Stack */
-.standings-stack {
-  position: fixed;
-  top: 70px;
-  left: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  z-index: 28;
-  width: 210px;
+/* TOP-CENTER TELEVISION ESPORT SCOREBOARD (BLUE SIDE vs CREST vs RED SIDE!) */
+.tv-scoreboard-wrap {
+  position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+  z-index: 36; display: flex; flex-direction: column; align-items: center;
+  max-width: calc(100vw - 320px);
 }
-.sb-card {
-  padding: 9px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--p-color, var(--volt));
-  backdrop-filter: blur(12px);
-  transition: transform 0.25s var(--ease-esport), opacity 0.25s;
+.tv-scoreboard {
+  display: flex; align-items: stretch; justify-content: center;
+  filter: drop-shadow(0 14px 36px rgba(0, 0, 0, 0.72));
 }
-.sb-card.is-me { border-color: rgba(255, 255, 255, 0.34); }
-.sb-card.is-dead { opacity: 0.4; filter: grayscale(0.8); }
-.sb-row-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+.tv-team-wing {
+  min-width: 225px; padding: 8px 18px 9px;
+  background: var(--chassis);
+  border-top: 2px solid var(--p-color, var(--gold));
+  border-bottom: 1px solid var(--gold-dim);
+  display: flex; flex-direction: column; justify-content: center;
+  position: relative;
+  transition: opacity 0.25s;
 }
-.sb-name {
-  font-weight: 700;
-  font-size: 14px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.tv-team-wing.left {
+  clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%, 0 14px);
+  border-left: 3px solid var(--p-color, var(--cyan));
+  text-align: left;
 }
-.sb-status {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 700;
+.tv-team-wing.right {
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 14px, 100% 100%, 0 100%);
+  border-right: 3px solid var(--p-color, var(--crimson));
+  text-align: right;
 }
-.sb-lock-dot {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--volt);
-  color: #091017;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
+.tv-team-wing.is-dead { opacity: 0.4; filter: grayscale(0.85); }
+
+.tv-wing-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
-.sb-val {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 14px;
-  margin-top: 3px;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+.tv-team-wing.right .tv-wing-row { flex-direction: row-reverse; }
+
+.tv-pname {
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 22px; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 125px;
 }
-.sb-val small { font-size: 10px; color: var(--ink-dim); font-weight: 500; }
-.sb-progress {
-  height: 4px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
-  margin-top: 6px;
-  overflow: hidden;
+.tv-pscore {
+  font-family: var(--font-mono); font-weight: 700; font-size: 16px;
+  color: var(--p-color, var(--gold-bright));
 }
-.sb-progress-fill {
-  height: 100%;
-  background: var(--p-color, var(--volt));
-  transition: width 0.65s var(--ease-esport);
+.tv-pbar {
+  height: 5px; background: rgba(255, 255, 255, 0.1); margin-top: 6px; overflow: hidden;
+}
+.tv-pbar-fill {
+  height: 100%; background: var(--p-color, var(--gold));
+  transition: width 0.65s var(--ease-tv);
+}
+.tv-team-wing.right .tv-pbar-fill { margin-left: auto; }
+
+.tv-pips { display: flex; gap: 5px; margin-top: 5px; }
+.tv-team-wing.right .tv-pips { justify-content: flex-end; }
+.tv-pip {
+  width: 11px; height: 11px;
+  transform: rotate(45deg);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+}
+.tv-pip.filled { background: var(--p-color, var(--gold)); border-color: #fff; box-shadow: 0 0 8px var(--p-color, var(--gold)); }
+
+.tv-lock-tag {
+  font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+  padding: 2px 6px; background: var(--volt); color: #070b12;
+  letter-spacing: 0.08em;
 }
 
-/* Top-Center Focused Question Briefing Card (Clear, Airy, Never Blocks Center Globe!) */
+/* Center Broadcast Shield Crest (Round + Huge Live Clock!) */
+.tv-center-crest {
+  min-width: 126px; padding: 6px 18px 8px;
+  background: linear-gradient(180deg, #161f35 0%, #090d18 100%);
+  border-top: 3px solid var(--gold);
+  border-bottom: 2px solid var(--gold);
+  border-left: 1px solid var(--gold-dim);
+  border-right: 1px solid var(--gold-dim);
+  text-align: center;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 10px 100%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.tv-crest-round {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.16em; color: var(--gold); text-transform: uppercase;
+}
+.tv-crest-timer {
+  font-family: var(--font-display); font-weight: 900; font-size: 34px;
+  line-height: 0.96; font-variant-numeric: tabular-nums; color: #fff;
+}
+.tv-crest-timer.urgent { color: var(--crimson); animation: clockPulse 0.45s infinite alternate; }
+.tv-crest-timer.cryo { color: var(--cyan); }
+@keyframes clockPulse { from { opacity: 1; } to { opacity: 0.55; } }
+
+/* Multi-player (3-5 players) compact championship strip under center crest */
+.tv-multi-row {
+  display: flex; gap: 6px; margin-top: 6px; justify-content: center; flex-wrap: wrap;
+}
+.tv-mini-card {
+  min-width: 138px; padding: 5px 10px;
+  background: var(--chassis);
+  border-top: 2px solid var(--p-color, var(--gold));
+  border-bottom: 1px solid var(--border-steel);
+  clip-path: var(--cut-xs);
+}
+
+/* FOCUSED QUESTION BRIEFING PLATE (Cleanly docked below TV Scoreboard!) */
 .question-dock {
-  position: fixed;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(600px, calc(100vw - 380px));
-  min-width: 340px;
-  background: rgba(12, 18, 28, 0.93);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
+  position: fixed; top: 88px; left: 50%; transform: translateX(-50%);
+  width: min(620px, calc(100vw - 64px));
+  background: var(--chassis);
+  border: 1px solid var(--gold-dim);
+  border-top: 2px solid var(--gold);
+  clip-path: var(--cut-sm);
   backdrop-filter: blur(16px);
-  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.58);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.62);
   z-index: 32;
-  overflow: hidden;
-  transition: transform 0.55s var(--ease-esport), opacity 0.45s ease;
+  transition: transform 0.55s var(--ease-tv), opacity 0.45s ease;
 }
-.question-dock.is-hidden-up {
-  opacity: 0;
-  transform: translate(-50%, -32px);
-  pointer-events: none;
-}
-.question-dock.is-boss {
-  border-color: var(--vermilion);
-  box-shadow: 0 0 42px rgba(255, 70, 42, 0.34);
-}
+.question-dock.is-hidden-up { opacity: 0; transform: translate(-50%, -28px); pointer-events: none; }
+.question-dock.is-boss { border-color: var(--crimson); box-shadow: 0 0 46px rgba(255, 42, 60, 0.36); }
 .question-dock.collapsed .q-content { display: none; }
 
 .q-top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 16px;
-  background: rgba(255, 255, 255, 0.04);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 15px;
+  background: rgba(230, 193, 103, 0.06);
   border-bottom: 1px solid var(--border);
 }
-.q-tags {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.q-round-tag {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--ink-soft);
-}
+.q-tags { display: flex; align-items: center; gap: 8px; }
 .q-cat-tag {
-  padding: 2px 9px;
-  border-radius: 4px;
-  background: var(--vermilion);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  padding: 2px 10px;
+  background: var(--crimson); color: #fff;
+  clip-path: var(--cut-xs);
+  font-family: var(--font-display); font-weight: 800; font-size: 14px;
+  letter-spacing: 0.08em; text-transform: uppercase;
 }
-.q-diff-tag {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-}
+.q-diff-tag { font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
 .q-boss-tag {
-  padding: 2px 9px;
-  border-radius: 4px;
-  background: var(--gold);
-  color: #091017;
-  font-weight: 800;
-  font-size: 11px;
+  padding: 2px 9px; background: var(--gold); color: #070b12;
+  clip-path: var(--cut-xs); font-family: var(--font-mono); font-weight: 800; font-size: 11px;
 }
 
-.q-right-ctrl {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.q-timer {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 30px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  min-width: 48px;
-  text-align: right;
-}
-.q-timer.urgent { color: var(--vermilion); }
-.q-timer.cryo { color: var(--sky); }
-
-.q-bar-track {
-  height: 4px;
-  background: rgba(255, 255, 255, 0.08);
-}
+.q-bar-track { height: 3px; background: rgba(255, 255, 255, 0.08); }
 .q-bar-fill {
-  height: 100%;
-  width: 100%;
-  background: var(--volt);
-  transition: width 0.09s linear, background-color 0.25s;
+  height: 100%; width: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--volt));
+  transition: width 0.09s linear;
 }
-.q-bar-fill.urgent { background: var(--vermilion); }
-.q-bar-fill.cryo { background: var(--sky); }
+.q-bar-fill.urgent { background: var(--crimson); }
+.q-bar-fill.cryo { background: var(--cyan); }
 
-.q-content {
-  padding: 15px 18px 16px;
-}
-.q-flex {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
+.q-content { padding: 14px 18px 16px; }
+.q-flex { display: flex; align-items: center; gap: 16px; }
 .q-text-col { flex: 1; min-width: 0; }
 .q-title {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 36px;
-  line-height: 1.02;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 38px; line-height: 1.0; letter-spacing: 0.03em; text-transform: uppercase;
 }
 .q-title.is-riddle {
-  font-family: var(--font-ui);
-  font-weight: 700;
-  font-size: 17px;
-  line-height: 1.42;
-  text-transform: none;
-  letter-spacing: 0;
+  font-family: var(--font-ui); font-style: normal; font-weight: 700;
+  font-size: 17px; line-height: 1.42; text-transform: none; letter-spacing: 0;
 }
-.q-sub {
-  font-size: 13.5px;
-  color: var(--ink-soft);
-  margin-top: 5px;
-}
+.q-sub { font-size: 13.5px; color: var(--ink-soft); margin-top: 4px; }
 
-/* Crisp Side-Framed Media (Flags, Photos, Silhouettes, Neighbors) */
 .q-media-col { flex-shrink: 0; }
-.q-flag-frame {
-  padding: 6px;
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border-strong);
-}
-.q-flag-img {
-  height: 82px;
-  width: auto;
-  max-width: 155px;
-  display: block;
-  border-radius: 3px;
-}
+.q-flag-frame { padding: 5px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--gold-dim); }
+.q-flag-img { height: 82px; width: auto; max-width: 155px; display: block; }
 .q-photo-frame {
-  width: 195px;
-  height: 118px;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-  position: relative;
-  cursor: zoom-in;
-  background: #0b111c;
+  width: 200px; height: 118px; overflow: hidden;
+  border: 1px solid var(--gold-dim); position: relative; cursor: zoom-in; background: #070b14;
 }
-.q-photo-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.4s var(--ease-esport);
-}
+.q-photo-img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s var(--ease-tv); }
 .q-photo-frame:hover .q-photo-img { transform: scale(1.06); }
 .q-zoom-pill {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: rgba(8, 12, 20, 0.84);
-  font-size: 10px;
-  font-weight: 600;
+  position: absolute; right: 6px; bottom: 6px; padding: 2px 7px;
+  background: rgba(7, 10, 18, 0.88); border: 1px solid var(--gold-dim);
+  font-family: var(--font-mono); font-size: 9px; font-weight: 700; color: var(--gold);
 }
-
-.q-sil-frame {
-  width: 175px;
-  height: 116px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background: #08111c;
-  position: relative;
-  overflow: hidden;
-}
+.q-sil-frame { width: 178px; height: 116px; border: 1px solid var(--gold-dim); background: #060e1a; position: relative; overflow: hidden; }
 .q-sil-canvas { width: 100%; height: 100%; display: block; }
 .radar-sweep {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 2px;
+  position: absolute; left: 0; right: 0; height: 2px;
   background: linear-gradient(90deg, transparent, var(--volt), transparent);
   box-shadow: 0 0 10px var(--volt);
   animation: sweepSlow 3.2s ease-in-out infinite;
 }
-@keyframes sweepSlow {
-  0%, 100% { top: 6%; opacity: 0.25; }
-  50% { top: 92%; opacity: 0.95; }
-}
+@keyframes sweepSlow { 0%, 100% { top: 6%; opacity: 0.25; } 50% { top: 92%; opacity: 0.95; } }
 
-.q-neighbors {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 10px;
-}
+.q-neighbors { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
 .neighbor-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--border-strong);
-  font-size: 13px;
-  font-weight: 600;
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--gold-dim);
+  clip-path: var(--cut-xs); font-size: 13px; font-weight: 600;
 }
-.neighbor-chip img {
-  width: 22px;
-  height: 15px;
-  object-fit: cover;
-  border-radius: 2px;
-}
+.neighbor-chip img { width: 22px; height: 15px; object-fit: cover; }
 
 .q-hint {
-  margin-top: 10px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: rgba(255, 184, 0, 0.12);
-  border-left: 3px solid var(--gold);
-  font-size: 13px;
-  color: #ffe5a3;
-  animation: fadeInSoft 0.45s ease;
+  margin-top: 10px; padding: 8px 12px;
+  background: rgba(230, 193, 103, 0.12); border-left: 3px solid var(--gold);
+  font-size: 13px; color: var(--gold-bright); animation: fadeInSoft 0.45s ease;
 }
-
 .q-locked-pill {
-  margin-top: 10px;
-  padding: 8px 13px;
-  border-radius: var(--radius-sm);
-  background: rgba(204, 255, 0, 0.12);
-  border: 1px solid rgba(204, 255, 0, 0.5);
-  color: var(--volt);
-  font-size: 13px;
-  font-weight: 700;
-  display: flex;
-  justify-content: space-between;
+  margin-top: 10px; padding: 8px 13px;
+  background: rgba(204, 255, 0, 0.12); border: 1px solid var(--volt);
+  color: var(--volt); font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  display: flex; justify-content: space-between;
 }
 
-/* Minimalist Bottom Tactical Dock */
+/* BOTTOM LoL-STYLE CHAMPION ABILITY SPELL BAR [Q][W][E][R] */
 .bottom-dock {
-  position: fixed;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  border-radius: 999px;
-  background: rgba(12, 18, 28, 0.88);
-  border: 1px solid var(--border-strong);
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+  z-index: 30; display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px;
+  background: var(--chassis);
+  border: 1px solid var(--gold-dim); border-top: 2px solid var(--gold);
+  clip-path: var(--cut-sm);
   backdrop-filter: blur(14px);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
-  transition: opacity 0.35s ease, transform 0.4s var(--ease-esport);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+  transition: opacity 0.35s ease, transform 0.4s var(--ease-tv);
 }
-.bottom-dock.is-hidden {
-  opacity: 0;
-  transform: translate(-50%, 24px);
-  pointer-events: none;
-}
+.bottom-dock.is-hidden { opacity: 0; transform: translate(-50%, 26px); pointer-events: none; }
 
-.pu-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 13px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid transparent;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s;
+.spell-slot {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 42px; padding: 0 13px;
+  background: rgba(5, 8, 15, 0.85);
+  border: 1px solid var(--border-steel);
+  clip-path: var(--cut-xs);
+  font-family: var(--font-display); font-weight: 800; font-size: 16px;
+  letter-spacing: 0.05em; text-transform: uppercase;
+  cursor: pointer; transition: all 0.18s var(--ease-tv);
 }
-.pu-pill:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: var(--volt);
-  transform: translateY(-1px);
+.spell-slot:hover:not(:disabled) { border-color: var(--gold-bright); background: rgba(230, 193, 103, 0.14); transform: translateY(-2px); }
+.spell-slot.active { border-color: var(--cyan); background: rgba(0, 240, 255, 0.16); color: var(--cyan); }
+.spell-slot:disabled { opacity: 0.3; cursor: not-allowed; }
+.spell-key {
+  width: 20px; height: 20px; display: grid; place-items: center;
+  background: var(--gold); color: #070b12;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
 }
-.pu-pill.active {
-  background: rgba(204, 255, 0, 0.18);
-  border-color: var(--volt);
-  color: var(--volt);
-}
-.pu-pill:disabled { opacity: 0.32; cursor: not-allowed; }
-.pu-cnt {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--volt);
-}
-.dock-sep {
-  width: 1px;
-  height: 20px;
-  background: var(--border);
-}
+.pu-cnt { font-family: var(--font-mono); font-size: 11px; color: var(--gold-bright); }
+.dock-sep { width: 1px; height: 24px; background: var(--gold-dim); }
 
 .emote-anchor { position: relative; }
 .emote-drawer {
-  position: absolute;
-  bottom: 50px;
-  right: 0;
-  width: 310px;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  padding: 10px;
-  border-radius: var(--radius-md);
-  background: var(--surface-solid);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.72);
-  animation: popFade 0.22s var(--ease-esport);
+  position: absolute; bottom: 56px; right: 0; width: 320px;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px;
+  background: var(--chassis-solid); border: 1px solid var(--gold-dim); border-top: 2px solid var(--gold);
+  clip-path: var(--cut-sm); box-shadow: 0 22px 60px rgba(0, 0, 0, 0.78);
+  animation: popSlide 0.22s var(--ease-tv);
 }
 .emote-btn {
-  padding: 8px 4px;
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border);
-  cursor: pointer;
-  text-align: center;
-  transition: transform 0.16s, background 0.16s;
+  padding: 8px 4px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-steel);
+  clip-path: var(--cut-xs); cursor: pointer; text-align: center; transition: all 0.16s;
 }
-.emote-btn:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.13); }
-.emote-lbl {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 16px;
-  display: block;
-}
+.emote-btn:hover { transform: translateY(-2px); border-color: var(--gold); background: rgba(230, 193, 103, 0.14); }
+.emote-lbl { font-family: var(--font-display); font-weight: 900; font-size: 16px; display: block; }
 
 /* ============================================================================
-   CLEAN BOTTOM REVEAL RESULTS CARD (Globe stays 100% open above it!)
+   POST-ROUND "TV REPLAY & ANALYSE" LOWER-THIRD (LoL Damage Graph Style!)
    ============================================================================ */
 .reveal-card {
-  position: fixed;
-  left: 50%;
-  bottom: 22px;
-  transform: translateX(-50%);
-  width: min(780px, calc(100vw - 36px));
-  background: rgba(12, 18, 28, 0.94);
-  border: 1px solid var(--border-strong);
-  border-top: 3px solid var(--volt);
-  border-radius: var(--radius-md);
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+  width: min(820px, calc(100vw - 32px));
+  background: var(--chassis);
+  border: 1px solid var(--gold-dim); border-top: 3px solid var(--gold);
+  clip-path: var(--cut-md);
   backdrop-filter: blur(18px);
-  padding: 16px 20px;
+  padding: 15px 22px 18px;
   z-index: 34;
-  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.72);
-  animation: revealGlide 0.65s var(--ease-esport);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.8);
+  animation: revealGlide 0.65s var(--ease-tv);
 }
-@keyframes revealGlide {
-  from { opacity: 0; transform: translate(-50%, 36px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
+@keyframes revealGlide { from { opacity: 0; transform: translate(-50%, 40px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.reveal-replay-tag {
+  display: inline-block; font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.18em; color: var(--gold); margin-bottom: 4px;
 }
 .reveal-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding-bottom: 11px; border-bottom: 1px solid var(--border);
 }
-.reveal-id {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-.reveal-flag {
-  width: 48px;
-  height: 32px;
-  object-fit: cover;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  flex-shrink: 0;
-}
+.reveal-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.reveal-flag { width: 50px; height: 34px; object-fit: cover; border: 1px solid var(--gold-dim); flex-shrink: 0; }
 .reveal-answer {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 30px;
-  line-height: 1;
-  text-transform: uppercase;
-  color: var(--volt);
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 32px; line-height: 1; text-transform: uppercase; color: var(--gold-bright);
 }
-.reveal-fact {
-  font-size: 13px;
-  color: var(--ink-soft);
-  margin-top: 4px;
-}
-.reveal-players {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
-  margin-top: 12px;
-}
+.reveal-fact { font-size: 13px; color: var(--ink-soft); margin-top: 3px; }
+
+.reveal-players { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .reveal-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 13px;
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.05);
-  border-left: 3px solid var(--r-color, var(--volt));
+  display: grid; grid-template-columns: 165px 1fr 115px; align-items: center; gap: 14px;
+  padding: 8px 13px;
+  background: rgba(5, 8, 15, 0.72);
+  border-left: 4px solid var(--r-color, var(--gold));
+  clip-path: var(--cut-xs);
 }
-.reveal-pname { font-weight: 700; font-size: 14px; }
-.reveal-pdist { font-family: var(--font-mono); font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
-.reveal-ppts {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 24px;
-  color: var(--volt);
-  line-height: 1;
-  text-align: right;
+.reveal-pname { font-family: var(--font-display); font-weight: 900; font-size: 18px; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.05; }
+.reveal-pdist { font-family: var(--font-mono); font-size: 11px; color: var(--ink-soft); }
+.reveal-graph-track {
+  height: 10px; background: rgba(255, 255, 255, 0.08); overflow: hidden; position: relative;
 }
-.reveal-php { font-family: var(--font-mono); font-size: 11px; color: var(--magenta); font-weight: 700; text-align: right; }
+.reveal-graph-bar {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--r-color, var(--gold)), #ffffff);
+  transition: width 1.1s var(--ease-tv);
+}
+.reveal-ppts { font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: 26px; color: var(--volt); line-height: 1; text-align: right; }
+.reveal-php { font-family: var(--font-mono); font-size: 11px; color: var(--crimson); font-weight: 700; text-align: right; }
 
 /* ============================================================================
-   CHOREOGRAPHED, SLOWER, AAA ESPORT BROADCAST ANIMATIONS
+   VERSUS MATCHUP BROADCAST, VFX CANVAS, NOTICES, PODIUM & MAINTENANCE
    ============================================================================ */
+.vfx-esport-canvas { position: fixed; inset: 0; z-index: 84; pointer-events: none; }
 
-/* ============================================================================
-   60FPS ESPORT VFX CANVAS & LIVE AUTO-MAINTENANCE OVERLAY
-   ============================================================================ */
-.vfx-esport-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: 84;
-  pointer-events: none;
-}
-
-.vs-ship-stage {
-  width: 118px;
-  height: 118px;
-  margin: 0 auto 10px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.08), transparent 72%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  overflow: hidden;
-}
-.vs-ship-stage canvas {
-  width: 100% !important;
-  height: 100% !important;
-  display: block;
-}
-
-.live-maint-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 250;
-  background: #050811;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  animation: fadeInSoft 0.65s ease;
-}
-.live-maint-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.live-maint-card {
-  position: relative;
-  z-index: 2;
-  width: min(560px, 92vw);
-  padding: 48px 42px 42px;
-  background: rgba(10, 15, 26, 0.78);
-  border: 1px solid rgba(204, 255, 0, 0.3);
-  backdrop-filter: blur(18px);
-  text-align: center;
-  box-shadow: 0 36px 110px rgba(0, 0, 0, 0.82), 0 0 70px rgba(255, 70, 42, 0.16);
-  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
-}
-.live-maint-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, var(--vermilion), var(--volt), transparent);
-}
-.live-maint-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 16px;
-  border-radius: 999px;
-  background: rgba(255, 70, 42, 0.14);
-  border: 1px solid rgba(255, 70, 42, 0.55);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: #ff826c;
-  margin-bottom: 22px;
-}
-.live-maint-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--vermilion);
-  box-shadow: 0 0 14px var(--vermilion);
-  animation: maintBlink 1.6s ease-in-out infinite;
-}
-@keyframes maintBlink {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.35; transform: scale(0.75); }
-}
-.live-maint-title {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-style: italic;
-  font-size: clamp(46px, 7.5vw, 72px);
-  line-height: 0.94;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  margin-bottom: 16px;
-}
-.live-maint-title span { color: var(--volt); }
-.live-maint-text {
-  font-size: 19px;
-  font-weight: 600;
-  color: rgba(245, 247, 250, 0.92);
-  margin-bottom: 30px;
-}
-.live-maint-bar {
-  height: 4px;
-  width: 100%;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  position: relative;
-}
-.live-maint-bar::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 42%;
-  background: linear-gradient(90deg, transparent, var(--vermilion), var(--volt), transparent);
-  animation: maintSweep 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-@keyframes maintSweep {
-  from { transform: translateX(-120%); }
-  to { transform: translateX(280%); }
-}
-.live-maint-sub {
-  margin-top: 20px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  color: var(--ink-dim);
-}
-
-/* 1. Slow Multi-Layered Broadcast Stinger (legacy class fallback) */
-.stinger-stage {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  pointer-events: none;
-  overflow: hidden;
-  opacity: 0;
-}
-.stinger-stage.active { opacity: 1; }
-
-.stinger-curtain {
-  position: absolute;
-  top: -12%;
-  bottom: -12%;
-  width: 140vw;
-  left: -155vw;
-  transform: skewX(-14deg);
-}
-.stinger-curtain.c-accent {
-  background: linear-gradient(90deg, var(--vermilion), #ff683b);
-}
-.stinger-curtain.c-dark {
-  background: linear-gradient(120deg, #090e18 0%, #111b2e 55%, #090e18 100%);
-  border-left: 3px solid rgba(255, 255, 255, 0.16);
-  border-right: 3px solid var(--volt);
-}
-.stinger-stage.special .stinger-curtain.c-dark {
-  border-right-color: var(--gold);
-}
-.stinger-curtain.c-blade {
-  width: 10vw;
-  background: linear-gradient(90deg, transparent, rgba(204, 255, 0, 0.85), transparent);
-}
-.stinger-stage.special .stinger-curtain.c-blade {
-  background: linear-gradient(90deg, transparent, rgba(255, 184, 0, 0.9), transparent);
-}
-
-.stinger-stage.active .c-accent {
-  animation: curtainGlide 1.85s cubic-bezier(0.7, 0, 0.25, 1) forwards;
-}
-.stinger-stage.active .c-dark {
-  animation: curtainGlide 1.85s cubic-bezier(0.7, 0, 0.25, 1) 0.08s forwards;
-}
-.stinger-stage.active .c-blade {
-  animation: curtainGlide 1.85s cubic-bezier(0.7, 0, 0.25, 1) 0.18s forwards;
-}
-@keyframes curtainGlide {
-  0% { transform: translateX(0) skewX(-14deg); }
-  36% { transform: translateX(148vw) skewX(-14deg); }
-  66% { transform: translateX(152vw) skewX(-14deg); }
-  100% { transform: translateX(320vw) skewX(-14deg); }
-}
-
-.stinger-center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-}
-.stinger-stage.active .stinger-center {
-  animation: stingerTitleHold 1.85s var(--ease-esport) forwards;
-}
-@keyframes stingerTitleHold {
-  0%, 16% { opacity: 0; transform: scale(1.12); letter-spacing: 0.24em; }
-  34%, 68% { opacity: 1; transform: scale(1); letter-spacing: 0.06em; }
-  88%, 100% { opacity: 0; transform: scale(0.95) translateX(42px); }
-}
-.stinger-kicker {
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.34em;
-  color: var(--volt);
-  text-transform: uppercase;
-  margin-bottom: 10px;
-}
-.stinger-stage.special .stinger-kicker { color: var(--gold); }
-.stinger-main {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-style: italic;
-  font-size: clamp(56px, 8.5vw, 116px);
-  line-height: 0.94;
-  text-transform: uppercase;
-  color: #fff;
-  text-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
-}
-.stinger-rule {
-  width: 140px;
-  height: 3px;
-  background: var(--vermilion);
-  margin-top: 14px;
-}
-
-/* 2. Cinematic VERSUS Match Intro (4.0s with Letterbox Bars + 3-2-1 Beat) */
 .versus-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 78;
-  background: radial-gradient(circle at 50% 45%, rgba(255, 70, 42, 0.16), rgba(6, 10, 18, 0.96) 70%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 28px;
-  animation: fadeInSoft 0.55s ease;
+  position: fixed; inset: 0; z-index: 78;
+  background: radial-gradient(circle at 50% 45%, rgba(230, 193, 103, 0.14), rgba(5, 8, 15, 0.96) 70%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 40px 28px; animation: fadeInSoft 0.5s ease;
 }
 .cinema-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  height: 54px;
-  background: #04070d;
-  border-color: rgba(255, 255, 255, 0.12);
-  animation: barSlideIn 0.7s var(--ease-esport);
+  position: fixed; left: 0; right: 0; height: 52px;
+  background: #04060b; border-color: var(--gold-dim);
+  animation: barSlideIn 0.7s var(--ease-tv);
 }
-.cinema-bar.top { top: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
-.cinema-bar.bot { bottom: 0; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.cinema-bar.top { top: 0; border-bottom: 1px solid var(--gold-dim); }
+.cinema-bar.bot { bottom: 0; border-top: 1px solid var(--gold-dim); }
 @keyframes barSlideIn { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 
 .vs-kicker {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.28em;
-  color: var(--volt);
-  text-transform: uppercase;
-  margin-bottom: 8px;
-  animation: vsTrackIn 1.1s var(--ease-esport);
-}
-@keyframes vsTrackIn {
-  from { opacity: 0; letter-spacing: 0.52em; }
-  to { opacity: 1; letter-spacing: 0.28em; }
+  font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+  letter-spacing: 0.32em; color: var(--gold); text-transform: uppercase; margin-bottom: 6px;
 }
 .vs-mode-title {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: clamp(34px, 5vw, 56px);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  margin-bottom: 34px;
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: clamp(38px, 5.5vw, 62px); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 28px;
 }
-.vs-roster {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  max-width: 1040px;
-}
+.vs-roster { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 22px; max-width: 1100px; }
 .vs-card {
-  width: 210px;
-  padding: 24px 18px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(180deg, rgba(24, 34, 52, 0.95), rgba(11, 16, 26, 0.96));
-  border: 1px solid var(--border-strong);
-  border-top: 4px solid var(--vs-color, var(--volt));
-  text-align: center;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-  animation: vsCardGlide 0.95s var(--ease-esport) both;
+  width: 230px; padding: 20px 18px 22px;
+  background: linear-gradient(180deg, rgba(18, 26, 44, 0.96), rgba(7, 10, 18, 0.98));
+  border: 1px solid var(--gold-dim); border-top: 4px solid var(--vs-color, var(--gold));
+  clip-path: var(--cut-md);
+  text-align: center; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.7);
+  animation: vsCardGlide 0.95s var(--ease-tv) both;
 }
-@keyframes vsCardGlide {
-  from { opacity: 0; transform: translateY(32px) scale(0.92); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-.vs-card-ship {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  margin-bottom: 6px;
-}
-.vs-card-name {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 32px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.vs-sep {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-style: italic;
-  font-size: 58px;
-  color: var(--vermilion);
-  text-shadow: 0 0 36px rgba(255, 70, 42, 0.6);
-  animation: vsPulse 1.6s ease-in-out infinite alternate;
-}
-@keyframes vsPulse { from { transform: scale(0.96); } to { transform: scale(1.06); } }
-
-.vs-countdown {
-  margin-top: 30px;
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 46px;
-  color: var(--volt);
-  letter-spacing: 0.12em;
-  min-height: 54px;
-}
-
-/* 3. Graceful Broadcast Impact Ribbon (2.6s slow light-sheen banner!) */
-.impact-ribbon {
-  position: fixed;
-  top: 20%;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 72;
-  pointer-events: none;
-  padding: 16px 48px;
-  background: rgba(9, 14, 24, 0.94);
-  border-top: 2px solid var(--imp-color, var(--volt));
-  border-bottom: 2px solid var(--imp-color, var(--volt));
-  text-align: center;
+@keyframes vsCardGlide { from { opacity: 0; transform: translateY(36px) scale(0.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.vs-ship-stage {
+  width: 150px; height: 150px; margin: 0 auto 10px;
+  background: radial-gradient(circle at 50% 50%, rgba(230, 193, 103, 0.16), transparent 72%);
+  border: 1px solid rgba(230, 193, 103, 0.22);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
   overflow: hidden;
-  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
-  animation: ribbonSlow 2.65s var(--ease-esport) forwards;
 }
-.impact-ribbon::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 90px;
-  left: -120px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.26), transparent);
-  transform: skewX(-20deg);
-  animation: sheenSweep 1.6s ease 0.25s forwards;
+.vs-ship-stage canvas { width: 100% !important; height: 100% !important; display: block; }
+.vs-card-ship { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; margin-bottom: 4px; }
+.vs-card-name { font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: 32px; text-transform: uppercase; letter-spacing: 0.04em; }
+.vs-sep {
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 64px; color: var(--gold-bright);
+  text-shadow: 0 0 36px rgba(230, 193, 103, 0.65);
 }
-@keyframes sheenSweep { to { left: 120%; } }
-@keyframes ribbonSlow {
-  0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
-  16%, 76% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -10px) scale(0.98); }
-}
-.impact-title {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-style: italic;
-  font-size: clamp(36px, 5vw, 58px);
-  color: var(--imp-color, var(--volt));
-  letter-spacing: 0.08em;
-  line-height: 1;
-}
-.impact-sub {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.16em;
-  color: var(--ink);
-  margin-top: 6px;
-}
+.vs-countdown { margin-top: 24px; font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: 52px; color: var(--gold-bright); min-height: 58px; }
 
-/* 4. EMP Interference Overlay */
 .emp-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 68;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(244, 63, 142, 0.12) 0px,
-    rgba(244, 63, 142, 0.12) 2px,
-    rgba(6, 10, 18, 0.56) 2px,
-    rgba(6, 10, 18, 0.56) 6px
-  );
+  position: fixed; inset: 0; z-index: 68; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 42, 60, 0.14) 0px, rgba(255, 42, 60, 0.14) 2px, rgba(5, 8, 15, 0.56) 2px, rgba(5, 8, 15, 0.56) 6px);
   backdrop-filter: blur(4px) contrast(1.3);
-  display: grid;
-  place-items: center;
-  animation: empShake 0.16s steps(2) infinite;
+  display: grid; place-items: center; animation: empShake 0.15s steps(2) infinite;
 }
-@keyframes empShake {
-  0% { transform: translate(0, 0); }
-  50% { transform: translate(-3px, 2px); }
-  100% { transform: translate(3px, -2px); }
-}
-.emp-card {
-  padding: 22px 34px;
-  border-radius: var(--radius-md);
-  background: rgba(10, 14, 22, 0.95);
-  border: 2px solid var(--magenta);
-  text-align: center;
-}
-.emp-card h2 {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 38px;
-  color: var(--magenta);
-  letter-spacing: 0.08em;
-}
+@keyframes empShake { 0% { transform: translate(0, 0); } 50% { transform: translate(-3px, 2px); } 100% { transform: translate(3px, -2px); } }
+.emp-card { padding: 22px 36px; background: rgba(7, 10, 18, 0.96); border: 2px solid var(--crimson); clip-path: var(--cut-sm); text-align: center; }
+.emp-card h2 { font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: 40px; color: var(--crimson); letter-spacing: 0.08em; }
 
-/* Subtle single notice pill (replaces noisy killfeed spam!) */
-.subtle-notice-stack {
-  position: fixed;
-  top: 72px;
-  right: 24px;
-  z-index: 44;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-  pointer-events: none;
-}
+.subtle-notice-stack { position: fixed; top: 68px; right: 22px; z-index: 44; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
 .subtle-notice {
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(12, 18, 28, 0.9);
-  border: 1px solid var(--border-strong);
-  border-left: 3px solid var(--n-color, var(--volt));
-  font-size: 13px;
-  font-weight: 600;
-  animation: noticeIn 0.35s var(--ease-esport);
+  padding: 8px 15px; background: rgba(8, 12, 22, 0.94);
+  border: 1px solid var(--gold-dim); border-left: 3px solid var(--n-color, var(--gold));
+  clip-path: var(--cut-xs); font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  animation: noticeIn 0.35s var(--ease-tv);
 }
-@keyframes noticeIn {
-  from { opacity: 0; transform: translateX(18px); }
-  to { opacity: 1; transform: translateX(0); }
-}
+@keyframes noticeIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
 
-/* Broadcast Emotes & Toasts */
-.emote-pop-layer {
-  position: fixed;
-  right: 26px;
-  bottom: 84px;
-  z-index: 52;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-  pointer-events: none;
-}
+.emote-pop-layer { position: fixed; right: 26px; bottom: 84px; z-index: 52; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
 .emote-pop {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 10px 18px;
-  border-radius: var(--radius-md);
-  background: rgba(11, 16, 26, 0.94);
-  border: 2px solid var(--em-accent, var(--volt));
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
-  animation: emoteIn 0.45s var(--ease-esport);
+  display: flex; align-items: center; gap: 11px; padding: 10px 18px;
+  background: rgba(8, 12, 22, 0.95); border: 2px solid var(--em-accent, var(--gold));
+  clip-path: var(--cut-sm); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+  animation: emoteIn 0.45s var(--ease-tv);
 }
-@keyframes emoteIn {
-  from { opacity: 0; transform: scale(0.72) translateX(28px); }
-  to { opacity: 1; transform: scale(1) translateX(0); }
-}
-.emote-pop-title {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-style: italic;
-  font-size: 26px;
-  line-height: 1;
-  color: var(--em-accent, var(--volt));
-}
-.emote-pop-sender { font-size: 12px; font-weight: 700; }
+@keyframes emoteIn { from { opacity: 0; transform: scale(0.7) translateX(30px); } to { opacity: 1; transform: scale(1) translateX(0); } }
+.emote-pop-title { font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: 26px; line-height: 1; color: var(--em-accent, var(--gold)); }
+.emote-pop-sender { font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
 
-.toast-stack {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 95;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  pointer-events: none;
-}
+.toast-stack { position: fixed; bottom: 44px; right: 24px; z-index: 95; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast-item {
-  pointer-events: auto;
-  max-width: 360px;
-  padding: 12px 16px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-solid);
-  border: 1px solid var(--border-strong);
-  border-left: 4px solid var(--volt);
-  font-size: 13.5px;
-  font-weight: 500;
-  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.65);
-  animation: noticeIn 0.3s var(--ease-esport);
+  pointer-events: auto; max-width: 360px; padding: 12px 16px;
+  background: var(--chassis-solid); border: 1px solid var(--gold-dim); border-left: 4px solid var(--gold);
+  clip-path: var(--cut-xs); font-size: 13.5px; font-weight: 600;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.7); animation: noticeIn 0.3s var(--ease-tv);
 }
-.toast-item.danger { border-left-color: var(--vermilion); }
+.toast-item.danger { border-left-color: var(--crimson); }
 .toast-item.warn { border-left-color: var(--gold); }
-.toast-item.info { border-left-color: var(--sky); }
+.toast-item.info { border-left-color: var(--cyan); }
 
-/* Lightbox & Approval Popup */
 .lightbox-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 92;
-  background: rgba(5, 9, 16, 0.92);
-  display: grid;
-  place-items: center;
-  cursor: zoom-out;
-  padding: 28px;
-  animation: fadeInSoft 0.22s ease;
+  position: fixed; inset: 0; z-index: 92; background: rgba(4, 7, 14, 0.94);
+  display: grid; place-items: center; cursor: zoom-out; padding: 28px;
 }
-.lightbox-overlay img {
-  max-width: 90vw;
-  max-height: 86vh;
-  border-radius: var(--radius-sm);
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85);
-}
+.lightbox-overlay img { max-width: 90vw; max-height: 86vh; border: 2px solid var(--gold); box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85); }
 
 .approval-popup {
-  position: fixed;
-  bottom: 26px;
-  right: 26px;
-  z-index: 90;
-  width: 330px;
-  border-radius: var(--radius-md);
-  background: var(--surface-solid);
-  border: 2px solid var(--volt);
-  padding: 18px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+  position: fixed; bottom: 46px; right: 24px; z-index: 90; width: 340px;
+  background: var(--chassis-solid); border: 2px solid var(--gold); clip-path: var(--cut-sm);
+  padding: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.82);
 }
 
-/* ============================================================================
-   SCREEN 4 : MAJESTIC CHAMPION PODIUM
-   ============================================================================ */
+/* CHAMPION GRAND FINALS PODIUM */
 .gameover-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 62;
-  background: radial-gradient(circle at 50% 30%, rgba(204, 255, 0, 0.12), rgba(6, 10, 18, 0.93) 68%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 28px;
-  overflow-y: auto;
+  position: fixed; inset: 0; z-index: 62;
+  background: radial-gradient(circle at 50% 28%, rgba(230, 193, 103, 0.16), rgba(5, 8, 15, 0.94) 68%);
+  display: flex; align-items: center; justify-content: center; padding: 28px; overflow-y: auto;
   animation: fadeInSoft 0.55s ease;
 }
 .gameover-card {
-  width: min(860px, 100%);
-  background: var(--surface-solid);
-  border: 1px solid var(--border-strong);
-  border-top: 4px solid var(--volt);
-  border-radius: var(--radius-lg);
-  padding: 32px 34px;
-  box-shadow: 0 32px 95px rgba(0, 0, 0, 0.8);
-  animation: modalRise 0.65s var(--ease-esport);
+  width: min(880px, 100%);
+  background: var(--chassis-solid);
+  border: 1px solid var(--gold-dim); border-top: 4px solid var(--gold);
+  clip-path: var(--cut-md);
+  padding: 32px 36px; box-shadow: 0 36px 100px rgba(0, 0, 0, 0.85);
+  animation: modalRise 0.65s var(--ease-tv);
 }
-.go-kicker {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  color: var(--volt);
-  text-transform: uppercase;
-}
+.go-kicker { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.24em; color: var(--gold); text-transform: uppercase; }
 .go-winner {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-style: italic;
-  font-size: clamp(44px, 6vw, 72px);
-  line-height: 0.96;
-  text-transform: uppercase;
-  margin: 6px 0 22px;
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: clamp(46px, 6.2vw, 76px); line-height: 0.94; text-transform: uppercase;
+  margin: 6px 0 22px; color: var(--gold-bright);
 }
-.go-table {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 26px;
-}
+.go-table { display: flex; flex-direction: column; gap: 10px; margin-bottom: 26px; }
 .go-row {
-  display: grid;
-  grid-template-columns: 48px 1.4fr repeat(4, 1fr);
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: var(--radius-sm);
-  background: rgba(7, 12, 20, 0.78);
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--g-color, var(--volt));
+  display: grid; grid-template-columns: 48px 1.4fr repeat(4, 1fr); align-items: center; gap: 12px;
+  padding: 13px 16px; background: rgba(5, 8, 15, 0.82);
+  border: 1px solid var(--border-steel); border-left: 4px solid var(--g-color, var(--gold));
+  clip-path: var(--cut-xs);
 }
-.go-rank {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 30px;
-  color: var(--gold);
-}
-.go-stat-lbl { font-size: 11px; color: var(--ink-dim); text-transform: uppercase; }
+.go-rank { font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: 32px; color: var(--gold); }
+.go-stat-lbl { font-family: var(--font-mono); font-size: 10px; color: var(--ink-dim); text-transform: uppercase; }
 .go-stat-val { font-family: var(--font-mono); font-weight: 700; font-size: 16px; margin-top: 2px; }
 .go-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
-/* ============================================================================
-   RESPONSIVE
-   ============================================================================ */
+/* LIVE AUTOMATIC MAINTENANCE OVERLAY */
+.live-maint-overlay {
+  position: fixed; inset: 0; z-index: 250; background: #050811;
+  display: grid; place-items: center; padding: 24px; animation: fadeInSoft 0.65s ease;
+}
+.live-maint-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.live-maint-card {
+  position: relative; z-index: 2; width: min(560px, 92vw); padding: 48px 42px 42px;
+  background: rgba(10, 15, 26, 0.78); border: 1px solid rgba(230, 193, 103, 0.35);
+  backdrop-filter: blur(18px); text-align: center;
+  box-shadow: 0 36px 110px rgba(0, 0, 0, 0.85), 0 0 70px rgba(255, 42, 60, 0.16);
+  clip-path: var(--cut-md);
+}
+.live-maint-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, transparent, var(--crimson), var(--gold), transparent);
+}
+.live-maint-pill {
+  display: inline-flex; align-items: center; gap: 10px; padding: 7px 16px;
+  background: rgba(255, 42, 60, 0.14); border: 1px solid rgba(255, 42, 60, 0.55);
+  clip-path: var(--cut-xs);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.2em; color: #ff7a86; margin-bottom: 22px;
+}
+.live-maint-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--crimson); box-shadow: 0 0 14px var(--crimson); animation: maintBlink 1.6s ease-in-out infinite; }
+@keyframes maintBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.live-maint-title { font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: clamp(46px, 7.5vw, 72px); line-height: 0.94; text-transform: uppercase; margin-bottom: 16px; }
+.live-maint-title span { color: var(--gold); }
+.live-maint-text { font-size: 19px; font-weight: 600; color: rgba(245, 247, 250, 0.92); margin-bottom: 30px; }
+.live-maint-bar { height: 4px; width: 100%; background: rgba(255, 255, 255, 0.08); overflow: hidden; position: relative; }
+.live-maint-bar::after { content: ''; position: absolute; inset: 0; width: 42%; background: linear-gradient(90deg, transparent, var(--crimson), var(--gold), transparent); animation: maintSweep 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+@keyframes maintSweep { from { transform: translateX(-120%); } to { transform: translateX(280%); } }
+.live-maint-sub { margin-top: 20px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--ink-dim); }
+
 @media (max-width: 960px) {
   .lobby-shell { grid-template-columns: 1fr; overflow-y: auto; }
   .modes-grid { grid-template-columns: 1fr; }
   .hangar-grid { grid-template-columns: 1fr; justify-items: center; }
-  .standings-stack { top: auto; bottom: 78px; left: 12px; width: 175px; }
-  .question-dock { top: 64px; width: calc(100vw - 24px); min-width: 0; }
+  .tv-scoreboard-wrap { top: 58px; max-width: calc(100vw - 16px); }
+  .tv-team-wing { min-width: 135px; padding: 6px 10px; }
+  .question-dock { top: 140px; width: calc(100vw - 20px); }
   .q-flex { flex-direction: column; align-items: stretch; }
-  .q-photo-frame, .q-sil-frame { width: 100%; height: 132px; }
+  .q-photo-frame, .q-sil-frame { width: 100%; height: 130px; }
+  .reveal-row { grid-template-columns: 1fr 90px; }
+  .reveal-graph-track { display: none; }
   .go-row { grid-template-columns: 36px 1fr 1fr; }
 }
 
@@ -1965,10 +1028,10 @@ button, input, select {
 </head>
 <body>
   <!-- Boot Loader -->
-  <div id="boot-loader" style="position:fixed;inset:0;z-index:200;background:#070c14;display:grid;place-items:center;transition:opacity 0.5s ease">
+  <div id="boot-loader" style="position:fixed;inset:0;z-index:200;background:#05080f;display:grid;place-items:center;transition:opacity 0.55s ease">
     <div style="text-align:center">
-      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:50px;letter-spacing:0.08em;color:#F5F7FA">TERRA <span style="color:#CCFF00">BREAKER</span> 3D</div>
-      <div style="font-family:'Space Grotesk',sans-serif;font-size:13px;letter-spacing:0.18em;color:rgba(245,247,250,0.6);margin-top:8px">CHARGEMENT DU GLOBE…</div>
+      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:900;font-style:italic;font-size:54px;letter-spacing:0.08em;color:#F6F8FC">TERRA <span style="color:#E6C167">BREAKER</span> 3D</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.26em;color:#E6C167;margin-top:8px">INITIALISATION DU DIFFUSEUR ORBITAL…</div>
     </div>
   </div>
 
@@ -1977,23 +1040,27 @@ button, input, select {
   <div class="broadcast-vignette"></div>
   <div id="boss-border-pulse" class="boss-border-pulse hidden"></div>
 
-  <!-- Minimal Clean Top Header -->
+  <!-- Top Live Television Chyron Header -->
   <header class="top-bar">
     <div class="brand-lockup">
-      <div class="brand-mark">TB</div>
+      <div class="brand-shield">TB</div>
       <div class="brand-title">TERRA <span>BREAKER</span></div>
+      <div class="live-tv-badge">
+        <span class="live-eq"><i></i><i></i><i></i></span>
+        DIRECT
+      </div>
     </div>
     <div class="top-right">
       <div id="net-status-pill" class="net-chip">
         <span class="net-dot"></span>
         <span id="net-status-text">En ligne</span>
       </div>
-      <button type="button" id="btn-open-settings" class="icon-btn">⚙ Réglages</button>
-      <button type="button" id="btn-leave-hud" class="icon-btn danger hidden">Quitter</button>
+      <button type="button" id="btn-open-settings" class="tv-btn">⚙ Réglages</button>
+      <button type="button" id="btn-leave-hud" class="tv-btn danger hidden">Quitter</button>
     </div>
   </header>
 
-  <!-- Settings Popover (Globe Style, Clouds, Sound) -->
+  <!-- Settings Popover -->
   <aside id="settings-popover" class="settings-popover hidden">
     <div class="set-section">
       <span class="set-label">Style du globe 3D</span>
@@ -2004,143 +1071,157 @@ button, input, select {
       </div>
     </div>
     <div class="set-section">
-      <span class="set-label">Affichage &amp; Audio</span>
+      <span class="set-label">Diffusion &amp; Audio</span>
       <div class="pill-group">
         <button type="button" id="btn-toggle-clouds" class="pill-opt">Nuages : OFF</button>
         <button type="button" id="btn-toggle-mute" class="pill-opt active">Son : ON</button>
       </div>
     </div>
-    <div class="set-section" style="font-size:12px;color:var(--ink-dim);line-height:1.5;border-top:1px solid var(--border);padding-top:10px">
-      Raccourcis : <strong>Q/W/E/R</strong> Pouvoirs • <strong>1–8</strong> Emotes • <strong>Espace</strong> Manche suivante
+    <div class="set-section" style="font-family:var(--font-mono);font-size:11px;color:var(--ink-dim);line-height:1.5;border-top:1px solid var(--border);padding-top:10px">
+      [Q/W/E/R] Pouvoirs • [1–8] Emotes • [Espace] Suivant
     </div>
   </aside>
 
-  <!-- SCREEN 1 : CALM, FOCUSED MAIN MENU -->
+  <!-- SCREEN 1 : GRAND FINALS STUDIO MAIN MENU -->
   <main id="screen-menu" class="screen-layer">
     <div class="menu-column">
       <div class="hero-block">
-        <h1 class="hero-title">CONQUÉREZ LE <em>GLOBE</em>.</h1>
-        <p class="hero-desc">Duel géographique en direct de 2 à 5 joueurs sur une planète 3D sans noms. 12 modes de jeu et plus de 1 250 défis uniques.</p>
+        <div class="hero-kicker">CHAMPIONNAT MONDIAL // ARÈNE 3D</div>
+        <h1 class="hero-title">DOMINEZ LA <span>PLANÈTE</span>.</h1>
+        <p class="hero-desc">Affrontez 2 à 5 joueurs en direct dans une diffusion esport haute précision. 12 modes, 1 253 défis uniques, zéro nom de pays.</p>
       </div>
 
-      <!-- Compact Player Badge (opens 3D Hangar Modal) -->
-      <div class="pilot-pill">
-        <div class="pilot-pill-left">
-          <div id="pilot-pill-dot" class="pilot-dot">A</div>
+      <!-- Pilot Plate with Live 3D Mini-Ship Preview -->
+      <div id="pilot-plate" class="pilot-plate">
+        <div class="pilot-left">
+          <div id="pilot-mini-3d" class="pilot-mini-3d"></div>
           <div style="min-width:0">
-            <div id="pilot-pill-name" class="pilot-pill-name">Pilote</div>
-            <div id="pilot-pill-sub" class="pilot-pill-sub">Vaisseau : INTERCEPTOR</div>
+            <div id="pilot-pill-name" class="pilot-name">PILOTE</div>
+            <div id="pilot-pill-sub" class="pilot-sub">VALKYRIE X-9</div>
           </div>
         </div>
-        <button type="button" id="btn-open-hangar" class="btn-ghost">Hangar 3D ›</button>
+        <button type="button" id="btn-open-hangar" class="btn-gold" style="height:38px;font-size:16px;padding:0 14px">Hangar 3D</button>
       </div>
 
-      <!-- Primary Play Card -->
-      <section class="card">
+      <!-- Deploy Plate -->
+      <section class="tv-plate">
         <div class="play-actions">
           <button type="button" id="btn-create-room" class="btn-primary">+ Créer un salon</button>
-          <button type="button" id="btn-solo-arena" class="btn-secondary">Solo</button>
+          <button type="button" id="btn-solo-arena" class="btn-secondary">Solo Arena</button>
         </div>
         <div class="join-bar">
           <input id="join-code-input" class="text-input code-input" type="text" maxlength="6" placeholder="CODE (EX : G001)" autocomplete="off" />
-          <button type="button" id="btn-join-code" class="btn-volt" style="height:44px">Rejoindre</button>
+          <button type="button" id="btn-join-code" class="btn-gold" style="height:44px">Rejoindre</button>
         </div>
       </section>
 
-      <!-- Clean Live Rooms Discovery -->
-      <section class="card">
+      <!-- Live Broadcast Rooms -->
+      <section class="tv-plate">
         <div class="rooms-head">
-          <span class="rooms-title">Salons disponibles</span>
+          <span class="rooms-title">Salons en direct</span>
           <span id="scan-status-label" class="rooms-scan-txt">Recherche…</span>
         </div>
         <div class="scan-line"><div id="scan-bar-fill" class="scan-line-fill"></div></div>
         <div id="discovered-rooms-list" class="rooms-list">
-          <div class="empty-rooms">Recherche automatique de salons ouverts…</div>
+          <div class="empty-rooms">Recherche automatique des salons ouverts…</div>
         </div>
       </section>
     </div>
   </main>
 
-  <!-- DEDICATED 3D HANGAR MODAL -->
+  <!-- Live Television Lower-Third Broadcast Ticker (Menu & Lobby) -->
+  <footer id="tv-ticker-bar" class="tv-ticker-bar">
+    <div class="tv-ticker-tag">● LIVE STUDIO</div>
+    <div class="tv-ticker-track">
+      <span><b>TERRA BREAKER CHAMPIONS</b> // 1 253 DÉFIS UNIQUES SANS RÉPÉTITION</span>
+      <span><b>12 MODES ESPORT</b> // DUEL BO9 • SURVIE BATTLE ROYALE • SNIPER 250 KM • PHOTO MYSTÈRE • CHAOS TOTAL</span>
+      <span><b>GLOBE 3D 50M</b> // FRONTIÈRES RÉELLES SANS ÉTIQUETTES • ARCS LASER GÉODÉSIQUES • 5 VAISSEAUX 3D</span>
+      <span><b>TERRA BREAKER CHAMPIONS</b> // 1 253 DÉFIS UNIQUES SANS RÉPÉTITION</span>
+      <span><b>12 MODES ESPORT</b> // DUEL BO9 • SURVIE BATTLE ROYALE • SNIPER 250 KM • PHOTO MYSTÈRE • CHAOS TOTAL</span>
+    </div>
+  </footer>
+
+  <!-- DEDICATED 360° STUDIO HANGAR 3D MODAL -->
   <div id="hangar-modal-backdrop" class="modal-backdrop hidden">
     <div class="hangar-modal">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <h2 style="font-family:var(--font-display);font-weight:900;font-size:32px;letter-spacing:0.04em">HANGAR 3D &amp; PROFIL</h2>
-        <button type="button" id="btn-close-hangar" class="btn-ghost">Fermer ✕</button>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:0.2em;color:var(--gold)">CUSTOMISATION STUDIO 3D</div>
+          <h2 style="font-family:var(--font-display);font-weight:900;font-style:italic;font-size:36px;letter-spacing:0.04em">HANGAR ORBITAL</h2>
+        </div>
+        <button type="button" id="btn-close-hangar" class="tv-btn">Fermer ✕</button>
       </div>
       <div class="hangar-grid">
         <div id="avatar-preview-stage" class="avatar-stage">
-          <span id="avatar-stage-label" class="avatar-stage-label">INTERCEPTOR</span>
+          <span class="avatar-stage-drag">↻ GLISSER 360°</span>
+          <span id="avatar-stage-label" class="avatar-stage-label">VALKYRIE X-9</span>
         </div>
         <div>
-          <label class="set-label" for="player-name-input">Votre pseudo (sauvegardé)</label>
+          <label class="set-label" for="player-name-input">Pseudo du joueur (sauvegardé)</label>
           <input id="player-name-input" class="text-input" type="text" maxlength="18" placeholder="Entrez votre pseudo…" autocomplete="off" style="margin-bottom:14px" />
 
-          <span class="set-label">Vaisseau orbital 3D</span>
-          <div id="avatar-chips" class="pill-group" style="margin-bottom:14px"></div>
+          <span class="set-label">Modèle de vaisseau 3D</span>
+          <div id="avatar-chips" class="pill-group" style="margin-bottom:8px"></div>
+          <div id="avatar-desc" style="font-size:12.5px;color:var(--ink-soft);margin-bottom:14px;min-height:18px"></div>
 
           <span class="set-label">Couleur d'équipe</span>
           <div id="color-swatches" class="color-row"></div>
         </div>
       </div>
       <div style="text-align:right">
-        <button type="button" id="btn-save-hangar" class="btn-volt">Valider mon profil ✓</button>
+        <button type="button" id="btn-save-hangar" class="btn-gold">Valider &amp; Équiper ✓</button>
       </div>
     </div>
   </div>
 
-  <!-- SCREEN 2 : CLEAN 3-TAB LOBBY WAR ROOM -->
+  <!-- SCREEN 2 : CHAMPIONSHIP LOBBY WAR ROOM -->
   <section id="screen-lobby" class="screen-layer hidden">
     <div class="lobby-shell">
-      <div class="card">
+      <div class="tv-plate">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-          <span class="rooms-title">Salon multijoueur</span>
-          <button type="button" id="btn-leave-lobby" class="icon-btn danger" style="height:30px;font-size:12px">Quitter</button>
+          <span class="rooms-title">Salon officiel</span>
+          <button type="button" id="btn-leave-lobby" class="tv-btn danger" style="height:30px;font-size:13px">Quitter</button>
         </div>
         <div class="code-box">
           <div>
-            <div style="font-size:11px;color:var(--ink-dim);letter-spacing:0.12em;text-transform:uppercase">Code du salon</div>
+            <div style="font-family:var(--font-mono);font-size:10px;color:var(--gold);letter-spacing:0.16em">CODE D'ACCÈS</div>
             <div id="lobby-room-code" class="code-value">G001</div>
           </div>
-          <button type="button" id="btn-copy-code" class="btn-volt" style="height:38px;font-size:16px">Copier</button>
+          <button type="button" id="btn-copy-code" class="btn-gold" style="height:38px;font-size:16px">Copier</button>
         </div>
-        <span class="set-label">Joueurs connectés</span>
+        <span class="set-label">Escouade connectée</span>
         <div id="lobby-roster" class="roster-list"></div>
         <div style="font-size:12px;color:var(--ink-dim);line-height:1.45">
-          Après la partie, tous les joueurs restent dans ce salon pour rejouer sans ressaisir le code.
+          Les joueurs restent dans ce salon à la fin de la rencontre pour enchaîner les revanches sans code.
         </div>
       </div>
 
-      <div class="card" style="max-height:calc(100vh - 104px);overflow-y:auto">
+      <div class="tv-plate" style="max-height:calc(100vh - 122px);overflow-y:auto">
         <div id="lobby-mode-tabs" class="mode-tabs"></div>
         <div id="lobby-modes-grid" class="modes-grid"></div>
         <div id="lobby-settings-grid" class="settings-strip"></div>
-        <button type="button" id="btn-start-match" class="btn-primary" style="width:100%;height:56px;font-size:25px">▶ Lancer la partie</button>
-        <div id="lobby-guest-wait" class="hidden" style="text-align:center;padding:16px;border-radius:8px;border:1px dashed var(--border-strong);font-size:14px;color:var(--volt);font-weight:600">
-          En attente du lancement par l'hôte…
+        <button type="button" id="btn-start-match" class="btn-primary" style="width:100%;height:58px;font-size:27px">▶ Lancer la rencontre</button>
+        <div id="lobby-guest-wait" class="hidden" style="text-align:center;padding:16px;border:1px dashed var(--gold-dim);font-family:var(--font-mono);font-size:12px;color:var(--gold)">
+          EN ATTENTE DU LANCEMENT PAR L'HÔTE…
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SCREEN 3 : LASER-FOCUSED IN-GAME HUD -->
+  <!-- SCREEN 3 : LIVE TELEVISION ESPORT MATCH HUD (LoL Worlds / LEC Layout!) -->
   <section id="screen-hud" class="hud-layer hidden">
-    <!-- Top-Left Minimal Standings -->
-    <div id="broadcast-scoreboard" class="standings-stack"></div>
+    <!-- TOP-CENTER TELEVISION SCOREBOARD BAR -->
+    <div id="tv-scoreboard-wrap" class="tv-scoreboard-wrap"></div>
 
-    <!-- Top-Center Focused Question Briefing Card -->
+    <!-- QUESTION BRIEFING PLATE (Directly beneath TV Scoreboard) -->
     <div id="question-card" class="question-dock is-hidden-up">
       <div class="q-top-bar">
         <div class="q-tags">
-          <span id="q-round-tag" class="q-round-tag">MANCHE 01</span>
-          <span id="q-cat-tag" class="q-cat-tag">PAYS</span>
-          <span id="q-diff-tag" class="q-diff-tag">FACILE</span>
-          <span id="q-boss-tag" class="q-boss-tag hidden">BOSS ×2</span>
+          <span id="q-cat-tag" class="q-cat-tag">PAYS MYSTÈRE</span>
+          <span id="q-diff-tag" class="q-diff-tag">FACILE ×1.0</span>
+          <span id="q-boss-tag" class="q-boss-tag hidden">MANCHE BOSS ×2</span>
         </div>
-        <div class="q-right-ctrl">
-          <button type="button" id="btn-collapse-q" class="btn-ghost" style="padding:3px 9px;font-size:11px">Masquer</button>
-          <span id="q-timer-num" class="q-timer">15.0</span>
-        </div>
+        <button type="button" id="btn-collapse-q" class="tv-btn" style="height:26px;font-size:12px;padding:0 10px">Masquer</button>
       </div>
       <div class="q-bar-track"><div id="q-timer-fill" class="q-bar-fill"></div></div>
       <div class="q-content">
@@ -2157,32 +1238,33 @@ button, input, select {
       </div>
     </div>
 
-    <!-- Minimal Bottom Tactical Dock -->
+    <!-- BOTTOM LoL-STYLE SPELL & ABILITY BAR [Q][W][E][R] -->
     <div id="bottom-dock" class="bottom-dock is-hidden">
-      <div id="powerup-bar" style="display:flex;gap:6px;align-items:center">
-        <button type="button" class="pu-pill" data-powerup="radar" title="Zone Radar 3D autour de la cible [Q]">
-          <span>📡 Radar</span><span class="pu-cnt">×2</span>
+      <div id="powerup-bar" style="display:flex;gap:7px;align-items:center">
+        <button type="button" class="spell-slot" data-powerup="radar" title="Projette un Radar 3D autour de la cible [Q]">
+          <span class="spell-key">Q</span><span>📡 Radar</span><span class="pu-cnt">×2</span>
         </button>
-        <button type="button" class="pu-pill" data-powerup="allin" title="Double vos points si vous visez juste, 0 sinon [W]">
-          <span>⚡ All-In ×2</span><span class="pu-cnt">×2</span>
+        <button type="button" class="spell-slot" data-powerup="allin" title="Double vos points si précis, 0 sinon [W]">
+          <span class="spell-key">W</span><span>⚡ All-In</span><span class="pu-cnt">×2</span>
         </button>
-        <button type="button" class="pu-pill" data-powerup="cryo" title="+5 secondes sur votre chrono [E]">
-          <span>❄️ +5s</span><span class="pu-cnt">×2</span>
+        <button type="button" class="spell-slot" data-powerup="cryo" title="+5 secondes sur votre chrono [E]">
+          <span class="spell-key">E</span><span>❄️ +5s</span><span class="pu-cnt">×2</span>
         </button>
-        <button type="button" class="pu-pill" data-powerup="emp" title="Brouille l'écran adverse 3,5s [R]">
-          <span>👾 EMP</span><span class="pu-cnt">×2</span>
+        <button type="button" class="spell-slot" data-powerup="emp" title="Brouille l'écran adverse 3,5s [R]">
+          <span class="spell-key">R</span><span>👾 EMP</span><span class="pu-cnt">×2</span>
         </button>
       </div>
       <div class="dock-sep"></div>
-      <button type="button" id="btn-reset-cam" class="pu-pill" title="Recentrer la vue du globe">🌐 Centrer</button>
+      <button type="button" id="btn-reset-cam" class="spell-slot" title="Recentrer la vue du globe">🌐 Centrer</button>
       <div class="emote-anchor">
         <div id="emote-drawer" class="emote-drawer hidden"></div>
-        <button type="button" id="btn-emote-toggle" class="pu-pill" style="color:var(--volt)">★ Emotes</button>
+        <button type="button" id="btn-emote-toggle" class="spell-slot" style="color:var(--gold-bright)">★ Emotes</button>
       </div>
     </div>
 
-    <!-- Clean Bottom Reveal Card -->
+    <!-- POST-ROUND TV REPLAY & ANALYSE LOWER-THIRD -->
     <div id="reveal-panel" class="reveal-card hidden">
+      <div class="reveal-replay-tag">◄ ANALYSE REPLAY EN DIRECT ►</div>
       <div class="reveal-top">
         <div class="reveal-id">
           <img id="reveal-flag" class="reveal-flag hidden" alt="" referrerpolicy="no-referrer" />
@@ -2191,36 +1273,36 @@ button, input, select {
             <div id="reveal-fact" class="reveal-fact"></div>
           </div>
         </div>
-        <button type="button" id="btn-reveal-next" class="btn-volt" style="height:40px;font-size:16px;white-space:nowrap">Suivant ▶</button>
+        <button type="button" id="btn-reveal-next" class="btn-gold" style="height:40px;font-size:17px;white-space:nowrap">Suivant ▶</button>
       </div>
       <div id="reveal-rows" class="reveal-players"></div>
     </div>
   </section>
 
-  <!-- SCREEN 4 : CHAMPION PODIUM -->
+  <!-- SCREEN 4 : GRAND FINALS CHAMPION PODIUM -->
   <section id="screen-gameover" class="gameover-overlay hidden">
     <div class="gameover-card">
-      <div id="go-kicker" class="go-kicker">FIN DE PARTIE</div>
-      <h2 id="go-winner" class="go-winner">VICTOIRE</h2>
+      <div id="go-kicker" class="go-kicker">FIN DE RENCONTRE</div>
+      <h2 id="go-winner" class="go-winner">CHAMPION</h2>
       <div id="go-table" class="go-table"></div>
       <div class="go-actions">
-        <button type="button" id="btn-go-rematch" class="btn-primary">⚡ Rejouer dans ce salon</button>
-        <button type="button" id="btn-go-lobby" class="btn-volt">⚙ Retour au salon</button>
+        <button type="button" id="btn-go-rematch" class="btn-primary">⚡ Revanche immédiate</button>
+        <button type="button" id="btn-go-lobby" class="btn-gold">⚙ Retour au salon</button>
         <button type="button" id="btn-go-leave" class="btn-secondary">Quitter</button>
       </div>
-      <div id="go-guest-note" class="hidden" style="margin-top:14px;font-size:13px;color:var(--volt);font-weight:600">
-        Toujours connecté au salon — en attente de la revanche par l'hôte…
+      <div id="go-guest-note" class="hidden" style="margin-top:14px;font-family:var(--font-mono);font-size:12px;color:var(--gold)">
+        TOUJOURS CONNECTÉ AU SALON — EN ATTENTE DE LA REVANCHE PAR L'HÔTE…
       </div>
     </div>
   </section>
 
-  <!-- CHOREOGRAPHED ESPORT BROADCAST OVERLAYS -->
+  <!-- 60FPS ESPORT BROADCAST VFX CANVAS & VERSUS SHOWDOWN -->
   <canvas id="vfx-esport-canvas" class="vfx-esport-canvas"></canvas>
 
   <div id="versus-overlay" class="versus-overlay hidden">
     <div class="cinema-bar top"></div>
     <div class="cinema-bar bot"></div>
-    <div id="vs-kicker" class="vs-kicker">ARÈNE EN DIRECT</div>
+    <div id="vs-kicker" class="vs-kicker">DIFFUSION EN DIRECT</div>
     <div id="vs-mode-title" class="vs-mode-title">CHAOS TOTAL</div>
     <div id="vs-roster-row" class="vs-roster"></div>
     <div id="vs-countdown" class="vs-countdown"></div>
@@ -5085,6 +4167,7 @@ button, input, select {
       this.fireworkShells = [];
 
       this.stinger = null;
+      this.screenWipe = null;
       this.finisher = null;
       this.versusFx = null;
       this.victoryMode = false;
@@ -5109,11 +4192,11 @@ button, input, select {
     }
 
     // =========================================================================
-    // 1. MULTI-STAGE ESPORT BROADCAST STINGER (2.15 seconds — majestic & sharp!)
+    // 1. MULTI-STAGE CHAMPIONSHIP TV STINGER (2.15s — LoL Worlds / LEC Grade!)
     // =========================================================================
     playStinger({ mainText, kickerText, isSpecial = false, accentColor }) {
-      const accent = accentColor || (isSpecial ? '#FFB800' : '#FF462A');
-      const sec = isSpecial ? '#FF462A' : '#CCFF00';
+      const accent = accentColor || (isSpecial ? '#FF2A3C' : '#E6C167');
+      const sec = isSpecial ? '#E6C167' : '#00F0FF';
       this.stinger = {
         age: 0,
         duration: 2.15,
@@ -5125,6 +4208,31 @@ button, input, select {
         burstFired: false,
         sliceFired: false
       };
+    }
+
+    // =========================================================================
+    // 1B. TELEVISION SCREEN-CHANGE BROADCAST WIPE (1.05s — Menu/Lobby/Replay!)
+    // =========================================================================
+    playScreenTransition({ label = 'TERRA BREAKER', sub = 'DIRECT', color = '#E6C167', onMidpoint = null } = {}) {
+      this.screenWipe = {
+        age: 0,
+        duration: 1.05,
+        label: String(label).toUpperCase(),
+        sub: String(sub).toUpperCase(),
+        color,
+        midFired: false,
+        onMidpoint
+      };
+    }
+
+    // =========================================================================
+    // 1C. INSTANT TV REPLAY OPTICAL FLASH CUT (on Reveal!)
+    // =========================================================================
+    playReplayCut() {
+      const cx = this.W * 0.5, cy = this.H * 0.5;
+      this.spawnFlare(cx, cy, '#E6C167', 0.85);
+      this.rings.push({ x: cx, y: cy, r: 30, maxR: Math.max(this.W, this.H) * 0.6, color: '#E6C167', age: 0, dur: 0.85, sides: 6 });
+      this.spawnBurst(cx, cy, '#E6C167', 35, 1.05);
     }
 
     // =========================================================================
@@ -5260,6 +4368,7 @@ button, input, select {
 
       const hasWork =
         this.stinger ||
+        this.screenWipe ||
         this.finisher ||
         this.versusFx ||
         this.victoryMode ||
@@ -5275,6 +4384,7 @@ button, input, select {
       if (this.victoryMode) this._drawVictoryBackdrop(ctx, dt, now);
       if (this.versusFx) this._drawVersusFx(ctx, dt);
       if (this.stinger) this._drawStinger(ctx, dt);
+      if (this.screenWipe) this._drawScreenWipe(ctx, dt);
       if (this.finisher) this._drawFinisher(ctx, dt);
       this._drawRings(ctx, dt);
       this._drawFlares(ctx, dt);
@@ -5464,6 +4574,84 @@ button, input, select {
       }
 
       ctx.restore();
+    }
+
+    _drawScreenWipe(ctx, dt) {
+      const w = this.screenWipe;
+      w.age += dt;
+      if (w.age >= w.duration) {
+        this.screenWipe = null;
+        return;
+      }
+
+      const W = this.W, H = this.H;
+      const p = w.age / w.duration;
+
+      if (p >= 0.42 && !w.midFired) {
+        w.midFired = true;
+        if (w.onMidpoint) w.onMidpoint();
+        this.spawnFlare(W * 0.5, H * 0.5, w.color, 0.72);
+        this.spawnBurst(W * 0.5, H * 0.5, w.color, 38, 1.0);
+      }
+
+      const skew = H * 0.28;
+      // 3-layer championship broadcast sweep across full viewport!
+      const drawBlade = (delay, widthRatio, fillStyle, strokeStyle) => {
+        const lp = Math.max(0, Math.min(1, (p - delay) / (1 - delay * 1.4)));
+        const eased = easeInOutQuart(lp);
+        const bladeW = W * widthRatio;
+        const startX = -bladeW - skew - 80;
+        const endX = W + skew + 80;
+        const x = startX + (endX - startX) * eased;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x + skew, 0);
+        ctx.lineTo(x + bladeW + skew, 0);
+        ctx.lineTo(x + bladeW, H);
+        ctx.lineTo(x, H);
+        ctx.closePath();
+        ctx.fillStyle = fillStyle;
+        ctx.fill();
+        if (strokeStyle) {
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      drawBlade(0.0, 1.35, '#FF2A3C', null);
+      drawBlade(0.05, 1.38, '#080C15', w.color);
+      drawBlade(0.11, 0.14, w.color, '#FFFFFF');
+
+      // Broadcast crest & title stamp at peak coverage
+      const txtAlpha = p > 0.22 && p < 0.74 ? Math.sin(((p - 0.22) / 0.52) * Math.PI) : 0;
+      if (txtAlpha > 0.02) {
+        const cx = W * 0.5, cy = H * 0.5;
+        ctx.save();
+        ctx.globalAlpha = txtAlpha;
+        ctx.translate(cx, cy);
+
+        // Diamond championship emblem behind text
+        ctx.strokeStyle = w.color;
+        ctx.lineWidth = 2;
+        this._tracePolygon(ctx, 0, 0, 74, 6);
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillStyle = w.color;
+        ctx.fillText(w.sub.split('').join(' '), 0, -40);
+
+        ctx.font = 'italic 900 72px "Barlow Condensed", Impact, sans-serif';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+        ctx.shadowBlur = 24;
+        ctx.fillText(w.label, 0, 6);
+        ctx.restore();
+      }
     }
 
     _drawVersusFx(ctx, dt) {
@@ -5887,6 +5075,685 @@ button, input, select {
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>/* === src/engine/ships3d.js === */
+// ============================================================================
+// TERRA BREAKER 3D v5 PRIME — High-Detail Procedural 3D Spacecraft Forge
+// Sculpted ExtrudeGeometry + LatheGeometry hulls, brushed titanium/carbon/gold
+// PBR materials, glass canopies, animated plasma afterburners & moving parts!
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  const AVATAR_MODELS = [
+    { id: 'interceptor', name: 'VALKYRIE X-9', desc: 'Chasseur furtif à ailes inversées & double postcombustion' },
+    { id: 'satellite', name: 'AEGIS ORBITAL', desc: 'Satellite tactique doré avec parabole radar rotative' },
+    { id: 'prism', name: 'SERAPHIM PRISM', desc: 'Relique orbitale à pétales flottants & anneaux gyro' },
+    { id: 'valkyrie', name: 'CORSAIR MK-IV', desc: 'Croiseur lourd bimoteur blindé à 4 réacteurs ioniques' },
+    { id: 'crown', name: 'SOVEREIGN TITAN', desc: 'Vaisseau amiral doré des finales mondiales' }
+  ];
+
+  function createMaterials(colorHex) {
+    const col = new THREE.Color(colorHex || '#CCFF00');
+    return {
+      hull: new THREE.MeshStandardMaterial({
+        color: 0xdce4f2,
+        metalness: 0.78,
+        roughness: 0.24
+      }),
+      armor: new THREE.MeshStandardMaterial({
+        color: 0x161c28,
+        metalness: 0.84,
+        roughness: 0.30
+      }),
+      gold: new THREE.MeshStandardMaterial({
+        color: 0xe6c167,
+        metalness: 0.92,
+        roughness: 0.18
+      }),
+      glass: new THREE.MeshStandardMaterial({
+        color: 0x061322,
+        emissive: col,
+        emissiveIntensity: 0.28,
+        metalness: 0.96,
+        roughness: 0.05
+      }),
+      accent: new THREE.MeshStandardMaterial({
+        color: col,
+        emissive: col,
+        emissiveIntensity: 1.05,
+        metalness: 0.35,
+        roughness: 0.2
+      }),
+      flameOuter: new THREE.MeshBasicMaterial({
+        color: col,
+        transparent: true,
+        opacity: 0.78,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      }),
+      flameCore: new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    };
+  }
+
+  function extrudeShape(points, depth, bevel = 0.008) {
+    const shape = new THREE.Shape();
+    points.forEach((pt, i) => {
+      if (i === 0) shape.moveTo(pt[0], pt[1]);
+      else shape.lineTo(pt[0], pt[1]);
+    });
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth,
+      bevelEnabled: bevel > 0,
+      bevelThickness: bevel,
+      bevelSize: bevel * 0.85,
+      bevelSegments: 2
+    });
+    geo.translate(0, 0, -depth * 0.5);
+    return geo;
+  }
+
+  function addThruster(parent, x, y, z, radius, flameLen, mats, animFlames) {
+    // Sculpted metallic thruster bell nozzle (pointing -Z)
+    const nozzle = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius * 0.78, radius * 1.15, radius * 1.6, 14),
+      mats.armor
+    );
+    nozzle.rotation.x = Math.PI / 2;
+    nozzle.position.set(x, y, z);
+
+    const glowRing = new THREE.Mesh(
+      new THREE.TorusGeometry(radius * 0.92, radius * 0.16, 8, 20),
+      mats.accent
+    );
+    glowRing.position.set(x, y, z - radius * 0.72);
+
+    // Animated double-layer plasma flame cone!
+    const flameGroup = new THREE.Group();
+    flameGroup.position.set(x, y, z - radius * 0.75);
+
+    const outerCone = new THREE.Mesh(
+      new THREE.ConeGeometry(radius * 0.88, flameLen, 12),
+      mats.flameOuter
+    );
+    outerCone.rotation.x = -Math.PI / 2;
+    outerCone.position.z = -flameLen * 0.5;
+
+    const innerCone = new THREE.Mesh(
+      new THREE.ConeGeometry(radius * 0.44, flameLen * 0.68, 10),
+      mats.flameCore
+    );
+    innerCone.rotation.x = -Math.PI / 2;
+    innerCone.position.z = -flameLen * 0.34;
+
+    flameGroup.add(outerCone, innerCone);
+    parent.add(nozzle, glowRing, flameGroup);
+    animFlames.push({ group: flameGroup, phase: Math.random() * 6.28 });
+  }
+
+  // ==========================================================================
+  // 1. VALKYRIE X-9 — Sleek Stealth Forward-Swept Starfighter
+  // ==========================================================================
+  function buildValkyrieX9(mats, anim) {
+    const g = new THREE.Group();
+
+    // Sculpted sharp arrowhead main fuselage (oriented +Z forward)
+    const bodyGeo = extrudeShape(
+      [
+        [0, 0.52],
+        [0.11, 0.14],
+        [0.14, -0.26],
+        [0.09, -0.40],
+        [-0.09, -0.40],
+        [-0.14, -0.26],
+        [-0.11, 0.14]
+      ],
+      0.068,
+      0.014
+    );
+    bodyGeo.rotateX(Math.PI / 2);
+    const body = new THREE.Mesh(bodyGeo, mats.hull);
+    g.add(body);
+
+    // Dark dorsal stealth armor spine
+    const spineGeo = extrudeShape(
+      [
+        [0, 0.44],
+        [0.055, 0.15],
+        [0.065, -0.34],
+        [-0.065, -0.34],
+        [-0.055, 0.15]
+      ],
+      0.036,
+      0.008
+    );
+    spineGeo.rotateX(Math.PI / 2);
+    const spine = new THREE.Mesh(spineGeo, mats.armor);
+    spine.position.y = 0.036;
+    g.add(spine);
+
+    // Tinted reflective cockpit canopy
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.065, 18, 12), mats.glass);
+    canopy.scale.set(0.82, 0.65, 2.35);
+    canopy.position.set(0, 0.058, 0.11);
+    g.add(canopy);
+
+    // Sculpted swept delta wings + glowing energy leading edges
+    for (const side of [-1, 1]) {
+      const wingGeo = extrudeShape(
+        [
+          [0, 0.12],
+          [side * 0.44, -0.14],
+          [side * 0.48, -0.28],
+          [side * 0.24, -0.32],
+          [0, -0.24]
+        ],
+        0.02,
+        0.005
+      );
+      wingGeo.rotateX(Math.PI / 2);
+      const wing = new THREE.Mesh(wingGeo, mats.armor);
+      wing.position.set(side * 0.08, -0.006, 0);
+      g.add(wing);
+
+      // Luminous wing trim vein
+      const vein = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.012, 0.018), mats.accent);
+      vein.position.set(side * 0.28, 0.006, -0.08);
+      vein.rotation.y = side * 0.48;
+      g.add(vein);
+
+      // Wingtip laser cannon + strobe
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.22, 8), mats.hull);
+      pod.rotation.x = Math.PI / 2;
+      pod.position.set(side * 0.52, -0.006, -0.18);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), mats.accent);
+      tip.position.set(side * 0.52, -0.006, -0.06);
+      g.add(pod, tip);
+
+      // Canted twin vertical tail stabilizers!
+      const finGeo = extrudeShape(
+        [
+          [0, 0],
+          [0.03, 0.16],
+          [-0.08, 0.14],
+          [-0.14, 0]
+        ],
+        0.014,
+        0.003
+      );
+      finGeo.rotateY(Math.PI / 2);
+      const fin = new THREE.Mesh(finGeo, mats.hull);
+      fin.position.set(side * 0.12, 0.035, -0.22);
+      fin.rotation.z = -side * 0.38;
+      g.add(fin);
+    }
+
+    // Dual plasma afterburners
+    addThruster(g, -0.068, 0, -0.39, 0.044, 0.34, mats, anim.flames);
+    addThruster(g, 0.068, 0, -0.39, 0.044, 0.34, mats, anim.flames);
+    return g;
+  }
+
+  // ==========================================================================
+  // 2. AEGIS ORBITAL — Gold-Trimmed Recon Satellite + Rotating Radar Dish
+  // ==========================================================================
+  function buildAegisSatellite(mats, anim) {
+    const g = new THREE.Group();
+
+    // Octagonal gold-foil armored satellite core
+    const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.26, 8), mats.gold);
+    bus.rotation.x = Math.PI / 2;
+    g.add(bus);
+
+    const capF = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.135, 0.07, 8), mats.armor);
+    capF.rotation.x = Math.PI / 2;
+    capF.position.z = 0.16;
+    const capB = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.085, 0.07, 8), mats.armor);
+    capB.rotation.x = Math.PI / 2;
+    capB.position.z = -0.16;
+    const coreBand = new THREE.Mesh(new THREE.TorusGeometry(0.138, 0.014, 8, 24), mats.accent);
+    g.add(capF, capB, coreBand);
+
+    // Sculpted LatheGeometry parabolic radar dish (rotates continuously!)
+    const dishPts = [];
+    for (let i = 0; i <= 8; i++) {
+      const r = (i / 8) * 0.15;
+      dishPts.push(new THREE.Vector2(r, r * r * 2.4));
+    }
+    const dishGroup = new THREE.Group();
+    dishGroup.position.set(0, 0.16, 0.02);
+    const dish = new THREE.Mesh(new THREE.LatheGeometry(dishPts, 24), mats.hull);
+    const dishRim = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.008, 8, 24), mats.gold);
+    dishRim.rotation.x = Math.PI / 2;
+    dishRim.position.y = 0.055;
+    const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.009, 0.12, 8), mats.armor);
+    needle.position.y = 0.06;
+    const tipOrb = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), mats.accent);
+    tipOrb.position.y = 0.125;
+    dishGroup.add(dish, dishRim, needle, tipOrb);
+    dishGroup.rotation.x = 0.45;
+    g.add(dishGroup);
+    anim.spinY.push({ obj: dishGroup, speed: 1.4 });
+
+    // Dual-tier articulated solar panel wings with metallic frame ribs
+    for (const side of [-1, 1]) {
+      const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.62, 8), mats.hull);
+      boom.rotation.z = Math.PI / 2;
+      boom.position.x = side * 0.34;
+      g.add(boom);
+
+      for (const seg of [0.25, 0.50]) {
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.012, 0.18), mats.glass);
+        panel.position.set(side * seg, 0, 0);
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.008, 0.19), mats.armor);
+        frame.position.set(side * seg, -0.004, 0);
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.014, 0.015), mats.accent);
+        strip.position.set(side * seg, 0.002, 0);
+        g.add(frame, panel, strip);
+      }
+    }
+
+    // Ventral optical scanner lens
+    const sensor = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.065, 0.08, 12), mats.armor);
+    sensor.position.set(0, -0.15, 0.04);
+    const lens = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), mats.accent);
+    lens.position.set(0, -0.185, 0.04);
+    g.add(sensor, lens);
+
+    addThruster(g, 0, 0, -0.21, 0.048, 0.28, mats, anim.flames);
+    return g;
+  }
+
+  // ==========================================================================
+  // 3. SERAPHIM PRISM — Floating Sacred-Geometry Championship Relic
+  // ==========================================================================
+  function buildSeraphimPrism(mats, anim) {
+    const g = new THREE.Group();
+
+    // Glowing faceted central energy crystal
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.145, 0), mats.accent);
+    crystal.scale.set(0.85, 1.45, 0.85);
+    g.add(crystal);
+    anim.spinY.push({ obj: crystal, speed: 1.2 });
+
+    // Counter-rotating gilded & armored gyroscope rings with energy nodes
+    const gyro1 = new THREE.Group();
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.016, 10, 36), mats.gold);
+    gyro1.add(ring1);
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const node = new THREE.Mesh(new THREE.OctahedronGeometry(0.032, 0), mats.accent);
+      node.position.set(Math.cos(a) * 0.28, Math.sin(a) * 0.28, 0);
+      gyro1.add(node);
+    }
+    g.add(gyro1);
+    anim.spinX.push({ obj: gyro1, speed: 1.1 });
+
+    const gyro2 = new THREE.Group();
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.014, 10, 40), mats.hull);
+    ring2.rotation.x = Math.PI / 2;
+    gyro2.add(ring2);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.018, 0.065), mats.armor);
+      fin.position.set(Math.cos(a) * 0.36, 0, Math.sin(a) * 0.36);
+      fin.rotation.y = -a;
+      gyro2.add(fin);
+    }
+    g.add(gyro2);
+    anim.spinY.push({ obj: gyro2, speed: -0.95 });
+
+    // 4 Floating detached armored petals hovering symmetrically around the core!
+    const petalGeo = extrudeShape(
+      [
+        [0, 0.22],
+        [0.055, 0.05],
+        [0.035, -0.18],
+        [-0.035, -0.18],
+        [-0.055, 0.05]
+      ],
+      0.022,
+      0.005
+    );
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2 + Math.PI / 4;
+      const pWrap = new THREE.Group();
+      const petal = new THREE.Mesh(petalGeo, mats.armor);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.3, 0.028), mats.accent);
+      pWrap.add(petal, trim);
+      pWrap.position.set(Math.cos(a) * 0.23, 0, Math.sin(a) * 0.23);
+      pWrap.lookAt(0, 0, 0);
+      pWrap.rotateX(0.28);
+      g.add(pWrap);
+      anim.floaters.push({ obj: pWrap, baseY: 0, phase: i * 1.57, amp: 0.035 });
+    }
+    return g;
+  }
+
+  // ==========================================================================
+  // 4. CORSAIR MK-IV — Heavy Twin-Boom Armored Assault Cruiser
+  // ==========================================================================
+  function buildCorsairCruiser(mats, anim) {
+    const g = new THREE.Group();
+
+    // Central armored command bridge
+    const bridgeGeo = extrudeShape(
+      [
+        [0, 0.34],
+        [0.16, 0.14],
+        [0.18, -0.22],
+        [0.12, -0.34],
+        [-0.12, -0.34],
+        [-0.18, -0.22],
+        [-0.16, 0.14]
+      ],
+      0.095,
+      0.015
+    );
+    bridgeGeo.rotateX(Math.PI / 2);
+    const bridge = new THREE.Mesh(bridgeGeo, mats.armor);
+    g.add(bridge);
+
+    // Armored titanium top deck + illuminated panoramic visor
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.36), mats.hull);
+    deck.position.set(0, 0.055, -0.02);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.032, 0.08), mats.glass);
+    visor.position.set(0, 0.062, 0.16);
+    const visorGlow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.01, 0.02), mats.accent);
+    visorGlow.position.set(0, 0.062, 0.205);
+    g.add(deck, visor, visorGlow);
+
+    // Heavy twin forward-projecting engine nacelles + beveled cross-wing
+    const spar = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.036, 0.17), mats.hull);
+    spar.position.set(0, 0, -0.06);
+    g.add(spar);
+
+    for (const side of [-1, 1]) {
+      const nac = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 0.62, 12), mats.armor);
+      nac.rotation.x = Math.PI / 2;
+      nac.position.set(side * 0.34, 0, 0.04);
+
+      const cowling = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.072, 0.26, 12), mats.hull);
+      cowling.rotation.x = Math.PI / 2;
+      cowling.position.set(side * 0.34, 0, 0.14);
+
+      const intake = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 8, 20), mats.accent);
+      intake.position.set(side * 0.34, 0, 0.35);
+
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.024, 0.46), mats.accent);
+      rail.position.set(side * 0.415, 0, 0.05);
+
+      g.add(nac, cowling, intake, rail);
+
+      // Quad ion thrusters (2 on nacelles + 2 central)
+      addThruster(g, side * 0.34, 0, -0.28, 0.058, 0.38, mats, anim.flames);
+      addThruster(g, side * 0.075, -0.01, -0.35, 0.038, 0.26, mats, anim.flames);
+    }
+
+    // Dorsal rotating comms radar bar
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.09, 8), mats.gold);
+    mast.position.set(0, 0.10, -0.10);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.014, 0.02), mats.gold);
+    bar.position.set(0, 0.145, -0.10);
+    g.add(mast, bar);
+    anim.spinY.push({ obj: bar, speed: 2.0 });
+
+    return g;
+  }
+
+  // ==========================================================================
+  // 5. SOVEREIGN TITAN — Grand Finals Gold-Trimmed Flagship Dreadnought
+  // ==========================================================================
+  function buildSovereignTitan(mats, anim) {
+    const g = new THREE.Group();
+
+    // Sculpted layered cathedral dreadnought prow
+    const lowerHull = extrudeShape(
+      [
+        [0, 0.58],
+        [0.15, 0.16],
+        [0.24, -0.26],
+        [0.14, -0.44],
+        [-0.14, -0.44],
+        [-0.24, -0.26],
+        [-0.15, 0.16]
+      ],
+      0.085,
+      0.016
+    );
+    lowerHull.rotateX(Math.PI / 2);
+    g.add(new THREE.Mesh(lowerHull, mats.armor));
+
+    const upperDeck = extrudeShape(
+      [
+        [0, 0.46],
+        [0.10, 0.12],
+        [0.16, -0.28],
+        [-0.16, -0.28],
+        [-0.10, 0.12]
+      ],
+      0.052,
+      0.01
+    );
+    upperDeck.rotateX(Math.PI / 2);
+    const upperMesh = new THREE.Mesh(upperDeck, mats.hull);
+    upperMesh.position.y = 0.052;
+    g.add(upperMesh);
+
+    // Regal championship gold crown-wings flaring majestically aft!
+    for (const side of [-1, 1]) {
+      const crownWing = extrudeShape(
+        [
+          [0, 0.18],
+          [side * 0.42, -0.06],
+          [side * 0.50, -0.34],
+          [side * 0.34, -0.28],
+          [side * 0.20, -0.36],
+          [0, -0.22]
+        ],
+        0.022,
+        0.006
+      );
+      crownWing.rotateX(Math.PI / 2);
+      const cw = new THREE.Mesh(crownWing, mats.gold);
+      cw.position.set(side * 0.08, 0.015, 0);
+      g.add(cw);
+
+      // Luminous energy edge inlay
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.016, 0.022), mats.accent);
+      edge.position.set(side * 0.28, 0.032, -0.10);
+      edge.rotation.y = side * 0.44;
+      g.add(edge);
+    }
+
+    // Elevated dorsal throne spire + floating beacon crystal + championship halo!
+    const tower = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.17, 6), mats.gold);
+    tower.position.set(0, 0.14, -0.10);
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), mats.accent);
+    crystal.position.set(0, 0.25, -0.10);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.011, 8, 32), mats.gold);
+    halo.rotation.x = Math.PI / 2;
+    halo.position.set(0, 0.22, -0.10);
+    g.add(tower, crystal, halo);
+    anim.spinY.push({ obj: crystal, speed: 1.8 });
+    anim.spinZ.push({ obj: halo, speed: 1.1 });
+
+    // Triple mega-thruster array
+    addThruster(g, 0, 0, -0.44, 0.062, 0.44, mats, anim.flames);
+    addThruster(g, -0.13, -0.01, -0.41, 0.044, 0.34, mats, anim.flames);
+    addThruster(g, 0.13, -0.01, -0.41, 0.044, 0.34, mats, anim.flames);
+    return g;
+  }
+
+  /**
+   * Build a high-detail 3D spacecraft scaled neatly for either the Globe Orbit or Studio Showcase!
+   * @param {string} type 'interceptor' | 'satellite' | 'prism' | 'valkyrie' | 'crown'
+   * @param {string} colorHex team accent hex
+   * @param {number} targetScale default 0.22 for globe orbit; ~1.15 for Hangar/VS showcase
+   */
+  function buildShipMesh(type, colorHex, targetScale = 0.24) {
+    const mats = createMaterials(colorHex);
+    const anim = { flames: [], spinY: [], spinX: [], spinZ: [], floaters: [] };
+
+    let ship;
+    if (type === 'satellite') ship = buildAegisSatellite(mats, anim);
+    else if (type === 'prism') ship = buildSeraphimPrism(mats, anim);
+    else if (type === 'valkyrie') ship = buildCorsairCruiser(mats, anim);
+    else if (type === 'crown') ship = buildSovereignTitan(mats, anim);
+    else ship = buildValkyrieX9(mats, anim);
+
+    ship.scale.setScalar(targetScale);
+    ship.userData.shipAnim = anim;
+    return ship;
+  }
+
+  /**
+   * Tick live thruster flame flicker, rotating dishes/gyros, and floating petals!
+   */
+  function animateShip(shipGroup, timeSec) {
+    const anim = shipGroup && shipGroup.userData && shipGroup.userData.shipAnim;
+    if (!anim) return;
+    for (const f of anim.flames) {
+      const flick = 0.78 + Math.sin(timeSec * 28 + f.phase) * 0.16 + Math.cos(timeSec * 47 + f.phase) * 0.1;
+      f.group.scale.set(0.92 + flick * 0.12, 0.92 + flick * 0.12, flick);
+    }
+    for (const s of anim.spinY) s.obj.rotation.y = timeSec * s.speed;
+    for (const s of anim.spinX) s.obj.rotation.x = timeSec * s.speed;
+    for (const s of anim.spinZ) s.obj.rotation.z = timeSec * s.speed;
+    for (const fl of anim.floaters) {
+      fl.obj.position.y = fl.baseY + Math.sin(timeSec * 2.4 + fl.phase) * fl.amp;
+    }
+  }
+
+  /**
+   * Reusable AAA 3-Point Studio Showcase Renderer (used in Hangar 3D & VERSUS Cards!)
+   * Features metallic turntable hologram base, rim spotlight, and optional drag-to-spin!
+   */
+  class StudioShipViewer {
+    constructor(containerEl, { size = 240, interactive = false, pedestal = true } = {}) {
+      this.container = containerEl;
+      this.stopped = false;
+      this.dragRotY = 0.55;
+      this.dragRotX = 0.22;
+      this.isDragging = false;
+      this.lastX = 0;
+      this.lastY = 0;
+
+      if (!containerEl || typeof THREE === 'undefined') return;
+      this.scene = new THREE.Scene();
+      this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
+      this.camera.position.set(0, 0.58, 1.85);
+      this.camera.lookAt(0, 0, 0);
+
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setSize(size, size);
+      containerEl.prepend(this.renderer.domElement);
+
+      // Dramatic Esport 3-Point Studio Lighting!
+      this.scene.add(new THREE.AmbientLight(0xdce8ff, 0.95));
+      const key = new THREE.DirectionalLight(0xfff6e5, 1.85);
+      key.position.set(3, 4, 3);
+      const rim = new THREE.DirectionalLight(0x38bdf8, 1.35);
+      rim.position.set(-4, 1.5, -3);
+      this.accentLight = new THREE.PointLight(0xccff00, 1.4, 5);
+      this.accentLight.position.set(0, -0.7, 0.9);
+      this.scene.add(key, rim, this.accentLight);
+
+      if (pedestal) {
+        const ringA = new THREE.Mesh(
+          new THREE.RingGeometry(0.46, 0.49, 48),
+          new THREE.MeshBasicMaterial({ color: 0xe6c167, side: THREE.DoubleSide, transparent: true, opacity: 0.48 })
+        );
+        ringA.rotation.x = -Math.PI / 2;
+        ringA.position.y = -0.34;
+        const ringB = new THREE.Mesh(
+          new THREE.RingGeometry(0.32, 0.335, 36),
+          new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true, opacity: 0.32 })
+        );
+        ringB.rotation.x = -Math.PI / 2;
+        ringB.position.y = -0.34;
+        this.pedestalGroup = new THREE.Group();
+        this.pedestalGroup.add(ringA, ringB);
+        this.scene.add(this.pedestalGroup);
+      }
+
+      if (interactive) {
+        const dom = this.renderer.domElement;
+        dom.style.cursor = 'grab';
+        dom.addEventListener('pointerdown', (e) => {
+          this.isDragging = true;
+          this.lastX = e.clientX;
+          this.lastY = e.clientY;
+          dom.style.cursor = 'grabbing';
+          dom.setPointerCapture(e.pointerId);
+        });
+        dom.addEventListener('pointermove', (e) => {
+          if (!this.isDragging) return;
+          this.dragRotY += (e.clientX - this.lastX) * 0.015;
+          this.dragRotX = Math.max(-0.85, Math.min(0.85, this.dragRotX + (e.clientY - this.lastY) * 0.012));
+          this.lastX = e.clientX;
+          this.lastY = e.clientY;
+        });
+        dom.addEventListener('pointerup', (e) => {
+          this.isDragging = false;
+          dom.style.cursor = 'grab';
+          try { dom.releasePointerCapture(e.pointerId); } catch {}
+        });
+      }
+
+      this.ship = null;
+      this._tick();
+    }
+
+    setShip(type, colorHex) {
+      if (!this.scene) return;
+      if (this.ship) this.scene.remove(this.ship);
+      this.ship = buildShipMesh(type, colorHex, 1.05);
+      this.scene.add(this.ship);
+      if (this.accentLight) this.accentLight.color.set(colorHex || '#CCFF00');
+    }
+
+    dispose() {
+      this.stopped = true;
+      try { this.renderer && this.renderer.dispose(); } catch {}
+    }
+
+    _tick() {
+      if (this.stopped) return;
+      requestAnimationFrame(() => this._tick());
+      const t = performance.now() * 0.001;
+      if (this.ship) {
+        if (!this.isDragging) this.dragRotY += 0.011;
+        this.ship.rotation.y = this.dragRotY;
+        this.ship.rotation.x = this.dragRotX + Math.sin(t * 1.4) * 0.08;
+        this.ship.position.y = Math.sin(t * 2.1) * 0.04;
+        animateShip(this.ship, t);
+      }
+      if (this.pedestalGroup) {
+        this.pedestalGroup.rotation.y = -t * 0.5;
+      }
+      if (this.renderer && this.scene && this.camera) {
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+  }
+
+  global.TBShips = {
+    AVATAR_MODELS,
+    buildShipMesh,
+    animateShip,
+    StudioShipViewer
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script>/* === src/engine/globe3d.js === */
 // ============================================================================
 // TERRA BREAKER 3D v4 — AAA 3D Globe Spectacle Engine
@@ -5970,81 +5837,11 @@ button, input, select {
     { id: 'magenta', hex: '#F43F8E', name: 'Magenta' }
   ];
 
-  function buildAvatarMesh(type, colorHex) {
-    const group = new THREE.Group();
-    const primaryMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(colorHex),
-      emissive: new THREE.Color(colorHex),
-      emissiveIntensity: 0.55,
-      metalness: 0.65,
-      roughness: 0.2
-    });
-    const darkMat = new THREE.MeshStandardMaterial({
-      color: 0x161c28,
-      metalness: 0.85,
-      roughness: 0.25
-    });
-    const glowMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(colorHex),
-      transparent: true,
-      opacity: 0.92
-    });
-
-    if (type === 'satellite') {
-      const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.044, 0), darkMat);
-      const wings = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.008, 0.05), primaryMat);
-      const dish = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.028, 12), primaryMat);
-      dish.position.y = -0.044;
-      group.add(body, wings, dish);
-    } else if (type === 'prism') {
-      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.056, 0), primaryMat);
-      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.007, 8, 28), glowMat);
-      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.005, 8, 24), darkMat);
-      ring2.rotation.x = Math.PI / 2;
-      group.add(core, ring1, ring2);
-    } else if (type === 'valkyrie') {
-      const hull = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.15, 4), darkMat);
-      hull.rotation.x = Math.PI / 2;
-      const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.01, 0.048), primaryMat);
-      wingL.position.set(0, 0, -0.015);
-      const podL = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.095, 8), primaryMat);
-      podL.rotation.x = Math.PI / 2;
-      podL.position.set(-0.062, 0, -0.015);
-      const podR = podL.clone();
-      podR.position.x = 0.062;
-      group.add(hull, wingL, podL, podR);
-    } else if (type === 'crown') {
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.13, 6), primaryMat);
-      const base = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 8, 24), glowMat);
-      base.rotation.x = Math.PI / 2;
-      base.position.y = -0.02;
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 12), darkMat);
-      orb.position.y = -0.02;
-      group.add(spire, base, orb);
-    } else {
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.155, 5), primaryMat);
-      nose.rotation.x = Math.PI / 2;
-      const delta = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.009, 0.068), darkMat);
-      delta.position.z = -0.025;
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.048, 0.052), primaryMat);
-      fin.position.set(0, 0.022, -0.035);
-      const thruster = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), glowMat);
-      thruster.position.z = -0.075;
-      group.add(nose, delta, fin, thruster);
+  function buildAvatarMesh(type, colorHex, scale = 0.28) {
+    if (global.TBShips && global.TBShips.buildShipMesh) {
+      return global.TBShips.buildShipMesh(type, colorHex, scale);
     }
-
-    const halo = new THREE.Mesh(
-      new THREE.RingGeometry(0.09, 0.104, 28),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(colorHex),
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.45
-      })
-    );
-    halo.rotation.x = Math.PI / 2;
-    group.add(halo);
-    return group;
+    return new THREE.Group();
   }
 
   class GlobeEngine {
@@ -7378,6 +7175,9 @@ button, input, select {
           av.barrelRoll -= step;
           av.mesh.rotateZ(step);
         }
+        if (global.TBShips && global.TBShips.animateShip) {
+          global.TBShips.animateShip(av.mesh, now * 0.001);
+        }
 
         // Update luminous engine ribbon trail
         if (av.trailLine) {
@@ -7540,7 +7340,7 @@ button, input, select {
   global.TBGlobe = {
     GLOBE_RADIUS,
     THEMES,
-    AVATAR_MODELS,
+    AVATAR_MODELS: (global.TBShips && global.TBShips.AVATAR_MODELS) || AVATAR_MODELS,
     PLAYER_COLORS,
     GlobeEngine,
     buildAvatarMesh
@@ -9325,9 +9125,9 @@ button, input, select {
 </script>
 <script>/* === src/ui/app-ui.js === */
 // ============================================================================
-// TERRA BREAKER 3D v3 — Clean Broadcast UI Controller
-// Handles 3D Hangar modal, Settings popover, 3-Tab 12-Mode Lobby, Focused HUD,
-// Slow Choreographed Esport Stingers, VERSUS 3-2-1 Intro & Score Roll-Up.
+// TERRA BREAKER 3D v5 PRIME — LoL Worlds / LEC Live TV Broadcast UI Controller
+// Interactive 360° 3D Hangar, Mini 3D Pilot Emblem, TV Top Scoreboard,
+// Screen-Change Broadcast Wipes, Live 3D VS Showdown & Replay Accuracy Graph!
 // ============================================================================
 (function (global) {
   'use strict';
@@ -9359,64 +9159,21 @@ button, input, select {
     return false;
   }
 
-  class AvatarPreview3D {
-    constructor(containerEl) {
-      this.container = containerEl;
-      if (!containerEl || typeof THREE === 'undefined') return;
-      this.scene = new THREE.Scene();
-      this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 10);
-      this.camera.position.set(0, 0.22, 0.54);
-      this.camera.lookAt(0, 0, 0);
-
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      this.renderer.setSize(200, 200);
-      containerEl.prepend(this.renderer.domElement);
-
-      const amb = new THREE.AmbientLight(0xffffff, 1.5);
-      const dir = new THREE.DirectionalLight(0xfff6e5, 1.3);
-      dir.position.set(2, 3, 2);
-      this.scene.add(amb, dir);
-
-      this.mesh = null;
-      this._tick();
-    }
-
-    setAvatar(type, colorHex) {
-      if (!this.scene) return;
-      if (this.mesh) this.scene.remove(this.mesh);
-      this.mesh = global.TBGlobe.buildAvatarMesh(type, colorHex);
-      this.mesh.scale.setScalar(1.9);
-      this.scene.add(this.mesh);
-    }
-
-    _tick() {
-      requestAnimationFrame(() => this._tick());
-      if (this.mesh) {
-        this.mesh.rotation.y += 0.015;
-        this.mesh.rotation.x = Math.sin(performance.now() * 0.0014) * 0.2;
-      }
-      if (this.renderer && this.scene && this.camera) {
-        this.renderer.render(this.scene, this.camera);
-      }
-    }
-  }
-
   class AppUI {
     constructor() {
       this.game = null;
       this.globe = null;
       this.sound = null;
-      this.avatarPreview = null;
+      this.hangarViewer = null;
+      this.miniShipViewer = null;
       this.vfx = null;
-      this._vsPreviewRenderers = [];
+      this._vsViewers = [];
       this.activeModeTab = 'popular';
+      this.lastPhase = 'MENU';
       this.emoteDrawerOpen = false;
       this.settingsOpen = false;
       this._empTimeout = null;
       this._revealCountdownInt = null;
-      this._stingerTimeout = null;
-      this._impactTimeout = null;
       this._vsTimers = [];
     }
 
@@ -9425,10 +9182,22 @@ button, input, select {
       this.globe = globe;
       this.sound = sound;
 
-      this.avatarPreview = new AvatarPreview3D(document.getElementById('avatar-preview-stage'));
+      // High-detail 3-Point Studio 3D Spacecraft Viewers (Interactive Hangar + Live Menu Badge!)
+      if (global.TBShips && global.TBShips.StudioShipViewer) {
+        this.hangarViewer = new global.TBShips.StudioShipViewer(
+          document.getElementById('avatar-preview-stage'),
+          { size: 270, interactive: true, pedestal: true }
+        );
+        this.miniShipViewer = new global.TBShips.StudioShipViewer(
+          document.getElementById('pilot-mini-3d'),
+          { size: 62, interactive: false, pedestal: false }
+        );
+      }
+
       if (global.TBVFX) {
         this.vfx = new global.TBVFX.EsportVFX(document.getElementById('vfx-esport-canvas'));
       }
+
       this._renderPilotCustomizers();
       this.syncProfileInputs(game.profile);
       this._renderEmoteDrawer();
@@ -9439,10 +9208,11 @@ button, input, select {
 
     _renderPilotCustomizers() {
       const avRow = document.getElementById('avatar-chips');
+      const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
       if (avRow) {
-        avRow.innerHTML = global.TBGlobe.AVATAR_MODELS.map(
-          (a) => `<button type="button" class="pill-opt" data-avatar="${a.id}" title="${escHtml(a.desc)}">${escHtml(a.name)}</button>`
-        ).join('');
+        avRow.innerHTML = models
+          .map((a) => `<button type="button" class="pill-opt" data-avatar="${a.id}">${escHtml(a.name)}</button>`)
+          .join('');
         avRow.querySelectorAll('[data-avatar]').forEach((btn) => {
           btn.addEventListener('click', () => {
             this.sound.playClick();
@@ -9472,18 +9242,16 @@ button, input, select {
       if (nameInput && document.activeElement !== nameInput) {
         nameInput.value = profile.name || '';
       }
-      const displayName = profile.name && profile.name.trim() ? profile.name.trim() : 'Définir un pseudo…';
+      const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
+      const avObj = models.find((a) => a.id === profile.avatar) || models[0];
+      const displayName = profile.name && profile.name.trim() ? profile.name.trim() : 'PILOTE';
+
       const pillName = document.getElementById('pilot-pill-name');
       const pillSub = document.getElementById('pilot-pill-sub');
-      const pillDot = document.getElementById('pilot-pill-dot');
-      const avObj = global.TBGlobe.AVATAR_MODELS.find((a) => a.id === profile.avatar) || global.TBGlobe.AVATAR_MODELS[0];
-
+      const pilotPlate = document.getElementById('pilot-plate');
       if (pillName) pillName.textContent = displayName;
-      if (pillSub) pillSub.textContent = `Vaisseau : ${avObj.name}`;
-      if (pillDot) {
-        pillDot.style.setProperty('--pilot-color', profile.color || '#CCFF00');
-        pillDot.textContent = (displayName[0] || 'P').toUpperCase();
-      }
+      if (pillSub) pillSub.textContent = avObj.name;
+      if (pilotPlate) pilotPlate.style.setProperty('--pilot-color', profile.color || '#E6C167');
 
       document.querySelectorAll('#avatar-chips [data-avatar]').forEach((b) => {
         b.classList.toggle('active', b.dataset.avatar === profile.avatar);
@@ -9491,11 +9259,14 @@ button, input, select {
       document.querySelectorAll('#color-swatches [data-color]').forEach((b) => {
         b.classList.toggle('active', b.dataset.color === profile.color);
       });
+
       const avLabel = document.getElementById('avatar-stage-label');
+      const avDesc = document.getElementById('avatar-desc');
       if (avLabel) avLabel.textContent = avObj.name;
-      if (this.avatarPreview) {
-        this.avatarPreview.setAvatar(profile.avatar || 'interceptor', profile.color || '#CCFF00');
-      }
+      if (avDesc) avDesc.textContent = avObj.desc || '';
+
+      if (this.hangarViewer) this.hangarViewer.setShip(profile.avatar || 'interceptor', profile.color || '#CCFF00');
+      if (this.miniShipViewer) this.miniShipViewer.setShip(profile.avatar || 'interceptor', profile.color || '#CCFF00');
     }
 
     _renderEmoteDrawer() {
@@ -9505,7 +9276,7 @@ button, input, select {
         (em, idx) => `
         <button type="button" class="emote-btn" data-emote="${em.id}">
           <span class="emote-lbl" style="color:${em.accent}">${escHtml(em.icon)} ${escHtml(em.label)}</span>
-          <span style="font-size:10px;color:var(--ink-dim)">[${idx + 1}]</span>
+          <span style="font-family:var(--font-mono);font-size:9px;color:var(--ink-dim)">[${idx + 1}]</span>
         </button>`
       ).join('');
       drawer.querySelectorAll('[data-emote]').forEach((btn) => {
@@ -9518,7 +9289,6 @@ button, input, select {
     }
 
     _bindDOMEvents() {
-      // Hangar 3D Modal open/close
       const hangarModal = document.getElementById('hangar-modal-backdrop');
       const openHangar = () => {
         this.sound.playClick();
@@ -9531,9 +9301,7 @@ button, input, select {
       document.getElementById('btn-open-hangar')?.addEventListener('click', openHangar);
       document.getElementById('btn-close-hangar')?.addEventListener('click', closeHangar);
       document.getElementById('btn-save-hangar')?.addEventListener('click', closeHangar);
-      hangarModal?.addEventListener('click', (e) => {
-        if (e.target === hangarModal) closeHangar();
-      });
+      hangarModal?.addEventListener('click', (e) => { if (e.target === hangarModal) closeHangar(); });
 
       const nameInput = document.getElementById('player-name-input');
       nameInput?.addEventListener('input', () => {
@@ -9541,7 +9309,6 @@ button, input, select {
         this.syncProfileInputs(this.game.profile);
       });
 
-      // Settings popover
       const setPop = document.getElementById('settings-popover');
       document.getElementById('btn-open-settings')?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -9563,24 +9330,21 @@ button, input, select {
           this._syncSettingsUI();
         });
       });
-
       document.getElementById('btn-toggle-clouds')?.addEventListener('click', () => {
         this.sound.playClick();
         this.globe.setClouds(!this.globe.cloudsEnabled);
         this._syncSettingsUI();
       });
-
       document.getElementById('btn-toggle-mute')?.addEventListener('click', () => {
         this.sound.toggleMute();
         this._syncSettingsUI();
       });
 
-      // Create Room
       const createBtn = document.getElementById('btn-create-room');
       createBtn?.addEventListener('click', async () => {
         createBtn.disabled = true;
         const prev = createBtn.textContent;
-        createBtn.textContent = 'Ouverture…';
+        createBtn.textContent = 'OUVERTURE…';
         try {
           await this.game.createMultiplayerRoom();
         } catch (err) {
@@ -9591,10 +9355,8 @@ button, input, select {
         }
       });
 
-      // Solo Arena
       document.getElementById('btn-solo-arena')?.addEventListener('click', () => this.game.startSoloArena());
 
-      // Join by code
       const joinBtn = document.getElementById('btn-join-code');
       const codeInput = document.getElementById('join-code-input');
       const doJoin = async () => {
@@ -9615,14 +9377,13 @@ button, input, select {
       joinBtn?.addEventListener('click', doJoin);
       codeInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') doJoin(); });
 
-      // Copy code
       const copyBtn = document.getElementById('btn-copy-code');
       copyBtn?.addEventListener('click', () => {
         const code = this.game.state.code;
         if (!code) return;
         copyTextSafe(code);
         this.sound.playClick();
-        copyBtn.textContent = '✓ Copié';
+        copyBtn.textContent = '✓ COPIÉ';
         this.showToast(`Code ${code} copié !`, 'success');
         setTimeout(() => { copyBtn.textContent = 'Copier'; }, 1800);
       });
@@ -9635,7 +9396,6 @@ button, input, select {
         this.globe.resetOverview();
       });
 
-      // Collapse question dock
       const collapseBtn = document.getElementById('btn-collapse-q');
       collapseBtn?.addEventListener('click', () => {
         const card = document.getElementById('question-card');
@@ -9644,12 +9404,10 @@ button, input, select {
         collapseBtn.textContent = c ? 'Afficher' : 'Masquer';
       });
 
-      // Powerups
       document.querySelectorAll('[data-powerup]').forEach((btn) => {
         btn.addEventListener('click', () => this.game.activatePowerup(btn.dataset.powerup));
       });
 
-      // Emotes drawer
       const emoteToggle = document.getElementById('btn-emote-toggle');
       const emoteDrawer = document.getElementById('emote-drawer');
       emoteToggle?.addEventListener('click', (e) => {
@@ -9659,15 +9417,13 @@ button, input, select {
         emoteDrawer.classList.toggle('hidden', !this.emoteDrawerOpen);
       });
 
-      // Reveal next
       const nextBtn = document.getElementById('btn-reveal-next');
       nextBtn?.addEventListener('click', () => {
         this.game.readyForNextRound();
         nextBtn.disabled = true;
-        nextBtn.textContent = '✓ Prêt';
+        nextBtn.textContent = '✓ PRÊT';
       });
 
-      // Game Over buttons
       document.getElementById('btn-go-rematch')?.addEventListener('click', () => this.game.startMatch());
       document.getElementById('btn-go-lobby')?.addEventListener('click', () => this.game.returnToLobbyInRoom());
       document.getElementById('btn-go-leave')?.addEventListener('click', () => this.game.leaveCurrentRoom());
@@ -9722,9 +9478,6 @@ button, input, select {
       }
     }
 
-    // =========================================================================
-    // NETWORK & ROOM DISCOVERY
-    // =========================================================================
     setNetStatus(state, text) {
       const pill = document.getElementById('net-status-pill');
       const txt = document.getElementById('net-status-text');
@@ -9756,10 +9509,10 @@ button, input, select {
           (r) => `
           <div class="room-row">
             <div>
-              <div class="room-row-name">Salon de ${escHtml(r.hostName)} <span style="color:var(--volt);font-family:var(--font-mono)">[${escHtml(r.code)}]</span></div>
+              <div class="room-row-name">${escHtml(r.hostName)} <span style="color:var(--gold);font-family:var(--font-mono);font-size:13px">[${escHtml(r.code)}]</span></div>
               <div class="room-row-meta">${escHtml(r.mode)} • ${r.playersCount}/${r.maxPlayers} joueurs</div>
             </div>
-            <button type="button" class="btn-volt" style="height:34px;font-size:14px;padding:0 12px" data-join-code="${escHtml(r.code)}" ${r.inGame || r.playersCount >= r.maxPlayers ? 'disabled' : ''}>
+            <button type="button" class="btn-gold" style="height:34px;font-size:14px;padding:0 12px" data-join-code="${escHtml(r.code)}" ${r.inGame || r.playersCount >= r.maxPlayers ? 'disabled' : ''}>
               ${r.inGame ? 'En cours' : 'Rejoindre'}
             </button>
           </div>`
@@ -9781,34 +9534,74 @@ button, input, select {
       });
     }
 
-    updateHoverCoords() {
-      // Intentionally kept clean (no noisy coordinate telemetry spam during gameplay!)
-    }
+    updateHoverCoords() {}
 
     // =========================================================================
-    // STATE TRANSITIONS
+    // STATE TRANSITIONS WITH BREATHTAKING TV SCREEN-CHANGE BROADCAST WIPES!!
     // =========================================================================
     onStateUpdate(state, myId) {
-      const show = (id, cond) => {
-        const el = document.getElementById(id);
-        if (el) el.classList.toggle('hidden', !cond);
+      const prevPhase = this.lastPhase;
+      const nextPhase = state.phase;
+      this.lastPhase = nextPhase;
+
+      const applyScreens = () => {
+        const show = (id, cond) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', !cond);
+        };
+        const inMenu = nextPhase === 'MENU';
+        const inLobby = nextPhase === 'LOBBY';
+        const inMatch = nextPhase === 'PLAYING' || nextPhase === 'REVEAL' || nextPhase === 'INTRO';
+        const inGameOver = nextPhase === 'GAMEOVER';
+
+        show('screen-menu', inMenu);
+        show('screen-lobby', inLobby);
+        show('tv-ticker-bar', inMenu || inLobby);
+        show('screen-hud', inMatch);
+        show('screen-gameover', inGameOver);
+        show('boss-border-pulse', nextPhase === 'PLAYING' && state.isBoss);
+        show('btn-leave-hud', inMatch);
+
+        if (inLobby) this._renderLobby(state, myId);
+        if (inMatch) this.updateScoreboardOnly(state, myId);
+        if (!inGameOver && this.vfx) this.vfx.setVictoryCelebration(false);
       };
 
-      const inMenu = state.phase === 'MENU';
-      const inLobby = state.phase === 'LOBBY';
-      const inMatch = state.phase === 'PLAYING' || state.phase === 'REVEAL' || state.phase === 'INTRO';
-      const inGameOver = state.phase === 'GAMEOVER';
+      // Fire Championship TV Broadcast Screen Wipe on major screen changes!
+      if (this.vfx && prevPhase !== nextPhase) {
+        if (prevPhase === 'MENU' && nextPhase === 'LOBBY') {
+          this.sound.playStinger(false);
+          this.vfx.playScreenTransition({
+            label: state.code === 'SOLO' ? 'SOLO ARENA' : `SALON ${state.code}`,
+            sub: 'DÉPLOIEMENT OFFICIEL',
+            color: '#E6C167',
+            onMidpoint: applyScreens
+          });
+          return;
+        }
+        if ((prevPhase === 'LOBBY' || prevPhase === 'GAMEOVER' || prevPhase === 'PLAYING' || prevPhase === 'REVEAL') && nextPhase === 'MENU') {
+          this.sound.playStinger(false);
+          this.vfx.playScreenTransition({
+            label: 'TERRA BREAKER',
+            sub: 'STUDIO PRINCIPAL',
+            color: '#E6C167',
+            onMidpoint: applyScreens
+          });
+          return;
+        }
+        if (prevPhase === 'GAMEOVER' && nextPhase === 'LOBBY') {
+          this.sound.playStinger(false);
+          this.vfx.playScreenTransition({
+            label: 'RETOUR SALON',
+            sub: 'NOUVELLE RENCONTRE',
+            color: '#00F0FF',
+            onMidpoint: applyScreens
+          });
+          return;
+        }
+      }
 
-      show('screen-menu', inMenu);
-      show('screen-lobby', inLobby);
-      show('screen-hud', inMatch);
-      show('screen-gameover', inGameOver);
-      show('boss-border-pulse', state.phase === 'PLAYING' && state.isBoss);
-      show('btn-leave-hud', inMatch);
-
-      if (inLobby) this._renderLobby(state, myId);
-      if (inMatch) this.updateScoreboardOnly(state, myId);
-      if (!inGameOver && this.vfx) this.vfx.setVictoryCelebration(false);
+      applyScreens();
     }
 
     _renderLobby(state, myId) {
@@ -9816,29 +9609,28 @@ button, input, select {
       document.getElementById('lobby-room-code').textContent = state.code || '----';
       document.getElementById('btn-copy-code').classList.toggle('hidden', state.code === 'SOLO');
 
-      // Sync active tab to selected mode's category if guest
       const currentModeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode);
       if (!isHost && currentModeObj) this.activeModeTab = currentModeObj.category;
 
-      // Roster
+      const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
       const rosterEl = document.getElementById('lobby-roster');
-      const slots = state.players.map(
-        (p) => `
-        <div class="roster-slot" style="--slot-color:${escHtml(p.color)}">
-          <div>
-            <div class="roster-name">${escHtml(p.name)} ${p.id === myId ? '<span style="color:var(--ink-dim);font-size:12px">(Vous)</span>' : ''}</div>
-            <div class="roster-sub">${escHtml((p.avatar || 'interceptor').toUpperCase())}</div>
-          </div>
-          ${p.isHost ? '<span class="host-badge">HÔTE</span>' : '<span class="roster-sub">Prêt</span>'}
-        </div>`
-      );
+      const slots = state.players.map((p) => {
+        const avName = (models.find((m) => m.id === p.avatar) || models[0]).name;
+        return `
+          <div class="roster-slot" style="--slot-color:${escHtml(p.color)}">
+            <div>
+              <div class="roster-name">${escHtml(p.name)} ${p.id === myId ? '<span style="color:var(--ink-dim);font-size:12px">(Vous)</span>' : ''}</div>
+              <div class="roster-sub">${escHtml(avName)}</div>
+            </div>
+            ${p.isHost ? '<span class="host-badge">HÔTE</span>' : '<span class="roster-sub" style="color:var(--volt)">PRÊT</span>'}
+          </div>`;
+      });
       const maxSlots = Math.max(state.players.length, state.settings.maxPlayers);
       for (let i = state.players.length; i < maxSlots; i++) {
-        slots.push(`<div class="roster-slot empty">Place ${i + 1} — En attente d'un joueur…</div>`);
+        slots.push(`<div class="roster-slot empty">PLACE ${i + 1} — EN ATTENTE D'UN ADVERSAIRE…</div>`);
       }
       rosterEl.innerHTML = slots.join('');
 
-      // 3-Tab Mode Category Bar
       const tabsEl = document.getElementById('lobby-mode-tabs');
       tabsEl.innerHTML = global.TBDeck.MODE_CATEGORIES.map(
         (cat) => `<button type="button" class="mode-tab ${this.activeModeTab === cat.id ? 'active' : ''}" data-cat="${cat.id}">${escHtml(cat.label)}</button>`
@@ -9851,7 +9643,6 @@ button, input, select {
         });
       });
 
-      // 4 Clean Mode Cards for active tab
       const modesEl = document.getElementById('lobby-modes-grid');
       const visibleModes = global.TBDeck.GAME_MODES.filter((m) => m.category === this.activeModeTab);
       modesEl.innerHTML = visibleModes
@@ -9870,7 +9661,6 @@ button, input, select {
         });
       }
 
-      // Settings Strip
       const setEl = document.getElementById('lobby-settings-grid');
       const ruleType = currentModeObj ? currentModeObj.ruleType : 'score';
       const dis = isHost ? '' : 'disabled';
@@ -9880,21 +9670,21 @@ button, input, select {
         goalHtml = `<div>
           <span class="set-label">Points de vie</span>
           <div class="pill-group">
-            ${[4000, 6000, 10000].map((v) => `<button type="button" class="pill-opt ${state.settings.startHp === v ? 'active' : ''}" data-set="startHp" data-val="${v}" ${dis}>${v / 1000}k HP</button>`).join('')}
+            ${[4000, 6000, 10000].map((v) => `<button type="button" class="pill-opt ${state.settings.startHp === v ? 'active' : ''}" data-set="startHp" data-val="${v}" ${dis}>${v / 1000}K HP</button>`).join('')}
           </div>
         </div>`;
       } else if (ruleType === 'duel') {
         goalHtml = `<div>
           <span class="set-label">Manches gagnantes</span>
           <div class="pill-group">
-            ${[3, 5, 7].map((v) => `<button type="button" class="pill-opt ${state.settings.roundsToWin === v ? 'active' : ''}" data-set="roundsToWin" data-val="${v}" ${dis}>${v} victoires</button>`).join('')}
+            ${[3, 5, 7].map((v) => `<button type="button" class="pill-opt ${state.settings.roundsToWin === v ? 'active' : ''}" data-set="roundsToWin" data-val="${v}" ${dis}>BO${v * 2 - 1} (${v})</button>`).join('')}
           </div>
         </div>`;
       } else {
         goalHtml = `<div>
-          <span class="set-label">Objectif de points</span>
+          <span class="set-label">Objectif score</span>
           <div class="pill-group">
-            ${[5000, 10000, 15000, 20000].map((v) => `<button type="button" class="pill-opt ${state.settings.targetScore === v ? 'active' : ''}" data-set="targetScore" data-val="${v}" ${dis}>${v / 1000}k</button>`).join('')}
+            ${[5000, 10000, 15000, 20000].map((v) => `<button type="button" class="pill-opt ${state.settings.targetScore === v ? 'active' : ''}" data-set="targetScore" data-val="${v}" ${dis}>${v / 1000}K</button>`).join('')}
           </div>
         </div>`;
       }
@@ -9956,53 +9746,85 @@ button, input, select {
     }
 
     // =========================================================================
-    // FOCUSED IN-GAME HUD
+    // AUTHENTIC LoL WORLDS / LEC TELEVISION SCOREBOARD (TOP CENTER!)
     // =========================================================================
     updateScoreboardOnly(state, myId) {
-      const sb = document.getElementById('broadcast-scoreboard');
-      if (!sb) return;
+      const wrap = document.getElementById('tv-scoreboard-wrap');
+      if (!wrap) return;
       const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode) || global.TBDeck.GAME_MODES[0];
       const ruleType = modeObj.ruleType;
 
-      const sorted = [...state.players].sort((a, b) =>
-        ruleType === 'survival'
-          ? b.hp - a.hp || b.score - a.score
-          : ruleType === 'duel'
-            ? b.roundWins - a.roundWins || b.score - a.score
-            : b.score - a.score
-      );
+      const prevTimerTxt = document.getElementById('tv-crest-timer')?.textContent || state.roundDurationSec.toFixed(1);
+      const roundLabel = state.isBoss ? `BOSS M${String(state.roundNum).padStart(2, '0')}` : `MANCHE ${String(state.roundNum).padStart(2, '0')}`;
 
-      sb.innerHTML = sorted
-        .map((p) => {
-          let pct = 0, valTxt = '', goalTxt = '';
-          if (ruleType === 'survival') {
-            pct = Math.max(0, Math.min(100, (p.hp / (p.maxHp || 6000)) * 100));
-            valTxt = `${p.hp.toLocaleString('fr-FR')} HP`;
-            goalTxt = `Zone ×${state.zoneMult}`;
-          } else if (ruleType === 'duel') {
-            pct = Math.max(0, Math.min(100, (p.roundWins / (state.settings.roundsToWin || 5)) * 100));
-            valTxt = `${p.roundWins} / ${state.settings.roundsToWin}`;
-            goalTxt = 'manches';
-          } else {
-            pct = Math.max(0, Math.min(100, (p.score / (state.settings.targetScore || 10000)) * 100));
-            valTxt = `${p.score.toLocaleString('fr-FR')} pts`;
-            goalTxt = `/ ${state.settings.targetScore / 1000}k`;
+      const formatVal = (p) => {
+        if (ruleType === 'survival') return `${p.hp.toLocaleString('fr-FR')} HP`;
+        if (ruleType === 'duel') return `${p.roundWins} — ${state.settings.roundsToWin}`;
+        return `${p.score.toLocaleString('fr-FR')}`;
+      };
+      const formatPct = (p) => {
+        if (ruleType === 'survival') return Math.max(0, Math.min(100, (p.hp / (p.maxHp || 6000)) * 100));
+        if (ruleType === 'duel') return Math.max(0, Math.min(100, (p.roundWins / (state.settings.roundsToWin || 5)) * 100));
+        return Math.max(0, Math.min(100, (p.score / (state.settings.targetScore || 10000)) * 100));
+      };
+      const renderPipsOrBar = (p) => {
+        if (ruleType === 'duel') {
+          const total = state.settings.roundsToWin || 5;
+          let pips = '';
+          for (let i = 0; i < total; i++) {
+            pips += `<span class="tv-pip ${i < p.roundWins ? 'filled' : ''}"></span>`;
           }
-          return `
-            <div class="sb-card ${p.id === myId ? 'is-me' : ''} ${!p.alive ? 'is-dead' : ''}" style="--p-color:${escHtml(p.color)}">
-              <div class="sb-row-top">
-                <span class="sb-name">${escHtml(p.name)}</span>
-                <div class="sb-status">
-                  ${p.streak >= 2 ? `<span style="color:var(--gold)">🔥${p.streak}</span>` : ''}
-                  ${p.hasGuessed ? `<span class="sb-lock-dot">✓</span>` : ''}
-                  ${!p.alive ? `<span style="color:var(--magenta)">KO</span>` : ''}
+          return `<div class="tv-pips">${pips}</div>`;
+        }
+        return `<div class="tv-pbar"><div class="tv-pbar-fill" style="width:${formatPct(p)}%"></div></div>`;
+      };
+
+      const renderWing = (p, side) => `
+        <div class="tv-team-wing ${side} ${!p.alive ? 'is-dead' : ''}" style="--p-color:${escHtml(p.color)}">
+          <div class="tv-wing-row">
+            <span class="tv-pname">${escHtml(p.name)} ${p.streak >= 2 ? `<span style="color:var(--gold);font-size:14px">🔥${p.streak}</span>` : ''}</span>
+            <div style="display:flex;align-items:center;gap:6px">
+              ${p.hasGuessed ? `<span class="tv-lock-tag">✓ PRÊT</span>` : ''}
+              ${!p.alive ? `<span class="tv-lock-tag" style="background:var(--crimson);color:#fff">KO</span>` : ''}
+              <span class="tv-pscore">${formatVal(p)}</span>
+            </div>
+          </div>
+          ${renderPipsOrBar(p)}
+        </div>`;
+
+      const centerCrest = `
+        <div class="tv-center-crest">
+          <div class="tv-crest-round">${escHtml(roundLabel)}</div>
+          <div id="tv-crest-timer" class="tv-crest-timer">${escHtml(prevTimerTxt)}</div>
+        </div>`;
+
+      if (state.players.length === 2) {
+        // Classic Iconic LoL Worlds Blue vs Red TV Broadcast Header!
+        wrap.innerHTML = `<div class="tv-scoreboard">${renderWing(state.players[0], 'left')}${centerCrest}${renderWing(state.players[1], 'right')}</div>`;
+      } else if (state.players.length === 1) {
+        wrap.innerHTML = `<div class="tv-scoreboard">${renderWing(state.players[0], 'left')}${centerCrest}</div>`;
+      } else {
+        // 3–5 Players Championship FFA Header!
+        const sorted = [...state.players].sort((a, b) =>
+          ruleType === 'survival' ? b.hp - a.hp : ruleType === 'duel' ? b.roundWins - a.roundWins : b.score - a.score
+        );
+        wrap.innerHTML = `
+          <div class="tv-scoreboard">${centerCrest}</div>
+          <div class="tv-multi-row">
+            ${sorted
+              .map(
+                (p) => `
+              <div class="tv-mini-card" style="--p-color:${escHtml(p.color)};opacity:${p.alive ? 1 : 0.4}">
+                <div class="tv-wing-row">
+                  <span style="font-family:var(--font-display);font-weight:900;font-size:16px;text-transform:uppercase">${escHtml(p.name)}</span>
+                  <span style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:${escHtml(p.color)}">${p.hasGuessed ? '✓ ' : ''}${formatVal(p)}</span>
                 </div>
-              </div>
-              <div class="sb-val"><span>${valTxt}</span><small>${goalTxt}</small></div>
-              <div class="sb-progress"><div class="sb-progress-fill" style="width:${pct}%"></div></div>
-            </div>`;
-        })
-        .join('');
+                <div class="tv-pbar" style="height:3px;margin-top:4px"><div class="tv-pbar-fill" style="width:${formatPct(p)}%"></div></div>
+              </div>`
+              )
+              .join('')}
+          </div>`;
+      }
     }
 
     onRoundStart(state, myId) {
@@ -10018,7 +9840,6 @@ button, input, select {
       document.getElementById('btn-collapse-q').textContent = 'Masquer';
 
       const diffInfo = global.TBDeck.DIFF_LABELS[q.diff] || global.TBDeck.DIFF_LABELS[1];
-      document.getElementById('q-round-tag').textContent = `MANCHE ${String(state.roundNum).padStart(2, '0')}`;
       document.getElementById('q-cat-tag').textContent = q.typeLabel;
       const diffEl = document.getElementById('q-diff-tag');
       diffEl.textContent = `${diffInfo.label} ${diffInfo.mult}`;
@@ -10029,9 +9850,13 @@ button, input, select {
       titleEl.textContent = q.promptTitle;
       titleEl.classList.toggle('is-riddle', q.type === 'ENIGMA' || q.promptTitle.length > 32);
       document.getElementById('q-sub').textContent = q.promptSub || '';
-      document.getElementById('q-timer-num').textContent = state.roundDurationSec.toFixed(1);
-      document.getElementById('q-timer-fill').style.width = '100%';
 
+      const crestTimer = document.getElementById('tv-crest-timer');
+      if (crestTimer) {
+        crestTimer.textContent = state.roundDurationSec.toFixed(1);
+        crestTimer.classList.remove('urgent', 'cryo');
+      }
+      document.getElementById('q-timer-fill').style.width = '100%';
       document.getElementById('q-hint-box').classList.add('hidden');
       document.getElementById('waiting-lock-banner').classList.add('hidden');
 
@@ -10050,7 +9875,7 @@ button, input, select {
         mediaSlot.innerHTML = `
           <div class="q-photo-frame" id="q-photo-trigger">
             <img class="q-photo-img" src="${escHtml(q.photo)}" alt="Photo" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
-            <span class="q-zoom-pill">🔍 Agrandir</span>
+            <span class="q-zoom-pill">🔍 ZOOM</span>
           </div>`;
         document.getElementById('q-photo-trigger')?.addEventListener('click', () => this._openLightbox(q.photo));
       } else if (q.type === 'SILHOUETTE' && q.countryId) {
@@ -10092,12 +9917,12 @@ button, input, select {
     showWaitingLockBanner(timeSec) {
       const el = document.getElementById('waiting-lock-banner');
       if (!el) return;
-      el.innerHTML = `<span>✓ Réponse verrouillée (${timeSec.toFixed(1)}s)</span><span>En attente des autres…</span>`;
+      el.innerHTML = `<span>✓ TIR VERROUILLÉ (${timeSec.toFixed(1)}s)</span><span>EN ATTENTE DES ADVERSAIRES…</span>`;
       el.classList.remove('hidden');
     }
 
     updateRoundTimer(remainSec, pct, cryoActive) {
-      const numEl = document.getElementById('q-timer-num');
+      const numEl = document.getElementById('tv-crest-timer');
       const fillEl = document.getElementById('q-timer-fill');
       const urgent = remainSec <= 4.0 && !cryoActive;
       if (numEl) {
@@ -10142,9 +9967,15 @@ button, input, select {
 
     onRoundReveal(state, myId, revealSec) {
       this.onStateUpdate(state, myId);
-      // Gracefully hide Question Card & Bottom Dock so 100% of the 3D Globe shines!
+      if (this.vfx) this.vfx.playReplayCut();
+
       document.getElementById('question-card')?.classList.add('is-hidden-up');
       document.getElementById('bottom-dock')?.classList.add('is-hidden');
+      const crestTimer = document.getElementById('tv-crest-timer');
+      if (crestTimer) {
+        crestTimer.textContent = 'REPLAY';
+        crestTimer.classList.remove('urgent', 'cryo');
+      }
 
       const q = state.question;
       const panel = document.getElementById('reveal-panel');
@@ -10166,43 +9997,54 @@ button, input, select {
       const isDuel = modeObj.ruleType === 'duel';
 
       const rowsEl = document.getElementById('reveal-rows');
+      const maxPts = Math.max(1000, ...(state.revealResults || []).map((r) => r.points));
+
       rowsEl.innerHTML = (state.revealResults || [])
         .map((r, i) => {
           const distStr = r.timedOut
             ? 'Temps écoulé'
             : r.bullseye
-              ? '🎯 Bullseye (0 km)'
+              ? '🎯 BULLSEYE (0 km)'
               : `${Math.round(r.distKm).toLocaleString('fr-FR')} km`;
+          const barPct = r.timedOut ? 0 : r.bullseye ? 100 : Math.max(4, Math.min(96, Math.round((r.points / maxPts) * 100)));
           return `
             <div class="reveal-row" style="--r-color:${escHtml(r.color)}">
               <div>
-                <div class="reveal-pname">${escHtml(r.name)} ${r.wonRound && isDuel ? '<span style="color:var(--volt);font-size:12px">★ +1 MANCHE</span>' : ''}</div>
+                <div class="reveal-pname">${escHtml(r.name)} ${r.wonRound && isDuel ? '<span style="color:var(--gold);font-size:12px">★ +1</span>' : ''}</div>
                 <div class="reveal-pdist">${distStr} • ${r.timeTakenSec.toFixed(1)}s</div>
               </div>
+              <div class="reveal-graph-track">
+                <div class="reveal-graph-bar" data-bar-pct="${barPct}" id="rgraph-${i}"></div>
+              </div>
               <div>
-                <div class="reveal-ppts" data-rollup="${r.points}" id="rollup-pts-${i}">+0</div>
+                <div class="reveal-ppts" id="rollup-pts-${i}">+0</div>
                 ${isSurvival && r.hpDelta < 0 ? `<div class="reveal-php">${r.hpDelta} HP</div>` : ''}
               </div>
             </div>`;
         })
         .join('');
 
-      // Smooth broadcast score count-up animation!
-      (state.revealResults || []).forEach((r, i) => {
-        const el = document.getElementById(`rollup-pts-${i}`);
-        if (!el || r.points <= 0) {
-          if (el) el.textContent = '+0';
-          return;
-        }
-        const t0 = performance.now();
-        const dur = 850;
-        const step = (now) => {
-          const p = Math.min(1, (now - t0) / dur);
-          const eased = 1 - Math.pow(1 - p, 3);
-          el.textContent = '+' + Math.round(eased * r.points).toLocaleString('fr-FR');
-          if (p < 1) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
+      // Animate LoL-style Accuracy Graph Bars + Count-Up Score Rollers!
+      requestAnimationFrame(() => {
+        (state.revealResults || []).forEach((r, i) => {
+          const bar = document.getElementById(`rgraph-${i}`);
+          if (bar) bar.style.width = bar.dataset.barPct + '%';
+
+          const el = document.getElementById(`rollup-pts-${i}`);
+          if (!el || r.points <= 0) {
+            if (el) el.textContent = '+0';
+            return;
+          }
+          const t0 = performance.now();
+          const dur = 950;
+          const step = (now) => {
+            const p = Math.min(1, (now - t0) / dur);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = '+' + Math.round(eased * r.points).toLocaleString('fr-FR');
+            if (p < 1) requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        });
       });
 
       const nextBtn = document.getElementById('btn-reveal-next');
@@ -10230,13 +10072,13 @@ button, input, select {
       const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode) || global.TBDeck.GAME_MODES[0];
       const ruleType = modeObj.ruleType;
 
-      document.getElementById('go-kicker').textContent = `${modeObj.name} • ${state.roundNum} MANCHES`;
+      document.getElementById('go-kicker').textContent = `GRANDES FINALES // ${modeObj.name} • ${state.roundNum} MANCHES`;
       document.getElementById('go-winner').textContent =
         winners.length === 1
-          ? `VICTOIRE DE ${winners[0].name}`
+          ? `CHAMPION : ${winners[0].name}`
           : winners.length > 1
             ? `ÉGALITÉ : ${winners.map((w) => w.name).join(' & ')}`
-            : 'PARTIE TERMINÉE';
+            : 'FIN DE RENCONTRE';
 
       document.getElementById('go-table').innerHTML = summary
         .map((s, idx) => {
@@ -10251,10 +10093,10 @@ button, input, select {
             <div class="go-row" style="--g-color:${escHtml(s.color)}">
               <div class="go-rank">#${idx + 1}</div>
               <div>
-                <div style="font-family:var(--font-display);font-weight:900;font-size:24px;text-transform:uppercase">${escHtml(s.name)}</div>
+                <div style="font-family:var(--font-display);font-weight:900;font-style:italic;font-size:26px;text-transform:uppercase">${escHtml(s.name)}</div>
                 <div class="go-stat-lbl">${s.id === myId ? 'Vous' : 'Adversaire'}</div>
               </div>
-              <div><div class="go-stat-lbl">${mainLbl}</div><div class="go-stat-val" style="color:var(--volt)">${mainVal}</div></div>
+              <div><div class="go-stat-lbl">${mainLbl}</div><div class="go-stat-val" style="color:var(--gold-bright)">${mainVal}</div></div>
               <div><div class="go-stat-lbl">Bullseyes</div><div class="go-stat-val">${s.bullseyes}</div></div>
               <div><div class="go-stat-lbl">Meilleur tir</div><div class="go-stat-val">${s.bestDistKm == null ? '—' : s.bestDistKm === 0 ? '0 km' : `${s.bestDistKm} km`}</div></div>
               <div><div class="go-stat-lbl">Série max</div><div class="go-stat-val">🔥 ×${s.maxStreak}</div></div>
@@ -10267,29 +10109,24 @@ button, input, select {
       document.getElementById('go-guest-note').classList.toggle('hidden', isHost);
 
       if (this.vfx) {
-        const winColor = winners.length > 0 ? winners[0].color : '#CCFF00';
+        const winColor = winners.length > 0 ? winners[0].color : '#E6C167';
         this.vfx.setVictoryCelebration(true, winColor);
       }
     }
 
     // =========================================================================
-    // AAA 60FPS ESPORT BROADCAST VFX (STINGERS, 3D VS SHOWDOWN, FINISHERS)
+    // 60FPS TV ESPORT STINGERS, LIVE 3D VS SHOWDOWN & FINISHERS
     // =========================================================================
     playStinger(mainText, kickerText, isSpecial = false) {
-      if (this.vfx) {
-        this.vfx.playStinger({ mainText, kickerText, isSpecial });
-      }
+      if (this.vfx) this.vfx.playStinger({ mainText, kickerText, isSpecial });
       if (this.globe && this.globe.triggerShake) {
         setTimeout(() => this.globe.triggerShake(isSpecial ? 0.045 : 0.025, 0.34), 460);
       }
     }
 
-    _disposeVsRenderers() {
-      for (const r of this._vsPreviewRenderers) {
-        r.stopped = true;
-        try { r.renderer.dispose(); } catch {}
-      }
-      this._vsPreviewRenderers = [];
+    _disposeVsViewers() {
+      for (const v of this._vsViewers) v.dispose();
+      this._vsViewers = [];
     }
 
     playVersusIntro({ players, settings }) {
@@ -10297,67 +10134,46 @@ button, input, select {
       if (!ov) return;
       this._vsTimers.forEach((t) => clearTimeout(t));
       this._vsTimers = [];
-      this._disposeVsRenderers();
+      this._disposeVsViewers();
 
       const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === settings.mode);
       const regObj = global.TBDeck.REGION_FILTERS.find((r) => r.id === settings.region);
       document.getElementById('vs-kicker').textContent =
-        settings.region && settings.region !== 'ALL' ? `ARÈNE EN DIRECT // ${regObj?.label.toUpperCase()}` : 'ARÈNE EN DIRECT';
+        settings.region && settings.region !== 'ALL'
+          ? `DIFFUSION OFFICIELLE // ${regObj?.label.toUpperCase()}`
+          : 'DIFFUSION OFFICIELLE // EN DIRECT';
       document.getElementById('vs-mode-title').textContent = modeObj ? modeObj.name : settings.mode.toUpperCase();
 
+      const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
       const parts = [];
       players.forEach((p, idx) => {
         if (idx > 0) parts.push(`<div class="vs-sep">VS</div>`);
+        const avName = (models.find((m) => m.id === p.avatar) || models[0]).name;
         parts.push(`
-          <div class="vs-card" style="--vs-color:${escHtml(p.color)};animation-delay:${0.2 + idx * 0.14}s">
+          <div class="vs-card" style="--vs-color:${escHtml(p.color)};animation-delay:${0.2 + idx * 0.15}s">
             <div class="vs-ship-stage" id="vs-ship-${idx}"></div>
-            <div class="vs-card-ship" style="color:${escHtml(p.color)}">${escHtml((p.avatar || 'interceptor').toUpperCase())}</div>
+            <div class="vs-card-ship" style="color:${escHtml(p.color)}">${escHtml(avName)}</div>
             <div class="vs-card-name">${escHtml(p.name)}</div>
           </div>`);
       });
       document.getElementById('vs-roster-row').innerHTML = parts.join('');
 
-      // Mount live spinning 3D spacecraft inside EVERY player's VS card!
-      if (typeof THREE !== 'undefined') {
+      // Mount LIVE 3-Point Studio Sculpted 3D Spacecraft inside EVERY player card!
+      if (global.TBShips && global.TBShips.StudioShipViewer) {
         players.forEach((p, idx) => {
           const holder = document.getElementById(`vs-ship-${idx}`);
           if (!holder) return;
-          const scene = new THREE.Scene();
-          const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 10);
-          cam.position.set(0, 0.22, 0.56);
-          cam.lookAt(0, 0, 0);
-          const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-          renderer.setSize(118, 118);
-          holder.appendChild(renderer.domElement);
-          scene.add(new THREE.AmbientLight(0xffffff, 1.55));
-          const dl = new THREE.DirectionalLight(0xfff6e5, 1.35);
-          dl.position.set(2, 3, 2);
-          scene.add(dl);
-          const mesh = global.TBGlobe.buildAvatarMesh(p.avatar || 'interceptor', p.color || '#CCFF00');
-          mesh.scale.setScalar(1.95);
-          scene.add(mesh);
-          const entry = { renderer, stopped: false };
-          this._vsPreviewRenderers.push(entry);
-          const spin = () => {
-            if (entry.stopped) return;
-            requestAnimationFrame(spin);
-            mesh.rotation.y += 0.025;
-            mesh.rotation.x = Math.sin(performance.now() * 0.002 + idx) * 0.24;
-            renderer.render(scene, cam);
-          };
-          spin();
+          const viewer = new global.TBShips.StudioShipViewer(holder, { size: 150, interactive: false, pedestal: true });
+          viewer.setShip(p.avatar || 'interceptor', p.color || '#E6C167');
+          this._vsViewers.push(viewer);
         });
       }
 
-      // Launch 60fps Plasma Rift VFX + Deep-Space 3D Globe Warp Dolly!
       if (this.vfx) {
-        const cols = players.length >= 2 ? [players[0].color, players[1].color] : [players[0]?.color || '#CCFF00', '#FF462A'];
+        const cols = players.length >= 2 ? [players[0].color, players[1].color] : [players[0]?.color || '#E6C167', '#FF2A3C'];
         this.vfx.playVersusFx(cols);
       }
-      if (this.globe && this.globe.playWarpEntry) {
-        this.globe.playWarpEntry();
-      }
+      if (this.globe && this.globe.playWarpEntry) this.globe.playWarpEntry();
 
       const cdEl = document.getElementById('vs-countdown');
       cdEl.textContent = '';
@@ -10369,7 +10185,7 @@ button, input, select {
       this._vsTimers.push(
         setTimeout(() => {
           ov.classList.add('hidden');
-          this._disposeVsRenderers();
+          this._disposeVsViewers();
         }, 3980)
       );
     }
@@ -10377,11 +10193,9 @@ button, input, select {
     flashImpactBanner(title, sub, colorHex) {
       if (this.vfx) {
         const style = String(title || '').includes('K.O') ? 'ko' : 'bullseye';
-        this.vfx.playFinisher({ title, sub, color: colorHex || '#CCFF00', style });
+        this.vfx.playFinisher({ title, sub, color: colorHex || '#E6C167', style });
       }
-      if (this.globe && this.globe.triggerShake) {
-        this.globe.triggerShake(0.05, 0.45);
-      }
+      if (this.globe && this.globe.triggerShake) this.globe.triggerShake(0.05, 0.45);
     }
 
     triggerEMPGlitch(attackerName) {
@@ -10398,7 +10212,7 @@ button, input, select {
       if (!stack) return;
       const el = document.createElement('div');
       el.className = 'subtle-notice';
-      el.style.setProperty('--n-color', colorHex || '#CCFF00');
+      el.style.setProperty('--n-color', colorHex || '#E6C167');
       el.textContent = text;
       stack.prepend(el);
       while (stack.children.length > 2) stack.lastElementChild.remove();
@@ -10450,11 +10264,11 @@ button, input, select {
       const box = document.createElement('div');
       box.className = 'approval-popup';
       box.innerHTML = `
-        <div class="set-label" style="margin-bottom:6px;color:var(--volt)">Demande de participation</div>
+        <div class="set-label" style="margin-bottom:6px">Demande de participation</div>
         <div style="font-size:16px;font-weight:700;margin-bottom:14px">${escHtml(profile?.name || 'Un joueur')} souhaite rejoindre le salon.</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <button type="button" class="btn-volt" style="height:38px;font-size:15px" data-act="yes">Accepter</button>
-          <button type="button" class="btn-ghost" data-act="no">Refuser</button>
+          <button type="button" class="btn-gold" style="height:38px;font-size:15px" data-act="yes">Accepter</button>
+          <button type="button" class="tv-btn" style="justify-content:center" data-act="no">Refuser</button>
         </div>`;
       host.appendChild(box);
       box.querySelector('[data-act="yes"]').addEventListener('click', () => {
@@ -10487,7 +10301,7 @@ button, input, select {
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '4.0.1';
+  const APP_VERSION = '5.0.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {

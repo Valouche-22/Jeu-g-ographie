@@ -36,6 +36,7 @@
       this.fireworkShells = [];
 
       this.stinger = null;
+      this.screenWipe = null;
       this.finisher = null;
       this.versusFx = null;
       this.victoryMode = false;
@@ -60,11 +61,11 @@
     }
 
     // =========================================================================
-    // 1. MULTI-STAGE ESPORT BROADCAST STINGER (2.15 seconds — majestic & sharp!)
+    // 1. MULTI-STAGE CHAMPIONSHIP TV STINGER (2.15s — LoL Worlds / LEC Grade!)
     // =========================================================================
     playStinger({ mainText, kickerText, isSpecial = false, accentColor }) {
-      const accent = accentColor || (isSpecial ? '#FFB800' : '#FF462A');
-      const sec = isSpecial ? '#FF462A' : '#CCFF00';
+      const accent = accentColor || (isSpecial ? '#FF2A3C' : '#E6C167');
+      const sec = isSpecial ? '#E6C167' : '#00F0FF';
       this.stinger = {
         age: 0,
         duration: 2.15,
@@ -76,6 +77,31 @@
         burstFired: false,
         sliceFired: false
       };
+    }
+
+    // =========================================================================
+    // 1B. TELEVISION SCREEN-CHANGE BROADCAST WIPE (1.05s — Menu/Lobby/Replay!)
+    // =========================================================================
+    playScreenTransition({ label = 'TERRA BREAKER', sub = 'DIRECT', color = '#E6C167', onMidpoint = null } = {}) {
+      this.screenWipe = {
+        age: 0,
+        duration: 1.05,
+        label: String(label).toUpperCase(),
+        sub: String(sub).toUpperCase(),
+        color,
+        midFired: false,
+        onMidpoint
+      };
+    }
+
+    // =========================================================================
+    // 1C. INSTANT TV REPLAY OPTICAL FLASH CUT (on Reveal!)
+    // =========================================================================
+    playReplayCut() {
+      const cx = this.W * 0.5, cy = this.H * 0.5;
+      this.spawnFlare(cx, cy, '#E6C167', 0.85);
+      this.rings.push({ x: cx, y: cy, r: 30, maxR: Math.max(this.W, this.H) * 0.6, color: '#E6C167', age: 0, dur: 0.85, sides: 6 });
+      this.spawnBurst(cx, cy, '#E6C167', 35, 1.05);
     }
 
     // =========================================================================
@@ -211,6 +237,7 @@
 
       const hasWork =
         this.stinger ||
+        this.screenWipe ||
         this.finisher ||
         this.versusFx ||
         this.victoryMode ||
@@ -226,6 +253,7 @@
       if (this.victoryMode) this._drawVictoryBackdrop(ctx, dt, now);
       if (this.versusFx) this._drawVersusFx(ctx, dt);
       if (this.stinger) this._drawStinger(ctx, dt);
+      if (this.screenWipe) this._drawScreenWipe(ctx, dt);
       if (this.finisher) this._drawFinisher(ctx, dt);
       this._drawRings(ctx, dt);
       this._drawFlares(ctx, dt);
@@ -415,6 +443,84 @@
       }
 
       ctx.restore();
+    }
+
+    _drawScreenWipe(ctx, dt) {
+      const w = this.screenWipe;
+      w.age += dt;
+      if (w.age >= w.duration) {
+        this.screenWipe = null;
+        return;
+      }
+
+      const W = this.W, H = this.H;
+      const p = w.age / w.duration;
+
+      if (p >= 0.42 && !w.midFired) {
+        w.midFired = true;
+        if (w.onMidpoint) w.onMidpoint();
+        this.spawnFlare(W * 0.5, H * 0.5, w.color, 0.72);
+        this.spawnBurst(W * 0.5, H * 0.5, w.color, 38, 1.0);
+      }
+
+      const skew = H * 0.28;
+      // 3-layer championship broadcast sweep across full viewport!
+      const drawBlade = (delay, widthRatio, fillStyle, strokeStyle) => {
+        const lp = Math.max(0, Math.min(1, (p - delay) / (1 - delay * 1.4)));
+        const eased = easeInOutQuart(lp);
+        const bladeW = W * widthRatio;
+        const startX = -bladeW - skew - 80;
+        const endX = W + skew + 80;
+        const x = startX + (endX - startX) * eased;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x + skew, 0);
+        ctx.lineTo(x + bladeW + skew, 0);
+        ctx.lineTo(x + bladeW, H);
+        ctx.lineTo(x, H);
+        ctx.closePath();
+        ctx.fillStyle = fillStyle;
+        ctx.fill();
+        if (strokeStyle) {
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      drawBlade(0.0, 1.35, '#FF2A3C', null);
+      drawBlade(0.05, 1.38, '#080C15', w.color);
+      drawBlade(0.11, 0.14, w.color, '#FFFFFF');
+
+      // Broadcast crest & title stamp at peak coverage
+      const txtAlpha = p > 0.22 && p < 0.74 ? Math.sin(((p - 0.22) / 0.52) * Math.PI) : 0;
+      if (txtAlpha > 0.02) {
+        const cx = W * 0.5, cy = H * 0.5;
+        ctx.save();
+        ctx.globalAlpha = txtAlpha;
+        ctx.translate(cx, cy);
+
+        // Diamond championship emblem behind text
+        ctx.strokeStyle = w.color;
+        ctx.lineWidth = 2;
+        this._tracePolygon(ctx, 0, 0, 74, 6);
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillStyle = w.color;
+        ctx.fillText(w.sub.split('').join(' '), 0, -40);
+
+        ctx.font = 'italic 900 72px "Barlow Condensed", Impact, sans-serif';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+        ctx.shadowBlur = 24;
+        ctx.fillText(w.label, 0, 6);
+        ctx.restore();
+      }
     }
 
     _drawVersusFx(ctx, dt) {
