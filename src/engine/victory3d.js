@@ -1,121 +1,196 @@
 // ============================================================================
-// TERRA BREAKER 3D v8.4 — OUFISSIME 1v1 DUEL & STAGGERED PODIUM 3D CINEMATIC
-// Upgraded AAA 3D Rendering:
-//  - ACESFilmicToneMapping + Procedural PMREM PBR Metal Reflections (chrome/gold!)
-//  - Real 3D Volumetric Triangle-Strip Plasma Ribbon Trails for BOTH ships
-//  - Fresnel Atmospheric Rim Shaders on all Planets + Volumetric Nebula Clouds
-//  - Live 3D-Projected Player Nameplates tracking BOTH ships during the 1v1 Duel!
-//  - Holographic Checkered Finish Gate + Staggered Podium Arrival (#1 lands FIRST,
-//    ignites Gold Throne & Crown, then #2 swoops in SECOND onto Silver Pedestal!)
-//  - Locked to ./epic-outro.mp3 (145 BPM: Drop #1 @ 15.35s, Bar 5 @ 22.0s,
-//    #1 Touchdown @ 25.0s, #2 Arrival @ 28.0s, Bar 9 Finale @ 28.62s, Drop #2 @ 41.86s)
+// TERRA BREAKER 3D v9.0 — AAA Blender-Grade 3D Victory Cinema
+// Exact beloved v8.3.1 8-Shot Star Wars x Mario Kart Choreography, supercharged
+// with Next-Gen 3D Rendering:
+//  - Real EffectComposer + UnrealBloomPass + Cinematic Chromatic/Vignette Pass
+//  - ACESFilmicToneMapping + sRGB + HDRI PMREM Cosmic Reflections
+//  - Blender-compatible glTF 2.0 (.glb) high-poly models via THREE.GLTFLoader:
+//      * championship-trophy.glb (8,864 tris sculpted gold & sapphire trophy)
+//      * asteroid-rock.glb       (1,330 tris cratered basalt + molten veins)
+//      * portal-crystal.glb      (4,184 tris faceted sapphire portal monolith)
+//  - True 3D Volumetric Triangle-Strip Plasma Wingtip Ribbons (HDR Bloom)
+//  - Custom GLSL Fresnel Planet Atmospheres + Cloud Decks + Cassini Rings
+//  - Custom GLSL Animated Scrolling Plasma Highway Floor Shader
+//  - Exact 145 BPM sync to ./epic-outro.mp3 (Drop1=15.35, Bar5=22.00, Land=28.62)
 // ============================================================================
 (function (global) {
   'use strict';
 
-  const DROP1_SEC = 15.35;       // Exact Xenogenesis Drop #1 (Portal Supernova + Breakaway!)
-  const BAR5_SEC = 22.00;        // Exact Bar 5 (Grand Stadium Fly-Over -> #1 lands FIRST!)
-  const P1_LAND_SEC = 25.05;     // Winner #1 touches down FIRST on Golden #1 Pedestal!
-  const P2_LAND_SEC = 28.05;     // Rival #2 swoops in SECOND onto Silver #2 Pedestal!
-  const FINALE_SEC = 28.62;      // Exact Bar 9 Anthem Climax (Full Podium Celebration + UI!)
-  const DROP2_SEC = 41.86;       // Exact Drop #2 splice peak (Tasteful distant sky celebration!)
+  const DROP1_SEC = 15.35;   // Exact Xenogenesis Drop #1 (supernova breakout + Cosmic Highway!)
+  const BAR5_SEC = 22.00;    // Exact Bar 5 phrase peak (Grand Stadium Fly-Over!)
+  const LAND_SEC = 28.62;    // Exact Bar 9 anthem climax (Grand Podium Touchdown!)
+  const DROP2_SEC = 41.86;   // Exact Drop #2 splice peak (Bonus distant sky fireworks!)
 
   function makePlanetTexture(style) {
     const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 256;
+    c.width = 1024;
+    c.height = 512;
     const ctx = c.getContext('2d');
 
     if (style === 'sapphire') {
-      const grad = ctx.createLinearGradient(0, 0, 0, 256);
-      grad.addColorStop(0, '#0a1d42');
-      grad.addColorStop(0.22, '#1d4ed8');
-      grad.addColorStop(0.40, '#38bdf8');
-      grad.addColorStop(0.56, '#1e3a8a');
-      grad.addColorStop(0.75, '#6366f1');
-      grad.addColorStop(1, '#091533');
+      const grad = ctx.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0, '#071530');
+      grad.addColorStop(0.18, '#173e9e');
+      grad.addColorStop(0.36, '#38bdf8');
+      grad.addColorStop(0.52, '#1e3a8a');
+      grad.addColorStop(0.72, '#6366f1');
+      grad.addColorStop(0.88, '#1e40af');
+      grad.addColorStop(1, '#071228');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 512, 256);
-      for (let i = 0; i < 44; i++) {
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(186,230,253,0.18)' : 'rgba(10,16,38,0.22)';
-        ctx.fillRect(0, (i * 256) / 44, 512, 2 + (i % 5) * 1.6);
+      ctx.fillRect(0, 0, 1024, 512);
+      // Swirling Jovian storm bands & Great Sapphire Vortex
+      for (let i = 0; i < 64; i++) {
+        const y = (i * 512) / 64;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(186,230,253,0.16)' : i % 3 === 1 ? 'rgba(8,14,34,0.22)' : 'rgba(99,102,241,0.14)';
+        ctx.fillRect(0, y, 1024, 3 + (i % 5) * 2.2);
       }
+      const storm = ctx.createRadialGradient(380, 220, 8, 380, 220, 68);
+      storm.addColorStop(0, 'rgba(224,242,254,0.68)');
+      storm.addColorStop(0.5, 'rgba(56,189,248,0.34)');
+      storm.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = storm;
+      ctx.beginPath();
+      ctx.ellipse(380, 220, 74, 36, 0, 0, Math.PI * 2);
+      ctx.fill();
     } else if (style === 'molten') {
-      ctx.fillStyle = '#180e16';
-      ctx.fillRect(0, 0, 512, 256);
-      for (let i = 0; i < 62; i++) {
-        ctx.strokeStyle = i % 3 === 0 ? 'rgba(255,115,40,0.95)' : 'rgba(251,191,36,0.65)';
-        ctx.lineWidth = 1.5 + (i % 4);
+      ctx.fillStyle = '#140c14';
+      ctx.fillRect(0, 0, 1024, 512);
+      // Dark volcanic crust blotches
+      for (let i = 0; i < 120; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(34,20,28,0.65)' : 'rgba(12,8,14,0.55)';
         ctx.beginPath();
-        let x = (i * 47) % 512;
-        let y = (i * 29) % 256;
+        ctx.arc((i * 97) % 1024, (i * 53) % 512, 16 + (i % 34), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Glowing branching magma tectonic rifts
+      for (let i = 0; i < 88; i++) {
+        ctx.strokeStyle = i % 3 === 0 ? 'rgba(255,118,38,0.95)' : 'rgba(251,191,36,0.72)';
+        ctx.lineWidth = 2 + (i % 4);
+        ctx.beginPath();
+        let x = (i * 89) % 1024;
+        let y = (i * 59) % 512;
         ctx.moveTo(x, y);
-        for (let k = 0; k < 5; k++) {
-          x += ((k * 37 + i * 13) % 70) - 35;
-          y += ((k * 23 + i * 19) % 50) - 25;
+        for (let k = 0; k < 6; k++) {
+          x += ((k * 53 + i * 19) % 110) - 55;
+          y += ((k * 37 + i * 23) % 80) - 40;
           ctx.lineTo(x, y);
         }
         ctx.stroke();
       }
     } else if (style === 'emerald') {
-      const grad = ctx.createLinearGradient(0, 0, 0, 256);
-      grad.addColorStop(0, '#052e2b');
-      grad.addColorStop(0.35, '#0d9488');
-      grad.addColorStop(0.55, '#2dd4bf');
-      grad.addColorStop(0.8, '#0f766e');
-      grad.addColorStop(1, '#042f2e');
+      const grad = ctx.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0, '#042624');
+      grad.addColorStop(0.30, '#0d9488');
+      grad.addColorStop(0.54, '#2dd4bf');
+      grad.addColorStop(0.78, '#0f766e');
+      grad.addColorStop(1, '#042624');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 512, 256);
-      for (let i = 0; i < 36; i++) {
-        ctx.fillStyle = 'rgba(204,251,241,0.14)';
-        ctx.fillRect(0, (i * 256) / 36, 512, 3);
+      ctx.fillRect(0, 0, 1024, 512);
+      for (let i = 0; i < 52; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(204,251,241,0.14)' : 'rgba(6,40,38,0.18)';
+        ctx.fillRect(0, (i * 512) / 52, 1024, 4 + (i % 4) * 2);
       }
     } else {
-      const grad = ctx.createLinearGradient(0, 0, 512, 256);
+      const grad = ctx.createLinearGradient(0, 0, 1024, 512);
       grad.addColorStop(0, '#0c4a6e');
-      grad.addColorStop(0.48, '#38bdf8');
+      grad.addColorStop(0.45, '#38bdf8');
       grad.addColorStop(1, '#e0f2fe');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 512, 256);
-      for (let i = 0; i < 34; i++) {
-        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fillRect(0, 0, 1024, 512);
+      for (let i = 0; i < 64; i++) {
+        ctx.fillStyle = 'rgba(255,255,255,0.20)';
         ctx.beginPath();
-        ctx.arc((i * 83) % 512, (i * 41) % 256, 6 + (i % 16), 0, Math.PI * 2);
+        ctx.arc((i * 131) % 1024, (i * 73) % 512, 10 + (i % 24), 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function makePlanetCloudTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    for (let i = 0; i < 85; i++) {
+      const x = (i * 79) % 512;
+      const y = 24 + ((i * 43) % 208);
+      const rx = 26 + (i % 54);
+      const ry = 5 + (i % 12);
+      const g = ctx.createRadialGradient(x, y, 2, x, y, rx);
+      g.addColorStop(0, 'rgba(240,249,255,0.24)');
+      g.addColorStop(0.55, 'rgba(224,242,254,0.08)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1, ry / rx);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     return tex;
   }
 
-  function makeFresnelAtmosphere(radius, rgbArray, intensity = 0.78) {
+  function makeSaturnRingTexture(hexA = '#bae6fd', hexB = '#38bdf8') {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 32;
+    const ctx = c.getContext('2d');
+    for (let x = 0; x < 512; x++) {
+      const u = x / 512;
+      // Realistic Cassini division gap around u = 0.62..0.68
+      const cassini = u > 0.61 && u < 0.68 ? 0.08 : 1.0;
+      const edgeFade = Math.sin(u * Math.PI);
+      const bands = 0.55 + 0.45 * Math.sin(u * 68) * Math.cos(u * 23);
+      const alpha = Math.max(0, Math.min(0.85, edgeFade * bands * cassini * 0.78));
+      ctx.fillStyle = u < 0.5 ? hexA : hexB;
+      ctx.globalAlpha = alpha;
+      ctx.fillRect(x, 0, 1, 32);
+    }
+    ctx.globalAlpha = 1;
+    const tex = new THREE.CanvasTexture(c);
+    return tex;
+  }
+
+  function makeFresnelAtmosphere(radius, colorHex, intensity = 0.85) {
+    const col = new THREE.Color(colorHex);
     return new THREE.Mesh(
-      new THREE.SphereGeometry(radius * 1.14, 36, 28),
+      new THREE.SphereGeometry(radius * 1.12, 42, 32),
       new THREE.ShaderMaterial({
         uniforms: {
-          uColor: { value: new THREE.Vector3(...rgbArray) },
+          uColor: { value: col },
           uIntensity: { value: intensity }
         },
         vertexShader: `
           varying vec3 vNormal;
+          varying vec3 vViewDir;
           void main() {
             vNormal = normalize(normalMatrix * normal);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vViewDir = normalize(-mv.xyz);
+            gl_Position = projectionMatrix * mv;
           }
         `,
         fragmentShader: `
           uniform vec3 uColor;
           uniform float uIntensity;
           varying vec3 vNormal;
+          varying vec3 vViewDir;
           void main() {
-            float rim = pow(0.68 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 2.8);
-            gl_FragColor = vec4(uColor, clamp(rim * uIntensity, 0.0, 0.92));
+            float rim = pow(clamp(0.76 - abs(dot(vNormal, vViewDir)), 0.0, 1.0), 2.5);
+            gl_FragColor = vec4(uColor * 1.3, clamp(rim * uIntensity, 0.0, 0.92));
           }
         `,
+        transparent: true,
         blending: THREE.AdditiveBlending,
         side: THREE.BackSide,
-        transparent: true,
         depthWrite: false
       })
     );
@@ -155,24 +230,6 @@
     return new THREE.CanvasTexture(c);
   }
 
-  function makeFinishBannerTexture() {
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 96;
-    const ctx = c.getContext('2d');
-    const sq = 24;
-    for (let y = 0; y < 96; y += sq) {
-      for (let x = 0; x < 512; x += sq) {
-        const even = ((x / sq) + (y / sq)) % 2 === 0;
-        ctx.fillStyle = even ? 'rgba(255,255,255,0.88)' : 'rgba(56,189,248,0.22)';
-        ctx.fillRect(x, y, sq, sq);
-      }
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    return tex;
-  }
-
   function makeHyperspaceTunnelTexture() {
     const c = document.createElement('canvas');
     c.width = 512;
@@ -206,31 +263,106 @@
   }
 
   function makeAsteroidGeometry(radius, seed) {
-    const geo = new THREE.IcosahedronGeometry(radius, 1);
+    const geo = new THREE.IcosahedronGeometry(radius, 2);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
       const n =
-        0.72 +
-        0.24 * Math.sin(vx * 3.1 + seed) * Math.cos(vy * 2.7 - seed) +
-        0.18 * Math.cos(vz * 3.7 + seed * 1.7);
+        0.74 +
+        0.22 * Math.sin(vx * 2.8 + seed) * Math.cos(vy * 2.5 - seed) +
+        0.16 * Math.cos(vz * 3.4 + seed * 1.7);
       pos.setXYZ(i, vx * n, vy * n, vz * n);
     }
     geo.computeVertexNormals();
     return geo;
   }
 
+  // True 3D Volumetric Triangle-Strip Plasma Ribbon (HDR Bloom-ready!)
+  function createVolumetricRibbon(segments, maxWidth, colorHex) {
+    const positions = new Float32Array(segments * 2 * 3);
+    const colors = new Float32Array(segments * 2 * 3);
+    const indices = [];
+    for (let i = 0; i < segments - 1; i++) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      indices.push(a, b, c, b, d, c);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setIndex(indices);
+
+    const mat = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.frustumCulled = false;
+    return { mesh, mat, segments, maxWidth, color: new THREE.Color(colorHex), history: [] };
+  }
+
+  function updateVolumetricRibbon(ribbon, worldPos, sideVec, opacityVal) {
+    ribbon.history.unshift({ pos: worldPos.clone(), side: sideVec.clone() });
+    if (ribbon.history.length > ribbon.segments) ribbon.history.pop();
+    const posAttr = ribbon.mesh.geometry.attributes.position;
+    const colAttr = ribbon.mesh.geometry.attributes.color;
+    const n = ribbon.segments;
+    const col = ribbon.color;
+    for (let i = 0; i < n; i++) {
+      const sample = ribbon.history[Math.min(i, ribbon.history.length - 1)] || { pos: worldPos, side: sideVec };
+      const frac = 1 - i / (n - 1);
+      const halfW = ribbon.maxWidth * frac * frac * 0.5;
+      const bright = frac * frac * 1.25;
+      const vIdx = i * 6;
+      posAttr.array[vIdx] = sample.pos.x - sample.side.x * halfW;
+      posAttr.array[vIdx + 1] = sample.pos.y - sample.side.y * halfW;
+      posAttr.array[vIdx + 2] = sample.pos.z - sample.side.z * halfW;
+      posAttr.array[vIdx + 3] = sample.pos.x + sample.side.x * halfW;
+      posAttr.array[vIdx + 4] = sample.pos.y + sample.side.y * halfW;
+      posAttr.array[vIdx + 5] = sample.pos.z + sample.side.z * halfW;
+
+      colAttr.array[vIdx] = col.r * bright;
+      colAttr.array[vIdx + 1] = col.g * bright;
+      colAttr.array[vIdx + 2] = col.b * bright;
+      colAttr.array[vIdx + 3] = Math.min(1.2, col.r * bright + 0.16 * frac);
+      colAttr.array[vIdx + 4] = Math.min(1.2, col.g * bright + 0.16 * frac);
+      colAttr.array[vIdx + 5] = Math.min(1.2, col.b * bright + 0.16 * frac);
+    }
+    posAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
+    ribbon.mat.opacity = opacityVal;
+  }
+
   function buildGoldenCrown3D() {
+    // Prefer our high-poly Blender-compatible championship-trophy.glb (8,864 tris!)
+    const glbTrophy = global.TBAssets3D && global.TBAssets3D.cloneModel
+      ? global.TBAssets3D.cloneModel('trophy')
+      : null;
+    if (glbTrophy) {
+      glbTrophy.scale.setScalar(0.68);
+      return glbTrophy;
+    }
+
+    // Seamless offline procedural fallback
     const g = new THREE.Group();
-    const goldMat = new THREE.MeshStandardMaterial({
+    const MatClass = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
+    const goldMat = new MatClass({
       color: 0xffd166,
       emissive: 0xb45309,
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.42,
       metalness: 0.96,
-      roughness: 0.12
+      roughness: 0.12,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.08
     });
     const gemMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.11, 12, 36), goldMat);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.11, 14, 42), goldMat);
     ring.rotation.x = Math.PI / 2;
     g.add(ring);
     for (let i = 0; i < 6; i++) {
@@ -246,74 +378,6 @@
     return g;
   }
 
-  /**
-   * True 3D Volumetric Triangle-Strip Plasma Ribbon (thick, tapered, bright!)
-   */
-  function createVolumetricRibbon(scene, colorHex, segments = 40, baseHalfWidth = 0.24) {
-    const vertCount = segments * 2;
-    const positions = new Float32Array(vertCount * 3);
-    const colors = new Float32Array(vertCount * 3);
-    const indices = [];
-    for (let i = 0; i < segments - 1; i++) {
-      const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-      indices.push(a, b, c, b, d, c);
-    }
-    const baseCol = new THREE.Color(colorHex || '#38BDF8');
-    const white = new THREE.Color(0xffffff);
-    for (let i = 0; i < segments; i++) {
-      const fade = Math.pow(1 - i / (segments - 1), 1.45);
-      const col = baseCol.clone().lerp(white, Math.max(0, 1 - i * 0.22) * 0.55);
-      for (let s = 0; s < 2; s++) {
-        const idx = (i * 2 + s) * 3;
-        colors[idx] = col.r * fade;
-        colors[idx + 1] = col.g * fade;
-        colors[idx + 2] = col.b * fade;
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geo.setIndex(indices);
-
-    const mat = new THREE.MeshBasicMaterial({
-      vertexColors: true,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.9,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.frustumCulled = false;
-    scene.add(mesh);
-
-    return { mesh, geo, mat, segments, baseHalfWidth, history: [] };
-  }
-
-  function updateVolumetricRibbon(ribbon, worldPos, rightVec, opacity = 0.9) {
-    ribbon.history.unshift({ pos: worldPos.clone(), right: rightVec.clone() });
-    if (ribbon.history.length > ribbon.segments) ribbon.history.pop();
-    const arr = ribbon.geo.attributes.position.array;
-    const n = ribbon.history.length;
-    for (let i = 0; i < ribbon.segments; i++) {
-      const h = ribbon.history[Math.min(i, n - 1)] || { pos: worldPos, right: rightVec };
-      const taper = (1 - i / (ribbon.segments - 1)) * ribbon.baseHalfWidth;
-      const rx = h.right.x * taper;
-      const ry = h.right.y * taper;
-      const rz = h.right.z * taper;
-      const idx = i * 6;
-      arr[idx] = h.pos.x - rx;
-      arr[idx + 1] = h.pos.y - ry;
-      arr[idx + 2] = h.pos.z - rz;
-      arr[idx + 3] = h.pos.x + rx;
-      arr[idx + 4] = h.pos.y + ry;
-      arr[idx + 5] = h.pos.z + rz;
-    }
-    ribbon.geo.attributes.position.needsUpdate = true;
-    ribbon.mat.opacity = opacity;
-    ribbon.mesh.visible = opacity > 0.02;
-  }
-
   function smoothstep(edge0, edge1, x) {
     const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
     return t * t * (3 - 2 * t);
@@ -326,6 +390,8 @@
       this._rafId = null;
       this._onResize = null;
       this.renderer = null;
+      this.composerWrap = null;
+      this.envWrap = null;
       this.scene = null;
       this.camera = null;
       this.audioEl = null;
@@ -333,7 +399,6 @@
       this.analyser = null;
       this.freqData = null;
       this.gainNode = null;
-      this.envRT = null;
     }
 
     start({ summary = [], winnerIds = [], sound = null, onLanded = null, onMusicEnded = null }) {
@@ -343,14 +408,16 @@
         return;
       }
 
+      if (global.TBAssets3D && global.TBAssets3D.preloadGLBModels) {
+        global.TBAssets3D.preloadGLBModels();
+      }
+
       this.running = true;
       this.sound = sound;
       this.onLanded = onLanded;
       this.onMusicEnded = onMusicEnded;
       this.musicEndedFired = false;
       this.landedFired = false;
-      this.p1LandedFired = false;
-      this.p2LandedFired = false;
       this.elapsed = 0;
       this.audioStarted = false;
       this.audioClockActive = false;
@@ -360,10 +427,11 @@
       this.boostGates = [];
       this.asteroids = [];
       this.planets = [];
+      this.planetClouds = [];
       this.podiumShips = [];
       this.holoRings = [];
       this.stadiumPillars = [];
-      this.shipTags = [];
+      this.highwayUniforms = null;
       this.triggeredEvents = new Set();
       this._lastShot = -1;
       this._nextFireworkAt = 0;
@@ -375,7 +443,7 @@
       this.scene = new THREE.Scene();
       this.scene.fog = new THREE.FogExp2(0x030612, 0.0018);
 
-      this.camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 860);
+      this.camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 840);
 
       this.renderer = new THREE.WebGLRenderer({
         antialias: true,
@@ -385,19 +453,33 @@
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(w, h);
       this.renderer.setClearColor(0x030612, 1);
-      // Cinema ACES Filmic Tone Mapping for rich specular highlights & zero washed-out glow!
-      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.18;
+      if (THREE.ACESFilmicToneMapping) {
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.15;
+      }
+      if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
 
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
 
-      // HTML overlay for crisp 3D-projected player duel nameplates!
-      this.tagLayerEl = document.createElement('div');
-      this.tagLayerEl.className = 'vic-tag-layer';
-      this.container.appendChild(this.tagLayerEl);
+      // HDRI Cosmic Studio Reflections (makes PBR ships, gold trophy & podium gleam!)
+      this.envWrap =
+        global.TBAssets3D && global.TBAssets3D.createStudioEnvMap
+          ? global.TBAssets3D.createStudioEnvMap(this.renderer, 'space')
+          : null;
+      if (this.envWrap) this.scene.environment = this.envWrap.envMap;
 
-      this._buildStudioEnvReflections();
+      // Real Three.js EffectComposer + UnrealBloomPass + Cinema Grade Pass!
+      this.composerWrap =
+        global.TBAssets3D && global.TBAssets3D.createCinemaComposer
+          ? global.TBAssets3D.createCinemaComposer(this.renderer, this.scene, this.camera, {
+              strength: 0.62,
+              radius: 0.52,
+              threshold: 0.62,
+              aberration: 0.0006,
+              vignette: 0.24
+            })
+          : null;
 
       this._onResize = () => {
         if (!this.renderer || !this.camera) return;
@@ -406,6 +488,7 @@
         this.camera.aspect = nw / nh;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(nw, nh);
+        if (this.composerWrap) this.composerWrap.setSize(nw, nh);
       };
       window.addEventListener('resize', this._onResize);
 
@@ -422,43 +505,16 @@
       this._buildFlightPaths();
       this._buildPlanets();
       this._buildAsteroidsAndPortal();
-      this._buildCosmicHighwayAndFinishGate();
+      this._buildCosmicHighwayAndGates();
       this._buildShips();
       this._buildPodiumArena();
-      this._buildShipTags();
       this._startEpicOutroAudio();
 
       this._lastTime = performance.now();
       this._tick();
     }
 
-    _buildStudioEnvReflections() {
-      // Procedural HDR-like cosmic studio environment map so PBR metallic ship hulls & gold crown gleam!
-      try {
-        if (!THREE.PMREMGenerator) return;
-        const pmrem = new THREE.PMREMGenerator(this.renderer);
-        const envScene = new THREE.Scene();
-        envScene.background = new THREE.Color(0x050918);
-        const addPanel = (x, y, z, w, h, hex) => {
-          const m = new THREE.Mesh(
-            new THREE.PlaneGeometry(w, h),
-            new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide })
-          );
-          m.position.set(x, y, z);
-          m.lookAt(0, 0, 0);
-          envScene.add(m);
-        };
-        addPanel(0, 20, 10, 26, 12, 0xfff3d4);
-        addPanel(-22, 6, -8, 18, 18, 0x38bdf8);
-        addPanel(22, -4, -10, 18, 14, 0x818cf8);
-        addPanel(0, -18, 0, 30, 30, 0x0b1530);
-        this.envRT = pmrem.fromScene(envScene, 0.04);
-        this.scene.environment = this.envRT.texture;
-        pmrem.dispose();
-      } catch {}
-    }
-
-    _triggerFlash(opacity = 0.72, durSec = 0.5) {
+    _triggerFlash(opacity = 0.88, durSec = 0.62) {
       if (!this._flashEl) return;
       this._flashEl.style.transition = 'none';
       this._flashEl.style.opacity = String(opacity);
@@ -547,20 +603,18 @@
       if (!this.running || this.landedFired) return;
       if (this.audioEl && this.audioStarted) {
         try {
-          this.audioEl.currentTime = Math.min(this.audioEl.duration || 160, FINALE_SEC - 0.05);
+          this.audioEl.currentTime = Math.min(this.audioEl.duration || 160, LAND_SEC - 0.05);
           if (this.gainNode && this.audioCtx && !(this.sound && this.sound.muted)) {
             this.gainNode.gain.cancelScheduledValues(this.audioCtx.currentTime);
             this.gainNode.gain.setValueAtTime(0.88, this.audioCtx.currentTime);
           }
         } catch {}
       }
-      this.elapsed = FINALE_SEC;
-      this._onWinnerPedestalTouchdown();
-      this._onRivalPedestalTouchdown();
-      this._triggerFullPodiumFinale();
-      if (this.crown3D) this.crown3D.position.set(0, 5.05, 0);
+      this.elapsed = LAND_SEC;
+      this._triggerPodiumTouchdown();
+      if (this.crown3D) this.crown3D.position.set(0, 4.75, 0);
       if (this.camera && this.podiumCenter) {
-        this.camera.position.set(this.podiumCenter.x, 4.9, this.podiumCenter.z + 16.0);
+        this.camera.position.set(this.podiumCenter.x, 4.8, this.podiumCenter.z + 16.0);
         this.camera.fov = 45;
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(this.podiumCenter.x, 2.4, this.podiumCenter.z);
@@ -594,14 +648,20 @@
 
       if (this._flashEl) this._flashEl.style.opacity = '0';
 
-      if (this.envRT) {
-        try { this.envRT.dispose(); } catch {}
-        this.envRT = null;
+      if (this.composerWrap) {
+        this.composerWrap.dispose();
+        this.composerWrap = null;
+      }
+      if (this.envWrap) {
+        this.envWrap.dispose();
+        this.envWrap = null;
       }
 
       if (this.scene) {
         this.scene.traverse((obj) => {
-          if (obj.geometry) obj.geometry.dispose();
+          if (obj.geometry && !(obj.geometry.userData && obj.geometry.userData.sharedCached)) {
+            obj.geometry.dispose();
+          }
           if (obj.material) {
             if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
             else obj.material.dispose();
@@ -620,7 +680,7 @@
     _setupLights() {
       this.scene.add(new THREE.AmbientLight(0x8cb2f0, 0.85));
 
-      const sun = new THREE.DirectionalLight(0xfff4d6, 2.35);
+      const sun = new THREE.DirectionalLight(0xfff4d6, 2.45);
       sun.position.set(34, 42, 26);
       this.scene.add(sun);
 
@@ -631,9 +691,9 @@
       this.shipLight = new THREE.PointLight(new THREE.Color(this.winner.color || '#38BDF8'), 4.2, 38);
       this.scene.add(this.shipLight);
 
-      this.podKey = new THREE.PointLight(0xffd166, 3.6, 56);
+      this.podKey = new THREE.PointLight(0xffd166, 3.8, 58);
       this.podKey.position.set(0, 15, -554);
-      this.podFill = new THREE.PointLight(0x38bdf8, 2.6, 52);
+      this.podFill = new THREE.PointLight(0x38bdf8, 2.8, 54);
       this.podFill.position.set(0, 6, -540);
       this.scene.add(this.podKey, this.podFill);
     }
@@ -655,7 +715,7 @@
           })
       );
       const placements = [
-        [-58, 26, -70, 145, 0],
+        [-58, 26, -70, 140, 0],
         [68, -18, -140, 165, 1],
         [-72, -12, -230, 175, 2],
         [64, 34, -320, 170, 0],
@@ -736,24 +796,21 @@
 
     _buildFlightPaths() {
       this.podiumCenter = new THREE.Vector3(0, 0, -560);
-      this.podiumLandPos = new THREE.Vector3(0, 2.95, -560);
-      this.rivalLandPos = new THREE.Vector3(-4.8, 2.25, -561.5);
-      this.thirdLandPos = new THREE.Vector3(4.8, 1.88, -561.5);
+      this.podiumLandPos = new THREE.Vector3(0, 2.9, -560);
 
-      // Winner #1 Flight Path (right side start -> intense weave -> breaks away on Drop #1 -> lands FIRST on #1 Gold!)
+      // Exact v8.3.1 560-unit Grand Space Opera Course
       this.flightCurve = new THREE.CatmullRomCurve3(
         [
-          new THREE.Vector3(2.4, 2.0, 0),          // u = 0.00 (1v1 Face-off right)
-          new THREE.Vector3(2.2, 2.1, -30),        // u ~ 0.05
-          new THREE.Vector3(-5.2, 3.8, -110),      // u ~ 0.19 (Hyperspace draft)
-          new THREE.Vector3(10.0, -1.2, -195),     // u ~ 0.34 (Canyon Laser Duel)
-          new THREE.Vector3(-6.8, 4.2, -268),      // u ~ 0.47 (Snare Photo-Finish)
-          new THREE.Vector3(0.0, 2.5, -318),       // u ~ 0.56 (DROP #1 PORTAL DEAD CENTER!)
-          new THREE.Vector3(11.0, 6.0, -382),      // u ~ 0.68 (Cosmic Highway Right!)
-          new THREE.Vector3(-10.5, 1.8, -446),     // u ~ 0.79 (Cosmic Highway Left!)
-          new THREE.Vector3(0.0, 4.6, -496),       // u ~ 0.88 (FINISH LINE GATE!)
-          new THREE.Vector3(4.2, 7.6, -530),       // u ~ 0.94 (Stadium Arch Swoop)
-          new THREE.Vector3(0.8, 5.2, -550),       // u ~ 0.98 (Braking Flare)
+          new THREE.Vector3(0, 2.2, 0),            // u ~ 0.00 (Launch)
+          new THREE.Vector3(0, 2.2, -32),          // u ~ 0.06
+          new THREE.Vector3(-7.0, 4.0, -110),      // u ~ 0.19 (Hyperspace)
+          new THREE.Vector3(10.5, -1.5, -195),     // u ~ 0.34 (Canyon & Laser Battle)
+          new THREE.Vector3(-8.5, 4.5, -268),      // u ~ 0.47 (Snare Gauntlet)
+          new THREE.Vector3(0, 2.5, -318),         // u ~ 0.56 (DROP #1 PORTAL CRYSTAL!)
+          new THREE.Vector3(11.0, 6.2, -382),      // u ~ 0.68 (Cosmic Highway Sweep Right!)
+          new THREE.Vector3(-11.0, 1.8, -446),     // u ~ 0.79 (Cosmic Highway Sweep Left!)
+          new THREE.Vector3(8.5, 8.2, -506),       // u ~ 0.89 (Grand Stadium Fly-Over!)
+          new THREE.Vector3(0, 6.4, -540),         // u ~ 0.96 (Final Descent)
           this.podiumLandPos.clone()               // u = 1.00 (Golden #1 Pedestal!)
         ],
         false,
@@ -761,21 +818,18 @@
         0.5
       );
 
-      // Rival #2 Flight Path (left side start -> leads early -> battles wing-to-wing -> veers wide at Portal -> arrives SECOND on Silver #2!)
       this.rivalCurve = new THREE.CatmullRomCurve3(
         [
-          new THREE.Vector3(-2.4, 2.0, -2),        // u = 0.00 (1v1 Face-off left, slight jump!)
-          new THREE.Vector3(-2.6, 2.2, -36),
-          new THREE.Vector3(-1.4, 3.2, -116),      // Leads during Hyperspace!
-          new THREE.Vector3(5.2, 0.2, -200),       // Fires laser volley in canyon!
-          new THREE.Vector3(-10.5, 3.8, -270),     // Wingtip-to-wingtip in snare clash!
-          new THREE.Vector3(-4.6, 2.4, -320),      // Veers slightly left of Portal at Drop #1!
-          new THREE.Vector3(6.2, 4.6, -386),       // Chases Winner on Cosmic Highway!
-          new THREE.Vector3(-14.2, 1.4, -450),
-          new THREE.Vector3(-3.8, 4.2, -498),      // Crosses Finish Line SECOND!
-          new THREE.Vector3(-11.2, 6.8, -534),     // Sweeps around Left Stadium Arch!
-          new THREE.Vector3(-7.4, 4.6, -554),      // Braking Flare into Silver #2!
-          this.rivalLandPos.clone()                // Lands SECOND on Silver #2 Pedestal!
+          new THREE.Vector3(-4.4, 1.4, -3),
+          new THREE.Vector3(-3.8, 1.8, -38),
+          new THREE.Vector3(-1.8, 2.8, -115),
+          new THREE.Vector3(4.5, 0.2, -200),
+          new THREE.Vector3(-13.0, 2.2, -275),
+          new THREE.Vector3(-5.0, 1.6, -325),
+          new THREE.Vector3(6.0, 4.5, -390),
+          new THREE.Vector3(-14.5, 1.0, -455),
+          new THREE.Vector3(-8.2, 4.4, -522),
+          new THREE.Vector3(-4.8, 2.25, -561.5)
         ],
         false,
         'catmullrom',
@@ -784,144 +838,206 @@
     }
 
     _buildPlanets() {
-      // 1. Massive Saturn-Ringed Sapphire Gas Giant + Fresnel Atmosphere!
+      const cloudTex = makePlanetCloudTexture();
+
+      // 1. Massive Saturn-Ringed Sapphire Gas Giant + Fresnel Atmosphere + Cloud Deck + Cassini Rings!
       const p1Group = new THREE.Group();
       const p1Mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(22, 44, 34),
-        new THREE.MeshStandardMaterial({ map: makePlanetTexture('sapphire'), roughness: 0.56, metalness: 0.18 })
+        new THREE.SphereGeometry(22, 56, 40),
+        new THREE.MeshStandardMaterial({ map: makePlanetTexture('sapphire'), roughness: 0.52, metalness: 0.14 })
       );
-      const p1Atmo = makeFresnelAtmosphere(22, [0.35, 0.78, 1.0], 0.85);
+      const p1Cloud = new THREE.Mesh(
+        new THREE.SphereGeometry(22.35, 48, 32),
+        new THREE.MeshBasicMaterial({ map: cloudTex, transparent: true, opacity: 0.52, depthWrite: false })
+      );
+      const p1Atmo = makeFresnelAtmosphere(22, '#38BDF8', 0.95);
+      const ringGeo1 = new THREE.RingGeometry(27, 47, 96, 1);
+      // Map radial UVs cleanly for Cassini ring texture
+      const rPos1 = ringGeo1.attributes.position;
+      const rUv1 = ringGeo1.attributes.uv;
+      for (let i = 0; i < rPos1.count; i++) {
+        const rad = Math.hypot(rPos1.getX(i), rPos1.getY(i));
+        rUv1.setXY(i, (rad - 27) / 20, 0.5);
+      }
       const ring1 = new THREE.Mesh(
-        new THREE.RingGeometry(28, 46, 72),
-        new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+        ringGeo1,
+        new THREE.MeshBasicMaterial({
+          map: makeSaturnRingTexture('#e0f2fe', '#38bdf8'),
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.72,
+          depthWrite: false
+        })
       );
       ring1.rotation.x = Math.PI * 0.42;
       ring1.rotation.y = 0.26;
-      const ring1b = new THREE.Mesh(
-        new THREE.RingGeometry(33, 35.5, 72),
-        new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide, transparent: true, opacity: 0.66 })
-      );
-      ring1b.rotation.copy(ring1.rotation);
-      p1Group.add(p1Mesh, p1Atmo, ring1, ring1b);
-      p1Group.position.set(42, 8, -162);
+      p1Group.add(p1Mesh, p1Cloud, p1Atmo, ring1);
+      p1Group.position.set(40, 8, -162);
       this.scene.add(p1Group);
-      this.planets.push({ obj: p1Mesh, spin: 0.14 });
+      this.planets.push({ obj: p1Mesh, spin: 0.12 });
+      this.planetClouds.push({ obj: p1Cloud, spin: 0.19 });
 
-      // 2. Molten Volcanic Exoplanet + Fiery Rim Glow!
+      // 2. Molten Volcanic Exoplanet + Fiery Fresnel Atmosphere!
       const p2Group = new THREE.Group();
+      const moltenTex = makePlanetTexture('molten');
       const p2 = new THREE.Mesh(
-        new THREE.SphereGeometry(15, 38, 28),
+        new THREE.SphereGeometry(15, 48, 36),
         new THREE.MeshStandardMaterial({
-          map: makePlanetTexture('molten'),
-          emissive: 0x7c1d0a,
-          emissiveIntensity: 0.72,
-          roughness: 0.68
+          map: moltenTex,
+          emissiveMap: moltenTex,
+          emissive: 0xff6b2b,
+          emissiveIntensity: 1.05,
+          roughness: 0.72,
+          metalness: 0.16
         })
       );
-      p2Group.add(p2, makeFresnelAtmosphere(15, [1.0, 0.42, 0.16], 0.8));
-      p2Group.position.set(-40, -6, -244);
+      p2Group.add(p2, makeFresnelAtmosphere(15, '#FF6B2B', 0.88));
+      p2Group.position.set(-38, -6, -244);
       this.scene.add(p2Group);
       this.planets.push({ obj: p2, spin: -0.18 });
 
-      // 3. Aurora Ice Moon
+      // 3. Aurora Ice Moon + Frost Fresnel Atmosphere!
       const p3Group = new THREE.Group();
       const p3 = new THREE.Mesh(
-        new THREE.SphereGeometry(10.5, 32, 24),
-        new THREE.MeshStandardMaterial({ map: makePlanetTexture('ice'), roughness: 0.38, metalness: 0.24 })
+        new THREE.SphereGeometry(10.5, 40, 30),
+        new THREE.MeshStandardMaterial({ map: makePlanetTexture('ice'), roughness: 0.34, metalness: 0.26 })
       );
-      p3Group.add(p3, makeFresnelAtmosphere(10.5, [0.55, 0.92, 1.0], 0.72));
-      p3Group.position.set(36, 15, -365);
+      p3Group.add(p3, makeFresnelAtmosphere(10.5, '#BAE6FD', 0.9));
+      p3Group.position.set(34, 15, -365);
       this.scene.add(p3Group);
       this.planets.push({ obj: p3, spin: 0.24 });
 
-      // 4. Emerald Ringed Planet + Aurora Rim!
+      // 4. Emerald Ringed Planet + Cloud Deck + Fresnel Atmosphere!
       const p4Group = new THREE.Group();
       const p4Mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(16, 38, 28),
-        new THREE.MeshStandardMaterial({ map: makePlanetTexture('emerald'), roughness: 0.48, metalness: 0.22 })
+        new THREE.SphereGeometry(16, 48, 36),
+        new THREE.MeshStandardMaterial({ map: makePlanetTexture('emerald'), roughness: 0.46, metalness: 0.18 })
       );
+      const p4Cloud = new THREE.Mesh(
+        new THREE.SphereGeometry(16.28, 40, 28),
+        new THREE.MeshBasicMaterial({ map: cloudTex, transparent: true, opacity: 0.42, depthWrite: false })
+      );
+      const ringGeo4 = new THREE.RingGeometry(21, 33, 84, 1);
+      const rPos4 = ringGeo4.attributes.position;
+      const rUv4 = ringGeo4.attributes.uv;
+      for (let i = 0; i < rPos4.count; i++) {
+        const rad = Math.hypot(rPos4.getX(i), rPos4.getY(i));
+        rUv4.setXY(i, (rad - 21) / 12, 0.5);
+      }
       const ring4 = new THREE.Mesh(
-        new THREE.RingGeometry(21, 32, 64),
-        new THREE.MeshBasicMaterial({ color: 0x5eead4, side: THREE.DoubleSide, transparent: true, opacity: 0.44 })
+        ringGeo4,
+        new THREE.MeshBasicMaterial({
+          map: makeSaturnRingTexture('#ccfbf1', '#2dd4bf'),
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.65,
+          depthWrite: false
+        })
       );
       ring4.rotation.x = Math.PI * 0.46;
       ring4.rotation.z = -0.3;
-      p4Group.add(p4Mesh, makeFresnelAtmosphere(16, [0.2, 0.92, 0.78], 0.8), ring4);
-      p4Group.position.set(-46, 12, -445);
+      p4Group.add(p4Mesh, p4Cloud, makeFresnelAtmosphere(16, '#2DD4BF', 0.9), ring4);
+      p4Group.position.set(-44, 12, -445);
       this.scene.add(p4Group);
-      this.planets.push({ obj: p4Mesh, spin: -0.15 });
+      this.planets.push({ obj: p4Mesh, spin: -0.14 });
+      this.planetClouds.push({ obj: p4Cloud, spin: -0.22 });
 
       // 5. Giant Championship Binary Horizon Sun behind the Orbital Stadium
       const sunCore = new THREE.Mesh(
-        new THREE.SphereGeometry(40, 32, 24),
-        new THREE.MeshBasicMaterial({ color: 0x1e3a8a, transparent: true, opacity: 0.58 })
+        new THREE.SphereGeometry(38, 36, 28),
+        new THREE.MeshBasicMaterial({ color: 0x1e3a8a, transparent: true, opacity: 0.6 })
       );
-      sunCore.position.set(0, 18, -680);
+      sunCore.position.set(0, 18, -675);
       const sunHalo = new THREE.Mesh(
-        new THREE.RingGeometry(42, 78, 72),
+        new THREE.RingGeometry(40, 74, 72),
         new THREE.MeshBasicMaterial({
           color: 0xffd166,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.22,
+          opacity: 0.24,
           blending: THREE.AdditiveBlending
         })
       );
-      sunHalo.position.set(0, 18, -677);
+      sunHalo.position.set(0, 18, -672);
       this.scene.add(sunCore, sunHalo);
     }
 
-    _buildAsteroidsAndPortal() {
-      const rockMat = new THREE.MeshStandardMaterial({ color: 0x546380, roughness: 0.82, metalness: 0.28, flatShading: true });
-      const darkMat = new THREE.MeshStandardMaterial({ color: 0x2d374c, roughness: 0.88, metalness: 0.32, flatShading: true });
+    _makeStudioAsteroid(radius, seed, fallbackMat) {
+      const glbRock = global.TBAssets3D && global.TBAssets3D.cloneModel
+        ? global.TBAssets3D.cloneModel('asteroid')
+        : null;
+      if (glbRock) {
+        glbRock.scale.set(
+          radius * (0.86 + ((seed * 13) % 10) * 0.03),
+          radius * (0.82 + ((seed * 7) % 10) * 0.035),
+          radius * (0.88 + ((seed * 17) % 10) * 0.028)
+        );
+        return glbRock;
+      }
+      return new THREE.Mesh(makeAsteroidGeometry(radius, seed), fallbackMat);
+    }
 
-      // 5 Beat-Synced Duel Laser Asteroids (Rival fires Shot 1, Winner counter-fires Shots 2-5!)
+    _buildAsteroidsAndPortal() {
+      const rockMat = new THREE.MeshStandardMaterial({ color: 0x546380, roughness: 0.82, metalness: 0.26, flatShading: true });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x2d374c, roughness: 0.88, metalness: 0.30, flatShading: true });
+
+      // 5 Beat-Synced Laser Target Asteroids (using high-poly cratered asteroid-rock.glb!)
       this.beatExplosions = [
-        { sec: 9.30, u: 0.30, shooter: 'rival', off: new THREE.Vector3(4.8, 1.5, -5), cA: '#F43F8E', cB: '#FFB800', scale: 1.35 },
-        { sec: 10.90, u: 0.38, shooter: 'winner', off: new THREE.Vector3(-5.0, 1.8, -5), cA: '#38BDF8', cB: '#818CF8', scale: 1.4 },
-        { sec: 12.40, u: 0.44, shooter: 'winner', off: new THREE.Vector3(4.8, 0.8, -4), cA: '#F59E0B', cB: '#FEF08A', scale: 1.3 },
-        { sec: 13.20, u: 0.48, shooter: 'rival', off: new THREE.Vector3(-4.6, -0.5, -4), cA: '#2DD4BF', cB: '#38BDF8', scale: 1.35 },
-        { sec: 14.00, u: 0.52, shooter: 'winner', off: new THREE.Vector3(4.0, 2.2, -4), cA: '#FF6B2B', cB: '#FFD166', scale: 1.45 }
+        { sec: 9.30, u: 0.30, off: new THREE.Vector3(4.8, 1.5, -5), cA: '#FFB800', cB: '#FF462A', scale: 1.35 },
+        { sec: 10.90, u: 0.38, off: new THREE.Vector3(-5.0, 1.8, -5), cA: '#38BDF8', cB: '#818CF8', scale: 1.4 },
+        { sec: 12.40, u: 0.44, off: new THREE.Vector3(4.8, 0.8, -4), cA: '#F59E0B', cB: '#FEF08A', scale: 1.3 },
+        { sec: 13.20, u: 0.48, off: new THREE.Vector3(-4.6, -0.5, -4), cA: '#2DD4BF', cB: '#38BDF8', scale: 1.35 },
+        { sec: 14.00, u: 0.52, off: new THREE.Vector3(4.0, 2.2, -4), cA: '#FF6B2B', cB: '#FFD166', scale: 1.45 }
       ].map((cfg, i) => {
         const pt = this.flightCurve.getPoint(cfg.u).add(cfg.off);
-        const mesh = new THREE.Mesh(makeAsteroidGeometry(2.5, i * 13 + 5), rockMat);
+        const mesh = this._makeStudioAsteroid(2.6, i * 13 + 5, rockMat);
         mesh.position.copy(pt);
         this.scene.add(mesh);
         this.asteroids.push({ mesh, rx: 0.55, ry: 0.75, rz: 0.4 });
         return { ...cfg, pos: pt, mesh };
       });
 
-      // COLOSSAL CRYSTAL PORTAL ASTEROID dead-center on flight line at u=0.568 (DROP #1 at 15.35s!)
+      // COLOSSAL CRYSTAL PORTAL MONOLITH right on flight line at u=0.568 (using portal-crystal.glb!)
       const portalPos = this.flightCurve.getPoint(0.568);
       this.portalPos = portalPos;
       this.portalGroup = new THREE.Group();
       this.portalGroup.position.copy(portalPos);
-      const crystalMat = new THREE.MeshStandardMaterial({
-        color: 0x1e3a8a,
-        emissive: 0x38bdf8,
-        emissiveIntensity: 0.78,
-        metalness: 0.88,
-        roughness: 0.16,
-        flatShading: true
-      });
-      const portalRock = new THREE.Mesh(makeAsteroidGeometry(5.2, 99), crystalMat);
+
+      const glbPortal = global.TBAssets3D && global.TBAssets3D.cloneModel
+        ? global.TBAssets3D.cloneModel('portal')
+        : null;
+      if (glbPortal) {
+        glbPortal.scale.setScalar(2.45);
+        this.portalGroup.add(glbPortal);
+      } else {
+        const crystalMat = new THREE.MeshStandardMaterial({
+          color: 0x1e3a8a,
+          emissive: 0x38bdf8,
+          emissiveIntensity: 0.85,
+          metalness: 0.88,
+          roughness: 0.14,
+          flatShading: true
+        });
+        this.portalGroup.add(new THREE.Mesh(makeAsteroidGeometry(5.2, 99), crystalMat));
+      }
+
       const portalRing = new THREE.Mesh(
-        new THREE.TorusGeometry(8.8, 0.24, 12, 64),
-        new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending })
+        new THREE.TorusGeometry(8.8, 0.24, 14, 72),
+        new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })
       );
-      this.portalGroup.add(portalRock, portalRing);
+      this.portalGroup.add(portalRing);
       this.scene.add(this.portalGroup);
       this.portalRing = portalRing;
 
-      // 56 Sculpted tumbling field asteroids
-      for (let i = 0; i < 56; i++) {
-        const u = 0.12 + (i / 56) * 0.76;
+      // 54 High-Poly Cratered Field Asteroids flanking the canyon corridor
+      for (let i = 0; i < 54; i++) {
+        const u = 0.12 + (i / 54) * 0.76;
         const base = this.flightCurve.getPoint(u);
         const side = i % 2 === 0 ? 1 : -1;
-        const spreadX = side * (7.8 + ((i * 19) % 20));
+        const spreadX = side * (7.2 + ((i * 19) % 20));
         const spreadY = ((i * 23) % 22) - 11;
-        const rad = 0.8 + ((i * 7) % 10) * 0.26;
-        const mesh = new THREE.Mesh(makeAsteroidGeometry(rad, i * 6.1), i % 2 === 0 ? rockMat : darkMat);
+        const rad = 0.85 + ((i * 7) % 10) * 0.26;
+        const mesh = this._makeStudioAsteroid(rad, i * 6.1, i % 2 === 0 ? rockMat : darkMat);
         mesh.position.set(base.x + spreadX, base.y + spreadY, base.z + (((i * 11) % 10) - 5));
         this.scene.add(mesh);
         this.asteroids.push({
@@ -933,79 +1049,124 @@
       }
     }
 
-    _buildCosmicHighwayAndFinishGate() {
-      // MARIO KART COSMIC ENERGY HIGHWAY (u = 0.575 -> 0.88)
+    _buildCosmicHighwayAndGates() {
+      // MARIO KART RAINBOW-SAPPHIRE COSMIC ENERGY HIGHWAY (u = 0.575 -> 0.875)
       const leftPts = [];
       const rightPts = [];
-      for (let i = 0; i <= 48; i++) {
-        const u = 0.575 + (i / 48) * 0.305;
+      const segs = 56;
+      const roadPos = new Float32Array((segs + 1) * 2 * 3);
+      const roadUv = new Float32Array((segs + 1) * 2 * 2);
+      const roadIdx = [];
+
+      for (let i = 0; i <= segs; i++) {
+        const frac = i / segs;
+        const u = 0.575 + frac * 0.30;
         const pt = this.flightCurve.getPoint(u);
         const tan = this.flightCurve.getTangent(u);
         const right = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
-        leftPts.push(pt.clone().addScaledVector(right, -6.2).add(new THREE.Vector3(0, -1.6, 0)));
-        rightPts.push(pt.clone().addScaledVector(right, 6.2).add(new THREE.Vector3(0, -1.6, 0)));
+        const lp = pt.clone().addScaledVector(right, -5.8).add(new THREE.Vector3(0, -1.6, 0));
+        const rp = pt.clone().addScaledVector(right, 5.8).add(new THREE.Vector3(0, -1.6, 0));
+        leftPts.push(lp);
+        rightPts.push(rp);
+
+        const vOff = i * 6;
+        roadPos[vOff] = lp.x;
+        roadPos[vOff + 1] = lp.y;
+        roadPos[vOff + 2] = lp.z;
+        roadPos[vOff + 3] = rp.x;
+        roadPos[vOff + 4] = rp.y;
+        roadPos[vOff + 5] = rp.z;
+
+        const uOff = i * 4;
+        roadUv[uOff] = 0;
+        roadUv[uOff + 1] = frac * 14.0;
+        roadUv[uOff + 2] = 1;
+        roadUv[uOff + 3] = frac * 14.0;
+
+        if (i < segs) {
+          const a = i * 2;
+          roadIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+        }
       }
+
+      // Custom GLSL Animated Scrolling Plasma Energy Road Surface!
+      const roadGeo = new THREE.BufferGeometry();
+      roadGeo.setAttribute('position', new THREE.BufferAttribute(roadPos, 3));
+      roadGeo.setAttribute('uv', new THREE.BufferAttribute(roadUv, 2));
+      roadGeo.setIndex(roadIdx);
+      this.highwayUniforms = { uTime: { value: 0 } };
+      const roadMat = new THREE.ShaderMaterial({
+        uniforms: this.highwayUniforms,
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          varying vec2 vUv;
+          void main() {
+            float edge = abs(vUv.x - 0.5) * 2.0;
+            float border = smoothstep(0.78, 0.98, edge);
+            // Scrolling glowing Mario-Kart speed chevrons!
+            float chev = sin((vUv.y - edge * 0.85 - uTime * 3.8) * 6.2831);
+            float chevLine = smoothstep(0.68, 0.96, chev) * (1.0 - edge * 0.45);
+            float centerGrid = smoothstep(0.94, 1.0, sin(vUv.x * 31.4159));
+
+            vec3 cyan = vec3(0.22, 0.74, 0.98);
+            vec3 gold = vec3(1.0, 0.82, 0.40);
+            vec3 col = mix(cyan, gold, border * 0.7 + chevLine * 0.35);
+            float alpha = (0.10 + border * 0.36 + chevLine * 0.34 + centerGrid * 0.14) * smoothstep(0.0, 0.12, vUv.y / 14.0);
+            gl_FragColor = vec4(col * 1.15, clamp(alpha, 0.0, 0.68));
+          }
+        `,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      this.scene.add(new THREE.Mesh(roadGeo, roadMat));
+
+      const railMatL = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending
+      });
+      const railMatR = new THREE.MeshBasicMaterial({
+        color: 0xffd166,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending
+      });
       this.scene.add(
-        new THREE.Mesh(
-          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftPts), 54, 0.22, 8, false),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending })
-        ),
-        new THREE.Mesh(
-          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightPts), 54, 0.22, 8, false),
-          new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending })
-        )
+        new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftPts), 54, 0.24, 8, false), railMatL),
+        new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightPts), 54, 0.24, 8, false), railMatR)
       );
 
-      // 5 Luminous Hexagonal Speed Boost Gates
-      [0.60, 0.65, 0.70, 0.75, 0.81].forEach((u, idx) => {
+      // 6 Giant Luminous Hexagonal Speed Boost Gates along the Cosmic Highway!
+      const gateUs = [0.60, 0.65, 0.70, 0.75, 0.80, 0.85];
+      gateUs.forEach((u, idx) => {
         const pos = this.flightCurve.getPoint(u);
         const tan = this.flightCurve.getTangent(u);
         const col = idx % 2 === 0 ? 0x38bdf8 : 0xffd166;
         const mat = new THREE.MeshBasicMaterial({
           color: col,
           transparent: true,
-          opacity: 0.72,
+          opacity: 0.78,
           blending: THREE.AdditiveBlending
         });
-        const gate = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.24, 10, 6), mat);
+        const gate = new THREE.Mesh(new THREE.TorusGeometry(6.4, 0.26, 12, 6), mat);
         gate.position.copy(pos);
         gate.lookAt(pos.clone().add(tan));
         this.scene.add(gate);
-        this.boostGates.push({ mesh: gate, mat, u, triggered: false });
+        this.boostGates.push({ mesh: gate, mat, u, triggered: false, baseColor: col });
       });
-
-      // HOLOGRAPHIC CHECKERED FINISH LINE ARCH at u = 0.878!
-      const finPos = this.flightCurve.getPoint(0.878);
-      const finTan = this.flightCurve.getTangent(0.878);
-      this.finishGroup = new THREE.Group();
-      this.finishGroup.position.copy(finPos);
-      this.finishGroup.lookAt(finPos.clone().add(finTan));
-
-      this.finishArchMat = new THREE.MeshBasicMaterial({
-        color: 0xffd166,
-        transparent: true,
-        opacity: 0.88,
-        blending: THREE.AdditiveBlending
-      });
-      const finArch = new THREE.Mesh(new THREE.TorusGeometry(8.5, 0.32, 12, 48), this.finishArchMat);
-      this.finishBannerMat = new THREE.MeshBasicMaterial({
-        map: makeFinishBannerTexture(),
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.85,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      });
-      const finBanner = new THREE.Mesh(new THREE.PlaneGeometry(15.5, 2.4), this.finishBannerMat);
-      finBanner.position.y = 7.4;
-      this.finishGroup.add(finArch, finBanner);
-      this.scene.add(this.finishGroup);
-      this.finishGateU = 0.878;
-      this.finishTriggered = false;
     }
 
     _buildShips() {
-      // Winner #1 Sculpted 3D Ship + Twin Volumetric Plasma Ribbons!
       this.winnerShipPivot = new THREE.Group();
       this.winnerShip = global.TBShips
         ? global.TBShips.buildShipMesh(this.winner.avatar || 'crown', this.winner.color || '#38BDF8', 1.56)
@@ -1013,25 +1174,21 @@
       this.winnerShipPivot.add(this.winnerShip);
       this.scene.add(this.winnerShipPivot);
 
-      this.winnerRibbons = [
-        { xOff: -0.52, ribbon: createVolumetricRibbon(this.scene, this.winner.color || '#38BDF8', 42, 0.24) },
-        { xOff: 0.52, ribbon: createVolumetricRibbon(this.scene, '#FEF08A', 42, 0.22) }
-      ];
+      // True 3D Volumetric Triangle-Strip Plasma Wingtip Ribbons!
+      this.winnerRibbons = [-0.52, 0.52].map((xOff, idx) => {
+        const col = idx === 0 ? this.winner.color || '#38BDF8' : '#FEF08A';
+        const ribbon = createVolumetricRibbon(48, 0.44, col);
+        this.scene.add(ribbon.mesh);
+        return { xOff, ribbon };
+      });
 
-      // Rival #2 Racing Ship + Twin Volumetric Plasma Ribbons!
       this.rivalShipPivot = null;
-      this.rivalRibbons = [];
       if (this.runnersUp.length >= 1 && global.TBShips) {
         const r2 = this.runnersUp[0];
         this.rivalShipPivot = new THREE.Group();
-        this.rivalShip = global.TBShips.buildShipMesh(r2.avatar || 'valkyrie', r2.color || '#F43F8E', 1.38);
+        this.rivalShip = global.TBShips.buildShipMesh(r2.avatar || 'valkyrie', r2.color || '#F43F8E', 1.26);
         this.rivalShipPivot.add(this.rivalShip);
         this.scene.add(this.rivalShipPivot);
-
-        this.rivalRibbons = [
-          { xOff: -0.45, ribbon: createVolumetricRibbon(this.scene, r2.color || '#F43F8E', 38, 0.20) },
-          { xOff: 0.45, ribbon: createVolumetricRibbon(this.scene, '#E0F2FE', 38, 0.16) }
-        ];
       }
     }
 
@@ -1039,21 +1196,36 @@
       const arena = new THREE.Group();
       arena.position.copy(this.podiumCenter);
 
-      const deck = new THREE.Mesh(
-        new THREE.CylinderGeometry(16.5, 18.2, 0.85, 12),
-        new THREE.MeshStandardMaterial({ color: 0x0a1124, metalness: 0.92, roughness: 0.18 })
-      );
+      const pbrTex = global.TBAssets3D && global.TBAssets3D.getShipPBRTextures
+        ? global.TBAssets3D.getShipPBRTextures()
+        : null;
+      const MatClass = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
+
+      // Colossal Futuristic PBR Metallic Orbital Championship Floor Deck
+      const deckMat = new MatClass({
+        color: 0x0b1328,
+        metalness: 0.90,
+        roughness: 0.22,
+        clearcoat: 0.72,
+        clearcoatRoughness: 0.16,
+        envMapIntensity: 1.45
+      });
+      if (pbrTex) {
+        deckMat.normalMap = pbrTex.hullNormalMap;
+        deckMat.normalScale = new THREE.Vector2(0.32, 0.32);
+      }
+      const deck = new THREE.Mesh(new THREE.CylinderGeometry(16.5, 18.2, 0.85, 24), deckMat);
       deck.position.y = -0.45;
       arena.add(deck);
 
-      // 3 Giant Tilted Holographic Orbital Stadium Sky-Arches
+      // 3 Giant Tilted Holographic Orbital Stadium Sky-Arches soaring overhead!
       for (let i = 0; i < 3; i++) {
         const arch = new THREE.Mesh(
-          new THREE.TorusGeometry(19.5 + i * 2.4, 0.16, 10, 72, Math.PI),
+          new THREE.TorusGeometry(19.5 + i * 2.4, 0.18, 12, 84, Math.PI),
           new THREE.MeshBasicMaterial({
             color: i === 1 ? 0xffd166 : 0x38bdf8,
             transparent: true,
-            opacity: 0.42,
+            opacity: 0.48,
             blending: THREE.AdditiveBlending
           })
         );
@@ -1062,11 +1234,11 @@
         arena.add(arch);
       }
 
-      // Rotating Bass-Reactive Stadium Rings
+      // Glowing bass-reactive rotating stadium rings
       const ringConfigs = [
-        { r1: 10.2, r2: 10.55, col: 0x38bdf8, op: 0.72, y: 0.03, speed: 0.36 },
-        { r1: 13.6, r2: 13.9, col: 0xffd166, op: 0.62, y: 0.05, speed: -0.28 },
-        { r1: 6.8, r2: 7.0, col: 0xe0f2fe, op: 0.52, y: 0.04, speed: 0.54 }
+        { r1: 10.2, r2: 10.55, col: 0x38bdf8, op: 0.76, y: 0.03, speed: 0.36 },
+        { r1: 13.6, r2: 13.9, col: 0xffd166, op: 0.66, y: 0.05, speed: -0.28 },
+        { r1: 6.8, r2: 7.0, col: 0xe0f2fe, op: 0.56, y: 0.04, speed: 0.54 }
       ];
       for (const rc of ringConfigs) {
         const ring = new THREE.Mesh(
@@ -1085,7 +1257,7 @@
         this.holoRings.push({ mesh: ring, baseOp: rc.op, speed: rc.speed });
       }
 
-      // 12 Towering Perimeter Sky-Beams (start dim, ignite on Finale!)
+      // 12 Towering Volumetric Perimeter Sky-Beams (ignite gently on Landing!)
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * Math.PI * 2 + Math.PI / 12;
         const px = Math.cos(a) * 15.2;
@@ -1093,7 +1265,7 @@
         const mat = new THREE.MeshBasicMaterial({
           color: i % 2 === 0 ? 0xffd166 : 0x38bdf8,
           transparent: true,
-          opacity: 0.03,
+          opacity: 0.05,
           side: THREE.DoubleSide,
           blending: THREE.AdditiveBlending,
           depthWrite: false
@@ -1104,25 +1276,37 @@
         this.stadiumPillars.push({ mesh: pillar, mat });
       }
 
-      // Pedestal builder with individually ignitable spotlight beam (for staggered #1 -> #2 arrival!)
-      const makePedestal = (x, z, h, rimHex, targetBeamOp, rankLabel, rankCss) => {
+      // 3 Stepped PBR Metallic Championship Pedestals + Floating Holographic #1 / #2 / #3 Rank Badges!
+      const pedBodyMat = new MatClass({
+        color: 0x131d36,
+        metalness: 0.92,
+        roughness: 0.18,
+        clearcoat: 0.68,
+        clearcoatRoughness: 0.14,
+        envMapIntensity: 1.5
+      });
+      if (pbrTex) {
+        pedBodyMat.normalMap = pbrTex.carbonNormalMap;
+        pedBodyMat.normalScale = new THREE.Vector2(0.26, 0.26);
+      }
+
+      const makePedestal = (x, z, h, rimHex, beamOp, rankLabel, rankCss) => {
         const g = new THREE.Group();
         g.position.set(x, 0, z);
 
-        const body = new THREE.Mesh(
-          new THREE.CylinderGeometry(2.0, 2.38, h, 8),
-          new THREE.MeshStandardMaterial({ color: 0x131d36, metalness: 0.92, roughness: 0.18 })
-        );
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.38, h, 8), pedBodyMat);
         body.position.y = h * 0.5;
 
         const topCap = new THREE.Mesh(
           new THREE.CylinderGeometry(2.12, 2.12, 0.16, 8),
-          new THREE.MeshStandardMaterial({
+          new MatClass({
             color: rimHex,
             emissive: rimHex,
-            emissiveIntensity: 0.58,
+            emissiveIntensity: 0.55,
             metalness: 0.96,
-            roughness: 0.12
+            roughness: 0.12,
+            clearcoat: 0.9,
+            envMapIntensity: 1.65
           })
         );
         topCap.position.y = h + 0.08;
@@ -1133,7 +1317,7 @@
             color: rimHex,
             side: THREE.DoubleSide,
             transparent: true,
-            opacity: 0.28,
+            opacity: 0.85,
             blending: THREE.AdditiveBlending
           })
         );
@@ -1154,50 +1338,49 @@
         const beamMat = new THREE.MeshBasicMaterial({
           color: rimHex,
           transparent: true,
-          opacity: 0.02, // Ignites when this ship actually lands!
+          opacity: beamOp,
           side: THREE.DoubleSide,
           blending: THREE.AdditiveBlending,
           depthWrite: false
         });
         const beam = new THREE.Mesh(new THREE.ConeGeometry(3.4, 16, 24, 1, true), beamMat);
         beam.position.y = h + 7.8;
+        this.stadiumPillars.push({ mesh: beam, mat: beamMat, isPedestalBeam: true, baseOp: beamOp });
 
         g.add(body, topCap, holoHalo, badge, beam);
         arena.add(g);
-        return { h, beamMat, targetBeamOp };
+        return h;
       };
 
       // #1 Center Gold Pedestal
-      this.ped1 = makePedestal(0, 0, 2.0, 0xffd166, 0.20, '#1', '#FFD166');
+      makePedestal(0, 0, 2.0, 0xffd166, 0.18, '#1', '#FFD166');
 
       // #2 Left Silver Pedestal
-      this.ped2 = null;
       if (this.runnersUp.length >= 1) {
-        this.ped2 = makePedestal(-4.8, -1.5, 1.35, 0x93c5fd, 0.12, '#2', '#93C5FD');
+        makePedestal(-4.8, -1.5, 1.35, 0x93c5fd, 0.10, '#2', '#93C5FD');
       }
 
-      // #3 Right Bronze Pedestal (if 3+ players)
-      this.ped3 = null;
+      // #3 Right Bronze Pedestal
       if (this.runnersUp.length >= 2) {
-        this.ped3 = makePedestal(4.8, -1.5, 0.95, 0xf59e0b, 0.10, '#3', '#F59E0B');
+        const h3 = makePedestal(4.8, -1.5, 0.95, 0xf59e0b, 0.09, '#3', '#F59E0B');
         const p3 = this.runnersUp[1];
         if (global.TBShips) {
           const s3 = global.TBShips.buildShipMesh(p3.avatar || 'satellite', p3.color || '#F59E0B', 1.18);
-          s3.position.set(4.8, this.ped3.h + 0.92, -1.5);
+          s3.position.set(4.8, h3 + 0.92, -1.5);
           s3.rotation.y = -0.32;
           arena.add(s3);
-          this.podiumShips.push({ mesh: s3, baseY: this.ped3.h + 0.92, phase: 2.4 });
+          this.podiumShips.push({ mesh: s3, baseY: h3 + 0.92, phase: 2.4 });
         }
       }
 
-      // Sculpted 3D Golden Championship Crown (descends onto #1 when Winner lands!)
+      // Sculpted High-Poly 3D Golden Championship Trophy & Crown (.glb loaded via GLTFLoader!)
       this.crown3D = buildGoldenCrown3D();
-      this.crown3D.position.set(0, 9.5, 0);
+      this.crown3D.position.set(0, 8.8, 0);
       this.crown3D.visible = false;
       arena.add(this.crown3D);
 
-      // Subtle Rising Golden Star-Ember Curtain
-      const embCount = 210;
+      // Subtle Rising Golden Star-Ember Confetti Curtain
+      const embCount = 220;
       const embPos = new Float32Array(embCount * 3);
       const embCol = new Float32Array(embCount * 3);
       this.emberData = [];
@@ -1206,12 +1389,12 @@
       const cW = new THREE.Color(0xffffff);
       for (let i = 0; i < embCount; i++) {
         const a = Math.random() * Math.PI * 2;
-        const r = 2.4 + Math.random() * 13.5;
+        const r = 2.2 + Math.random() * 13.5;
         const y = Math.random() * 16;
         embPos[i * 3] = Math.cos(a) * r;
         embPos[i * 3 + 1] = y;
         embPos[i * 3 + 2] = Math.sin(a) * r;
-        this.emberData.push({ a, r, y, spd: 1.3 + Math.random() * 2.2, swirl: (Math.random() - 0.5) * 0.45 });
+        this.emberData.push({ a, r, y, spd: 1.4 + Math.random() * 2.4, swirl: (Math.random() - 0.5) * 0.48 });
         const cp = i % 3 === 0 ? cGold : i % 3 === 1 ? cSky : cW;
         embCol[i * 3] = cp.r;
         embCol[i * 3 + 1] = cp.g;
@@ -1231,7 +1414,7 @@
       this.emberPoints = new THREE.Points(embGeo, this.emberMat);
       arena.add(this.emberPoints);
 
-      // Expanding Golden Stadium Floor Supernova Ring
+      // Golden Stadium Floor Shockwave Ring
       this.dropWaveMat = new THREE.MeshBasicMaterial({
         color: 0xffd166,
         side: THREE.DoubleSide,
@@ -1246,28 +1429,6 @@
       arena.add(this.dropWave);
 
       this.scene.add(arena);
-    }
-
-    _buildShipTags() {
-      if (!this.tagLayerEl) return;
-      const makeTag = (pivot, name, color, rankTxt) => {
-        const el = document.createElement('div');
-        el.className = 'vic-ship-tag';
-        el.style.setProperty('--tag-color', color || '#38BDF8');
-        el.innerHTML = `<span class="vic-tag-rank"></span><span class="vic-tag-name"></span>`;
-        el.querySelector('.vic-tag-name').textContent = name || 'PILOTE';
-        const rankSpan = el.querySelector('.vic-tag-rank');
-        rankSpan.textContent = rankTxt || '';
-        this.tagLayerEl.appendChild(el);
-        return { pivot, el, rankSpan };
-      };
-
-      this.winnerTag = makeTag(this.winnerShipPivot, this.winner.name, this.winner.color, '');
-      this.shipTags.push(this.winnerTag);
-      if (this.rivalShipPivot && this.runnersUp[0]) {
-        this.rivalTag = makeTag(this.rivalShipPivot, this.runnersUp[0].name, this.runnersUp[0].color, '');
-        this.shipTags.push(this.rivalTag);
-      }
     }
 
     _spawnLaserBolt(fromPos, targetPos, colorHex = '#38BDF8') {
@@ -1393,12 +1554,12 @@
     }
 
     _spawnPodiumFireworkBurst() {
-      // Subtle, classy distant sky firework — ALWAYS far behind & high above the stadium arches!
+      // Dedicated subtle, classy distant sky firework — ALWAYS far behind & high above the stadium!
       const side = Math.random() < 0.5 ? -1 : 1;
       const origin = new THREE.Vector3(
-        this.podiumCenter.x + side * (10.0 + Math.random() * 11.5),
-        this.podiumCenter.y + 9.5 + Math.random() * 5.5,
-        this.podiumCenter.z - 17.0 - Math.random() * 10.0
+        this.podiumCenter.x + side * (9.5 + Math.random() * 11.5),
+        this.podiumCenter.y + 9.2 + Math.random() * 5.5,
+        this.podiumCenter.z - 16.5 - Math.random() * 10.0
       );
       const colA = Math.random() < 0.55 ? '#FFD166' : this.winner.color || '#38BDF8';
       const colB = Math.random() < 0.5 ? '#7DD3FC' : '#FDE68A';
@@ -1440,7 +1601,7 @@
         size: 0.22,
         vertexColors: true,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.70,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       });
@@ -1459,58 +1620,42 @@
       });
     }
 
-    _onWinnerPedestalTouchdown() {
-      if (this.p1LandedFired) return;
-      this.p1LandedFired = true;
-      this.dropAge = 0;
-      this._triggerFlash(0.32, 0.36);
-
-      // Ignite Golden #1 Spotlight Beam + Deploy Sculpted 3D Golden Crown!
-      if (this.ped1) this.ped1.beamMat.opacity = this.ped1.targetBeamOp;
-      if (this.crown3D) {
-        this.crown3D.visible = true;
-        this.crown3D.position.set(0, 9.2, 0);
-      }
-      if (this.winnerTag) this.winnerTag.rankSpan.textContent = '👑 #1 ';
-      for (const wr of this.winnerRibbons) wr.ribbon.mesh.visible = false;
-      this._spawnPodiumFireworkBurst();
-    }
-
-    _onRivalPedestalTouchdown() {
-      if (this.p2LandedFired) return;
-      this.p2LandedFired = true;
-      if (this.ped2) this.ped2.beamMat.opacity = this.ped2.targetBeamOp;
-      if (this.ped3) this.ped3.beamMat.opacity = this.ped3.targetBeamOp;
-      if (this.rivalTag) this.rivalTag.rankSpan.textContent = '#2 ';
-      for (const rr of this.rivalRibbons) rr.ribbon.mesh.visible = false;
-    }
-
-    _triggerFullPodiumFinale() {
+    _triggerPodiumTouchdown() {
       if (this.landedFired) return;
       this.landedFired = true;
       this.dropAge = 0;
-      this._triggerFlash(0.38, 0.42);
 
+      // Soft tasteful arrival shimmer (never blinding!)
+      this._triggerFlash(0.40, 0.42);
+
+      // Snap Winner & Rival ships cleanly onto their illuminated Podium pedestals
       this.winnerShipPivot.position.copy(this.podiumLandPos);
       this.winnerShipPivot.rotation.set(0, 0, 0);
       if (this.rivalShipPivot) {
-        this.rivalShipPivot.position.copy(this.rivalLandPos);
+        this.rivalShipPivot.position.set(this.podiumCenter.x - 4.8, 2.25, this.podiumCenter.z - 1.5);
         this.rivalShipPivot.rotation.set(0, 0.34, 0);
+      }
+
+      if (this.crown3D) {
+        this.crown3D.visible = true;
+        this.crown3D.position.set(0, 8.8, 0);
       }
 
       this.tunnelMat.opacity = 0;
       for (const wr of this.winnerRibbons) wr.ribbon.mesh.visible = false;
-      for (const rr of this.rivalRibbons) rr.ribbon.mesh.visible = false;
 
-      // Ignite all 12 towering perimeter stadium beams gently
-      for (const p of this.stadiumPillars) p.mat.opacity = 0.16;
+      // Ignite all 12 towering volumetric sky-beams gently
+      for (const p of this.stadiumPillars) {
+        if (!p.isPedestalBeam) p.mat.opacity = 0.16;
+      }
 
+      // Two classy high-sky background fireworks behind the stadium (podium stays 100% clear!)
       this._spawnPodiumFireworkBurst();
-      setTimeout(() => { if (this.running) this._spawnPodiumFireworkBurst(); }, 380);
+      setTimeout(() => { if (this.running) this._spawnPodiumFireworkBurst(); }, 350);
 
       setTimeout(() => {
         if (this.running && this.onLanded) this.onLanded();
-      }, 160);
+      }, 180);
     }
 
     _getLiveBassEnergy() {
@@ -1519,32 +1664,6 @@
       let sum = 0;
       for (let i = 0; i < 10; i++) sum += this.freqData[i];
       return sum / (10 * 255);
-    }
-
-    _updateShipTags(t) {
-      if (!this.tagLayerEl || this.shipTags.length === 0) return;
-      const w = this.container.clientWidth || window.innerWidth;
-      const h = this.container.clientHeight || window.innerHeight;
-      const showTags = t > 0.6;
-
-      for (const tag of this.shipTags) {
-        if (!showTags || !tag.pivot) {
-          tag.el.style.opacity = '0';
-          continue;
-        }
-        const isWinnerLanded = tag === this.winnerTag && this.p1LandedFired;
-        const yOff = isWinnerLanded ? 2.55 : 1.55;
-        const worldPos = tag.pivot.position.clone().add(new THREE.Vector3(0, yOff, 0));
-        const proj = worldPos.project(this.camera);
-        if (proj.z > 1 || proj.z < -1) {
-          tag.el.style.opacity = '0';
-          continue;
-        }
-        const sx = (proj.x * 0.5 + 0.5) * w;
-        const sy = (-proj.y * 0.5 + 0.5) * h;
-        tag.el.style.opacity = '1';
-        tag.el.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -100%)`;
-      }
     }
 
     _tick() {
@@ -1569,8 +1688,11 @@
       const t = this.elapsed;
       const bass = this._getLiveBassEnergy();
 
-      // Rotate planets, asteroids, portal ring & bass-reactive stadium rings
+      if (this.highwayUniforms) this.highwayUniforms.uTime.value = t;
+
+      // Rotate planets, clouds, asteroids, portal ring & bass-reactive stadium rings
       for (const p of this.planets) p.obj.rotation.y += dt * p.spin;
+      for (const pc of this.planetClouds) pc.obj.rotation.y += dt * pc.spin;
       for (const a of this.asteroids) {
         if (!a.mesh.visible) continue;
         a.mesh.rotation.x += dt * a.rx;
@@ -1582,193 +1704,127 @@
         this.portalRing.rotation.z -= dt * 1.45;
       }
       for (const hr of this.holoRings) {
-        hr.mesh.rotation.z += dt * hr.speed * (1 + bass * 0.8);
-        hr.mesh.material.opacity = Math.min(1, hr.baseOp * (0.82 + bass * 0.45));
+        hr.mesh.rotation.z += dt * hr.speed * (1 + bass * 0.85);
+        hr.mesh.material.opacity = Math.min(1, hr.baseOp * (0.85 + bass * 0.55));
       }
       for (const ps of this.podiumShips) {
         ps.mesh.position.y = ps.baseY + Math.sin(t * 2.2 + ps.phase) * 0.16;
         if (global.TBShips) global.TBShips.animateShip(ps.mesh, t);
       }
 
+      // Compute dynamic lightspeed warp intensity across all 8 shots
       const warpIntensity =
         t < 4.5
           ? smoothstep(2.4, 4.5, t) * 0.25
           : t < 14.55
-            ? 0.48 + 0.52 * smoothstep(4.5, 5.4, t)
+            ? 0.45 + 0.55 * smoothstep(4.5, 5.4, t)
             : t < DROP1_SEC
               ? 0.12
               : t < BAR5_SEC
                 ? 1.0
-                : t < P1_LAND_SEC
-                  ? (1 - smoothstep(BAR5_SEC, P1_LAND_SEC, t)) * 0.65
+                : t < LAND_SEC
+                  ? (1 - smoothstep(BAR5_SEC, LAND_SEC, t)) * 0.65
                   : 0;
 
-      // Helper to compute Winner #1 progress u1 (reaches 1.0 at P1_LAND_SEC = 25.05s!)
-      let u1 = 1.0;
-      if (t < 4.5) {
-        u1 = 0.055 * smoothstep(0, 4.5, t);
-      } else if (t < 14.55) {
-        u1 = 0.055 + 0.485 * ((t - 4.5) / 10.05);
-      } else if (t < DROP1_SEC) {
-        u1 = 0.54 + 0.022 * ((t - 14.55) / (DROP1_SEC - 14.55));
-      } else if (t < BAR5_SEC) {
-        // Breaks away decisively on Drop #1 -> crosses Holographic Finish Gate FIRST at ~21.4s!
-        u1 = 0.562 + 0.348 * ((t - DROP1_SEC) / (BAR5_SEC - DROP1_SEC));
-      } else if (t < P1_LAND_SEC) {
-        const sp = (t - BAR5_SEC) / (P1_LAND_SEC - BAR5_SEC);
-        u1 = 0.91 + 0.09 * (1 - Math.pow(1 - sp, 2.1));
-      } else {
-        u1 = 1.0;
+      // Dynamic HDR UnrealBloom & Warp Chromatic Aberration!
+      if (this.composerWrap) {
+        if (t < LAND_SEC) {
+          this.composerWrap.bloomPass.strength = 0.58 + warpIntensity * 0.24 + bass * 0.12;
+          this.composerWrap.bloomPass.threshold = 0.58;
+          this.composerWrap.cinemaPass.uniforms.uAberration.value = 0.0005 + warpIntensity * 0.0022;
+        } else {
+          // Crisp Blender/Unreal showcase bloom on podium (never washes out ships!)
+          this.composerWrap.bloomPass.strength = 0.44 + bass * 0.10;
+          this.composerWrap.bloomPass.threshold = 0.68;
+          this.composerWrap.cinemaPass.uniforms.uAberration.value = 0.0004;
+        }
       }
 
-      // Helper to compute Rival #2 progress u2 (leads slightly early -> battles neck-and-neck -> trails after Drop #1 -> lands SECOND at P2_LAND_SEC = 28.05s!)
-      let u2 = 1.0;
-      if (t < 4.5) {
-        u2 = 0.068 * smoothstep(0, 4.5, t); // Rival jumps ahead slightly on launch!
-      } else if (t < 9.5) {
-        u2 = 0.068 + 0.252 * ((t - 4.5) / 5.0); // Rival holds narrow lead into Canyon!
-      } else if (t < 14.55) {
-        u2 = 0.32 + 0.22 * ((t - 9.5) / 5.05); // Dead even wingtip-to-wingtip!
-      } else if (t < DROP1_SEC) {
-        u2 = 0.54 + 0.018 * ((t - 14.55) / (DROP1_SEC - 14.55));
-      } else if (t < BAR5_SEC) {
-        u2 = 0.558 + 0.282 * ((t - DROP1_SEC) / (BAR5_SEC - DROP1_SEC)); // Trails behind Winner on Cosmic Highway!
-      } else if (t < P2_LAND_SEC) {
-        const sp = (t - BAR5_SEC) / (P2_LAND_SEC - BAR5_SEC);
-        u2 = 0.84 + 0.16 * (1 - Math.pow(1 - sp, 1.9)); // Crosses finish line & swoops in SECOND onto Silver #2!
-      } else {
-        u2 = 1.0;
-      }
+      if (t < LAND_SEC) {
+        // Exact v8.3.1 piecewise musical spline mapping (0 -> 28.62s)
+        let u = 0;
+        if (t < 4.5) {
+          u = 0.06 * smoothstep(0, 4.5, t);
+        } else if (t < 14.55) {
+          u = 0.06 + 0.48 * ((t - 4.5) / 10.05);
+        } else if (t < DROP1_SEC) {
+          u = 0.54 + 0.022 * ((t - 14.55) / (DROP1_SEC - 14.55));
+        } else if (t < BAR5_SEC) {
+          u = 0.562 + 0.303 * ((t - DROP1_SEC) / (BAR5_SEC - DROP1_SEC));
+        } else {
+          const sp = (t - BAR5_SEC) / (LAND_SEC - BAR5_SEC);
+          const easeSp = 1 - Math.pow(1 - sp, 1.85);
+          u = 0.865 + 0.135 * easeSp;
+        }
 
-      // =====================================================================
-      // ANIMATE WINNER #1 SHIP (Flies until 25.05s -> Docks FIRST on Golden #1!)
-      // =====================================================================
-      const shipPos = this.flightCurve.getPoint(Math.min(1, u1));
-      if (t < P1_LAND_SEC) {
-        const lookAhead = this.flightCurve.getPoint(Math.min(1, u1 + 0.02));
-        const lookFar = this.flightCurve.getPoint(Math.min(1, u1 + 0.045));
+        const shipPos = this.flightCurve.getPoint(Math.min(1, u));
+        const lookAhead = this.flightCurve.getPoint(Math.min(1, u + 0.02));
+        const lookFar = this.flightCurve.getPoint(Math.min(1, u + 0.045));
+
         this.winnerShipPivot.position.copy(shipPos);
         this.winnerShipPivot.lookAt(lookAhead);
 
         const dir1 = lookAhead.clone().sub(shipPos).normalize();
         const dir2 = lookFar.clone().sub(lookAhead).normalize();
-        let rollAngle = Math.max(-0.95, Math.min(0.95, -(dir2.x - dir1.x) * 6.0));
-        if (t > 6.3 && t < 7.7) {
-          const rp = (t - 6.3) / 1.4;
+        const turnX = dir2.x - dir1.x;
+        let rollAngle = Math.max(-0.95, Math.min(0.95, -turnX * 6.0));
+
+        if (t > 6.1 && t < 7.55) {
+          const rp = (t - 6.1) / 1.45;
           const easeRp = rp < 0.5 ? 2 * rp * rp : 1 - Math.pow(-2 * rp + 2, 2) / 2;
           rollAngle += easeRp * Math.PI * 2;
-        } else if (t > 17.4 && t < 20.3) {
-          const rp = (t - 17.4) / 2.9;
+        } else if (t > 17.5 && t < 20.4) {
+          const rp = (t - 17.5) / 2.9;
           const easeRp = rp < 0.5 ? 2 * rp * rp : 1 - Math.pow(-2 * rp + 2, 2) / 2;
           rollAngle += easeRp * Math.PI * 4;
         }
 
-        if (t >= 23.6) {
-          const ap = smoothstep(23.6, P1_LAND_SEC, t);
+        if (t >= 26.8) {
+          const ap = smoothstep(26.8, LAND_SEC, t);
           this.winnerShipPivot.rotation.set(-0.24 * (1 - ap), (1 - ap) * Math.PI, rollAngle * (1 - ap));
         } else {
           this.winnerShipPivot.rotateZ(rollAngle);
         }
+
         if (global.TBShips) global.TBShips.animateShip(this.winnerShip, t * (1 + warpIntensity * 1.8));
+        this.shipLight.position.copy(shipPos).add(new THREE.Vector3(0, 0.7, 2.2));
+        this.shipLight.intensity = 3.5 + bass * 3.5;
 
-        // Update Winner's Twin Volumetric Plasma Ribbons!
-        this.winnerShipPivot.updateMatrixWorld();
-        const wRight = new THREE.Vector3(1, 0, 0).applyQuaternion(this.winnerShipPivot.quaternion).normalize();
-        const wOp = t < 1.2 ? smoothstep(0.2, 1.2, t) * 0.9 : t > 23.8 ? (1 - smoothstep(23.8, P1_LAND_SEC, t)) * 0.9 : 0.92;
-        for (const wr of this.winnerRibbons) {
-          const tip = new THREE.Vector3(wr.xOff, 0, -0.84).applyMatrix4(this.winnerShipPivot.matrixWorld);
-          updateVolumetricRibbon(wr.ribbon, tip, wRight, wOp);
-        }
-      } else {
-        // Winner #1 has LANDED FIRST on the Golden #1 Pedestal!
-        if (!this.p1LandedFired) this._onWinnerPedestalTouchdown();
-        const p1T = t - P1_LAND_SEC;
-        this.winnerShipPivot.position.set(
-          this.podiumLandPos.x,
-          this.podiumLandPos.y + Math.sin(p1T * 2.4) * 0.16,
-          this.podiumLandPos.z
-        );
-        this.winnerShipPivot.rotation.set(Math.sin(p1T * 1.2) * 0.05, Math.sin(p1T * 0.55) * 0.42, 0);
-        if (global.TBShips) global.TBShips.animateShip(this.winnerShip, t);
-
-        // Descend & spin the 3D Golden Championship Crown proudly above #1!
-        if (this.crown3D) {
-          const targetCrownY = 5.05 + Math.sin(p1T * 2.4) * 0.16;
-          this.crown3D.position.y += (targetCrownY - this.crown3D.position.y) * Math.min(1, dt * 3.2);
-          this.crown3D.rotation.y += dt * 1.1;
-        }
-      }
-      this.shipLight.position.copy(this.winnerShipPivot.position).add(new THREE.Vector3(0, 0.7, 2.2));
-      this.shipLight.intensity = 3.5 + bass * 3.2;
-
-      // =====================================================================
-      // ANIMATE RIVAL #2 SHIP (Battles all race -> Arrives SECOND at 28.05s!)
-      // =====================================================================
-      let rivalPos = this.rivalLandPos.clone();
-      if (this.rivalShipPivot) {
-        rivalPos = this.rivalCurve.getPoint(Math.min(1, u2));
-        if (t < P2_LAND_SEC) {
-          const rAhead = this.rivalCurve.getPoint(Math.min(1, u2 + 0.02));
-          const rFar = this.rivalCurve.getPoint(Math.min(1, u2 + 0.045));
-          this.rivalShipPivot.position.copy(rivalPos);
-          this.rivalShipPivot.lookAt(rAhead);
-          const rd1 = rAhead.clone().sub(rivalPos).normalize();
-          const rd2 = rFar.clone().sub(rAhead).normalize();
-          const rRoll = Math.max(-0.88, Math.min(0.88, -(rd2.x - rd1.x) * 5.2));
-          if (t >= 26.6) {
-            const ap = smoothstep(26.6, P2_LAND_SEC, t);
-            this.rivalShipPivot.rotation.set(-0.2 * (1 - ap), (1 - ap) * Math.PI + ap * 0.34, rRoll * (1 - ap));
+        // Rival #2 Racing Ship
+        if (this.rivalShipPivot) {
+          const uRival = Math.min(1, u * 0.96 + (t < 6.4 ? 0.025 : t > 22 ? 0.03 : -0.02));
+          const rPos = this.rivalCurve.getPoint(uRival);
+          const rAhead = this.rivalCurve.getPoint(Math.min(1, uRival + 0.02));
+          this.rivalShipPivot.position.copy(rPos);
+          if (t < 26.5) {
+            this.rivalShipPivot.lookAt(rAhead);
           } else {
-            this.rivalShipPivot.rotateZ(rRoll);
+            this.rivalShipPivot.rotation.set(0, 0.34, 0);
           }
-          if (global.TBShips) global.TBShips.animateShip(this.rivalShip, t * (1 + warpIntensity * 1.5));
-
-          // Update Rival's Twin Volumetric Plasma Ribbons!
-          this.rivalShipPivot.updateMatrixWorld();
-          const rRight = new THREE.Vector3(1, 0, 0).applyQuaternion(this.rivalShipPivot.quaternion).normalize();
-          const rOp = t < 1.2 ? smoothstep(0.2, 1.2, t) * 0.85 : t > 26.8 ? (1 - smoothstep(26.8, P2_LAND_SEC, t)) * 0.85 : 0.86;
-          for (const rr of this.rivalRibbons) {
-            const tip = new THREE.Vector3(rr.xOff, 0, -0.78).applyMatrix4(this.rivalShipPivot.matrixWorld);
-            updateVolumetricRibbon(rr.ribbon, tip, rRight, rOp);
-          }
-        } else {
-          // Rival #2 has ARRIVED SECOND on the Silver #2 Pedestal!
-          if (!this.p2LandedFired) this._onRivalPedestalTouchdown();
-          const p2T = t - P2_LAND_SEC;
-          this.rivalShipPivot.position.set(
-            this.rivalLandPos.x,
-            this.rivalLandPos.y + Math.sin(p2T * 2.2 + 1.1) * 0.14,
-            this.rivalLandPos.z
-          );
-          this.rivalShipPivot.rotation.set(0, 0.34 + Math.sin(p2T * 0.6) * 0.15, 0);
           if (global.TBShips) global.TBShips.animateShip(this.rivalShip, t);
         }
-      }
 
-      // =====================================================================
-      // DUEL COMBAT EVENTS, PORTAL DROP #1, BOOST GATES & FINISH LINE GATE!
-      // =====================================================================
-      if (t < FINALE_SEC) {
+        // Swirling Star Wars Hyperspace Tunnel
         const tunnelOp =
           t > 4.4 && t < 8.7
             ? Math.sin(smoothstep(4.4, 8.7, t) * Math.PI) * 0.56
             : t > DROP1_SEC && t < BAR5_SEC
-              ? Math.sin(smoothstep(DROP1_SEC, BAR5_SEC, t) * Math.PI) * 0.20
+              ? Math.sin(smoothstep(DROP1_SEC, BAR5_SEC, t) * Math.PI) * 0.22
               : 0;
         this.tunnelMat.opacity = tunnelOp;
         this.tunnelMesh.position.copy(shipPos).add(new THREE.Vector3(0, 0, -24));
         this.tunnelMesh.rotation.z += dt * 1.5;
         this.tunnelTex.offset.y -= dt * (5.0 + warpIntensity * 7.5);
 
-        // Duel Laser Blasts (Rival fires first volley, Winner counters!)
+        // Live Wingtip Plasma Laser Blasts (0.16s before each asteroid detonation!)
         this.beatExplosions.forEach((ev, idx) => {
           const lKey = `laser_${idx}`;
           if (!this.triggeredEvents.has(lKey) && t >= ev.sec - 0.16) {
             this.triggeredEvents.add(lKey);
-            const shooterPos = ev.shooter === 'rival' && this.rivalShipPivot ? rivalPos : shipPos;
-            const boltCol = ev.shooter === 'rival' && this.runnersUp[0] ? this.runnersUp[0].color : this.winner.color;
-            this._spawnLaserBolt(shooterPos.clone().add(new THREE.Vector3(-0.65, 0, -1)), ev.pos, boltCol || '#38BDF8');
-            this._spawnLaserBolt(shooterPos.clone().add(new THREE.Vector3(0.65, 0, -1)), ev.pos, '#FFFFFF');
+            const leftWing = shipPos.clone().add(new THREE.Vector3(-0.7, 0, -1.0));
+            const rightWing = shipPos.clone().add(new THREE.Vector3(0.7, 0, -1.0));
+            this._spawnLaserBolt(leftWing, ev.pos, this.winner.color || '#38BDF8');
+            this._spawnLaserBolt(rightWing, ev.pos, '#FFFFFF');
           }
           const eKey = `exp_${idx}`;
           if (!this.triggeredEvents.has(eKey) && t >= ev.sec) {
@@ -1778,122 +1834,104 @@
           }
         });
 
-        // DROP #1 (15.35s) — COLOSSAL PORTAL ASTEROID SUPERNOVA & WINNER BREAKAWAY!
+        // DROP #1 (15.35s) — COLOSSAL PORTAL CRYSTAL SUPERNOVA SHATTER!!
         if (!this.triggeredEvents.has('drop1_breakout') && t >= DROP1_SEC) {
           this.triggeredEvents.add('drop1_breakout');
           if (this.portalGroup) this.portalGroup.visible = false;
-          this._triggerFlash(0.82, 0.52);
-          this._spawnExplosion(this.portalPos, '#FFD166', '#38BDF8', 2.4, true, 340);
-          this._spawnExplosion(this.portalPos.clone().add(new THREE.Vector3(3, 1.5, -2)), '#FFFFFF', '#A855F7', 1.5, false, 150);
+          this._triggerFlash(0.84, 0.54);
+          this._spawnExplosion(this.portalPos, '#FFD166', '#38BDF8', 2.45, true, 360);
+          this._spawnExplosion(this.portalPos.clone().add(new THREE.Vector3(3, 1.5, -2)), '#FFFFFF', '#A855F7', 1.6, false, 160);
         }
 
-        // Mario Kart Boost Gates Flash!
+        // Mario Kart Boost Gates flash & pulse when Winner blasts through them!
         for (const gate of this.boostGates) {
           gate.mesh.rotation.z += dt * (gate.triggered ? 3.5 : 0.7);
-          if (!gate.triggered && u1 >= gate.u) {
+          if (!gate.triggered && u >= gate.u) {
             gate.triggered = true;
             gate.mat.color.setHex(0xffffff);
             gate.mat.opacity = 1.0;
-            this.shakeMag = Math.max(this.shakeMag, 0.25);
-            this._spawnExplosion(gate.mesh.position, '#FFD166', '#38BDF8', 0.68, false, 70);
+            this.shakeMag = Math.max(this.shakeMag, 0.28);
+            this._spawnExplosion(gate.mesh.position, '#FFD166', '#38BDF8', 0.72, false, 80);
           }
           if (gate.triggered) {
-            gate.mesh.scale.lerp(new THREE.Vector3(1.5, 1.5, 1.5), Math.min(1, dt * 6));
-            gate.mat.opacity = Math.max(0.16, gate.mat.opacity - dt * 1.4);
+            gate.mesh.scale.lerp(new THREE.Vector3(1.55, 1.55, 1.55), Math.min(1, dt * 6));
+            gate.mat.opacity = Math.max(0.18, gate.mat.opacity - dt * 1.4);
           }
         }
 
-        // Holographic Checkered Finish Gate Burst when Winner #1 crosses FIRST!
-        if (!this.finishTriggered && u1 >= this.finishGateU) {
-          this.finishTriggered = true;
-          this.finishArchMat.color.set(this.winner.color || '#FFD166');
-          this._triggerFlash(0.32, 0.35);
-          this._spawnExplosion(this.finishGroup.position, '#FFD166', this.winner.color || '#38BDF8', 1.1, false, 120);
+        // Update True 3D Volumetric Wingtip Plasma Ribbons!
+        this.winnerShipPivot.updateMatrixWorld();
+        const wRight = new THREE.Vector3(1, 0, 0).applyQuaternion(this.winnerShipPivot.quaternion).normalize();
+        const wOp = t < 1.2 ? smoothstep(0.2, 1.2, t) * 0.92 : t > 26.8 ? (1 - smoothstep(26.8, LAND_SEC, t)) * 0.92 : 0.94;
+        for (const wr of this.winnerRibbons) {
+          const tip = new THREE.Vector3(wr.xOff, 0, -0.84).applyMatrix4(this.winnerShipPivot.matrixWorld);
+          updateVolumetricRibbon(wr.ribbon, tip, wRight, wOp);
         }
-      }
 
-      // =====================================================================
-      // 8-SHOT IMAX DUEL & STAGGERED PODIUM MULTI-CAMERA DIRECTOR!
-      // =====================================================================
-      if (t < FINALE_SEC) {
-        const midShips = this.rivalShipPivot ? shipPos.clone().lerp(rivalPos, 0.42) : shipPos.clone();
+        // =====================================================================
+        // EXACT v8.3.1 7 DRAMATIC STAR WARS x MARIO KART MULTI-CAMERA CUTS!
+        // =====================================================================
         let shotId = 1;
         let camPosGoal, lookGoal, targetFov = 46;
 
         if (t < 4.5) {
-          // SHOT 1: 1v1 Side-by-Side Face-Off Close-Up!
           shotId = 1;
           const p = t / 4.5;
-          const ang = -0.52 + p * 0.94;
-          camPosGoal = midShips.clone().add(new THREE.Vector3(Math.sin(ang) * 7.8, -0.3 + p * 1.2, -Math.cos(ang) * 7.2));
-          lookGoal = midShips.clone().add(new THREE.Vector3(0, 0.2, -1.5));
-          targetFov = 44 + p * 8;
+          const ang = -0.58 + p * 0.98;
+          camPosGoal = shipPos.clone().add(new THREE.Vector3(Math.sin(ang) * 5.6, -0.5 + p * 1.15, -Math.cos(ang) * 5.2));
+          lookGoal = shipPos.clone().add(new THREE.Vector3(0, 0.1, -1.0));
+          targetFov = 42 + p * 8;
         } else if (t < 8.5) {
-          // SHOT 2: Star Wars Hyperspace Pursuit Framing BOTH Ships!
           shotId = 2;
           const p = (t - 4.5) / 4.0;
-          camPosGoal = shipPos.clone().add(new THREE.Vector3(3.4 - p * 6.0, 1.65 + Math.sin(p * Math.PI) * 0.9, 8.2));
-          lookGoal = midShips.clone().add(new THREE.Vector3(0, 0.2, -16));
-          targetFov = 54 + Math.sin(Math.min(1, p * 1.3) * Math.PI * 0.5) * 38;
+          camPosGoal = shipPos.clone().add(new THREE.Vector3(2.9 - p * 5.5, 1.35 + Math.sin(p * Math.PI) * 0.85, 6.2));
+          lookGoal = shipPos.clone().add(new THREE.Vector3(0, 0.2, -16));
+          targetFov = 54 + Math.sin(Math.min(1, p * 1.3) * Math.PI * 0.5) * 40;
         } else if (t < 12.0) {
-          // SHOT 3: Asteroid Canyon Laser Duel Wide Side-Cam!
           shotId = 3;
           const p = (t - 8.5) / 3.5;
-          const sideX = Math.cos(p * Math.PI * 1.5) * 9.2;
-          camPosGoal = midShips.clone().add(new THREE.Vector3(sideX, 2.8 - p * 1.2, 9.2));
-          lookGoal = midShips.clone().add(new THREE.Vector3(0, 0.3, -12));
-          targetFov = 72 - p * 8;
+          const sideX = Math.cos(p * Math.PI * 1.5) * 7.6;
+          camPosGoal = shipPos.clone().add(new THREE.Vector3(sideX, 2.5 - p * 1.3, 7.8));
+          lookGoal = shipPos.clone().add(new THREE.Vector3(0, 0.3, -14));
+          targetFov = 74 - p * 8;
         } else if (t < 14.55) {
-          // SHOT 4: Intense Nose-On Photo-Finish Action Cam (BOTH ships screaming at lens!)
           shotId = 4;
           const p = (t - 12.0) / 2.55;
-          camPosGoal = midShips.clone().add(new THREE.Vector3(-2.6 + p * 5.2, 0.9 + p * 0.8, -10.8));
-          lookGoal = midShips.clone().add(new THREE.Vector3(0, 0.2, 3.0));
-          targetFov = 62 + bass * 8;
+          camPosGoal = shipPos.clone().add(new THREE.Vector3(-2.8 + p * 5.2, 0.8 + p * 0.9, -8.6));
+          lookGoal = shipPos.clone().add(new THREE.Vector3(0, 0.2, 2.5));
+          targetFov = 62 + bass * 10;
         } else if (t < DROP1_SEC) {
-          // SHOT 5: 0.80s Bullet-Time Slow-Motion Duel in front of the Colossal Portal Asteroid!
           shotId = 5;
           const p = (t - 14.55) / (DROP1_SEC - 14.55);
-          camPosGoal = midShips.clone().add(new THREE.Vector3(6.8 - p * 2.2, 1.6 - p * 0.4, 6.2 - p * 1.2));
-          lookGoal = this.portalPos.clone().lerp(midShips, 0.42);
-          targetFov = 48 - p * 6;
+          camPosGoal = shipPos.clone().add(new THREE.Vector3(4.6 - p * 2.2, 1.4 - p * 0.4, 5.2 - p * 1.0));
+          lookGoal = this.portalPos.clone().lerp(shipPos, 0.35);
+          targetFov = 46 - p * 6;
         } else if (t < BAR5_SEC) {
-          // SHOT 6 (DROP #1!): Breakaway down Mario Kart Cosmic Highway -> Finish Line Gate!
           shotId = 6;
           const p = (t - DROP1_SEC) / (BAR5_SEC - DROP1_SEC);
-          const sway = Math.sin(p * Math.PI * 3.0) * 4.5;
-          camPosGoal = shipPos.clone().add(new THREE.Vector3(sway, 2.2 + Math.cos(p * Math.PI * 2.0) * 1.0, 9.0));
+          const sway = Math.sin(p * Math.PI * 3.0) * 4.4;
+          const height = 2.0 + Math.cos(p * Math.PI * 2.0) * 1.1;
+          camPosGoal = shipPos.clone().add(new THREE.Vector3(sway, height, 8.2));
           lookGoal = shipPos.clone().add(new THREE.Vector3(0, 0.2, -18));
           targetFov = 86 + bass * 8;
-        } else if (t < P1_LAND_SEC + 0.45) {
-          // SHOT 7A (22.00s -> 25.50s): WINNER #1 SWOOPS IN & LANDS FIRST ON GOLDEN #1 PEDESTAL!
-          shotId = 7;
-          const p = smoothstep(BAR5_SEC, P1_LAND_SEC, t);
-          const flyOverPos = shipPos.clone().add(new THREE.Vector3(9.5, 4.8, 10.5));
-          const goldHeroCam = new THREE.Vector3(2.8, 4.4, this.podiumCenter.z + 11.8);
-          camPosGoal = flyOverPos.lerp(goldHeroCam, p);
-          lookGoal = shipPos.clone().lerp(new THREE.Vector3(0, 2.9, this.podiumCenter.z), p);
-          targetFov = 62 - p * 18;
         } else {
-          // SHOT 7B (25.50s -> 28.62s): CAMERA PANS LEFT TO WATCH RIVAL #2 ARRIVE SECOND ON SILVER #2!
-          shotId = 8;
-          const p = smoothstep(P1_LAND_SEC + 0.45, FINALE_SEC, t);
-          const fromGoldCam = new THREE.Vector3(2.8, 4.4, this.podiumCenter.z + 11.8);
-          const widePodiumCam = new THREE.Vector3(-3.6 * (1 - p), 4.9, this.podiumCenter.z + 15.8);
-          camPosGoal = fromGoldCam.lerp(widePodiumCam, p);
-          const trackRival = this.rivalShipPivot ? rivalPos.clone().lerp(new THREE.Vector3(-1.5, 2.4, this.podiumCenter.z), p) : new THREE.Vector3(0, 2.4, this.podiumCenter.z);
-          lookGoal = trackRival;
-          targetFov = 46;
+          shotId = 7;
+          const p = (t - BAR5_SEC) / (LAND_SEC - BAR5_SEC);
+          const easeP = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          const flyOverPos = shipPos.clone().add(new THREE.Vector3(-10.5, 5.5, 10.5));
+          const podiumFront = new THREE.Vector3(0, 5.0, this.podiumCenter.z + 15.8);
+          camPosGoal = flyOverPos.lerp(podiumFront, easeP);
+          lookGoal = shipPos.clone().lerp(new THREE.Vector3(0, 2.4, this.podiumCenter.z), easeP);
+          targetFov = 68 - easeP * 22;
         }
 
-        if (shotId !== this._lastShot && shotId <= 7) {
+        if (shotId !== this._lastShot) {
           this._lastShot = shotId;
           this.camera.position.copy(camPosGoal);
           this.camera.fov = targetFov;
         } else {
-          this._lastShot = shotId;
-          this.camera.position.lerp(camPosGoal, Math.min(1, dt * 6.5));
-          this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 5.5);
+          this.camera.position.lerp(camPosGoal, Math.min(1, dt * 7.0));
+          this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 6.0);
         }
         this.camera.updateProjectionMatrix();
 
@@ -1905,16 +1943,14 @@
         this.camera.lookAt(lookGoal);
       } else {
         // =====================================================================
-        // SHOT 8 (28.62s+ — FULL PODIUM CELEBRATION & HEROIC 360° ORBIT!)
+        // SHOT 8 (28.62s+ — GRAND CHAMPIONSHIP PODIUM CEREMONY & DROP #2 SALVO!)
         // =====================================================================
-        if (!this.p1LandedFired) this._onWinnerPedestalTouchdown();
-        if (!this.p2LandedFired) this._onRivalPedestalTouchdown();
-        if (!this.landedFired) this._triggerFullPodiumFinale();
+        if (!this.landedFired) this._triggerPodiumTouchdown();
 
-        const postT = Math.max(0, t - FINALE_SEC);
+        const postT = Math.max(0, t - LAND_SEC);
         this.dropAge = (this.dropAge || 0) + dt;
 
-        // Bonus DROP #2 (41.86s) — subtle golden floor pulse + 2 distant sky fireworks!
+        // Bonus DROP #2 (41.86s) — subtle golden stadium pulse + 2 distant sky fireworks!
         if (!this.triggeredEvents.has('drop2_salvo') && t >= DROP2_SEC) {
           this.triggeredEvents.add('drop2_salvo');
           this._triggerFlash(0.20, 0.45);
@@ -1932,12 +1968,19 @@
           this.dropWaveMat.opacity = 0;
         }
 
+        // High-Poly 3D Golden Championship Trophy & Crown hovers proudly above #1!
+        if (this.crown3D) {
+          const targetCrownY = 4.65 + Math.sin(postT * 2.4) * 0.16;
+          this.crown3D.position.y += (targetCrownY - this.crown3D.position.y) * Math.min(1, dt * 3.5);
+          this.crown3D.rotation.y += dt * 0.95;
+        }
+
         // Subtle Rising Golden Star-Ember Curtain
-        this.emberMat.opacity = Math.min(0.48, this.emberMat.opacity + dt * 0.6);
+        this.emberMat.opacity = Math.min(0.46, this.emberMat.opacity + dt * 0.6);
         const eAttr = this.emberPoints.geometry.attributes.position;
         for (let i = 0; i < this.emberData.length; i++) {
           const em = this.emberData[i];
-          em.y += dt * em.spd * (1 + bass * 0.7);
+          em.y += dt * em.spd * (1 + bass * 0.75);
           em.a += dt * em.swirl;
           if (em.y > 16) em.y = 0;
           eAttr.array[i * 3] = Math.cos(em.a) * em.r;
@@ -1946,11 +1989,33 @@
         }
         eAttr.needsUpdate = true;
 
-        // Bass-Reactive Sky-Beams & Pedestal Spotlights
-        for (const p of this.stadiumPillars) p.mat.opacity = 0.14 + bass * 0.24;
-        if (this.ped1) this.ped1.beamMat.opacity = this.ped1.targetBeamOp * (0.9 + bass * 0.9);
-        if (this.ped2) this.ped2.beamMat.opacity = this.ped2.targetBeamOp * (0.9 + bass * 0.8);
-        this.podKey.intensity = 3.2 + bass * 3.0;
+        // 12 Bass-Reactive Volumetric Sky-Beams
+        for (const p of this.stadiumPillars) {
+          if (p.isPedestalBeam) {
+            p.mat.opacity = p.baseOp * (0.9 + bass * 1.1);
+          } else {
+            p.mat.opacity = 0.15 + bass * 0.28;
+          }
+        }
+        this.podKey.intensity = 3.4 + bass * 3.2;
+
+        this.winnerShipPivot.position.set(
+          this.podiumLandPos.x,
+          this.podiumLandPos.y + Math.sin(postT * 2.4) * 0.16,
+          this.podiumLandPos.z
+        );
+        this.winnerShipPivot.rotation.set(Math.sin(postT * 1.2) * 0.05, Math.sin(postT * 0.55) * 0.46, 0);
+        if (global.TBShips) global.TBShips.animateShip(this.winnerShip, t);
+
+        if (this.rivalShipPivot) {
+          this.rivalShipPivot.position.set(
+            this.podiumCenter.x - 4.8,
+            2.25 + Math.sin(postT * 2.2 + 1.1) * 0.14,
+            this.podiumCenter.z - 1.5
+          );
+          this.rivalShipPivot.rotation.set(0, 0.34 + Math.sin(postT * 0.6) * 0.15, 0);
+          if (global.TBShips) global.TBShips.animateShip(this.rivalShip, t);
+        }
 
         // Wide IMAX Heroic Podium Orbit Camera
         this.camera.fov += (45 + bass * 2.4 - this.camera.fov) * Math.min(1, dt * 4);
@@ -1959,19 +2024,16 @@
         const camR = 16.0;
         const goalX = this.podiumCenter.x + Math.sin(orbitAngle) * camR;
         const goalZ = this.podiumCenter.z + Math.cos(orbitAngle) * camR;
-        const goalY = 4.9 + Math.sin(postT * 0.52) * 0.65;
+        const goalY = 4.8 + Math.sin(postT * 0.52) * 0.7;
         this.camera.position.lerp(new THREE.Vector3(goalX, goalY, goalZ), Math.min(1, dt * 3.0));
         this.camera.lookAt(this.podiumCenter.x, 2.4, this.podiumCenter.z);
 
-        // Calm distant sky fireworks every 3.4-4.8s (podium & ships stay 100% crisp!)
+        // Calm, classy distant sky fireworks every 3.4-4.8s (podium stays 100% readable!)
         if (postT >= this._nextFireworkAt) {
           this._nextFireworkAt = postT + 3.4 + Math.random() * 1.4;
           this._spawnPodiumFireworkBurst();
         }
       }
-
-      // Update Live 3D-Projected Player Duel Nameplates!
-      this._updateShipTags(t);
 
       // Update Live 3D Plasma Laser Bolts
       for (let i = this.laserBolts.length - 1; i >= 0; i--) {
@@ -2041,11 +2103,16 @@
             v.multiplyScalar(Math.pow(ex.isFireworkOnly ? 0.42 : 0.25, dt));
           }
           pAttr.needsUpdate = true;
-          ex.pMat.opacity = (ex.isFireworkOnly ? 0.72 : 1.0) * (1 - p);
+          ex.pMat.opacity = (ex.isFireworkOnly ? 0.70 : 1.0) * (1 - p);
         }
       }
 
-      this.renderer.render(this.scene, this.camera);
+      // Render through Real UnrealBloom + Cinema Grade EffectComposer (or raw fallback)!
+      if (this.composerWrap) {
+        this.composerWrap.render();
+      } else {
+        this.renderer.render(this.scene, this.camera);
+      }
     }
   }
 

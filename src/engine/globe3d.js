@@ -168,23 +168,39 @@
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(w, h);
       this.renderer.setClearColor(THEMES[this.themeKey].bgHex, 1);
+      if (THREE.ACESFilmicToneMapping) {
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.12;
+      }
+      if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
+
+      // Cosmic HDRI Environment Reflections (gleaming orbital ships & ocean sheen!)
+      this._spaceEnv =
+        global.TBAssets3D && global.TBAssets3D.createStudioEnvMap
+          ? global.TBAssets3D.createStudioEnvMap(this.renderer, 'space')
+          : null;
+      if (this._spaceEnv) this.scene.environment = this._spaceEnv.envMap;
 
       this.pinLayerEl = document.createElement('div');
       this.pinLayerEl.className = 'globe-pin-layer';
       this.container.appendChild(this.pinLayerEl);
 
-      this.ambientLight = new THREE.AmbientLight(0xf6f8fc, 1.55);
+      this.ambientLight = new THREE.AmbientLight(0xeef4ff, 1.05);
       this.scene.add(this.ambientLight);
 
-      this.sunLight = new THREE.DirectionalLight(0xfff9ee, 0.9);
-      this.sunLight.position.set(6, 5, 8);
+      this.sunLight = new THREE.DirectionalLight(0xfff8ea, 1.55);
+      this.sunLight.position.set(7, 5, 8);
       this.scene.add(this.sunLight);
 
-      this.fillLight = new THREE.DirectionalLight(0x88c0ff, 0.42);
+      this.fillLight = new THREE.DirectionalLight(0x7cc4ff, 0.65);
       this.fillLight.position.set(-7, -3, -6);
       this.scene.add(this.fillLight);
+
+      this.rimLight = new THREE.DirectionalLight(0xffd699, 0.38);
+      this.rimLight.position.set(-3, 7, -8);
+      this.scene.add(this.rimLight);
 
       this.scene.add(this.revealGroup);
       this.scene.add(this.radarGroup);
@@ -297,12 +313,21 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const specCanvas = document.createElement('canvas');
-      specCanvas.width = 1024;
-      specCanvas.height = 512;
-      const sctx = specCanvas.getContext('2d');
-      sctx.fillStyle = '#4c4c4c';
-      sctx.fillRect(0, 0, 1024, 512);
+      // PBR Roughness Map (oceans smooth & reflective, landmasses matte tactile)
+      const roughCanvas = document.createElement('canvas');
+      roughCanvas.width = 1024;
+      roughCanvas.height = 512;
+      const rctx = roughCanvas.getContext('2d');
+      rctx.fillStyle = '#484848';
+      rctx.fillRect(0, 0, 1024, 512);
+
+      // PBR Continental Elevation Bump Map (crisp 3D landmass micro-relief!)
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = 1024;
+      bumpCanvas.height = 512;
+      const bctx = bumpCanvas.getContext('2d');
+      bctx.fillStyle = '#181818';
+      bctx.fillRect(0, 0, 1024, 512);
 
       const traceCountry = (c, scaleX, scaleY, geom) => {
         for (const rings of geom.polygons) {
@@ -370,12 +395,17 @@
         }
       }
 
-      sctx.fillStyle = '#060606';
+      rctx.fillStyle = '#d4d4d4';
+      bctx.fillStyle = '#c8c8c8';
       for (const geom of this.worldMap.values()) {
         for (const rings of geom.polygons) {
-          sctx.beginPath();
-          traceCountry(sctx, 1024, 512, { polygons: [rings] });
-          sctx.fill();
+          rctx.beginPath();
+          traceCountry(rctx, 1024, 512, { polygons: [rings] });
+          rctx.fill();
+
+          bctx.beginPath();
+          traceCountry(bctx, 1024, 512, { polygons: [rings] });
+          bctx.fill();
         }
       }
 
@@ -397,11 +427,15 @@
 
       const mapTex = new THREE.CanvasTexture(mapCanvas);
       mapTex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+      if (THREE.sRGBEncoding) mapTex.encoding = THREE.sRGBEncoding;
       mapTex.needsUpdate = true;
 
-      const specTex = new THREE.CanvasTexture(specCanvas);
-      specTex.needsUpdate = true;
-      return { mapTex, specTex };
+      const roughTex = new THREE.CanvasTexture(roughCanvas);
+      roughTex.needsUpdate = true;
+
+      const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+      bumpTex.needsUpdate = true;
+      return { mapTex, roughTex, bumpTex };
     }
 
     _bakeCloudTexture() {
@@ -433,14 +467,20 @@
     }
 
     _initGlobe() {
-      const { mapTex, specTex } = this._bakeWorldTextures(this.themeKey);
+      const { mapTex, roughTex, bumpTex } = this._bakeWorldTextures(this.themeKey);
       const t = THEMES[this.themeKey];
+      const MatClass = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
 
-      this.earthMat = new THREE.MeshPhongMaterial({
+      this.earthMat = new MatClass({
         map: mapTex,
-        specularMap: specTex,
-        specular: new THREE.Color(t.specularHex),
-        shininess: 16
+        roughnessMap: roughTex,
+        bumpMap: bumpTex,
+        bumpScale: 0.022,
+        metalness: 0.08,
+        roughness: 0.88,
+        clearcoat: 0.24,
+        clearcoatRoughness: 0.34,
+        envMapIntensity: 0.92
       });
       this.earthMesh = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_RADIUS, 96, 64), this.earthMat);
       this.scene.add(this.earthMesh);
@@ -448,7 +488,7 @@
       this.highlightTexture = new THREE.CanvasTexture(this.highlightCanvas);
       this.highlightTexture.anisotropy = 4;
       this.highlightMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(GLOBE_RADIUS * 1.0028, 96, 64),
+        new THREE.SphereGeometry(GLOBE_RADIUS * 1.0032, 96, 64),
         new THREE.MeshBasicMaterial({
           map: this.highlightTexture,
           transparent: true,
@@ -470,11 +510,45 @@
       this.cloudMesh.visible = this.cloudsEnabled;
       this.scene.add(this.cloudMesh);
 
-      // Rich Fresnel Atmosphere Halo Shader
+      // Dual-Layer Rayleigh + Mie Fresnel Atmospheric Scattering!
       this.atmoUniforms = {
         uColor: { value: new THREE.Vector3(...t.atmoColor) },
         uIntensity: { value: t.atmoIntensity }
       };
+      // Layer 1: Inner Rayleigh horizon limb scatter (hugs Earth's edge like NASA ISS!)
+      this.innerAtmoMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(GLOBE_RADIUS * 1.0075, 64, 48),
+        new THREE.ShaderMaterial({
+          uniforms: this.atmoUniforms,
+          vertexShader: `
+            varying vec3 vNormal;
+            varying vec3 vViewDir;
+            void main() {
+              vNormal = normalize(normalMatrix * normal);
+              vec4 mv = modelViewMatrix * vec4(position, 1.0);
+              vViewDir = normalize(-mv.xyz);
+              gl_Position = projectionMatrix * mv;
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 uColor;
+            uniform float uIntensity;
+            varying vec3 vNormal;
+            varying vec3 vViewDir;
+            void main() {
+              float fresnel = pow(1.0 - max(0.0, dot(vNormal, vViewDir)), 3.6);
+              gl_FragColor = vec4(uColor * 1.25, clamp(fresnel * uIntensity * 0.72, 0.0, 0.65));
+            }
+          `,
+          blending: THREE.AdditiveBlending,
+          side: THREE.FrontSide,
+          transparent: true,
+          depthWrite: false
+        })
+      );
+      this.scene.add(this.innerAtmoMesh);
+
+      // Layer 2: Outer atmospheric corona glow
       this.atmoMesh = new THREE.Mesh(
         new THREE.SphereGeometry(GLOBE_RADIUS * 1.135, 64, 48),
         new THREE.ShaderMaterial({
@@ -732,12 +806,13 @@
       if (!THEMES[themeKey]) return;
       this.themeKey = themeKey;
       const t = THEMES[themeKey];
-      const { mapTex, specTex } = this._bakeWorldTextures(themeKey);
+      const { mapTex, roughTex, bumpTex } = this._bakeWorldTextures(themeKey);
       if (this.earthMat.map) this.earthMat.map.dispose();
-      if (this.earthMat.specularMap) this.earthMat.specularMap.dispose();
+      if (this.earthMat.roughnessMap) this.earthMat.roughnessMap.dispose();
+      if (this.earthMat.bumpMap) this.earthMat.bumpMap.dispose();
       this.earthMat.map = mapTex;
-      this.earthMat.specularMap = specTex;
-      this.earthMat.specular.setHex(t.specularHex);
+      this.earthMat.roughnessMap = roughTex;
+      this.earthMat.bumpMap = bumpTex;
       this.earthMat.needsUpdate = true;
       this.renderer.setClearColor(t.bgHex, 1);
       if (!this.isBossMode) {

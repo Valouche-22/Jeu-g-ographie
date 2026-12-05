@@ -1,0 +1,458 @@
+// ============================================================================
+// TERRA BREAKER 3D v9.0 — AAA Studio 3D Core (glTF 2.0 / PBR / HDRI / Bloom)
+// Features:
+//  - Official Three.js GLTFLoader preloading Blender-compatible .glb studio assets
+//  - Procedural Studio & Deep-Space HDRI PMREM Environment Reflection Maps
+//  - Baked 512x512 Tangent-Space PBR Normal/Roughness Maps (Panels, Carbon, Gold)
+//  - Custom GLSL Animated Mach-Diamond Plasma Afterburner Shader
+//  - Real EffectComposer + UnrealBloomPass + Cinematic Chromatic/Vignette Pass
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  const MODEL_URLS = {
+    trophy: './assets/models/championship-trophy.glb?v=9.0.0',
+    asteroid: './assets/models/asteroid-rock.glb?v=9.0.0',
+    portal: './assets/models/portal-crystal.glb?v=9.0.0'
+  };
+
+  const _modelCache = new Map();
+  let _preloadStarted = false;
+  let _shipTextures = null;
+
+  // ==========================================================================
+  // 1. BLENDER-COMPATIBLE glTF 2.0 (.glb) LOADER & CLONER
+  // ==========================================================================
+  function preloadGLBModels() {
+    if (_preloadStarted) return;
+    _preloadStarted = true;
+    if (typeof THREE === 'undefined' || !THREE.GLTFLoader) return;
+    // Skip XHR fetch on file:// where browser CORS blocks local binary reads
+    if (typeof location !== 'undefined' && location.protocol === 'file:') return;
+
+    const loader = new THREE.GLTFLoader();
+    Object.entries(MODEL_URLS).forEach(([key, url]) => {
+      loader.load(
+        url,
+        (gltf) => {
+          const root = gltf && gltf.scene ? gltf.scene : null;
+          if (!root) return;
+          root.traverse((obj) => {
+            if (obj.isMesh) {
+              if (obj.geometry) obj.geometry.userData.sharedCached = true;
+              if (obj.material) {
+                obj.material.envMapIntensity = 1.48;
+                obj.material.needsUpdate = true;
+              }
+            }
+          });
+          _modelCache.set(key, root);
+        },
+        undefined,
+        () => {
+          // Graceful silent fallback to procedural mesh if offline/unavailable
+        }
+      );
+    });
+  }
+
+  function cloneModel(key) {
+    const cached = _modelCache.get(key);
+    if (!cached) return null;
+    const cloned = cached.clone(true);
+    cloned.traverse((obj) => {
+      if (obj.isMesh && obj.material) {
+        obj.material = Array.isArray(obj.material)
+          ? obj.material.map((m) => m.clone())
+          : obj.material.clone();
+      }
+    });
+    return cloned;
+  }
+
+  // ==========================================================================
+  // 2. PROCEDURAL HDRI STUDIO & COSMIC ENVIRONMENT MAPS (PMREMGenerator)
+  // ==========================================================================
+  function createStudioEnvMap(renderer, variant = 'studio') {
+    if (!renderer || typeof THREE === 'undefined' || !THREE.PMREMGenerator) return null;
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      const envScene = new THREE.Scene();
+
+      const addPanel = (x, y, z, w, h, hex, boost = 1.0) => {
+        const c = new THREE.Color(hex).multiplyScalar(boost);
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })
+        );
+        m.position.set(x, y, z);
+        m.lookAt(0, 0, 0);
+        envScene.add(m);
+      };
+
+      if (variant === 'studio') {
+        envScene.background = new THREE.Color(0x091022);
+        // Classic 4-panel automotive/aerospace Blender softbox rig!
+        addPanel(0, 22, 8, 30, 12, 0xfff8ea, 1.4);      // Warm Overhead Softbox
+        addPanel(20, 8, 12, 16, 18, 0xe0f2fe, 1.25);    // Crisp Key Strip Right
+        addPanel(-22, 5, -6, 18, 18, 0x38bdf8, 1.35);   // Sapphire Rim Light Left
+        addPanel(6, -4, -22, 22, 10, 0xffd166, 1.05);   // Golden Back Accent
+        addPanel(0, -18, 0, 34, 34, 0x101c38, 0.8);     // Subtle Cool Floor Bounce
+      } else {
+        // Deep-Space Cosmic Reflection Rig (Earth + Victory Cinema)
+        envScene.background = new THREE.Color(0x050916);
+        addPanel(16, 18, 14, 24, 14, 0xfff3d4, 1.45);   // Solar Key Reflection
+        addPanel(-22, 6, -8, 22, 20, 0x38bdf8, 1.35);   // Planetary Sapphire Rim
+        addPanel(22, -6, -12, 20, 14, 0x818cf8, 1.1);   // Nebula Violet Fill
+        addPanel(-8, 16, -20, 16, 10, 0xffd166, 1.0);   // Warm Starburst Rim
+        addPanel(0, -20, 4, 34, 34, 0x0b1736, 0.75);    // Deep Space Bounce
+      }
+
+      const rt = pmrem.fromScene(envScene, 0.04);
+      pmrem.dispose();
+      envScene.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) o.material.dispose();
+      });
+
+      return {
+        envMap: rt.texture,
+        dispose() {
+          try { rt.dispose(); } catch {}
+        }
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  // ==========================================================================
+  // 3. BAKED PBR NORMAL / ROUGHNESS / CARBON / GOLD-FOIL TEXTURE FORGE
+  // ==========================================================================
+  function heightToNormalTexture(heightCanvas, strength = 2.4, repeatX = 2, repeatY = 2) {
+    const w = heightCanvas.width;
+    const h = heightCanvas.height;
+    const src = heightCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = w;
+    outCanvas.height = h;
+    const octx = outCanvas.getContext('2d');
+    const outImg = octx.createImageData(w, h);
+    const dst = outImg.data;
+
+    const sample = (x, y) => {
+      const wx = ((x % w) + w) % w;
+      const wy = ((y % h) + h) % h;
+      return src[(wy * w + wx) * 4] / 255;
+    };
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dx = (sample(x + 1, y) - sample(x - 1, y)) * strength;
+        const dy = (sample(x, y + 1) - sample(x, y - 1)) * strength;
+        const dz = 1.0;
+        const inv = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const idx = (y * w + x) * 4;
+        dst[idx] = Math.round((-dx * inv * 0.5 + 0.5) * 255);
+        dst[idx + 1] = Math.round((-dy * inv * 0.5 + 0.5) * 255);
+        dst[idx + 2] = Math.round((dz * inv * 0.5 + 0.5) * 255);
+        dst[idx + 3] = 255;
+      }
+    }
+    octx.putImageData(outImg, 0, 0);
+    const tex = new THREE.CanvasTexture(outCanvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    return tex;
+  }
+
+  function getShipPBRTextures() {
+    if (_shipTextures || typeof THREE === 'undefined') return _shipTextures;
+
+    // A) 512x512 Aerospace Hull Panel Height -> Tangent Normal + Brushed Titanium Roughness
+    const S = 512;
+    const hCan = document.createElement('canvas');
+    hCan.width = S;
+    hCan.height = S;
+    const hc = hCan.getContext('2d');
+    hc.fillStyle = '#a0a0a0';
+    hc.fillRect(0, 0, S, S);
+
+    // Subtle raised armor plates
+    const panels = [
+      [12, 12, 232, 150, '#b4b4b4'],
+      [256, 12, 244, 150, '#a8a8a8'],
+      [12, 174, 160, 160, '#aeaeae'],
+      [184, 174, 316, 160, '#b8b8b8'],
+      [12, 346, 290, 154, '#a6a6a6'],
+      [314, 346, 186, 154, '#b2b2b2']
+    ];
+    for (const [x, y, w, h, fill] of panels) {
+      hc.fillStyle = fill;
+      hc.fillRect(x, y, w, h);
+      // Recessed bevel seam groove
+      hc.strokeStyle = '#2e2e2e';
+      hc.lineWidth = 4;
+      hc.strokeRect(x, y, w, h);
+      // Crisp micro-rivets along corners
+      hc.fillStyle = '#dcdcdc';
+      const inset = 12;
+      for (const [rx, ry] of [
+        [x + inset, y + inset],
+        [x + w - inset, y + inset],
+        [x + inset, y + h - inset],
+        [x + w - inset, y + h - inset]
+      ]) {
+        hc.beginPath();
+        hc.arc(rx, ry, 2.6, 0, Math.PI * 2);
+        hc.fill();
+      }
+    }
+    // Fine diagonal vent slats inside upper right hatch
+    hc.fillStyle = '#404040';
+    for (let i = 0; i < 6; i++) {
+      hc.fillRect(284 + i * 26, 44, 12, 76);
+    }
+
+    const hullNormalMap = heightToNormalTexture(hCan, 2.8, 2.2, 2.2);
+
+    // Brushed Titanium Roughness Map
+    const rCan = document.createElement('canvas');
+    rCan.width = 256;
+    rCan.height = 256;
+    const rc = rCan.getContext('2d');
+    rc.fillStyle = '#383838';
+    rc.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y++) {
+      const v = 42 + Math.floor(Math.random() * 28);
+      rc.fillStyle = `rgb(${v},${v},${v})`;
+      rc.fillRect(0, y, 256, 1);
+    }
+    rc.strokeStyle = '#787878';
+    rc.lineWidth = 2;
+    rc.strokeRect(4, 4, 120, 120);
+    rc.strokeRect(130, 130, 122, 122);
+    const hullRoughnessMap = new THREE.CanvasTexture(rCan);
+    hullRoughnessMap.wrapS = THREE.RepeatWrapping;
+    hullRoughnessMap.wrapT = THREE.RepeatWrapping;
+    hullRoughnessMap.repeat.set(2.2, 2.2);
+
+    // B) 128x128 Woven Carbon-Fiber Stealth Armor Normal Map
+    const cCan = document.createElement('canvas');
+    cCan.width = 128;
+    cCan.height = 128;
+    const cc = cCan.getContext('2d');
+    cc.fillStyle = '#707070';
+    cc.fillRect(0, 0, 128, 128);
+    const cell = 8;
+    for (let y = 0; y < 128; y += cell) {
+      for (let x = 0; x < 128; x += cell) {
+        const alt = ((x / cell + y / cell) & 1) === 0;
+        const g = cc.createLinearGradient(x, y, alt ? x + cell : x, alt ? y : y + cell);
+        g.addColorStop(0, '#505050');
+        g.addColorStop(0.5, '#d4d4d4');
+        g.addColorStop(1, '#4c4c4c');
+        cc.fillStyle = g;
+        cc.fillRect(x, y, cell - 1, cell - 1);
+      }
+    }
+    const carbonNormalMap = heightToNormalTexture(cCan, 2.2, 6, 6);
+
+    // C) 256x256 NASA Kapton Gold Foil Crinkle Normal Map
+    const gCan = document.createElement('canvas');
+    gCan.width = 256;
+    gCan.height = 256;
+    const gc = gCan.getContext('2d');
+    gc.fillStyle = '#808080';
+    gc.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 240; i++) {
+      const px = Math.random() * 256;
+      const py = Math.random() * 256;
+      const sz = 10 + Math.random() * 26;
+      const shade = 75 + Math.floor(Math.random() * 115);
+      gc.fillStyle = `rgba(${shade},${shade},${shade},0.45)`;
+      gc.beginPath();
+      gc.moveTo(px, py);
+      gc.lineTo(px + sz, py + (Math.random() - 0.5) * sz);
+      gc.lineTo(px + (Math.random() - 0.5) * sz, py + sz);
+      gc.closePath();
+      gc.fill();
+    }
+    const goldFoilNormalMap = heightToNormalTexture(gCan, 2.4, 3, 3);
+
+    _shipTextures = { hullNormalMap, hullRoughnessMap, carbonNormalMap, goldFoilNormalMap };
+    return _shipTextures;
+  }
+
+  // ==========================================================================
+  // 4. CUSTOM GLSL MACH-DIAMOND PLASMA AFTERBURNER SHADER
+  // ==========================================================================
+  function createPlasmaFlameMaterial(colorHex) {
+    const col = new THREE.Color(colorHex || '#38BDF8');
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uColor: { value: col }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vNormalV;
+        varying vec3 vViewPos;
+        void main() {
+          vUv = uv;
+          vNormalV = normalize(normalMatrix * normal);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mv.xyz;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec3 uColor;
+        varying vec2 vUv;
+        varying vec3 vNormalV;
+        varying vec3 vViewPos;
+        void main() {
+          // ConeGeometry rotated -PI/2: vUv.y=0 at hot nozzle base, vUv.y=1 at exhaust tip
+          float axial = 1.0 - clamp(vUv.y, 0.0, 1.0);
+          float viewDot = abs(dot(normalize(vNormalV), normalize(vViewPos)));
+          float core = pow(viewDot, 1.25);
+
+          // Animated Mach-diamond shockwave bands racing out of the nozzle!
+          float mach = 0.74 + 0.26 * sin(axial * 26.0 + uTime * 36.0);
+          float turb = 0.88 + 0.12 * sin(vUv.x * 18.84 - uTime * 20.0);
+
+          // Smooth tapering fade at tip & bright plasma ignition right at the nozzle
+          float tipFade = smoothstep(0.0, 0.45, axial) * smoothstep(1.0, 0.92, axial);
+          float nozzleHot = smoothstep(0.42, 0.94, axial);
+
+          vec3 hotWhite = vec3(1.0, 0.98, 0.94);
+          vec3 col = mix(uColor * 1.4, hotWhite, clamp(core * 0.58 + nozzleHot * 0.55, 0.0, 1.0));
+          float alpha = tipFade * (0.32 + 0.68 * core) * mach * turb;
+
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.96));
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+  }
+
+  // ==========================================================================
+  // 5. REAL EFFECT COMPOSER + UNREAL BLOOM + CINEMATIC CHROMATIC/VIGNETTE PASS
+  // ==========================================================================
+  const CinemaGradeShader = {
+    uniforms: {
+      tDiffuse: { value: null },
+      uAberration: { value: 0.0008 },
+      uVignette: { value: 0.28 }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tDiffuse;
+      uniform float uAberration;
+      uniform float uVignette;
+      varying vec2 vUv;
+      void main() {
+        vec2 centered = vUv - 0.5;
+        float dist2 = dot(centered, centered);
+        vec2 offset = centered * uAberration * (1.0 + dist2 * 4.0);
+
+        float r = texture2D(tDiffuse, vUv + offset).r;
+        float g = texture2D(tDiffuse, vUv).g;
+        float b = texture2D(tDiffuse, vUv - offset).b;
+        vec3 col = vec3(r, g, b);
+
+        // Soft studio edge vignette (preserves center 100% crisp)
+        float vig = 1.0 - smoothstep(0.24, 0.92, dist2 * 1.45) * uVignette;
+        col *= vig;
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  };
+
+  function createCinemaComposer(renderer, scene, camera, opts = {}) {
+    if (
+      typeof THREE === 'undefined' ||
+      !THREE.EffectComposer ||
+      !THREE.RenderPass ||
+      !THREE.UnrealBloomPass ||
+      !THREE.ShaderPass
+    ) {
+      return null;
+    }
+    try {
+      const size = new THREE.Vector2();
+      renderer.getSize(size);
+      const w = Math.max(2, size.x);
+      const h = Math.max(2, size.y);
+
+      const composer = new THREE.EffectComposer(renderer);
+      const renderPass = new THREE.RenderPass(scene, camera);
+      const bloomPass = new THREE.UnrealBloomPass(
+        new THREE.Vector2(w, h),
+        opts.strength != null ? opts.strength : 0.65,
+        opts.radius != null ? opts.radius : 0.52,
+        opts.threshold != null ? opts.threshold : 0.62
+      );
+      const cinemaPass = new THREE.ShaderPass(CinemaGradeShader);
+      cinemaPass.uniforms.uAberration.value = opts.aberration != null ? opts.aberration : 0.0008;
+      cinemaPass.uniforms.uVignette.value = opts.vignette != null ? opts.vignette : 0.24;
+
+      composer.addPass(renderPass);
+      composer.addPass(bloomPass);
+      composer.addPass(cinemaPass);
+
+      return {
+        composer,
+        bloomPass,
+        cinemaPass,
+        setSize(nw, nh) {
+          composer.setSize(nw, nh);
+          bloomPass.setSize(nw, nh);
+        },
+        render() {
+          composer.render();
+        },
+        dispose() {
+          try {
+            if (composer.renderTarget1) composer.renderTarget1.dispose();
+            if (composer.renderTarget2) composer.renderTarget2.dispose();
+            if (bloomPass.dispose) bloomPass.dispose();
+          } catch {}
+        }
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  // Kick off background .glb preloading automatically on load
+  if (typeof window !== 'undefined') {
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', preloadGLBModels, { once: true });
+    } else {
+      preloadGLBModels();
+    }
+  }
+
+  global.TBAssets3D = {
+    preloadGLBModels,
+    cloneModel,
+    createStudioEnvMap,
+    getShipPBRTextures,
+    createPlasmaFlameMaterial,
+    createCinemaComposer
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

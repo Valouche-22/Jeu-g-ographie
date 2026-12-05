@@ -16,37 +16,75 @@
 
   function createMaterials(colorHex) {
     const col = new THREE.Color(colorHex || '#CCFF00');
+    const pbrTex = global.TBAssets3D && global.TBAssets3D.getShipPBRTextures
+      ? global.TBAssets3D.getShipPBRTextures()
+      : null;
+    const MatClass = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
+
+    const hull = new MatClass({
+      color: 0xe6eef9,
+      metalness: 0.84,
+      roughness: 0.26,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.14,
+      envMapIntensity: 1.48
+    });
+    const armor = new MatClass({
+      color: 0x182133,
+      metalness: 0.82,
+      roughness: 0.30,
+      clearcoat: 0.52,
+      clearcoatRoughness: 0.18,
+      envMapIntensity: 1.38
+    });
+    const gold = new MatClass({
+      color: 0xf4cf6b,
+      metalness: 0.96,
+      roughness: 0.14,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 1.65
+    });
+    const glass = new MatClass({
+      color: 0x051428,
+      emissive: col,
+      emissiveIntensity: 0.36,
+      metalness: 0.95,
+      roughness: 0.04,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 2.0
+    });
+
+    if (pbrTex) {
+      hull.normalMap = pbrTex.hullNormalMap;
+      hull.normalScale = new THREE.Vector2(0.42, 0.42);
+      hull.roughnessMap = pbrTex.hullRoughnessMap;
+      armor.normalMap = pbrTex.carbonNormalMap;
+      armor.normalScale = new THREE.Vector2(0.32, 0.32);
+      gold.normalMap = pbrTex.goldFoilNormalMap;
+      gold.normalScale = new THREE.Vector2(0.24, 0.24);
+    }
+
+    const flameShader =
+      global.TBAssets3D && global.TBAssets3D.createPlasmaFlameMaterial
+        ? global.TBAssets3D.createPlasmaFlameMaterial(colorHex)
+        : null;
+
     return {
-      hull: new THREE.MeshStandardMaterial({
-        color: 0xdce4f2,
-        metalness: 0.78,
-        roughness: 0.24
-      }),
-      armor: new THREE.MeshStandardMaterial({
-        color: 0x161c28,
-        metalness: 0.84,
-        roughness: 0.30
-      }),
-      gold: new THREE.MeshStandardMaterial({
-        color: 0xe6c167,
-        metalness: 0.92,
-        roughness: 0.18
-      }),
-      glass: new THREE.MeshStandardMaterial({
-        color: 0x061322,
-        emissive: col,
-        emissiveIntensity: 0.28,
-        metalness: 0.96,
-        roughness: 0.05
-      }),
+      hull,
+      armor,
+      gold,
+      glass,
       accent: new THREE.MeshStandardMaterial({
         color: col,
         emissive: col,
-        emissiveIntensity: 1.05,
-        metalness: 0.35,
-        roughness: 0.2
+        emissiveIntensity: 1.65,
+        metalness: 0.30,
+        roughness: 0.16
       }),
-      flameOuter: new THREE.MeshBasicMaterial({
+      flameShader,
+      flameOuter: flameShader || new THREE.MeshBasicMaterial({
         color: col,
         transparent: true,
         opacity: 0.78,
@@ -82,41 +120,45 @@
   }
 
   function addThruster(parent, x, y, z, radius, flameLen, mats, animFlames) {
-    // Sculpted metallic thruster bell nozzle (pointing -Z)
-    const nozzle = new THREE.Mesh(
-      new THREE.CylinderGeometry(radius * 0.78, radius * 1.15, radius * 1.6, 14),
-      mats.armor
-    );
+    // Sculpted chamfered LatheGeometry aerospace thruster bell nozzle (pointing -Z)
+    const bellPts = [
+      new THREE.Vector2(radius * 0.72, radius * 0.85),
+      new THREE.Vector2(radius * 0.94, radius * 0.38),
+      new THREE.Vector2(radius * 0.82, -radius * 0.10),
+      new THREE.Vector2(radius * 1.16, -radius * 0.82),
+      new THREE.Vector2(radius * 1.04, -radius * 0.86)
+    ];
+    const nozzle = new THREE.Mesh(new THREE.LatheGeometry(bellPts, 20), mats.armor);
     nozzle.rotation.x = Math.PI / 2;
     nozzle.position.set(x, y, z);
 
     const glowRing = new THREE.Mesh(
-      new THREE.TorusGeometry(radius * 0.92, radius * 0.16, 8, 20),
+      new THREE.TorusGeometry(radius * 0.96, radius * 0.15, 10, 24),
       mats.accent
     );
-    glowRing.position.set(x, y, z - radius * 0.72);
+    glowRing.position.set(x, y, z - radius * 0.78);
 
-    // Animated double-layer plasma flame cone!
+    // Animated GLSL Mach-diamond volumetric plasma plume + hot inner core!
     const flameGroup = new THREE.Group();
-    flameGroup.position.set(x, y, z - radius * 0.75);
+    flameGroup.position.set(x, y, z - radius * 0.80);
 
     const outerCone = new THREE.Mesh(
-      new THREE.ConeGeometry(radius * 0.88, flameLen, 12),
+      new THREE.ConeGeometry(radius * 0.96, flameLen * 1.18, 18, 1, true),
       mats.flameOuter
     );
     outerCone.rotation.x = -Math.PI / 2;
-    outerCone.position.z = -flameLen * 0.5;
+    outerCone.position.z = -flameLen * 0.59;
 
     const innerCone = new THREE.Mesh(
-      new THREE.ConeGeometry(radius * 0.44, flameLen * 0.68, 10),
+      new THREE.ConeGeometry(radius * 0.42, flameLen * 0.62, 12),
       mats.flameCore
     );
     innerCone.rotation.x = -Math.PI / 2;
-    innerCone.position.z = -flameLen * 0.34;
+    innerCone.position.z = -flameLen * 0.31;
 
     flameGroup.add(outerCone, innerCone);
     parent.add(nozzle, glowRing, flameGroup);
-    animFlames.push({ group: flameGroup, phase: Math.random() * 6.28 });
+    animFlames.push({ group: flameGroup, phase: Math.random() * 6.28, shader: mats.flameShader });
   }
 
   // ==========================================================================
@@ -542,8 +584,11 @@
     const anim = shipGroup && shipGroup.userData && shipGroup.userData.shipAnim;
     if (!anim) return;
     for (const f of anim.flames) {
-      const flick = 0.78 + Math.sin(timeSec * 28 + f.phase) * 0.16 + Math.cos(timeSec * 47 + f.phase) * 0.1;
-      f.group.scale.set(0.92 + flick * 0.12, 0.92 + flick * 0.12, flick);
+      const flick = 0.82 + Math.sin(timeSec * 28 + f.phase) * 0.14 + Math.cos(timeSec * 47 + f.phase) * 0.08;
+      f.group.scale.set(0.94 + flick * 0.1, 0.94 + flick * 0.1, flick);
+      if (f.shader && f.shader.uniforms && f.shader.uniforms.uTime) {
+        f.shader.uniforms.uTime.value = timeSec + f.phase;
+      }
     }
     for (const s of anim.spinY) s.obj.rotation.y = timeSec * s.speed;
     for (const s of anim.spinX) s.obj.rotation.x = timeSec * s.speed;
@@ -577,17 +622,31 @@
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(size, size);
+      if (THREE.ACESFilmicToneMapping) {
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.22;
+      }
+      if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
       containerEl.prepend(this.renderer.domElement);
 
+      // Blender-Style HDRI Softbox Studio Reflections!
+      this._studioEnv =
+        global.TBAssets3D && global.TBAssets3D.createStudioEnvMap
+          ? global.TBAssets3D.createStudioEnvMap(this.renderer, 'studio')
+          : null;
+      if (this._studioEnv) this.scene.environment = this._studioEnv.envMap;
+
       // Dramatic Esport 3-Point Studio Lighting!
-      this.scene.add(new THREE.AmbientLight(0xdce8ff, 0.95));
-      const key = new THREE.DirectionalLight(0xfff6e5, 1.85);
-      key.position.set(3, 4, 3);
-      const rim = new THREE.DirectionalLight(0x38bdf8, 1.35);
-      rim.position.set(-4, 1.5, -3);
-      this.accentLight = new THREE.PointLight(0xccff00, 1.4, 5);
-      this.accentLight.position.set(0, -0.7, 0.9);
-      this.scene.add(key, rim, this.accentLight);
+      this.scene.add(new THREE.AmbientLight(0xdce8ff, 0.72));
+      const key = new THREE.DirectionalLight(0xfff6e5, 2.15);
+      key.position.set(3.2, 4.2, 3.2);
+      const rim = new THREE.DirectionalLight(0x38bdf8, 1.65);
+      rim.position.set(-4, 1.8, -3);
+      const backGold = new THREE.DirectionalLight(0xffd166, 0.85);
+      backGold.position.set(1.5, -1.2, -3.5);
+      this.accentLight = new THREE.PointLight(0xccff00, 1.8, 6);
+      this.accentLight.position.set(0, -0.65, 0.95);
+      this.scene.add(key, rim, backGold, this.accentLight);
 
       if (pedestal) {
         const ringA = new THREE.Mesh(
@@ -655,6 +714,10 @@
     dispose() {
       this.stopped = true;
       this.paused = true;
+      if (this._studioEnv) {
+        this._studioEnv.dispose();
+        this._studioEnv = null;
+      }
       try { this.renderer && this.renderer.dispose(); } catch {}
     }
 
