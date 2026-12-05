@@ -1,0 +1,1082 @@
+// ============================================================================
+// TERRA BREAKER 3D — Authoritative Synchronized Match & Lobby Controller
+// Handles profile persistence, synchronized rounds, Survival HP Battle Royale,
+// Tactical Power-Ups, Emotes, Killfeed & Instant Rematch in the same salon.
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  const PROFILE_STORAGE_KEY = 'tb3d_profile_v4';
+
+  const EMOTES = [
+    { id: 'gg', label: 'GG', sub: 'BIEN JOUÉ', accent: '#CCFF00', icon: '★' },
+    { id: 'sniped', label: 'SNIPED', sub: 'TIR PARFAIT', accent: '#FF3B1D', icon: '◎' },
+    { id: 'clutch', label: 'CLUTCH', sub: 'SOUS PRESSION', accent: '#F5A623', icon: '⚡' },
+    { id: 'fire', label: 'EN FEU', sub: 'INARRÊTABLE', accent: '#FF6B2B', icon: '▲' },
+    { id: 'oof', label: 'OOF...', sub: 'À CÔTÉ !', accent: '#3B82FF', icon: '✕' },
+    { id: 'mindblown', label: 'INSANE', sub: 'INCROYABLE', accent: '#FF2A85', icon: '✦' },
+    { id: 'ez', label: 'TOO EZ', sub: 'FACILE', accent: '#00E5A0', icon: '◆' },
+    { id: 'salute', label: 'RESPECT', sub: 'CHAPEAU', accent: '#F2EEE5', icon: '◈' }
+  ];
+
+  const CALLSIGNS = [
+    'CARTOGRAPHE',
+    'SNIPER ORBITAL',
+    'EXPLORATEUR',
+    'PILOTE ATLAS',
+    'MAÎTRE DES FRONTIÈRES',
+    'NOMADE 3D',
+    'CHASSEUR DE CAPITALES'
+  ];
+
+  function loadProfile() {
+    const fallback = {
+      name: '',
+      avatar: 'interceptor',
+      color: '#CCFF00',
+      callsign: 'CARTOGRAPHE'
+    };
+    try {
+      const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return { ...fallback, ...parsed };
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveProfile(p) {
+    try {
+      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(p));
+    } catch {}
+  }
+
+  class GameController {
+    constructor({ worldMap, deck, globe, sound, ui }) {
+      this.worldMap = worldMap;
+      this.deck = deck;
+      this.globe = globe;
+      this.sound = sound;
+      this.ui = ui;
+
+      this.profile = loadProfile();
+      this.net = new global.TBNetwork.NetworkEngine({
+        onNetStatus: (st, txt) => this.ui.setNetStatus(st, txt),
+        onRoomsUpdated: (rooms) => this.ui.renderDiscoveredRooms(rooms),
+        onScanProgress: (pct, txt) => this.ui.setScanProgress(pct, txt),
+        onHostValidateJoin: (pid, prof) => this._hostValidateJoin(pid, prof),
+        onHostApprovalRequest: (pid, prof) => this.ui.showApprovalPopup(pid, prof),
+        onPlayerJoin: (pid, prof) => this._hostAddPlayer(pid, prof),
+        onPlayerDisconnect: (pid) => this._hostRemovePlayer(pid),
+        onHostReceive: (pid, msg) => this._hostHandleMessage(pid, msg),
+        onClientReceive: (msg) => this._clientHandleMessage(msg),
+        onJoinRejected: (reason) => this.ui.showToast(reason, 'danger'),
+        onHostDisconnected: () => this._onHostDisconnected()
+      });
+
+      this.state = this._createEmptyState();
+      this.localRoundState = this._freshLocalRoundState();
+      this._roundTimerInterval = null;
+      this._revealTimeout = null;
+      this._hostGuesses = new Map();
+      this._matchStats = new Map(); // playerId -> { bullseyes, bestDistKm, totalDistKm, guessCount, maxStreak, empSent }
+    }
+
+    _createEmptyState() {
+      return {
+        code: null,
+        hostId: null,
+        phase: 'MENU', // 'MENU' | 'LOBBY' | 'INTRO' | 'PLAYING' | 'REVEAL' | 'GAMEOVER'
+        settings: {
+          mode: 'chaos',
+          targetScore: 10000,
+          startHp: 6000,
+          roundDuration: 14,
+          maxPlayers: 5,
+          powerups: true,
+          bossRounds: true,
+          requireApproval: false
+        },
+        players: [],
+        roundNum: 0,
+        isBoss: false,
+        zoneMult: 1.0,
+        question: null,
+        roundDurationSec: 14,
+        revealResults: null,
+        winnerIds: [],
+        matchSummary: null
+      };
+    }
+
+    _freshLocalRoundState() {
+      return {
+        submitted: false,
+        roundStartLocalMs: 0,
+        durationSec: 14,
+        cryoUsed: false,
+        allInUsed: false,
+        radarUsed: false,
+        empUsed: false,
+        hintShown: false,
+        lastTickSec: -1,
+        empEndTs: 0
+      };
+    }
+
+    start() {
+      this.net.startScanner();
+      this.globe.setInteractive(false);
+      this.globe.setAutoSpin(true);
+    }
+
+    updateProfile(patch) {
+      this.profile = { ...this.profile, ...patch };
+      if (this.profile.name) this.profile.name = this.profile.name.trim().slice(0, 18);
+      saveProfile(this.profile);
+      if (this.state.phase === 'LOBBY') {
+        this.net.sendToHost({ type: 'UPDATE_PROFILE', profile: this.profile });
+      }
+    }
+
+    ensureValidName() {
+      if (!this.profile.name || !this.profile.name.trim()) {
+        const rand = 'PILOTE-' + Math.floor(100 + Math.random() * 899);
+        this.updateProfile({ name: rand });
+        this.ui.syncProfileInputs(this.profile);
+      }
+      return this.profile.name.trim();
+    }
+
+    // =========================================================================
+    // LOBBY CREATION / JOIN / SOLO
+    // =========================================================================
+    async createMultiplayerRoom() {
+      this.ensureValidName();
+      this.sound.playClick();
+      const res = await this.net.createRoom(() => this._getPublicRoomInfo());
+      this.state = this._createEmptyState();
+      this.state.code = res.code;
+      this.state.hostId = this.net.myId;
+      this.state.phase = 'LOBBY';
+      this.state.players = [this._makePlayerObj(this.net.myId, this.profile, true)];
+      this._syncStateEverywhere();
+      this.ui.showToast(`Salon ${res.code} ouvert ! Partagez le code ou laissez vos amis vous trouver en direct.`, 'success');
+      return res;
+    }
+
+    startSoloArena() {
+      this.ensureValidName();
+      this.sound.playClick();
+      this.net.startSolo();
+      this.state = this._createEmptyState();
+      this.state.code = 'SOLO';
+      this.state.hostId = this.net.myId;
+      this.state.phase = 'LOBBY';
+      this.state.settings.maxPlayers = 1;
+      this.state.players = [this._makePlayerObj(this.net.myId, this.profile, true)];
+      this._syncStateEverywhere();
+    }
+
+    async joinMultiplayerRoom(code) {
+      this.ensureValidName();
+      this.sound.playClick();
+      await this.net.joinRoom(code, this.profile);
+    }
+
+    leaveCurrentRoom() {
+      this.sound.playClick();
+      this._clearTimers();
+      this.net.leaveRoom(true);
+      this.state = this._createEmptyState();
+      this.globe.clearRoundVisuals();
+      this.globe.syncPlayers([]);
+      this.globe.setInteractive(false);
+      this.globe.setAutoSpin(true);
+      this.globe.setBossVisuals(false);
+      this.ui.onStateUpdate(this.state, this.net.myId);
+    }
+
+    approveJoinRequest(playerId, accepted) {
+      this.sound.playClick();
+      this.net.resolveApproval(playerId, accepted);
+    }
+
+    _onHostDisconnected() {
+      this._clearTimers();
+      this.state = this._createEmptyState();
+      this.globe.clearRoundVisuals();
+      this.globe.syncPlayers([]);
+      this.globe.setInteractive(false);
+      this.globe.setAutoSpin(true);
+      this.globe.setBossVisuals(false);
+      this.ui.showToast('L\'hôte a fermé le salon.', 'danger');
+      this.ui.onStateUpdate(this.state, this.net.myId);
+    }
+
+    _getPublicRoomInfo() {
+      const host = this.state.players.find((p) => p.isHost);
+      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode);
+      return {
+        code: this.state.code,
+        hostName: host ? host.name : this.profile.name,
+        playersCount: this.state.players.length,
+        maxPlayers: this.state.settings.maxPlayers,
+        mode: modeObj ? modeObj.name : this.state.settings.mode,
+        targetScore: this.state.settings.targetScore,
+        inGame: this.state.phase !== 'LOBBY' && this.state.phase !== 'GAMEOVER'
+      };
+    }
+
+    _makePlayerObj(id, prof, isHost) {
+      // Pick distinct color automatically if colliding with existing players
+      const takenColors = new Set(this.state.players.map((p) => p.color));
+      let color = prof.color || '#CCFF00';
+      if (takenColors.has(color)) {
+        const free = global.TBGlobe.PLAYER_COLORS.find((c) => !takenColors.has(c.hex));
+        if (free) color = free.hex;
+      }
+      return {
+        id,
+        name: (prof.name || 'PILOTE').slice(0, 18),
+        avatar: prof.avatar || 'interceptor',
+        color,
+        callsign: prof.callsign || 'CARTOGRAPHE',
+        isHost: Boolean(isHost),
+        score: 0,
+        hp: this.state.settings.startHp,
+        maxHp: this.state.settings.startHp,
+        alive: true,
+        streak: 0,
+        hasGuessed: false,
+        readyForNext: false,
+        powerups: { radar: 2, allin: 2, cryo: 2, emp: 2 }
+      };
+    }
+
+    _hostValidateJoin(playerId, profile) {
+      if (this.state.players.length >= this.state.settings.maxPlayers) {
+        return { allowed: false, reason: `Le salon ${this.state.code} est complet (${this.state.settings.maxPlayers}/${this.state.settings.maxPlayers}).` };
+      }
+      if (this.state.phase !== 'LOBBY' && this.state.phase !== 'GAMEOVER') {
+        return { allowed: false, reason: 'Une manche est déjà en cours dans ce salon.' };
+      }
+      return { allowed: true, requireApproval: Boolean(this.state.settings.requireApproval) };
+    }
+
+    _hostAddPlayer(playerId, profile) {
+      if (this.state.players.some((p) => p.id === playerId)) return;
+      const p = this._makePlayerObj(playerId, profile, false);
+      this.state.players.push(p);
+      this.sound.playOpponentLock();
+      this.ui.pushKillfeed(`${p.name} A REJOINT LE SALON`, p.color);
+      this._syncStateEverywhere();
+    }
+
+    _hostRemovePlayer(playerId) {
+      const idx = this.state.players.findIndex((p) => p.id === playerId);
+      if (idx === -1) return;
+      const removed = this.state.players.splice(idx, 1)[0];
+      this._hostGuesses.delete(playerId);
+      this.ui.pushKillfeed(`${removed.name} A QUITTÉ LE SALON`, '#FF3B1D');
+      this._syncStateEverywhere();
+
+      if (this.state.phase === 'PLAYING') {
+        this._checkAllGuessed();
+      }
+    }
+
+    // =========================================================================
+    // HOST SETTINGS & MATCH START / REMATCH
+    // =========================================================================
+    isHost() {
+      return this.net.role === 'HOST' || this.net.role === 'SOLO';
+    }
+
+    updateSettings(patch) {
+      if (!this.isHost()) return;
+      this.sound.playClick();
+      this.state.settings = { ...this.state.settings, ...patch };
+      if (patch.mode) {
+        const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === patch.mode);
+        if (modeObj && modeObj.defaultDuration) {
+          this.state.settings.roundDuration = modeObj.defaultDuration;
+        }
+      }
+      this._syncStateEverywhere();
+    }
+
+    startMatch() {
+      if (!this.isHost()) return;
+      this._clearTimers();
+      this.sound.playVersusIntro();
+
+      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode);
+      const isSurvival = modeObj ? modeObj.isSurvival : false;
+
+      this._matchStats.clear();
+      for (const p of this.state.players) {
+        p.score = 0;
+        p.hp = this.state.settings.startHp;
+        p.maxHp = this.state.settings.startHp;
+        p.alive = true;
+        p.streak = 0;
+        p.hasGuessed = false;
+        p.readyForNext = false;
+        p.powerups = {
+          radar: 2,
+          allin: 2,
+          cryo: 2,
+          emp: this.state.players.length > 1 ? 2 : 0
+        };
+        this._matchStats.set(p.id, {
+          bullseyes: 0,
+          bestDistKm: Infinity,
+          totalDistKm: 0,
+          guessCount: 0,
+          maxStreak: 0
+        });
+      }
+
+      this.state.roundNum = 0;
+      this.state.isBoss = false;
+      this.state.zoneMult = 1.0;
+      this.state.winnerIds = [];
+      this.state.revealResults = null;
+      this.state.matchSummary = null;
+      this.state.phase = 'INTRO';
+      this._syncStateEverywhere();
+
+      // Trigger synchronized VS Intro splash, then begin Round 1!
+      const introPayload = {
+        type: 'MATCH_INTRO',
+        players: this.state.players,
+        settings: this.state.settings,
+        isSurvival
+      };
+      this.net.broadcastFromHost(introPayload);
+      this._clientHandleMessage(introPayload);
+
+      this._revealTimeout = setTimeout(() => {
+        if (this.state.phase === 'INTRO') {
+          this._hostStartNextRound();
+        }
+      }, 2800);
+    }
+
+    returnToLobbyInRoom() {
+      if (!this.isHost()) return;
+      this._clearTimers();
+      this.state.phase = 'LOBBY';
+      this.state.question = null;
+      this.state.revealResults = null;
+      this.globe.clearRoundVisuals();
+      this.globe.setInteractive(false);
+      this.globe.setAutoSpin(true);
+      this.globe.setBossVisuals(false);
+      this._syncStateEverywhere();
+    }
+
+    // =========================================================================
+    // SYNCHRONIZED ROUND FLOW (Host Authoritative)
+    // =========================================================================
+    _hostStartNextRound() {
+      if (!this.isHost()) return;
+      this._clearTimers();
+
+      this.state.roundNum += 1;
+      const modeId = this.state.settings.mode;
+      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === modeId);
+      const isSurvival = modeObj ? modeObj.isSurvival : false;
+
+      this.state.isBoss = Boolean(this.state.settings.bossRounds && this.state.roundNum % 4 === 0);
+      this.state.zoneMult = isSurvival ? Number((1 + (this.state.roundNum - 1) * 0.25).toFixed(2)) : 1.0;
+      this.state.roundDurationSec = modeId === 'blitz' ? 8 : this.state.settings.roundDuration;
+      this.state.question = this.deck.drawNext(modeId, this.state.roundNum);
+      this.state.revealResults = null;
+      this.state.phase = 'PLAYING';
+
+      this._hostGuesses.clear();
+      for (const p of this.state.players) {
+        p.hasGuessed = false;
+        p.readyForNext = false;
+      }
+
+      const payload = {
+        type: 'ROUND_START',
+        roundNum: this.state.roundNum,
+        isBoss: this.state.isBoss,
+        zoneMult: this.state.zoneMult,
+        durationSec: this.state.roundDurationSec,
+        question: this.state.question,
+        players: this.state.players
+      };
+
+      this.net.broadcastFromHost(payload);
+      this._clientHandleMessage(payload);
+
+      // Host authoritative deadline (base duration + small network buffer; extended if someone pops Cryo!)
+      this._hostRoundDeadlineMs = Date.now() + (this.state.roundDurationSec + 1.4) * 1000;
+      this._hostDeadlineChecker = setInterval(() => {
+        if (this.state.phase !== 'PLAYING') {
+          clearInterval(this._hostDeadlineChecker);
+          return;
+        }
+        if (Date.now() >= this._hostRoundDeadlineMs) {
+          clearInterval(this._hostDeadlineChecker);
+          this._hostFinalizeRound();
+        }
+      }, 200);
+    }
+
+    _hostHandleMessage(playerId, msg) {
+      if (!msg) return;
+
+      if (msg.type === 'UPDATE_PROFILE') {
+        const p = this.state.players.find((x) => x.id === playerId);
+        if (p && msg.profile) {
+          p.name = (msg.profile.name || p.name).slice(0, 18);
+          p.avatar = msg.profile.avatar || p.avatar;
+          p.color = msg.profile.color || p.color;
+          p.callsign = msg.profile.callsign || p.callsign;
+          this._syncStateEverywhere();
+        }
+        return;
+      }
+
+      if (msg.type === 'SUBMIT_GUESS' && this.state.phase === 'PLAYING') {
+        const p = this.state.players.find((x) => x.id === playerId);
+        if (!p || !p.alive || this._hostGuesses.has(playerId)) return;
+
+        this._hostGuesses.set(playerId, {
+          lat: msg.lat,
+          lon: msg.lon,
+          timeTakenSec: Math.max(0.15, Number(msg.timeTakenSec) || this.state.roundDurationSec),
+          allInActive: Boolean(msg.allInActive),
+          cryoActive: Boolean(msg.cryoActive)
+        });
+        p.hasGuessed = true;
+
+        // Broadcast ONLY lock event — ZERO coordinates revealed before reveal phase!
+        const lockEvt = {
+          type: 'PLAYER_LOCKED',
+          playerId,
+          name: p.name,
+          color: p.color,
+          timeTakenSec: msg.timeTakenSec
+        };
+        this.net.broadcastFromHost(lockEvt);
+        this._clientHandleMessage(lockEvt);
+
+        this._checkAllGuessed();
+        return;
+      }
+
+      if (msg.type === 'USE_POWERUP' && this.state.phase === 'PLAYING') {
+        const p = this.state.players.find((x) => x.id === playerId);
+        if (!p || !p.alive || !this.state.settings.powerups) return;
+        const kind = msg.kind;
+        if (!p.powerups || (p.powerups[kind] || 0) <= 0) return;
+
+        p.powerups[kind] -= 1;
+
+        if (kind === 'cryo') {
+          // Extend host deadline so this player gets their full +5s!
+          this._hostRoundDeadlineMs = Math.max(this._hostRoundDeadlineMs, Date.now() + 5500);
+        }
+
+        const evt = {
+          type: 'POWERUP_EVENT',
+          playerId,
+          name: p.name,
+          color: p.color,
+          kind,
+          players: this.state.players
+        };
+        this.net.broadcastFromHost(evt);
+        this._clientHandleMessage(evt);
+        return;
+      }
+
+      if (msg.type === 'EMOTE') {
+        const p = this.state.players.find((x) => x.id === playerId);
+        if (!p) return;
+        const evt = {
+          type: 'EMOTE_EVENT',
+          playerId,
+          name: p.name,
+          color: p.color,
+          emoteId: msg.emoteId
+        };
+        this.net.broadcastFromHost(evt);
+        this._clientHandleMessage(evt);
+        return;
+      }
+
+      if (msg.type === 'READY_NEXT' && this.state.phase === 'REVEAL') {
+        const p = this.state.players.find((x) => x.id === playerId);
+        if (p) p.readyForNext = true;
+        const allReady = this.state.players.every((x) => !x.alive || x.readyForNext);
+        if (allReady || playerId === this.state.hostId && this.state.players.length === 1) {
+          this._hostAdvanceAfterReveal();
+        } else {
+          this._syncStateEverywhere();
+        }
+      }
+    }
+
+    _checkAllGuessed() {
+      const alivePlayers = this.state.players.filter((p) => p.alive);
+      if (alivePlayers.length > 0 && alivePlayers.every((p) => this._hostGuesses.has(p.id))) {
+        clearInterval(this._hostDeadlineChecker);
+        // Tiny 280ms dramatic pause before synchronized reveal!
+        setTimeout(() => {
+          if (this.state.phase === 'PLAYING') this._hostFinalizeRound();
+        }, 280);
+      }
+    }
+
+    _hostFinalizeRound() {
+      if (this.state.phase !== 'PLAYING') return;
+      clearInterval(this._hostDeadlineChecker);
+
+      const q = this.state.question;
+      const countryGeom = q.countryId ? this.worldMap.get(q.countryId) : null;
+      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode);
+      const isSurvival = modeObj ? modeObj.isSurvival : false;
+      const results = [];
+
+      for (const p of this.state.players) {
+        if (!p.alive) continue;
+        const g = this._hostGuesses.get(p.id);
+        const st = this._matchStats.get(p.id) || { bullseyes: 0, bestDistKm: Infinity, totalDistKm: 0, guessCount: 0, maxStreak: 0 };
+
+        if (!g) {
+          p.streak = 0;
+          results.push({
+            playerId: p.id,
+            name: p.name,
+            color: p.color,
+            avatar: p.avatar,
+            timedOut: true,
+            clickLat: null,
+            clickLon: null,
+            distKm: 9999,
+            inside: false,
+            bullseye: false,
+            lightning: false,
+            allInWon: false,
+            points: 0,
+            hpDelta: 0,
+            timeTakenSec: this.state.roundDurationSec
+          });
+          continue;
+        }
+
+        const geoEval =
+          q.targetType === 'point' && q.lat != null && q.lon != null
+            ? global.TBGeo.evaluatePointGuess(g.lat, g.lon, q.lat, q.lon)
+            : global.TBGeo.evaluateCountryGuess(g.lat, g.lon, countryGeom, q.lat, q.lon);
+
+        const scoreRes = global.TBGeo.computeRoundScore({
+          distKm: geoEval.distKm,
+          inside: geoEval.inside,
+          timeTakenSec: g.timeTakenSec,
+          roundDurationSec: this.state.roundDurationSec,
+          diff: q.diff,
+          targetType: q.targetType,
+          isBoss: this.state.isBoss,
+          streak: p.streak,
+          allInActive: g.allInActive,
+          cryoActive: g.cryoActive
+        });
+
+        // Update streak & reward +1 tactical charge every 3 consecutive hits!
+        let bonusCharge = null;
+        if (scoreRes.geoRatio >= 0.45) {
+          p.streak += 1;
+          if (p.streak > st.maxStreak) st.maxStreak = p.streak;
+          if (this.state.settings.powerups && p.streak % 3 === 0) {
+            const keys = this.state.players.length > 1 ? ['radar', 'allin', 'cryo', 'emp'] : ['radar', 'allin', 'cryo'];
+            bonusCharge = keys[Math.floor(Math.random() * keys.length)];
+            p.powerups[bonusCharge] = (p.powerups[bonusCharge] || 0) + 1;
+          }
+        } else {
+          p.streak = 0;
+        }
+
+        if (scoreRes.bullseye) st.bullseyes += 1;
+        if (geoEval.distKm < st.bestDistKm) st.bestDistKm = geoEval.distKm;
+        st.totalDistKm += geoEval.distKm;
+        st.guessCount += 1;
+        this._matchStats.set(p.id, st);
+
+        p.score += scoreRes.points;
+
+        results.push({
+          playerId: p.id,
+          name: p.name,
+          color: p.color,
+          avatar: p.avatar,
+          timedOut: false,
+          clickLat: g.lat,
+          clickLon: g.lon,
+          nearestLat: geoEval.nearestLat,
+          nearestLon: geoEval.nearestLon,
+          distKm: geoEval.distKm,
+          inside: geoEval.inside,
+          bullseye: scoreRes.bullseye,
+          lightning: scoreRes.lightning,
+          allInWon: scoreRes.allInWon,
+          allInActive: g.allInActive,
+          points: scoreRes.points,
+          hpDelta: 0,
+          bonusCharge,
+          timeTakenSec: g.timeTakenSec
+        });
+      }
+
+      // SURVIVAL BATTLE ROYALE HP DAMAGE CALCULATION!
+      const eliminatedNames = [];
+      if (isSurvival && results.length > 0) {
+        if (results.length > 1) {
+          const topPts = Math.max(...results.map((r) => r.points));
+          for (const r of results) {
+            const diffPts = Math.max(0, topPts - r.points);
+            // Damage scales with score gap * zone multiplier (plus extra if Boss round!)
+            const dmg = Math.round(diffPts * 0.72 * this.state.zoneMult);
+            r.hpDelta = -dmg;
+            const p = this.state.players.find((x) => x.id === r.playerId);
+            if (p) {
+              p.hp = Math.max(0, p.hp - dmg);
+              if (p.hp <= 0) {
+                p.alive = false;
+                eliminatedNames.push(p.name);
+              }
+            }
+          }
+        } else {
+          // Solo survival: take damage based on distance error!
+          const r = results[0];
+          const dmg = r.bullseye ? 0 : Math.min(2500, Math.round(r.distKm * 0.85 * this.state.zoneMult));
+          r.hpDelta = -dmg;
+          const p = this.state.players.find((x) => x.id === r.playerId);
+          if (p) {
+            p.hp = Math.max(0, p.hp - dmg);
+            if (p.hp <= 0) {
+              p.alive = false;
+              eliminatedNames.push(p.name);
+            }
+          }
+        }
+      }
+
+      // Sort results by round points descending, then distance ascending
+      results.sort((a, b) => b.points - a.points || a.distKm - b.distKm);
+
+      this.state.phase = 'REVEAL';
+      this.state.revealResults = results;
+
+      const revealPayload = {
+        type: 'ROUND_REVEAL',
+        question: q,
+        results,
+        eliminatedNames,
+        players: this.state.players,
+        revealDurationSec: 6.5
+      };
+
+      this.net.broadcastFromHost(revealPayload);
+      this._clientHandleMessage(revealPayload);
+
+      // Auto-advance after 6.5s so players can savor the 3D arcs and compare distances!
+      this._revealTimeout = setTimeout(() => {
+        if (this.state.phase === 'REVEAL') {
+          this._hostAdvanceAfterReveal();
+        }
+      }, 6500);
+    }
+
+    _hostAdvanceAfterReveal() {
+      if (!this.isHost()) return;
+      this._clearTimers();
+
+      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode);
+      const isSurvival = modeObj ? modeObj.isSurvival : false;
+
+      let gameOver = false;
+      let winners = [];
+
+      if (isSurvival) {
+        const alive = this.state.players.filter((p) => p.alive);
+        if (this.state.players.length > 1) {
+          if (alive.length <= 1) {
+            gameOver = true;
+            winners = alive.length === 1 ? [alive[0].id] : [[...this.state.players].sort((a, b) => b.score - a.score)[0].id];
+          }
+        } else {
+          if (alive.length === 0) {
+            gameOver = true;
+            winners = [this.state.players[0].id];
+          }
+        }
+      } else {
+        const reached = this.state.players.filter((p) => p.score >= this.state.settings.targetScore);
+        if (reached.length > 0) {
+          gameOver = true;
+          const maxScore = Math.max(...this.state.players.map((p) => p.score));
+          winners = this.state.players.filter((p) => p.score === maxScore).map((p) => p.id);
+        }
+      }
+
+      if (gameOver) {
+        this.state.phase = 'GAMEOVER';
+        this.state.winnerIds = winners;
+        const summary = this.state.players
+          .map((p) => {
+            const st = this._matchStats.get(p.id) || {};
+            return {
+              id: p.id,
+              name: p.name,
+              color: p.color,
+              avatar: p.avatar,
+              score: p.score,
+              hp: p.hp,
+              alive: p.alive,
+              bullseyes: st.bullseyes || 0,
+              bestDistKm: st.bestDistKm === Infinity || st.bestDistKm == null ? null : Math.round(st.bestDistKm),
+              avgDistKm: st.guessCount ? Math.round(st.totalDistKm / st.guessCount) : null,
+              maxStreak: st.maxStreak || 0
+            };
+          })
+          .sort((a, b) => (isSurvival ? b.hp - a.hp || b.score - a.score : b.score - a.score));
+
+        this.state.matchSummary = summary;
+        const payload = {
+          type: 'GAME_OVER',
+          winnerIds: winners,
+          summary,
+          roundNum: this.state.roundNum,
+          players: this.state.players
+        };
+        this.net.broadcastFromHost(payload);
+        this._clientHandleMessage(payload);
+      } else {
+        this._hostStartNextRound();
+      }
+    }
+
+    _syncStateEverywhere() {
+      const payload = {
+        type: 'STATE_SYNC',
+        state: {
+          code: this.state.code,
+          hostId: this.state.hostId,
+          phase: this.state.phase,
+          settings: this.state.settings,
+          players: this.state.players,
+          roundNum: this.state.roundNum,
+          isBoss: this.state.isBoss,
+          zoneMult: this.state.zoneMult
+        }
+      };
+      this.net.broadcastFromHost(payload);
+      this._clientHandleMessage(payload);
+    }
+
+    // =========================================================================
+    // CLIENT (AND HOST LOCAL) EVENT HANDLER
+    // =========================================================================
+    _clientHandleMessage(msg) {
+      if (!msg) return;
+
+      if (msg.type === 'STATE_SYNC') {
+        this.state = { ...this.state, ...msg.state };
+        this.globe.syncPlayers(this.state.players);
+        this.ui.onStateUpdate(this.state, this.net.myId);
+        return;
+      }
+
+      if (msg.type === 'MATCH_INTRO') {
+        this.state.phase = 'INTRO';
+        this.state.players = msg.players;
+        this.state.settings = msg.settings;
+        this.globe.clearRoundVisuals();
+        this.globe.syncPlayers(this.state.players);
+        this.globe.setInteractive(false);
+        this.globe.setAutoSpin(true);
+        this.sound.playVersusIntro();
+        this.ui.playVersusIntro(msg);
+        this.ui.onStateUpdate(this.state, this.net.myId);
+        return;
+      }
+
+      if (msg.type === 'ROUND_START') {
+        this._stopClientCountdown();
+        this.state.phase = 'PLAYING';
+        this.state.roundNum = msg.roundNum;
+        this.state.isBoss = msg.isBoss;
+        this.state.zoneMult = msg.zoneMult;
+        this.state.question = msg.question;
+        this.state.roundDurationSec = msg.durationSec;
+        this.state.players = msg.players;
+        this.state.revealResults = null;
+
+        this.localRoundState = this._freshLocalRoundState();
+        this.localRoundState.durationSec = msg.durationSec;
+        this.localRoundState.roundStartLocalMs = performance.now();
+
+        const me = this.state.players.find((p) => p.id === this.net.myId);
+        const canPlay = me ? me.alive : true;
+
+        this.globe.clearRoundVisuals();
+        this.globe.syncPlayers(this.state.players);
+        this.globe.setBossVisuals(msg.isBoss);
+        this.globe.setAutoSpin(false);
+        this.globe.resetOverview();
+        this.globe.setInteractive(canPlay);
+
+        this.sound.playStinger(msg.isBoss);
+        this.ui.playStinger(
+          msg.isBoss ? `MANCHE BOSS ×2` : `MANCHE ${String(msg.roundNum).padStart(2, '0')}`,
+          msg.question.typeLabel,
+          msg.isBoss
+        );
+        this.ui.onRoundStart(this.state, this.net.myId);
+        this._startClientCountdown();
+        return;
+      }
+
+      if (msg.type === 'PLAYER_LOCKED') {
+        const p = this.state.players.find((x) => x.id === msg.playerId);
+        if (p) p.hasGuessed = true;
+        this.globe.syncPlayers(this.state.players);
+        this.globe.pulseAvatar(msg.playerId, msg.color);
+        if (msg.playerId !== this.net.myId) {
+          this.sound.playOpponentLock();
+          this.ui.pushKillfeed(`⚡ ${msg.name} A VERROUILLÉ (${msg.timeTakenSec.toFixed(1)}s)`, msg.color);
+        }
+        this.ui.updateScoreboardOnly(this.state, this.net.myId);
+        return;
+      }
+
+      if (msg.type === 'POWERUP_EVENT') {
+        this.state.players = msg.players;
+        this.ui.updateScoreboardOnly(this.state, this.net.myId);
+        this.ui.updatePowerupsUI(this.state, this.net.myId, this.localRoundState);
+
+        if (msg.kind === 'emp') {
+          this.sound.playPowerup('emp');
+          if (msg.playerId !== this.net.myId) {
+            this.ui.triggerEMPGlitch(msg.name);
+            this.ui.pushKillfeed(`👾 FRAPPE EMP DE ${msg.name} !`, '#FF2A85');
+          } else {
+            this.ui.pushKillfeed(`👾 EMP ENVOYÉ SUR L'ARÈNE !`, '#CCFF00');
+          }
+        } else if (msg.kind === 'allin') {
+          this.ui.pushKillfeed(`⚡ ${msg.name} PARIE ALL-IN ×2 !`, '#FFB800');
+        } else if (msg.kind === 'cryo') {
+          this.ui.pushKillfeed(`❄️ ${msg.name} ACTIVE CRYO +5s`, '#3B82FF');
+        } else if (msg.kind === 'radar') {
+          this.ui.pushKillfeed(`📡 ${msg.name} SCANNE AU RADAR`, '#CCFF00');
+        }
+        return;
+      }
+
+      if (msg.type === 'EMOTE_EVENT') {
+        this.sound.playEmote();
+        this.globe.pulseAvatar(msg.playerId, msg.color);
+        const em = EMOTES.find((e) => e.id === msg.emoteId) || EMOTES[0];
+        this.ui.showBroadcastEmote(msg.name, msg.color, em);
+        return;
+      }
+
+      if (msg.type === 'ROUND_REVEAL') {
+        this._stopClientCountdown();
+        this.state.phase = 'REVEAL';
+        this.state.players = msg.players;
+        this.state.revealResults = msg.results;
+        this.globe.setInteractive(false);
+        this.globe.syncPlayers(this.state.players);
+        this.globe.renderReveal({ question: msg.question, results: msg.results });
+
+        const myRes = msg.results.find((r) => r.playerId === this.net.myId);
+        if (myRes) {
+          if (myRes.bullseye) {
+            this.sound.playReveal('bullseye');
+            this.ui.flashImpactBanner('BULLSEYE // IMPACT DIRECT', `+${myRes.points} PTS`, '#CCFF00');
+          } else if (myRes.points > 0) {
+            this.sound.playReveal('good');
+          } else {
+            this.sound.playReveal('miss');
+          }
+        } else {
+          this.sound.playReveal('good');
+        }
+
+        if (msg.eliminatedNames && msg.eliminatedNames.length > 0) {
+          this.sound.playKO();
+          for (const n of msg.eliminatedNames) {
+            this.ui.pushKillfeed(`💀 ${n} ÉLIMINÉ (KO) !`, '#FF2A85');
+          }
+          this.ui.flashImpactBanner('K.O. // ÉLIMINATION', msg.eliminatedNames.join(' & '), '#FF2A85');
+        }
+
+        // Killfeed highlights for top hit
+        const best = msg.results[0];
+        if (best && !best.timedOut) {
+          const dLabel = best.bullseye ? 'BULLSEYE' : `${Math.round(best.distKm)} km`;
+          this.ui.pushKillfeed(`🎯 ${best.name} : ${dLabel} (+${best.points})`, best.color);
+        }
+
+        this.ui.onRoundReveal(this.state, this.net.myId, msg.revealDurationSec || 6.5);
+        return;
+      }
+
+      if (msg.type === 'GAME_OVER') {
+        this._stopClientCountdown();
+        this.state.phase = 'GAMEOVER';
+        this.state.players = msg.players;
+        this.state.winnerIds = msg.winnerIds;
+        this.state.matchSummary = msg.summary;
+        this.globe.setInteractive(false);
+        this.globe.setBossVisuals(false);
+        this.globe.setAutoSpin(true);
+        this.sound.playVictory();
+        this.ui.onGameOver(this.state, this.net.myId);
+      }
+    }
+
+    // =========================================================================
+    // PLAYER IN-ROUND ACTIONS (Click Globe, Powerups, Emotes, Skip Reveal)
+    // =========================================================================
+    handleGlobeClick(lat, lon) {
+      if (this.state.phase !== 'PLAYING' || this.localRoundState.submitted) return;
+      const me = this.state.players.find((p) => p.id === this.net.myId);
+      if (me && !me.alive) return;
+
+      this.localRoundState.submitted = true;
+      const timeTakenSec = Math.max(0.15, (performance.now() - this.localRoundState.roundStartLocalMs) / 1000);
+
+      this.sound.playLockIn();
+      this.globe.setInteractive(false);
+      this.globe.showOwnLockedPin(lat, lon, me ? me.color : '#CCFF00');
+      this.ui.showWaitingLockBanner(timeTakenSec);
+
+      this.net.sendToHost({
+        type: 'SUBMIT_GUESS',
+        lat,
+        lon,
+        timeTakenSec,
+        allInActive: this.localRoundState.allInUsed,
+        cryoActive: this.localRoundState.cryoUsed
+      });
+    }
+
+    activatePowerup(kind) {
+      if (this.state.phase !== 'PLAYING' || this.localRoundState.submitted) return;
+      if (!this.state.settings.powerups) return;
+      const me = this.state.players.find((p) => p.id === this.net.myId);
+      if (!me || !me.alive || !me.powerups || (me.powerups[kind] || 0) <= 0) return;
+
+      if (kind === 'radar' && !this.localRoundState.radarUsed) {
+        this.localRoundState.radarUsed = true;
+        this.sound.playPowerup('radar');
+        const q = this.state.question;
+        let tLat = q.lat, tLon = q.lon;
+        if (tLat == null || tLon == null) {
+          const cInfo = global.TBCountries.BY_ID.get(q.countryId);
+          const geom = this.worldMap.get(q.countryId);
+          tLat = cInfo ? cInfo.capLat : geom ? geom.center.lat : 0;
+          tLon = cInfo ? cInfo.capLon : geom ? geom.center.lon : 0;
+        }
+        // Offset radar circle randomly by ~350–650km so target is inside without giving exact center!
+        const angle = Math.random() * Math.PI * 2;
+        const offDeg = 3.2 + Math.random() * 2.8;
+        const rLat = Math.max(-75, Math.min(75, tLat + Math.sin(angle) * offDeg));
+        const rLon = tLon + (Math.cos(angle) * offDeg) / Math.max(0.35, Math.cos((tLat * Math.PI) / 180));
+        this.globe.showRadarZone(rLat, rLon, 1400);
+        this.net.sendToHost({ type: 'USE_POWERUP', kind: 'radar' });
+      } else if (kind === 'cryo' && !this.localRoundState.cryoUsed) {
+        this.localRoundState.cryoUsed = true;
+        this.localRoundState.durationSec += 5;
+        this.sound.playPowerup('cryo');
+        this.ui.showToast('❄️ CRYO-STASE : +5 secondes ajoutées !', 'info');
+        this.net.sendToHost({ type: 'USE_POWERUP', kind: 'cryo' });
+      } else if (kind === 'allin' && !this.localRoundState.allInUsed) {
+        this.localRoundState.allInUsed = true;
+        this.sound.playPowerup('allin');
+        this.ui.showToast('⚡ PARI ALL-IN ×2 ACTIVÉ — Visez juste !', 'warn');
+        this.net.sendToHost({ type: 'USE_POWERUP', kind: 'allin' });
+      } else if (kind === 'emp' && !this.localRoundState.empUsed && this.state.players.length > 1) {
+        this.localRoundState.empUsed = true;
+        this.net.sendToHost({ type: 'USE_POWERUP', kind: 'emp' });
+      }
+      this.ui.updatePowerupsUI(this.state, this.net.myId, this.localRoundState);
+    }
+
+    sendEmote(emoteId) {
+      if (this.state.phase === 'MENU') return;
+      this.net.sendToHost({ type: 'EMOTE', emoteId });
+    }
+
+    readyForNextRound() {
+      if (this.state.phase !== 'REVEAL') return;
+      this.sound.playClick();
+      this.net.sendToHost({ type: 'READY_NEXT' });
+    }
+
+    _startClientCountdown() {
+      this._stopClientCountdown();
+      this._roundTimerInterval = setInterval(() => {
+        if (this.state.phase !== 'PLAYING') {
+          this._stopClientCountdown();
+          return;
+        }
+        const elapsed = (performance.now() - this.localRoundState.roundStartLocalMs) / 1000;
+        const remain = Math.max(0, this.localRoundState.durationSec - elapsed);
+        const pct = Math.max(0, Math.min(100, (remain / this.localRoundState.durationSec) * 100));
+
+        // Reveal progressive hint cleanly once past 55% elapsed!
+        if (!this.localRoundState.hintShown && elapsed >= this.localRoundState.durationSec * 0.52) {
+          this.localRoundState.hintShown = true;
+          this.ui.revealProgressiveHint(this.state.question);
+        }
+
+        const ceilSec = Math.ceil(remain);
+        if (!this.localRoundState.submitted && ceilSec <= 4 && ceilSec > 0 && ceilSec !== this.localRoundState.lastTickSec) {
+          this.localRoundState.lastTickSec = ceilSec;
+          this.sound.playTick(ceilSec <= 2);
+        }
+
+        this.ui.updateRoundTimer(remain, pct, this.localRoundState.cryoUsed);
+      }, 60);
+    }
+
+    _stopClientCountdown() {
+      if (this._roundTimerInterval) {
+        clearInterval(this._roundTimerInterval);
+        this._roundTimerInterval = null;
+      }
+    }
+
+    _clearTimers() {
+      this._stopClientCountdown();
+      if (this._hostDeadlineChecker) {
+        clearInterval(this._hostDeadlineChecker);
+        this._hostDeadlineChecker = null;
+      }
+      if (this._revealTimeout) {
+        clearTimeout(this._revealTimeout);
+        this._revealTimeout = null;
+      }
+    }
+  }
+
+  global.TBGame = {
+    EMOTES,
+    CALLSIGNS,
+    GameController
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
