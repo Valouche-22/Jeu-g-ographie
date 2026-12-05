@@ -414,6 +414,8 @@
       this.shakeMag = 0;
       this.explosions = [];
       this.laserBolts = [];
+      this.boostGates = [];
+      this.sonicRings = [];
       this.asteroids = [];
       this.planets = [];
       this.planetClouds = [];
@@ -504,6 +506,7 @@
       this._buildFlightPaths();
       this._buildPlanets();
       this._buildAsteroids();
+      this._buildBoostGates();
       this._buildShips();
       this._buildPodiumArena();
 
@@ -690,7 +693,7 @@
       this._triggerDropTouchdown();
       if (this.crown3D) this.crown3D.position.set(0, 4.65, 0);
       if (this.camera && this.podiumCenter) {
-        this.camera.position.set(this.podiumCenter.x, 4.6, this.podiumCenter.z + 15.2);
+        this.camera.position.set(this.podiumCenter.x, 4.5, this.podiumCenter.z + 14.4);
         this.camera.fov = 45;
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(this.podiumCenter.x, 2.3, this.podiumCenter.z);
@@ -1028,7 +1031,7 @@
       const rockMat = new THREE.MeshStandardMaterial({ color: 0x525f78, roughness: 0.84, metalness: 0.22, flatShading: true });
       const darkMat = new THREE.MeshStandardMaterial({ color: 0x2e384b, roughness: 0.90, metalness: 0.26, flatShading: true });
 
-      // 5 Beat-Synced Laser Target Asteroids (cratered .glb rocks!)
+      // 5 Beat-Synced Laser Target Asteroids (cratered .glb rocks, safely offset from camera!)
       this.beatExplosions = [
         { sec: 9.20, u: 0.46, off: new THREE.Vector3(4.5, 1.4, -4), cA: '#E89B2D', cB: '#D94826', scale: 1.15 },
         { sec: 10.75, u: 0.59, off: new THREE.Vector3(-4.8, 1.6, -4), cA: '#38A6DC', cB: '#6C74D6', scale: 1.2 },
@@ -1040,28 +1043,102 @@
         const mesh = this._makeStudioAsteroid(2.2, i * 13 + 5, rockMat);
         mesh.position.copy(pt);
         this.scene.add(mesh);
-        this.asteroids.push({ mesh, rx: 0.55, ry: 0.75, rz: 0.4 });
+        this.asteroids.push({ mesh, rad: 2.2, isTarget: true, rx: 0.55, ry: 0.75, rz: 0.4 });
         return { ...cfg, pos: pt, mesh };
       });
 
-      // 44 High-Poly Cratered Field Asteroids flanking the corridor
+      // Pre-sample flight curve to guarantee a wide camera-safe corridor (ZERO asteroid clipping!)
+      const curveSamples = [];
+      for (let s = 0; s <= 60; s++) curveSamples.push(this.flightCurve.getPoint(s / 60));
+
+      // 44 High-Poly Cratered Field Asteroids strictly outside the flight & camera corridor!
       for (let i = 0; i < 44; i++) {
-        const u = 0.14 + (i / 44) * 0.74;
+        const u = 0.14 + (i / 44) * 0.72;
         const base = this.flightCurve.getPoint(u);
         const side = i % 2 === 0 ? 1 : -1;
-        const spreadX = side * (6.8 + ((i * 19) % 18));
-        const spreadY = ((i * 23) % 20) - 10;
-        const rad = 0.8 + ((i * 7) % 10) * 0.24;
+        const rad = 0.85 + ((i * 7) % 10) * 0.24;
+        let spreadX = side * (12.0 + ((i * 19) % 18));
+        let spreadY = ((i * 23) % 22) - 11;
+        const pos = new THREE.Vector3(base.x + spreadX, base.y + spreadY, base.z + (((i * 11) % 10) - 5));
+
+        // Enforce strict minimum clearance from the entire flight spline & camera envelope
+        const minClear = 11.8 + rad;
+        for (const sp of curveSamples) {
+          const dx = pos.x - sp.x;
+          const dy = pos.y - sp.y;
+          const dz = pos.z - sp.z;
+          const d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 < minClear * minClear) {
+            const d = Math.max(0.01, Math.sqrt(d2));
+            const push = (minClear - d) + 1.5;
+            pos.x += (dx / d) * push;
+            pos.y += (dy / d) * push;
+          }
+        }
+        // Keep podium zone completely clear of stray asteroids
+        if (pos.distanceTo(this.podiumCenter) < 26 + rad) continue;
+
         const mesh = this._makeStudioAsteroid(rad, i * 6.1, i % 2 === 0 ? rockMat : darkMat);
-        mesh.position.set(base.x + spreadX, base.y + spreadY, base.z + (((i * 11) % 10) - 5));
+        mesh.position.copy(pos);
         this.scene.add(mesh);
         this.asteroids.push({
           mesh,
+          rad,
+          isTarget: false,
           rx: (Math.random() - 0.5) * 1.4,
           ry: (Math.random() - 0.5) * 1.4,
           rz: (Math.random() - 0.5) * 1.1
         });
       }
+    }
+
+    _buildBoostGates() {
+      // 4 Sleek Luminous Hexagonal Speed Boost Gates along the 15.30s course!
+      const gateUs = [0.24, 0.44, 0.66, 0.84];
+      gateUs.forEach((u, idx) => {
+        const pos = this.flightCurve.getPoint(u);
+        const tan = this.flightCurve.getTangent(u);
+        const col = idx % 2 === 0 ? 0x3898c8 : 0xdcb858;
+        const g = new THREE.Group();
+        g.position.copy(pos);
+        g.lookAt(pos.clone().add(tan));
+
+        const mat = new THREE.MeshBasicMaterial({
+          color: col,
+          transparent: true,
+          opacity: 0.52,
+          blending: THREE.AdditiveBlending
+        });
+        const outerHex = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.16, 10, 6), mat);
+        const innerHex = new THREE.Mesh(
+          new THREE.TorusGeometry(4.9, 0.06, 8, 6),
+          new THREE.MeshBasicMaterial({
+            color: 0xe2f0fc,
+            transparent: true,
+            opacity: 0.34,
+            blending: THREE.AdditiveBlending
+          })
+        );
+        g.add(outerHex, innerHex);
+        this.scene.add(g);
+        this.boostGates.push({ group: g, outerHex, innerHex, mat, u, triggered: false });
+      });
+    }
+
+    _spawnSonicBoomRing(pos, dirVec, colorHex = '#38BDF8') {
+      const mat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(colorHex),
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.35, 48), mat);
+      ring.position.copy(pos);
+      ring.lookAt(pos.clone().add(dirVec));
+      this.scene.add(ring);
+      this.sonicRings.push({ mesh: ring, mat, age: 0, maxAge: 0.85 });
     }
 
     _buildShips() {
@@ -1146,18 +1223,19 @@
       goldRimTrim.position.y = 0.16;
       arena.add(goldRimTrim);
 
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-        const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.6, 1.3), rimMetalMat);
-        pylon.position.set(Math.cos(a) * 16.4, 1.4, Math.sin(a) * 16.4);
-        pylon.lookAt(0, 1.4, 0);
+      // 6 Amphitheater Titanium Pylons strictly in the BACK/SIDE arc (front camera view 100% open!)
+      for (let i = 0; i < 6; i++) {
+        const a = -Math.PI * (0.14 + (i / 5) * 0.72); // Strictly -Z semicircle behind podium!
+        const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.8, 1.3), rimMetalMat);
+        pylon.position.set(Math.cos(a) * 16.4, 1.5, Math.sin(a) * 16.4);
+        pylon.lookAt(0, 1.5, 0);
         pylon.rotateX(-0.22);
         pylon.castShadow = true;
         pylon.receiveShadow = true;
         arena.add(pylon);
       }
 
-      // 3 Subtle Tilted Orbital Stadium Arches
+      // 3 Subtle Tilted Orbital Stadium Arches framing the amphitheater background
       for (let i = 0; i < 3; i++) {
         const arch = new THREE.Mesh(
           new THREE.TorusGeometry(18.5 + i * 2.2, 0.14, 12, 84, Math.PI),
@@ -1168,8 +1246,8 @@
             blending: THREE.AdditiveBlending
           })
         );
-        arch.rotation.y = (i - 1) * 0.48;
-        arch.position.y = 0.2;
+        arch.rotation.y = (i - 1) * 0.36;
+        arch.position.set(0, 0.2, -3.5);
         arena.add(arch);
       }
 
@@ -1196,23 +1274,26 @@
         this.holoRings.push({ mesh: ring, baseOp: rc.op, speed: rc.speed });
       }
 
-      // 10 Subtle Perimeter Sky-Beams
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2 + Math.PI / 10;
-        const px = Math.cos(a) * 14.8;
-        const pz = Math.sin(a) * 14.8;
+      // 8 Sweeping Esport Amphitheater Sky-Beams STRICTLY BEHIND THE PODIUM (NEVER in front of camera!)
+      for (let i = 0; i < 8; i++) {
+        const a = -Math.PI * (0.12 + (i / 7) * 0.76); // pz <= -5.6 (100% behind all pedestals!)
+        const px = Math.cos(a) * 15.6;
+        const pz = Math.sin(a) * 15.6;
+        const pivot = new THREE.Group();
+        pivot.position.set(px, 0.2, pz);
         const mat = new THREE.MeshBasicMaterial({
           color: i % 2 === 0 ? 0xdcb858 : 0x3898c8,
           transparent: true,
-          opacity: 0.03,
+          opacity: 0.02,
           side: THREE.DoubleSide,
           blending: THREE.AdditiveBlending,
           depthWrite: false
         });
-        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.85, 24, 12, 1, true), mat);
-        pillar.position.set(px, 12, pz);
-        arena.add(pillar);
-        this.stadiumPillars.push({ mesh: pillar, mat });
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.88, 28, 12, 1, true), mat);
+        pillar.position.y = 14;
+        pivot.add(pillar);
+        arena.add(pivot);
+        this.stadiumPillars.push({ mesh: pillar, pivot, mat, phase: i * 0.82 });
       }
 
       const pedBodyMat = new MatClass({
@@ -1315,11 +1396,38 @@
         }
       }
 
-      // High-Poly Sculpted .glb Championship Trophy & Crown hovering above #1!
+      // High-Poly Sculpted .glb Championship Trophy & Crown + Orbiting Stardust Halo above #1!
       this.crown3D = buildGoldenCrown3D();
       this.crown3D.traverse((ch) => {
         if (ch.isMesh) { ch.castShadow = true; ch.receiveShadow = true; }
       });
+      const haloCount = 36;
+      const haloPos = new Float32Array(haloCount * 3);
+      for (let i = 0; i < haloCount; i++) {
+        const a = (i / haloCount) * Math.PI * 2;
+        const r = 1.45 + (i % 3) * 0.28;
+        haloPos[i * 3] = Math.cos(a) * r;
+        haloPos[i * 3 + 1] = 0.7 + Math.sin(a * 3) * 0.45;
+        haloPos[i * 3 + 2] = Math.sin(a) * r;
+      }
+      const haloGeo = new THREE.BufferGeometry();
+      haloGeo.setAttribute('position', new THREE.BufferAttribute(haloPos, 3));
+      const sparkTex = global.TBAssets3D && global.TBAssets3D.getSoftSparkTexture
+        ? global.TBAssets3D.getSoftSparkTexture()
+        : null;
+      const trophyHalo = new THREE.Points(
+        haloGeo,
+        new THREE.PointsMaterial({
+          color: 0xe8c468,
+          size: 0.22,
+          map: sparkTex || null,
+          transparent: true,
+          opacity: 0.65,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      this.crown3D.add(trophyHalo);
       this.crown3D.position.set(0, 8.2, 0);
       this.crown3D.visible = false;
       arena.add(this.crown3D);
@@ -1344,23 +1452,36 @@
     _spawnLaserBolt(fromPos, targetPos, colorHex = '#38BDF8') {
       const dir = targetPos.clone().sub(fromPos);
       const dist = dir.length();
-      const mat = new THREE.MeshBasicMaterial({
+      const group = new THREE.Group();
+      group.position.copy(fromPos);
+      group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+
+      const outerMat = new THREE.MeshBasicMaterial({
         color: new THREE.Color(colorHex),
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.75,
         blending: THREE.AdditiveBlending
       });
-      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3.0, 8), mat);
-      bolt.position.copy(fromPos);
-      bolt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
-      this.scene.add(bolt);
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: 0xf8fafc,
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending
+      });
+      const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 3.4, 8), outerMat);
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 3.1, 6), coreMat);
+      group.add(outer, core);
+      this.scene.add(group);
       this.laserBolts.push({
-        mesh: bolt,
-        mat,
+        mesh: group,
+        outer,
+        core,
+        outerMat,
+        coreMat,
         start: fromPos.clone(),
         end: targetPos.clone(),
         age: 0,
-        dur: Math.max(0.12, Math.min(0.22, dist / 140))
+        dur: Math.max(0.12, Math.min(0.22, dist / 145))
       });
     }
 
@@ -1739,13 +1860,42 @@
         this.tunnelMesh.rotation.z += dt * 1.4;
         this.tunnelTex.offset.y -= dt * (4.5 + warpIntensity * 6.0);
 
-        // Wingtip Plasma Laser Blasts + Clean Asteroid Detonations
+        // Mach Sonic-Boom Rings on Hyperspace Entry (4.50s) & Rival Overtake Barrel-Roll (6.35s)!
+        if (!this.triggeredEvents.has('sonic_warp') && t >= 4.50) {
+          this.triggeredEvents.add('sonic_warp');
+          this._spawnSonicBoomRing(shipPos, dir1, this.winner.color || '#38BDF8');
+          this.shakeMag = Math.max(this.shakeMag, 0.22);
+        }
+        if (!this.triggeredEvents.has('sonic_overtake') && t >= 6.35) {
+          this.triggeredEvents.add('sonic_overtake');
+          this._spawnSonicBoomRing(shipPos, dir1, '#E8C468');
+        }
+
+        // Sleek Hexagonal Speed Boost Gates pulse & expand as the Winner blasts through!
+        for (const gate of this.boostGates) {
+          gate.outerHex.rotation.z += dt * (gate.triggered ? 3.2 : 0.75);
+          gate.innerHex.rotation.z -= dt * (gate.triggered ? 4.4 : 1.1);
+          if (!gate.triggered && u >= gate.u) {
+            gate.triggered = true;
+            gate.mat.color.setHex(0xe8c468);
+            gate.mat.opacity = 0.82;
+            this.shakeMag = Math.max(this.shakeMag, 0.18);
+            this._spawnSonicBoomRing(gate.group.position, dir1, '#38BDF8');
+          }
+          if (gate.triggered) {
+            gate.group.scale.lerp(new THREE.Vector3(1.48, 1.48, 1.48), Math.min(1, dt * 5.5));
+            gate.mat.opacity = Math.max(0.12, gate.mat.opacity - dt * 1.1);
+          }
+        }
+
+        // Dual-Core Wingtip Plasma Laser Blasts fired from real world-space wingtip cannons!
+        this.winnerShipPivot.updateMatrixWorld();
         this.beatExplosions.forEach((ev, idx) => {
           const lKey = `laser_${idx}`;
           if (!this.triggeredEvents.has(lKey) && t >= ev.sec - 0.16) {
             this.triggeredEvents.add(lKey);
-            const leftWing = shipPos.clone().add(new THREE.Vector3(-0.68, 0, -1.0));
-            const rightWing = shipPos.clone().add(new THREE.Vector3(0.68, 0, -1.0));
+            const leftWing = new THREE.Vector3(-0.72, 0, 0.2).applyMatrix4(this.winnerShipPivot.matrixWorld);
+            const rightWing = new THREE.Vector3(0.72, 0, 0.2).applyMatrix4(this.winnerShipPivot.matrixWorld);
             this._spawnLaserBolt(leftWing, ev.pos, this.winner.color || '#38BDF8');
             this._spawnLaserBolt(rightWing, ev.pos, '#E8C468');
           }
@@ -1758,7 +1908,6 @@
         });
 
         // Update Sleek 3D Volumetric Wingtip Ribbons
-        this.winnerShipPivot.updateMatrixWorld();
         const wRight = new THREE.Vector3(1, 0, 0).applyQuaternion(this.winnerShipPivot.quaternion).normalize();
         const wOp = t < 1.2 ? smoothstep(0.2, 1.2, t) * 0.56 : t > 14.3 ? (1 - smoothstep(14.3, DROP_SEC, t)) * 0.56 : 0.58;
         for (const wr of this.winnerRibbons) {
@@ -1826,6 +1975,24 @@
           this.shakeMag *= Math.pow(0.06, dt);
         }
         this.camera.lookAt(lookGoal);
+
+        // Live Camera Lens Anti-Clip Guard: 0.00% chance camera EVER passes through an asteroid!
+        const camP = this.camera.position;
+        for (const a of this.asteroids) {
+          if (!a.mesh.visible || a.isTarget) continue;
+          const safeR = (a.rad || 1.8) + 4.2;
+          const dx = a.mesh.position.x - camP.x;
+          const dy = a.mesh.position.y - camP.y;
+          const dz = a.mesh.position.z - camP.z;
+          const d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 < safeR * safeR) {
+            const d = Math.max(0.01, Math.sqrt(d2));
+            const nudge = safeR - d;
+            a.mesh.position.x += (dx / d) * nudge;
+            a.mesh.position.y += (dy / d) * nudge;
+            a.mesh.position.z += (dz / d) * nudge;
+          }
+        }
       } else {
         // =====================================================================
         // SHOT 6 (15.30s+ — CLEAN 3D CHAMPIONSHIP PODIUM & HEROIC ORBIT!)
@@ -1855,7 +2022,12 @@
           if (p.isPedestalBeam) {
             p.mat.opacity = p.baseOp * (0.9 + bass * 0.55);
           } else {
-            p.mat.opacity = 0.10 + bass * 0.12;
+            p.mat.opacity = 0.11 + bass * 0.14;
+            // Dramatic Esport World Finals sweeping spotlight motion BEHIND the podium!
+            if (p.pivot) {
+              p.pivot.rotation.z = Math.sin(postT * 0.85 + p.phase) * 0.24;
+              p.pivot.rotation.x = -0.14 + Math.cos(postT * 0.62 + p.phase) * 0.10;
+            }
           }
         }
         this.podKey.intensity = 1.85 + bass * 0.9;
@@ -1878,13 +2050,14 @@
           if (global.TBShips) global.TBShips.animateShip(this.rivalShip, t);
         }
 
-        this.camera.fov += (45 + bass * 1.8 - this.camera.fov) * Math.min(1, dt * 4);
+        // Open Amphitheater Front Orbit Camera (100% unobstructed — NEVER passes behind any laser!)
+        this.camera.fov += (45 + bass * 1.6 - this.camera.fov) * Math.min(1, dt * 4);
         this.camera.updateProjectionMatrix();
-        const orbitAngle = Math.sin(postT * 0.38) * 0.65;
-        const camR = 15.2;
+        const orbitAngle = Math.sin(postT * 0.36) * 0.56;
+        const camR = 14.4;
         const goalX = this.podiumCenter.x + Math.sin(orbitAngle) * camR;
         const goalZ = this.podiumCenter.z + Math.cos(orbitAngle) * camR;
-        const goalY = 4.6 + Math.sin(postT * 0.5) * 0.6;
+        const goalY = 4.5 + Math.sin(postT * 0.5) * 0.55;
         this.camera.position.lerp(new THREE.Vector3(goalX, goalY, goalZ), Math.min(1, dt * 3.0));
         this.camera.lookAt(this.podiumCenter.x, 2.3, this.podiumCenter.z);
 
@@ -1895,15 +2068,34 @@
         }
       }
 
-      // Update Live 3D Plasma Laser Bolts
+      // Update Expanding Mach Sonic-Boom Rings
+      for (let i = this.sonicRings.length - 1; i >= 0; i--) {
+        const sr = this.sonicRings[i];
+        sr.age += dt;
+        const p = sr.age / sr.maxAge;
+        if (p >= 1) {
+          this.scene.remove(sr.mesh);
+          sr.mesh.geometry.dispose();
+          sr.mat.dispose();
+          this.sonicRings.splice(i, 1);
+        } else {
+          const ease = 1 - Math.pow(1 - p, 3);
+          sr.mesh.scale.setScalar(1 + ease * 8.5);
+          sr.mat.opacity = (1 - p) * 0.52;
+        }
+      }
+
+      // Update Live Dual-Core 3D Plasma Laser Bolts
       for (let i = this.laserBolts.length - 1; i >= 0; i--) {
         const lb = this.laserBolts[i];
         lb.age += dt;
         const p = lb.age / lb.dur;
         if (p >= 1) {
           this.scene.remove(lb.mesh);
-          lb.mesh.geometry.dispose();
-          lb.mat.dispose();
+          lb.outer.geometry.dispose();
+          lb.core.geometry.dispose();
+          lb.outerMat.dispose();
+          lb.coreMat.dispose();
           this.laserBolts.splice(i, 1);
         } else {
           lb.mesh.position.lerpVectors(lb.start, lb.end, p);
