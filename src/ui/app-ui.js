@@ -1,7 +1,7 @@
 // ============================================================================
-// TERRA BREAKER 3D v5 PRIME — LoL Worlds / LEC Live TV Broadcast UI Controller
-// Interactive 360° 3D Hangar, Mini 3D Pilot Emblem, TV Top Scoreboard,
-// Screen-Change Broadcast Wipes, Live 3D VS Showdown & Replay Accuracy Graph!
+// TERRA BREAKER 3D v6 — Radical Minimalist UI + Pure 2D Esport Motion Engine
+// Clean 1-purpose screens, 5-layer 2D stingers, 3-layer screen wipes,
+// 2D split-screen VERSUS intro & sculpted 360° 3D ships in Hangar & VS.
 // ============================================================================
 (function (global) {
   'use strict';
@@ -39,15 +39,17 @@
       this.globe = null;
       this.sound = null;
       this.hangarViewer = null;
-      this.miniShipViewer = null;
-      this.vfx = null;
       this._vsViewers = [];
       this.activeModeTab = 'popular';
+      this.inJoinView = false;
       this.lastPhase = 'MENU';
       this.emoteDrawerOpen = false;
       this.settingsOpen = false;
       this._empTimeout = null;
       this._revealCountdownInt = null;
+      this._stingerTimer = null;
+      this._wipeTimer = null;
+      this._impactTimer = null;
       this._vsTimers = [];
     }
 
@@ -56,20 +58,11 @@
       this.globe = globe;
       this.sound = sound;
 
-      // High-detail 3-Point Studio 3D Spacecraft Viewers (Interactive Hangar + Live Menu Badge!)
       if (global.TBShips && global.TBShips.StudioShipViewer) {
         this.hangarViewer = new global.TBShips.StudioShipViewer(
           document.getElementById('avatar-preview-stage'),
-          { size: 270, interactive: true, pedestal: true }
+          { size: 240, interactive: true, pedestal: true }
         );
-        this.miniShipViewer = new global.TBShips.StudioShipViewer(
-          document.getElementById('pilot-mini-3d'),
-          { size: 62, interactive: false, pedestal: false }
-        );
-      }
-
-      if (global.TBVFX) {
-        this.vfx = new global.TBVFX.EsportVFX(document.getElementById('vfx-esport-canvas'));
       }
 
       this._renderPilotCustomizers();
@@ -80,12 +73,127 @@
       this._syncSettingsUI();
     }
 
+    // =========================================================================
+    // PURE 2D ESPORT MOTION GRAPHICS TRIGGERS (RAZOR-SHARP 2D!)
+    // =========================================================================
+    playScreenWipe(onMidpoint) {
+      const el = document.getElementById('wipe-2d');
+      if (!el) {
+        if (onMidpoint) onMidpoint();
+        return;
+      }
+      clearTimeout(this._wipeTimer);
+      el.classList.remove('active');
+      void el.offsetWidth;
+      el.classList.add('active');
+      this.sound.playStinger(false);
+      setTimeout(() => { if (onMidpoint) onMidpoint(); }, 370);
+      this._wipeTimer = setTimeout(() => el.classList.remove('active'), 1020);
+    }
+
+    playStinger(mainText, kickerText, isSpecial = false) {
+      const el = document.getElementById('stinger-2d');
+      if (!el) return;
+      clearTimeout(this._stingerTimer);
+      el.classList.remove('active', 'special');
+      void el.offsetWidth;
+      document.getElementById('s2d-title').textContent = mainText;
+      document.getElementById('s2d-kicker').textContent = kickerText || '';
+      document.getElementById('s2d-ghost').textContent = mainText;
+      if (isSpecial) el.classList.add('special');
+      el.classList.add('active');
+      this._stingerTimer = setTimeout(() => el.classList.remove('active', 'special'), 1980);
+    }
+
+    flashImpactBanner(title, sub, colorHex) {
+      const el = document.getElementById('impact-2d');
+      if (!el) return;
+      clearTimeout(this._impactTimer);
+      el.classList.remove('active');
+      void el.offsetWidth;
+      el.style.setProperty('--imp-color', colorHex || '#B8FF00');
+      document.getElementById('imp2d-title').textContent = title;
+      document.getElementById('imp2d-sub').textContent = sub || '';
+      el.classList.add('active');
+      this._impactTimer = setTimeout(() => el.classList.remove('active'), 2580);
+    }
+
+    _disposeVsViewers() {
+      for (const v of this._vsViewers) v.dispose();
+      this._vsViewers = [];
+    }
+
+    playVersusIntro({ players, settings }) {
+      const ov = document.getElementById('versus-2d');
+      if (!ov) return;
+      this._vsTimers.forEach((t) => clearTimeout(t));
+      this._vsTimers = [];
+      this._disposeVsViewers();
+
+      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === settings.mode);
+      const regObj = global.TBDeck.REGION_FILTERS.find((r) => r.id === settings.region);
+      document.getElementById('vs-mode-title').textContent =
+        (modeObj ? modeObj.name : settings.mode.toUpperCase()) +
+        (settings.region && settings.region !== 'ALL' ? ` — ${regObj?.label.toUpperCase()}` : '');
+      document.getElementById('vs2d-ghost-bg').textContent = modeObj ? modeObj.name : 'VERSUS';
+
+      ov.style.setProperty('--vs-left', players[0]?.color || '#B8FF00');
+      ov.style.setProperty('--vs-right', players[1]?.color || '#FF3D2E');
+
+      const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
+      const parts = [];
+      players.forEach((p, idx) => {
+        if (idx > 0) parts.push(`<div class="vs2d-emblem">VS</div>`);
+        const avName = (models.find((m) => m.id === p.avatar) || models[0]).name;
+        parts.push(`
+          <div class="vs2d-card" style="--vs-color:${escHtml(p.color)};animation-delay:${0.18 + idx * 0.14}s">
+            <div class="vs-ship-stage" id="vs-ship-${idx}"></div>
+            <div class="vs2d-name">${escHtml(p.name)}</div>
+            <div class="vs2d-ship">${escHtml(avName)}</div>
+          </div>`);
+      });
+      document.getElementById('vs-roster-row').innerHTML = parts.join('');
+
+      if (global.TBShips && global.TBShips.StudioShipViewer) {
+        players.forEach((p, idx) => {
+          const holder = document.getElementById(`vs-ship-${idx}`);
+          if (!holder) return;
+          const viewer = new global.TBShips.StudioShipViewer(holder, { size: 132, interactive: false, pedestal: false });
+          viewer.setShip(p.avatar || 'interceptor', p.color || '#B8FF00');
+          this._vsViewers.push(viewer);
+        });
+      }
+
+      const cdEl = document.getElementById('vs-countdown');
+      const setCd = (txt) => {
+        cdEl.classList.remove('pop');
+        void cdEl.offsetWidth;
+        cdEl.textContent = txt;
+        cdEl.classList.add('pop');
+      };
+      cdEl.textContent = '';
+      ov.classList.remove('hidden');
+
+      this._vsTimers.push(setTimeout(() => setCd('3'), 1750));
+      this._vsTimers.push(setTimeout(() => setCd('2'), 2450));
+      this._vsTimers.push(setTimeout(() => setCd('1'), 3150));
+      this._vsTimers.push(
+        setTimeout(() => {
+          ov.classList.add('hidden');
+          this._disposeVsViewers();
+        }, 3950)
+      );
+    }
+
+    // =========================================================================
+    // PILOT CUSTOMIZER & EVENTS
+    // =========================================================================
     _renderPilotCustomizers() {
       const avRow = document.getElementById('avatar-chips');
       const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
       if (avRow) {
         avRow.innerHTML = models
-          .map((a) => `<button type="button" class="pill-opt" data-avatar="${a.id}">${escHtml(a.name)}</button>`)
+          .map((a) => `<button type="button" class="chip-btn" data-avatar="${a.id}">${escHtml(a.name)}</button>`)
           .join('');
         avRow.querySelectorAll('[data-avatar]').forEach((btn) => {
           btn.addEventListener('click', () => {
@@ -113,19 +221,16 @@
 
     syncProfileInputs(profile) {
       const nameInput = document.getElementById('player-name-input');
-      if (nameInput && document.activeElement !== nameInput) {
-        nameInput.value = profile.name || '';
-      }
+      if (nameInput && document.activeElement !== nameInput) nameInput.value = profile.name || '';
+
       const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
       const avObj = models.find((a) => a.id === profile.avatar) || models[0];
-      const displayName = profile.name && profile.name.trim() ? profile.name.trim() : 'PILOTE';
+      const displayName = profile.name && profile.name.trim() ? profile.name.trim() : 'Profil';
 
-      const pillName = document.getElementById('pilot-pill-name');
-      const pillSub = document.getElementById('pilot-pill-sub');
-      const pilotPlate = document.getElementById('pilot-plate');
-      if (pillName) pillName.textContent = displayName;
-      if (pillSub) pillSub.textContent = avObj.name;
-      if (pilotPlate) pilotPlate.style.setProperty('--pilot-color', profile.color || '#E6C167');
+      const navName = document.getElementById('nav-player-name');
+      const navDot = document.getElementById('nav-color-dot');
+      if (navName) navName.textContent = displayName;
+      if (navDot) navDot.style.background = profile.color || '#B8FF00';
 
       document.querySelectorAll('#avatar-chips [data-avatar]').forEach((b) => {
         b.classList.toggle('active', b.dataset.avatar === profile.avatar);
@@ -138,9 +243,7 @@
       const avDesc = document.getElementById('avatar-desc');
       if (avLabel) avLabel.textContent = avObj.name;
       if (avDesc) avDesc.textContent = avObj.desc || '';
-
-      if (this.hangarViewer) this.hangarViewer.setShip(profile.avatar || 'interceptor', profile.color || '#CCFF00');
-      if (this.miniShipViewer) this.miniShipViewer.setShip(profile.avatar || 'interceptor', profile.color || '#CCFF00');
+      if (this.hangarViewer) this.hangarViewer.setShip(profile.avatar || 'interceptor', profile.color || '#B8FF00');
     }
 
     _renderEmoteDrawer() {
@@ -150,7 +253,7 @@
         (em, idx) => `
         <button type="button" class="emote-btn" data-emote="${em.id}">
           <span class="emote-lbl" style="color:${em.accent}">${escHtml(em.icon)} ${escHtml(em.label)}</span>
-          <span style="font-family:var(--font-mono);font-size:9px;color:var(--ink-dim)">[${idx + 1}]</span>
+          <span style="font-size:9.5px;color:var(--ink-dim)">[${idx + 1}]</span>
         </button>`
       ).join('');
       drawer.querySelectorAll('[data-emote]').forEach((btn) => {
@@ -163,15 +266,26 @@
     }
 
     _bindDOMEvents() {
+      // Home <-> Join View with crisp 2D Screen Wipe!
+      document.getElementById('btn-open-join')?.addEventListener('click', () => {
+        this.playScreenWipe(() => {
+          this.inJoinView = true;
+          document.getElementById('screen-menu')?.classList.add('hidden');
+          document.getElementById('screen-join')?.classList.remove('hidden');
+        });
+      });
+      document.getElementById('btn-back-home')?.addEventListener('click', () => {
+        this.playScreenWipe(() => {
+          this.inJoinView = false;
+          document.getElementById('screen-join')?.classList.add('hidden');
+          document.getElementById('screen-menu')?.classList.remove('hidden');
+        });
+      });
+
+      // Hangar 3D modal
       const hangarModal = document.getElementById('hangar-modal-backdrop');
-      const openHangar = () => {
-        this.sound.playClick();
-        hangarModal.classList.remove('hidden');
-      };
-      const closeHangar = () => {
-        this.sound.playClick();
-        hangarModal.classList.add('hidden');
-      };
+      const openHangar = () => { this.sound.playClick(); hangarModal.classList.remove('hidden'); };
+      const closeHangar = () => { this.sound.playClick(); hangarModal.classList.add('hidden'); };
       document.getElementById('btn-open-hangar')?.addEventListener('click', openHangar);
       document.getElementById('btn-close-hangar')?.addEventListener('click', closeHangar);
       document.getElementById('btn-save-hangar')?.addEventListener('click', closeHangar);
@@ -183,6 +297,7 @@
         this.syncProfileInputs(this.game.profile);
       });
 
+      // Settings popover
       const setPop = document.getElementById('settings-popover');
       document.getElementById('btn-open-settings')?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -214,11 +329,12 @@
         this._syncSettingsUI();
       });
 
+      // Create / Solo / Join
       const createBtn = document.getElementById('btn-create-room');
       createBtn?.addEventListener('click', async () => {
         createBtn.disabled = true;
         const prev = createBtn.textContent;
-        createBtn.textContent = 'OUVERTURE…';
+        createBtn.textContent = 'Ouverture…';
         try {
           await this.game.createMultiplayerRoom();
         } catch (err) {
@@ -235,10 +351,7 @@
       const codeInput = document.getElementById('join-code-input');
       const doJoin = async () => {
         const code = (codeInput?.value || '').trim().toUpperCase();
-        if (!code) {
-          this.showToast('Entrez un code de salon (ex : G001).', 'warn');
-          return;
-        }
+        if (!code) { this.showToast('Entrez un code de salon (ex : G001).', 'warn'); return; }
         joinBtn.disabled = true;
         try {
           await this.game.joinMultiplayerRoom(code);
@@ -257,7 +370,7 @@
         if (!code) return;
         copyTextSafe(code);
         this.sound.playClick();
-        copyBtn.textContent = '✓ COPIÉ';
+        copyBtn.textContent = '✓ Copié';
         this.showToast(`Code ${code} copié !`, 'success');
         setTimeout(() => { copyBtn.textContent = 'Copier'; }, 1800);
       });
@@ -265,10 +378,7 @@
       document.getElementById('btn-start-match')?.addEventListener('click', () => this.game.startMatch());
       document.getElementById('btn-leave-lobby')?.addEventListener('click', () => this.game.leaveCurrentRoom());
       document.getElementById('btn-leave-hud')?.addEventListener('click', () => this.game.leaveCurrentRoom());
-      document.getElementById('btn-reset-cam')?.addEventListener('click', () => {
-        this.sound.playClick();
-        this.globe.resetOverview();
-      });
+      document.getElementById('btn-reset-cam')?.addEventListener('click', () => { this.sound.playClick(); this.globe.resetOverview(); });
 
       const collapseBtn = document.getElementById('btn-collapse-q');
       collapseBtn?.addEventListener('click', () => {
@@ -295,7 +405,7 @@
       nextBtn?.addEventListener('click', () => {
         this.game.readyForNextRound();
         nextBtn.disabled = true;
-        nextBtn.textContent = '✓ PRÊT';
+        nextBtn.textContent = '✓ Prêt';
       });
 
       document.getElementById('btn-go-rematch')?.addEventListener('click', () => this.game.startMatch());
@@ -353,15 +463,13 @@
     }
 
     setNetStatus(state, text) {
-      const pill = document.getElementById('net-status-pill');
-      const txt = document.getElementById('net-status-text');
-      if (pill) {
-        pill.classList.remove('online', 'local', 'error');
-        if (state === 'ONLINE') pill.classList.add('online');
-        else if (state === 'LOCAL') pill.classList.add('local');
-        else if (state === 'ERROR') pill.classList.add('error');
-      }
-      if (txt) txt.textContent = text;
+      const dot = document.getElementById('net-dot');
+      if (!dot) return;
+      dot.classList.remove('online', 'local', 'error');
+      if (state === 'ONLINE') dot.classList.add('online');
+      else if (state === 'LOCAL') dot.classList.add('local');
+      else if (state === 'ERROR') dot.classList.add('error');
+      dot.title = text || '';
     }
 
     setScanProgress(pct, label) {
@@ -383,10 +491,10 @@
           (r) => `
           <div class="room-row">
             <div>
-              <div class="room-row-name">${escHtml(r.hostName)} <span style="color:var(--gold);font-family:var(--font-mono);font-size:13px">[${escHtml(r.code)}]</span></div>
+              <div class="room-row-name">Salon de ${escHtml(r.hostName)} <span style="color:var(--lime);font-family:var(--font-mono);font-size:13px">${escHtml(r.code)}</span></div>
               <div class="room-row-meta">${escHtml(r.mode)} • ${r.playersCount}/${r.maxPlayers} joueurs</div>
             </div>
-            <button type="button" class="btn-gold" style="height:34px;font-size:14px;padding:0 12px" data-join-code="${escHtml(r.code)}" ${r.inGame || r.playersCount >= r.maxPlayers ? 'disabled' : ''}>
+            <button type="button" class="btn-lime" style="height:36px;font-size:15px;padding:0 14px" data-join-code="${escHtml(r.code)}" ${r.inGame || r.playersCount >= r.maxPlayers ? 'disabled' : ''}>
               ${r.inGame ? 'En cours' : 'Rejoindre'}
             </button>
           </div>`
@@ -411,7 +519,7 @@
     updateHoverCoords() {}
 
     // =========================================================================
-    // STATE TRANSITIONS WITH BREATHTAKING TV SCREEN-CHANGE BROADCAST WIPES!!
+    // STATE TRANSITIONS WITH PURE 2D SCREEN WIPES!
     // =========================================================================
     onStateUpdate(state, myId) {
       const prevPhase = this.lastPhase;
@@ -428,54 +536,32 @@
         const inMatch = nextPhase === 'PLAYING' || nextPhase === 'REVEAL' || nextPhase === 'INTRO';
         const inGameOver = nextPhase === 'GAMEOVER';
 
-        show('screen-menu', inMenu);
+        if (!inMenu) this.inJoinView = false;
+        show('screen-menu', inMenu && !this.inJoinView);
+        show('screen-join', inMenu && this.inJoinView);
         show('screen-lobby', inLobby);
-        show('tv-ticker-bar', inMenu || inLobby);
         show('screen-hud', inMatch);
         show('screen-gameover', inGameOver);
         show('boss-border-pulse', nextPhase === 'PLAYING' && state.isBoss);
         show('btn-leave-hud', inMatch);
+        show('btn-open-hangar', inMenu || inLobby);
 
         if (inLobby) this._renderLobby(state, myId);
         if (inMatch) this.updateScoreboardOnly(state, myId);
-        if (!inGameOver && this.vfx) this.vfx.setVictoryCelebration(false);
       };
 
-      // Fire Championship TV Broadcast Screen Wipe on major screen changes!
-      if (this.vfx && prevPhase !== nextPhase) {
-        if (prevPhase === 'MENU' && nextPhase === 'LOBBY') {
-          this.sound.playStinger(false);
-          this.vfx.playScreenTransition({
-            label: state.code === 'SOLO' ? 'SOLO ARENA' : `SALON ${state.code}`,
-            sub: 'DÉPLOIEMENT OFFICIEL',
-            color: '#E6C167',
-            onMidpoint: applyScreens
-          });
-          return;
-        }
-        if ((prevPhase === 'LOBBY' || prevPhase === 'GAMEOVER' || prevPhase === 'PLAYING' || prevPhase === 'REVEAL') && nextPhase === 'MENU') {
-          this.sound.playStinger(false);
-          this.vfx.playScreenTransition({
-            label: 'TERRA BREAKER',
-            sub: 'STUDIO PRINCIPAL',
-            color: '#E6C167',
-            onMidpoint: applyScreens
-          });
-          return;
-        }
-        if (prevPhase === 'GAMEOVER' && nextPhase === 'LOBBY') {
-          this.sound.playStinger(false);
-          this.vfx.playScreenTransition({
-            label: 'RETOUR SALON',
-            sub: 'NOUVELLE RENCONTRE',
-            color: '#00F0FF',
-            onMidpoint: applyScreens
-          });
-          return;
-        }
-      }
+      const shouldWipe =
+        prevPhase !== nextPhase &&
+        ((prevPhase === 'MENU' && nextPhase === 'LOBBY') ||
+          ((prevPhase === 'LOBBY' || prevPhase === 'GAMEOVER' || prevPhase === 'PLAYING' || prevPhase === 'REVEAL') && nextPhase === 'MENU') ||
+          (prevPhase === 'GAMEOVER' && nextPhase === 'LOBBY') ||
+          (prevPhase === 'REVEAL' && nextPhase === 'GAMEOVER'));
 
-      applyScreens();
+      if (shouldWipe) {
+        this.playScreenWipe(applyScreens);
+      } else {
+        applyScreens();
+      }
     }
 
     _renderLobby(state, myId) {
@@ -488,22 +574,19 @@
 
       const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
       const rosterEl = document.getElementById('lobby-roster');
-      const slots = state.players.map((p) => {
+      const tiles = state.players.map((p) => {
         const avName = (models.find((m) => m.id === p.avatar) || models[0]).name;
         return `
-          <div class="roster-slot" style="--slot-color:${escHtml(p.color)}">
-            <div>
-              <div class="roster-name">${escHtml(p.name)} ${p.id === myId ? '<span style="color:var(--ink-dim);font-size:12px">(Vous)</span>' : ''}</div>
-              <div class="roster-sub">${escHtml(avName)}</div>
-            </div>
-            ${p.isHost ? '<span class="host-badge">HÔTE</span>' : '<span class="roster-sub" style="color:var(--volt)">PRÊT</span>'}
+          <div class="roster-tile" style="--slot-color:${escHtml(p.color)}">
+            <div class="roster-name">${escHtml(p.name)} ${p.isHost ? '<span style="color:var(--lime);font-size:11px">★</span>' : ''}</div>
+            <div class="roster-sub">${escHtml(avName)}</div>
           </div>`;
       });
       const maxSlots = Math.max(state.players.length, state.settings.maxPlayers);
       for (let i = state.players.length; i < maxSlots; i++) {
-        slots.push(`<div class="roster-slot empty">PLACE ${i + 1} — EN ATTENTE D'UN ADVERSAIRE…</div>`);
+        tiles.push(`<div class="roster-tile empty">Libre</div>`);
       }
-      rosterEl.innerHTML = slots.join('');
+      rosterEl.innerHTML = tiles.join('');
 
       const tabsEl = document.getElementById('lobby-mode-tabs');
       tabsEl.innerHTML = global.TBDeck.MODE_CATEGORIES.map(
@@ -522,8 +605,7 @@
       modesEl.innerHTML = visibleModes
         .map(
           (m) => `
-          <button type="button" class="mode-card ${state.settings.mode === m.id ? 'active' : ''} ${!isHost ? 'disabled' : ''}" data-mode="${m.id}" style="--mode-accent:${m.accent}">
-            <span class="mode-tag">${escHtml(m.tag)}</span>
+          <button type="button" class="mode-card ${state.settings.mode === m.id ? 'active' : ''} ${!isHost ? 'disabled' : ''}" data-mode="${m.id}">
             <div class="mode-name">${escHtml(m.name)}</div>
             <div class="mode-desc">${escHtml(m.shortDesc)}</div>
           </button>`
@@ -535,83 +617,68 @@
         });
       }
 
+      // Clean 4-column dropdown rules bar (zero clutter!)
       const setEl = document.getElementById('lobby-settings-grid');
       const ruleType = currentModeObj ? currentModeObj.ruleType : 'score';
       const dis = isHost ? '' : 'disabled';
 
-      let goalHtml = '';
+      let goalSelect = '';
       if (ruleType === 'survival') {
-        goalHtml = `<div>
+        goalSelect = `<div>
           <span class="set-label">Points de vie</span>
-          <div class="pill-group">
-            ${[4000, 6000, 10000].map((v) => `<button type="button" class="pill-opt ${state.settings.startHp === v ? 'active' : ''}" data-set="startHp" data-val="${v}" ${dis}>${v / 1000}K HP</button>`).join('')}
-          </div>
+          <select class="clean-select" data-sel-num="startHp" ${dis}>
+            ${[4000, 6000, 10000].map((v) => `<option value="${v}" ${state.settings.startHp === v ? 'selected' : ''}>${v.toLocaleString('fr-FR')} HP</option>`).join('')}
+          </select>
         </div>`;
       } else if (ruleType === 'duel') {
-        goalHtml = `<div>
+        goalSelect = `<div>
           <span class="set-label">Manches gagnantes</span>
-          <div class="pill-group">
-            ${[3, 5, 7].map((v) => `<button type="button" class="pill-opt ${state.settings.roundsToWin === v ? 'active' : ''}" data-set="roundsToWin" data-val="${v}" ${dis}>BO${v * 2 - 1} (${v})</button>`).join('')}
-          </div>
+          <select class="clean-select" data-sel-num="roundsToWin" ${dis}>
+            ${[3, 5, 7].map((v) => `<option value="${v}" ${state.settings.roundsToWin === v ? 'selected' : ''}>Premier à ${v} manches</option>`).join('')}
+          </select>
         </div>`;
       } else {
-        goalHtml = `<div>
-          <span class="set-label">Objectif score</span>
-          <div class="pill-group">
-            ${[5000, 10000, 15000, 20000].map((v) => `<button type="button" class="pill-opt ${state.settings.targetScore === v ? 'active' : ''}" data-set="targetScore" data-val="${v}" ${dis}>${v / 1000}K</button>`).join('')}
-          </div>
+        goalSelect = `<div>
+          <span class="set-label">Objectif</span>
+          <select class="clean-select" data-sel-num="targetScore" ${dis}>
+            ${[5000, 10000, 15000, 20000].map((v) => `<option value="${v}" ${state.settings.targetScore === v ? 'selected' : ''}>${v.toLocaleString('fr-FR')} points</option>`).join('')}
+          </select>
         </div>`;
       }
 
       setEl.innerHTML = `
-        ${goalHtml}
+        ${goalSelect}
         <div>
-          <span class="set-label">Chrono / manche</span>
-          <div class="pill-group">
-            ${[8, 12, 15, 20].map((v) => `<button type="button" class="pill-opt ${state.settings.roundDuration === v ? 'active' : ''}" data-set="roundDuration" data-val="${v}" ${dis}>${v}s</button>`).join('')}
-          </div>
+          <span class="set-label">Chrono</span>
+          <select class="clean-select" data-sel-num="roundDuration" ${dis}>
+            ${[8, 12, 15, 20].map((v) => `<option value="${v}" ${state.settings.roundDuration === v ? 'selected' : ''}>${v} secondes</option>`).join('')}
+          </select>
         </div>
         <div>
-          <span class="set-label">Zone du monde</span>
-          <select id="lobby-region-select" class="select-clean" ${dis}>
+          <span class="set-label">Zone</span>
+          <select class="clean-select" data-sel-str="region" ${dis}>
             ${global.TBDeck.REGION_FILTERS.map((r) => `<option value="${escHtml(r.id)}" ${state.settings.region === r.id ? 'selected' : ''}>${escHtml(r.label)}</option>`).join('')}
           </select>
         </div>
         <div>
-          <span class="set-label">Difficulté</span>
-          <div class="pill-group">
-            ${global.TBDeck.DIFF_FILTERS.map((d) => `<button type="button" class="pill-opt ${state.settings.difficulty === d.id ? 'active' : ''}" data-set-str="difficulty" data-val="${d.id}" ${dis}>${escHtml(d.label)}</button>`).join('')}
-          </div>
-        </div>
-        ${state.code !== 'SOLO' ? `
-        <div>
-          <span class="set-label">Joueurs max</span>
-          <div class="pill-group">
-            ${[2, 3, 4, 5].map((v) => `<button type="button" class="pill-opt ${state.settings.maxPlayers === v ? 'active' : ''}" data-set="maxPlayers" data-val="${v}" ${dis}>${v}</button>`).join('')}
-          </div>
-        </div>` : ''}
-        <div>
           <span class="set-label">Options</span>
-          <div class="pill-group">
-            <button type="button" class="pill-opt ${state.settings.powerups ? 'active' : ''}" data-toggle="powerups" ${dis}>Pouvoirs</button>
-            <button type="button" class="pill-opt ${state.settings.bossRounds ? 'active' : ''}" data-toggle="bossRounds" ${dis}>Boss ×2</button>
-            ${state.code !== 'SOLO' ? `<button type="button" class="pill-opt ${state.settings.requireApproval ? 'active' : ''}" data-toggle="requireApproval" ${dis}>Approbation</button>` : ''}
+          <div class="chip-row">
+            <button type="button" class="chip-btn ${state.settings.powerups ? 'active' : ''}" data-toggle="powerups" ${dis}>Pouvoirs</button>
+            <button type="button" class="chip-btn ${state.settings.bossRounds ? 'active' : ''}" data-toggle="bossRounds" ${dis}>Boss</button>
+            ${state.code !== 'SOLO' ? `<button type="button" class="chip-btn ${state.settings.requireApproval ? 'active' : ''}" data-toggle="requireApproval" ${dis}>Approb.</button>` : ''}
           </div>
         </div>
       `;
 
       if (isHost) {
-        setEl.querySelectorAll('[data-set]').forEach((b) => {
-          b.addEventListener('click', () => this.game.updateSettings({ [b.dataset.set]: Number(b.dataset.val) }));
+        setEl.querySelectorAll('[data-sel-num]').forEach((s) => {
+          s.addEventListener('change', () => this.game.updateSettings({ [s.dataset.selNum]: Number(s.value) }));
         });
-        setEl.querySelectorAll('[data-set-str]').forEach((b) => {
-          b.addEventListener('click', () => this.game.updateSettings({ [b.dataset.setStr]: b.dataset.val }));
+        setEl.querySelectorAll('[data-sel-str]').forEach((s) => {
+          s.addEventListener('change', () => this.game.updateSettings({ [s.dataset.selStr]: s.value }));
         });
         setEl.querySelectorAll('[data-toggle]').forEach((b) => {
           b.addEventListener('click', () => this.game.updateSettings({ [b.dataset.toggle]: !state.settings[b.dataset.toggle] }));
-        });
-        document.getElementById('lobby-region-select')?.addEventListener('change', (e) => {
-          this.game.updateSettings({ region: e.target.value });
         });
       }
 
@@ -620,85 +687,35 @@
     }
 
     // =========================================================================
-    // AUTHENTIC LoL WORLDS / LEC TELEVISION SCOREBOARD (TOP CENTER!)
+    // MINIMAL IN-GAME HUD
     // =========================================================================
-    updateScoreboardOnly(state, myId) {
-      const wrap = document.getElementById('tv-scoreboard-wrap');
-      if (!wrap) return;
+    updateScoreboardOnly(state) {
+      const box = document.getElementById('mini-scores');
+      if (!box) return;
       const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode) || global.TBDeck.GAME_MODES[0];
       const ruleType = modeObj.ruleType;
 
-      const prevTimerTxt = document.getElementById('tv-crest-timer')?.textContent || state.roundDurationSec.toFixed(1);
-      const roundLabel = state.isBoss ? `BOSS M${String(state.roundNum).padStart(2, '0')}` : `MANCHE ${String(state.roundNum).padStart(2, '0')}`;
+      const sorted = [...state.players].sort((a, b) =>
+        ruleType === 'survival' ? b.hp - a.hp : ruleType === 'duel' ? b.roundWins - a.roundWins : b.score - a.score
+      );
 
-      const formatVal = (p) => {
-        if (ruleType === 'survival') return `${p.hp.toLocaleString('fr-FR')} HP`;
-        if (ruleType === 'duel') return `${p.roundWins} — ${state.settings.roundsToWin}`;
-        return `${p.score.toLocaleString('fr-FR')}`;
-      };
-      const formatPct = (p) => {
-        if (ruleType === 'survival') return Math.max(0, Math.min(100, (p.hp / (p.maxHp || 6000)) * 100));
-        if (ruleType === 'duel') return Math.max(0, Math.min(100, (p.roundWins / (state.settings.roundsToWin || 5)) * 100));
-        return Math.max(0, Math.min(100, (p.score / (state.settings.targetScore || 10000)) * 100));
-      };
-      const renderPipsOrBar = (p) => {
-        if (ruleType === 'duel') {
-          const total = state.settings.roundsToWin || 5;
-          let pips = '';
-          for (let i = 0; i < total; i++) {
-            pips += `<span class="tv-pip ${i < p.roundWins ? 'filled' : ''}"></span>`;
-          }
-          return `<div class="tv-pips">${pips}</div>`;
-        }
-        return `<div class="tv-pbar"><div class="tv-pbar-fill" style="width:${formatPct(p)}%"></div></div>`;
-      };
-
-      const renderWing = (p, side) => `
-        <div class="tv-team-wing ${side} ${!p.alive ? 'is-dead' : ''}" style="--p-color:${escHtml(p.color)}">
-          <div class="tv-wing-row">
-            <span class="tv-pname">${escHtml(p.name)} ${p.streak >= 2 ? `<span style="color:var(--gold);font-size:14px">🔥${p.streak}</span>` : ''}</span>
-            <div style="display:flex;align-items:center;gap:6px">
-              ${p.hasGuessed ? `<span class="tv-lock-tag">✓ PRÊT</span>` : ''}
-              ${!p.alive ? `<span class="tv-lock-tag" style="background:var(--crimson);color:#fff">KO</span>` : ''}
-              <span class="tv-pscore">${formatVal(p)}</span>
-            </div>
-          </div>
-          ${renderPipsOrBar(p)}
-        </div>`;
-
-      const centerCrest = `
-        <div class="tv-center-crest">
-          <div class="tv-crest-round">${escHtml(roundLabel)}</div>
-          <div id="tv-crest-timer" class="tv-crest-timer">${escHtml(prevTimerTxt)}</div>
-        </div>`;
-
-      if (state.players.length === 2) {
-        // Classic Iconic LoL Worlds Blue vs Red TV Broadcast Header!
-        wrap.innerHTML = `<div class="tv-scoreboard">${renderWing(state.players[0], 'left')}${centerCrest}${renderWing(state.players[1], 'right')}</div>`;
-      } else if (state.players.length === 1) {
-        wrap.innerHTML = `<div class="tv-scoreboard">${renderWing(state.players[0], 'left')}${centerCrest}</div>`;
-      } else {
-        // 3–5 Players Championship FFA Header!
-        const sorted = [...state.players].sort((a, b) =>
-          ruleType === 'survival' ? b.hp - a.hp : ruleType === 'duel' ? b.roundWins - a.roundWins : b.score - a.score
-        );
-        wrap.innerHTML = `
-          <div class="tv-scoreboard">${centerCrest}</div>
-          <div class="tv-multi-row">
-            ${sorted
-              .map(
-                (p) => `
-              <div class="tv-mini-card" style="--p-color:${escHtml(p.color)};opacity:${p.alive ? 1 : 0.4}">
-                <div class="tv-wing-row">
-                  <span style="font-family:var(--font-display);font-weight:900;font-size:16px;text-transform:uppercase">${escHtml(p.name)}</span>
-                  <span style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:${escHtml(p.color)}">${p.hasGuessed ? '✓ ' : ''}${formatVal(p)}</span>
-                </div>
-                <div class="tv-pbar" style="height:3px;margin-top:4px"><div class="tv-pbar-fill" style="width:${formatPct(p)}%"></div></div>
-              </div>`
-              )
-              .join('')}
-          </div>`;
-      }
+      box.innerHTML = sorted
+        .map((p) => {
+          const val =
+            ruleType === 'survival'
+              ? `${p.hp} HP`
+              : ruleType === 'duel'
+                ? `${p.roundWins}/${state.settings.roundsToWin}`
+                : p.score.toLocaleString('fr-FR');
+          return `
+            <div class="mini-score-row ${!p.alive ? 'is-dead' : ''}" style="--p-color:${escHtml(p.color)}">
+              <span class="mini-dot"></span>
+              <span class="mini-name">${escHtml(p.name)}</span>
+              <span class="mini-val">${val}</span>
+              ${p.hasGuessed ? `<span class="mini-lock">✓</span>` : ''}
+            </div>`;
+        })
+        .join('');
     }
 
     onRoundStart(state, myId) {
@@ -713,23 +730,14 @@
       dock.classList.remove('is-hidden');
       document.getElementById('btn-collapse-q').textContent = 'Masquer';
 
-      const diffInfo = global.TBDeck.DIFF_LABELS[q.diff] || global.TBDeck.DIFF_LABELS[1];
-      document.getElementById('q-cat-tag').textContent = q.typeLabel;
-      const diffEl = document.getElementById('q-diff-tag');
-      diffEl.textContent = `${diffInfo.label} ${diffInfo.mult}`;
-      diffEl.style.color = diffInfo.color;
-      document.getElementById('q-boss-tag').classList.toggle('hidden', !state.isBoss);
+      const bossTxt = state.isBoss ? ' • <b>BOSS ×2</b>' : '';
+      document.getElementById('q-meta').innerHTML = `MANCHE ${String(state.roundNum).padStart(2, '0')} • ${escHtml(q.typeLabel)}${bossTxt}`;
 
       const titleEl = document.getElementById('q-title');
       titleEl.textContent = q.promptTitle;
       titleEl.classList.toggle('is-riddle', q.type === 'ENIGMA' || q.promptTitle.length > 32);
       document.getElementById('q-sub').textContent = q.promptSub || '';
-
-      const crestTimer = document.getElementById('tv-crest-timer');
-      if (crestTimer) {
-        crestTimer.textContent = state.roundDurationSec.toFixed(1);
-        crestTimer.classList.remove('urgent', 'cryo');
-      }
+      document.getElementById('q-timer-num').textContent = state.roundDurationSec.toFixed(1);
       document.getElementById('q-timer-fill').style.width = '100%';
       document.getElementById('q-hint-box').classList.add('hidden');
       document.getElementById('waiting-lock-banner').classList.add('hidden');
@@ -743,13 +751,13 @@
 
       if (q.type === 'FLAG' && q.flagUrl) {
         mediaSlot.classList.remove('hidden');
-        mediaSlot.innerHTML = `<div class="q-flag-frame"><img class="q-flag-img" src="${escHtml(q.flagUrl)}" alt="Drapeau" referrerpolicy="no-referrer" /></div>`;
+        mediaSlot.innerHTML = `<img class="q-flag-img" src="${escHtml(q.flagUrl)}" alt="Drapeau" referrerpolicy="no-referrer" />`;
       } else if ((q.type === 'MONUMENT' || q.type === 'WONDER' || q.type === 'PHOTO_MYSTERE') && q.photo) {
         mediaSlot.classList.remove('hidden');
         mediaSlot.innerHTML = `
           <div class="q-photo-frame" id="q-photo-trigger">
             <img class="q-photo-img" src="${escHtml(q.photo)}" alt="Photo" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
-            <span class="q-zoom-pill">🔍 ZOOM</span>
+            <span class="q-zoom-pill">🔍 Zoom</span>
           </div>`;
         document.getElementById('q-photo-trigger')?.addEventListener('click', () => this._openLightbox(q.photo));
       } else if (q.type === 'SILHOUETTE' && q.countryId) {
@@ -791,12 +799,12 @@
     showWaitingLockBanner(timeSec) {
       const el = document.getElementById('waiting-lock-banner');
       if (!el) return;
-      el.innerHTML = `<span>✓ TIR VERROUILLÉ (${timeSec.toFixed(1)}s)</span><span>EN ATTENTE DES ADVERSAIRES…</span>`;
+      el.innerHTML = `<span>✓ Verrouillé (${timeSec.toFixed(1)}s)</span><span>En attente…</span>`;
       el.classList.remove('hidden');
     }
 
     updateRoundTimer(remainSec, pct, cryoActive) {
-      const numEl = document.getElementById('tv-crest-timer');
+      const numEl = document.getElementById('q-timer-num');
       const fillEl = document.getElementById('q-timer-fill');
       const urgent = remainSec <= 4.0 && !cryoActive;
       if (numEl) {
@@ -814,10 +822,7 @@
     updatePowerupsUI(state, myId, localRound) {
       const bar = document.getElementById('powerup-bar');
       if (!bar) return;
-      if (!state.settings.powerups) {
-        bar.classList.add('hidden');
-        return;
-      }
+      if (!state.settings.powerups) { bar.classList.add('hidden'); return; }
       bar.classList.remove('hidden');
       const me = state.players.find((p) => p.id === myId);
       const canUse = state.phase === 'PLAYING' && me && me.alive && !localRound.submitted;
@@ -841,15 +846,8 @@
 
     onRoundReveal(state, myId, revealSec) {
       this.onStateUpdate(state, myId);
-      if (this.vfx) this.vfx.playReplayCut();
-
       document.getElementById('question-card')?.classList.add('is-hidden-up');
       document.getElementById('bottom-dock')?.classList.add('is-hidden');
-      const crestTimer = document.getElementById('tv-crest-timer');
-      if (crestTimer) {
-        crestTimer.textContent = 'REPLAY';
-        crestTimer.classList.remove('urgent', 'cryo');
-      }
 
       const q = state.question;
       const panel = document.getElementById('reveal-panel');
@@ -870,25 +868,18 @@
       const isSurvival = modeObj.ruleType === 'survival';
       const isDuel = modeObj.ruleType === 'duel';
 
-      const rowsEl = document.getElementById('reveal-rows');
-      const maxPts = Math.max(1000, ...(state.revealResults || []).map((r) => r.points));
-
-      rowsEl.innerHTML = (state.revealResults || [])
+      document.getElementById('reveal-rows').innerHTML = (state.revealResults || [])
         .map((r, i) => {
           const distStr = r.timedOut
             ? 'Temps écoulé'
             : r.bullseye
-              ? '🎯 BULLSEYE (0 km)'
+              ? '🎯 Bullseye (0 km)'
               : `${Math.round(r.distKm).toLocaleString('fr-FR')} km`;
-          const barPct = r.timedOut ? 0 : r.bullseye ? 100 : Math.max(4, Math.min(96, Math.round((r.points / maxPts) * 100)));
           return `
             <div class="reveal-row" style="--r-color:${escHtml(r.color)}">
               <div>
-                <div class="reveal-pname">${escHtml(r.name)} ${r.wonRound && isDuel ? '<span style="color:var(--gold);font-size:12px">★ +1</span>' : ''}</div>
+                <div class="reveal-pname">${escHtml(r.name)} ${r.wonRound && isDuel ? '<span style="color:var(--lime);font-size:12px">★ +1</span>' : ''}</div>
                 <div class="reveal-pdist">${distStr} • ${r.timeTakenSec.toFixed(1)}s</div>
-              </div>
-              <div class="reveal-graph-track">
-                <div class="reveal-graph-bar" data-bar-pct="${barPct}" id="rgraph-${i}"></div>
               </div>
               <div>
                 <div class="reveal-ppts" id="rollup-pts-${i}">+0</div>
@@ -898,27 +889,16 @@
         })
         .join('');
 
-      // Animate LoL-style Accuracy Graph Bars + Count-Up Score Rollers!
-      requestAnimationFrame(() => {
-        (state.revealResults || []).forEach((r, i) => {
-          const bar = document.getElementById(`rgraph-${i}`);
-          if (bar) bar.style.width = bar.dataset.barPct + '%';
-
-          const el = document.getElementById(`rollup-pts-${i}`);
-          if (!el || r.points <= 0) {
-            if (el) el.textContent = '+0';
-            return;
-          }
-          const t0 = performance.now();
-          const dur = 950;
-          const step = (now) => {
-            const p = Math.min(1, (now - t0) / dur);
-            const eased = 1 - Math.pow(1 - p, 3);
-            el.textContent = '+' + Math.round(eased * r.points).toLocaleString('fr-FR');
-            if (p < 1) requestAnimationFrame(step);
-          };
-          requestAnimationFrame(step);
-        });
+      (state.revealResults || []).forEach((r, i) => {
+        const el = document.getElementById(`rollup-pts-${i}`);
+        if (!el || r.points <= 0) { if (el) el.textContent = '+0'; return; }
+        const t0 = performance.now();
+        const step = (now) => {
+          const p = Math.min(1, (now - t0) / 850);
+          el.textContent = '+' + Math.round((1 - Math.pow(1 - p, 3)) * r.points).toLocaleString('fr-FR');
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
       });
 
       const nextBtn = document.getElementById('btn-reveal-next');
@@ -929,10 +909,7 @@
         clearInterval(this._revealCountdownInt);
         this._revealCountdownInt = setInterval(() => {
           rem -= 1;
-          if (rem <= 0 || this.game.state.phase !== 'REVEAL') {
-            clearInterval(this._revealCountdownInt);
-            return;
-          }
+          if (rem <= 0 || this.game.state.phase !== 'REVEAL') { clearInterval(this._revealCountdownInt); return; }
           if (!nextBtn.disabled) nextBtn.textContent = `Suivant (${rem}s) ▶`;
         }, 1000);
       }
@@ -946,31 +923,31 @@
       const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode) || global.TBDeck.GAME_MODES[0];
       const ruleType = modeObj.ruleType;
 
-      document.getElementById('go-kicker').textContent = `GRANDES FINALES // ${modeObj.name} • ${state.roundNum} MANCHES`;
+      document.getElementById('go-kicker').textContent = `${modeObj.name} • ${state.roundNum} MANCHES`;
       document.getElementById('go-winner').textContent =
         winners.length === 1
-          ? `CHAMPION : ${winners[0].name}`
+          ? `VICTOIRE DE ${winners[0].name}`
           : winners.length > 1
             ? `ÉGALITÉ : ${winners.map((w) => w.name).join(' & ')}`
-            : 'FIN DE RENCONTRE';
+            : 'FIN DE PARTIE';
 
       document.getElementById('go-table').innerHTML = summary
         .map((s, idx) => {
-          const mainLbl = ruleType === 'survival' ? 'HP Restants' : ruleType === 'duel' ? 'Manches' : 'Score Final';
+          const mainLbl = ruleType === 'survival' ? 'HP' : ruleType === 'duel' ? 'Manches' : 'Score';
           const mainVal =
             ruleType === 'survival'
               ? `${s.hp} HP`
               : ruleType === 'duel'
-                ? `${s.roundWins} victoires`
-                : `${s.score.toLocaleString('fr-FR')} pts`;
+                ? `${s.roundWins}`
+                : `${s.score.toLocaleString('fr-FR')}`;
           return `
             <div class="go-row" style="--g-color:${escHtml(s.color)}">
               <div class="go-rank">#${idx + 1}</div>
               <div>
-                <div style="font-family:var(--font-display);font-weight:900;font-style:italic;font-size:26px;text-transform:uppercase">${escHtml(s.name)}</div>
+                <div style="font-family:var(--font-display);font-weight:900;font-style:italic;font-size:24px;text-transform:uppercase">${escHtml(s.name)}</div>
                 <div class="go-stat-lbl">${s.id === myId ? 'Vous' : 'Adversaire'}</div>
               </div>
-              <div><div class="go-stat-lbl">${mainLbl}</div><div class="go-stat-val" style="color:var(--gold-bright)">${mainVal}</div></div>
+              <div><div class="go-stat-lbl">${mainLbl}</div><div class="go-stat-val" style="color:var(--lime)">${mainVal}</div></div>
               <div><div class="go-stat-lbl">Bullseyes</div><div class="go-stat-val">${s.bullseyes}</div></div>
               <div><div class="go-stat-lbl">Meilleur tir</div><div class="go-stat-val">${s.bestDistKm == null ? '—' : s.bestDistKm === 0 ? '0 km' : `${s.bestDistKm} km`}</div></div>
               <div><div class="go-stat-lbl">Série max</div><div class="go-stat-val">🔥 ×${s.maxStreak}</div></div>
@@ -981,95 +958,6 @@
       document.getElementById('btn-go-rematch').classList.toggle('hidden', !isHost);
       document.getElementById('btn-go-lobby').classList.toggle('hidden', !isHost);
       document.getElementById('go-guest-note').classList.toggle('hidden', isHost);
-
-      if (this.vfx) {
-        const winColor = winners.length > 0 ? winners[0].color : '#E6C167';
-        this.vfx.setVictoryCelebration(true, winColor);
-      }
-    }
-
-    // =========================================================================
-    // 60FPS TV ESPORT STINGERS, LIVE 3D VS SHOWDOWN & FINISHERS
-    // =========================================================================
-    playStinger(mainText, kickerText, isSpecial = false) {
-      if (this.vfx) this.vfx.playStinger({ mainText, kickerText, isSpecial });
-      if (this.globe && this.globe.triggerShake) {
-        setTimeout(() => this.globe.triggerShake(isSpecial ? 0.045 : 0.025, 0.34), 460);
-      }
-    }
-
-    _disposeVsViewers() {
-      for (const v of this._vsViewers) v.dispose();
-      this._vsViewers = [];
-    }
-
-    playVersusIntro({ players, settings }) {
-      const ov = document.getElementById('versus-overlay');
-      if (!ov) return;
-      this._vsTimers.forEach((t) => clearTimeout(t));
-      this._vsTimers = [];
-      this._disposeVsViewers();
-
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === settings.mode);
-      const regObj = global.TBDeck.REGION_FILTERS.find((r) => r.id === settings.region);
-      document.getElementById('vs-kicker').textContent =
-        settings.region && settings.region !== 'ALL'
-          ? `DIFFUSION OFFICIELLE // ${regObj?.label.toUpperCase()}`
-          : 'DIFFUSION OFFICIELLE // EN DIRECT';
-      document.getElementById('vs-mode-title').textContent = modeObj ? modeObj.name : settings.mode.toUpperCase();
-
-      const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
-      const parts = [];
-      players.forEach((p, idx) => {
-        if (idx > 0) parts.push(`<div class="vs-sep">VS</div>`);
-        const avName = (models.find((m) => m.id === p.avatar) || models[0]).name;
-        parts.push(`
-          <div class="vs-card" style="--vs-color:${escHtml(p.color)};animation-delay:${0.2 + idx * 0.15}s">
-            <div class="vs-ship-stage" id="vs-ship-${idx}"></div>
-            <div class="vs-card-ship" style="color:${escHtml(p.color)}">${escHtml(avName)}</div>
-            <div class="vs-card-name">${escHtml(p.name)}</div>
-          </div>`);
-      });
-      document.getElementById('vs-roster-row').innerHTML = parts.join('');
-
-      // Mount LIVE 3-Point Studio Sculpted 3D Spacecraft inside EVERY player card!
-      if (global.TBShips && global.TBShips.StudioShipViewer) {
-        players.forEach((p, idx) => {
-          const holder = document.getElementById(`vs-ship-${idx}`);
-          if (!holder) return;
-          const viewer = new global.TBShips.StudioShipViewer(holder, { size: 150, interactive: false, pedestal: true });
-          viewer.setShip(p.avatar || 'interceptor', p.color || '#E6C167');
-          this._vsViewers.push(viewer);
-        });
-      }
-
-      if (this.vfx) {
-        const cols = players.length >= 2 ? [players[0].color, players[1].color] : [players[0]?.color || '#E6C167', '#FF2A3C'];
-        this.vfx.playVersusFx(cols);
-      }
-      if (this.globe && this.globe.playWarpEntry) this.globe.playWarpEntry();
-
-      const cdEl = document.getElementById('vs-countdown');
-      cdEl.textContent = '';
-      ov.classList.remove('hidden');
-
-      this._vsTimers.push(setTimeout(() => { cdEl.textContent = '3'; }, 1800));
-      this._vsTimers.push(setTimeout(() => { cdEl.textContent = '2'; }, 2500));
-      this._vsTimers.push(setTimeout(() => { cdEl.textContent = '1'; }, 3200));
-      this._vsTimers.push(
-        setTimeout(() => {
-          ov.classList.add('hidden');
-          this._disposeVsViewers();
-        }, 3980)
-      );
-    }
-
-    flashImpactBanner(title, sub, colorHex) {
-      if (this.vfx) {
-        const style = String(title || '').includes('K.O') ? 'ko' : 'bullseye';
-        this.vfx.playFinisher({ title, sub, color: colorHex || '#E6C167', style });
-      }
-      if (this.globe && this.globe.triggerShake) this.globe.triggerShake(0.05, 0.45);
     }
 
     triggerEMPGlitch(attackerName) {
@@ -1086,36 +974,27 @@
       if (!stack) return;
       const el = document.createElement('div');
       el.className = 'subtle-notice';
-      el.style.setProperty('--n-color', colorHex || '#E6C167');
+      el.style.setProperty('--n-color', colorHex || '#B8FF00');
       el.textContent = text;
       stack.prepend(el);
       while (stack.children.length > 2) stack.lastElementChild.remove();
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.4s';
-        setTimeout(() => el.remove(), 420);
-      }, 2800);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.35s'; setTimeout(() => el.remove(), 380); }, 2600);
     }
 
     showBroadcastEmote(senderName, senderColor, emote) {
-      if (this.vfx) this.vfx.spawnEmoteBurst(emote.accent);
       const layer = document.getElementById('emote-pop-layer');
       if (!layer) return;
       const el = document.createElement('div');
       el.className = 'emote-pop';
       el.style.setProperty('--em-accent', emote.accent);
       el.innerHTML = `
-        <span style="font-size:24px;color:${escHtml(emote.accent)}">${escHtml(emote.icon)}</span>
+        <span style="font-size:22px;color:${escHtml(emote.accent)}">${escHtml(emote.icon)}</span>
         <div>
           <div class="emote-pop-title">${escHtml(emote.label)}</div>
           <div class="emote-pop-sender" style="color:${escHtml(senderColor)}">${escHtml(senderName)}</div>
         </div>`;
       layer.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.35s';
-        setTimeout(() => el.remove(), 380);
-      }, 2800);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.35s'; setTimeout(() => el.remove(), 380); }, 2600);
     }
 
     showToast(message, variant = 'success') {
@@ -1125,11 +1004,7 @@
       el.className = `toast-item ${variant}`;
       el.textContent = message;
       stack.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.35s';
-        setTimeout(() => el.remove(), 380);
-      }, 3800);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.35s'; setTimeout(() => el.remove(), 380); }, 3600);
     }
 
     showApprovalPopup(playerId, profile) {
@@ -1138,21 +1013,15 @@
       const box = document.createElement('div');
       box.className = 'approval-popup';
       box.innerHTML = `
-        <div class="set-label" style="margin-bottom:6px">Demande de participation</div>
-        <div style="font-size:16px;font-weight:700;margin-bottom:14px">${escHtml(profile?.name || 'Un joueur')} souhaite rejoindre le salon.</div>
+        <div class="set-label" style="margin-bottom:6px;color:var(--lime)">Demande d'accès</div>
+        <div style="font-size:15.5px;font-weight:700;margin-bottom:14px">${escHtml(profile?.name || 'Un joueur')} souhaite rejoindre le salon.</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <button type="button" class="btn-gold" style="height:38px;font-size:15px" data-act="yes">Accepter</button>
-          <button type="button" class="tv-btn" style="justify-content:center" data-act="no">Refuser</button>
+          <button type="button" class="btn-lime" style="height:38px;font-size:15px" data-act="yes">Accepter</button>
+          <button type="button" class="nav-pill" style="justify-content:center" data-act="no">Refuser</button>
         </div>`;
       host.appendChild(box);
-      box.querySelector('[data-act="yes"]').addEventListener('click', () => {
-        this.game.approveJoinRequest(playerId, true);
-        box.remove();
-      });
-      box.querySelector('[data-act="no"]').addEventListener('click', () => {
-        this.game.approveJoinRequest(playerId, false);
-        box.remove();
-      });
+      box.querySelector('[data-act="yes"]').addEventListener('click', () => { this.game.approveJoinRequest(playerId, true); box.remove(); });
+      box.querySelector('[data-act="no"]').addEventListener('click', () => { this.game.approveJoinRequest(playerId, false); box.remove(); });
     }
 
     _openLightbox(photoUrl) {

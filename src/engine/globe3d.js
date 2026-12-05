@@ -231,30 +231,9 @@
       );
       this.scene.add(this.starfield);
 
-      // Dual counter-rotating Esport Holographic Telemetry Gyro Rings!
-      this.outerGyro = new THREE.Group();
-      this.innerGyro = new THREE.Group();
-
-      const segMat1 = new THREE.MeshBasicMaterial({ color: 0x9ec5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.14 });
-      const segMat2 = new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true, opacity: 0.18 });
-      for (let i = 0; i < 4; i++) {
-        const arc1 = new THREE.Mesh(
-          new THREE.RingGeometry(GLOBE_RADIUS * 1.32, GLOBE_RADIUS * 1.326, 36, 1, i * Math.PI * 0.5 + 0.15, Math.PI * 0.32),
-          segMat1
-        );
-        arc1.rotation.x = Math.PI / 2;
-        this.outerGyro.add(arc1);
-      }
-      for (let i = 0; i < 3; i++) {
-        const arc2 = new THREE.Mesh(
-          new THREE.RingGeometry(GLOBE_RADIUS * 1.24, GLOBE_RADIUS * 1.245, 28, 1, i * (Math.PI * 2 / 3), Math.PI * 0.25),
-          segMat2
-        );
-        arc2.rotation.x = Math.PI / 2.25;
-        arc2.rotation.z = 0.35;
-        this.innerGyro.add(arc2);
-      }
-      this.scene.add(this.outerGyro, this.innerGyro);
+      // Clean deep-space starfield only (zero distracting metal rings around the planet!)
+      this.outerGyro = null;
+      this.innerGyro = null;
     }
 
     _bakeWorldTextures(themeKey) {
