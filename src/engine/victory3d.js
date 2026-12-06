@@ -469,7 +469,7 @@
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
 
-      const yieldFrame = () => new Promise((r) => requestAnimationFrame(r));
+      const rest = (ms = 65) => new Promise((r) => setTimeout(() => requestAnimationFrame(r), ms));
 
       // Deep-Space Milky Way & Cosmic Dust Skybox Dome (follows camera seamlessly!)
       this.skyDomeWrap =
@@ -477,6 +477,8 @@
           ? global.TBAssets3D.createDeepSpaceSkyDome(520)
           : null;
       if (this.skyDomeWrap) this.scene.add(this.skyDomeWrap.mesh);
+      await rest(65);
+      if (!this.running || this._sessionToken !== myToken) return false;
 
       // Balanced Cosmic Studio Reflections (natural metallic sheen, zero glare!)
       this.envWrap =
@@ -484,6 +486,8 @@
           ? global.TBAssets3D.createStudioEnvMap(this.renderer, 'space')
           : null;
       if (this.envWrap) this.scene.environment = this.envWrap.envMap;
+      await rest(85);
+      if (!this.running || this._sessionToken !== myToken) return false;
 
       // Subtle, Cinema-Calibrated Bloom + Soft Highlight Roll-off (ZERO flashbang!)
       this.composerWrap =
@@ -497,8 +501,7 @@
               exposure: 0.96
             })
           : null;
-
-      await yieldFrame();
+      await rest(65);
       if (!this.running || this._sessionToken !== myToken) return false;
 
       this._onResize = () => {
@@ -518,27 +521,30 @@
       this.winner = winner;
       this.runnersUp = summary.filter((s) => s.id !== winner.id).slice(0, 2);
 
-      // Non-blocking frame-chunked build so the RÉSULTATS silk curtain NEVER freezes!
+      // Gentle spaced-out background build so CPU/GPU stay calm while CSS curtain glides at 60 FPS!
       this._setupLights();
       this._buildNebulaClouds();
       this._buildHyperspaceStars();
       this._buildHyperspaceTunnel();
       this._buildFlightPaths();
-      await yieldFrame();
+      await rest(70);
       if (!this.running || this._sessionToken !== myToken) return false;
 
       this._buildPlanets();
-      await yieldFrame();
+      await rest(80);
       if (!this.running || this._sessionToken !== myToken) return false;
 
       this._buildAsteroids();
       this._buildBoostGates();
-      await yieldFrame();
+      await rest(70);
       if (!this.running || this._sessionToken !== myToken) return false;
 
       this._buildShips();
+      await rest(70);
+      if (!this.running || this._sessionToken !== myToken) return false;
+
       this._buildPodiumArena();
-      await yieldFrame();
+      await rest(80);
       if (!this.running || this._sessionToken !== myToken) return false;
 
       // Pre-position dynamic Shot 1A launch frame & pre-compile ALL GPU shaders!
@@ -1475,6 +1481,70 @@
       this.dropWave.position.y = 0.25;
       arena.add(this.dropWave);
 
+      // Grand World-Finals Orbital Championship Halo strictly behind the podium!
+      const haloGroup = new THREE.Group();
+      haloGroup.position.set(0, 5.6, -12.8);
+      const outerGoldRing = new THREE.Mesh(
+        new THREE.TorusGeometry(10.8, 0.16, 16, 84),
+        new MatClass({
+          color: 0xe8c468,
+          emissive: 0xdcb858,
+          emissiveIntensity: 0.34,
+          metalness: 0.92,
+          roughness: 0.18,
+          clearcoat: 0.7
+        })
+      );
+      const innerCyanRing = new THREE.Mesh(
+        new THREE.TorusGeometry(8.9, 0.08, 12, 72),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.42,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      innerCyanRing.rotation.x = 0.24;
+      haloGroup.add(outerGoldRing, innerCyanRing);
+      arena.add(haloGroup);
+      this.podiumGrandHalo = { group: haloGroup, outer: outerGoldRing, inner: innerCyanRing };
+
+      // Celebratory Rising Golden Embers around the stadium (activated on Drop #1!)
+      const emberCount = 90;
+      const emberPos = new Float32Array(emberCount * 3);
+      const emberCol = new Float32Array(emberCount * 3);
+      const emberData = [];
+      const cGold = new THREE.Color('#F3DC96');
+      const cSky = new THREE.Color('#7DD3FC');
+      for (let i = 0; i < emberCount; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 2.6 + Math.random() * 11.5;
+        const y = Math.random() * 12.0;
+        emberPos[i * 3] = Math.cos(ang) * rad;
+        emberPos[i * 3 + 1] = y;
+        emberPos[i * 3 + 2] = Math.sin(ang) * rad - 1.5;
+        const c = i % 3 === 0 ? cSky : cGold;
+        emberCol[i * 3] = c.r;
+        emberCol[i * 3 + 1] = c.g;
+        emberCol[i * 3 + 2] = c.b;
+        emberData.push({ spd: 1.1 + Math.random() * 1.8, phase: Math.random() * Math.PI * 2 });
+      }
+      const emberGeo = new THREE.BufferGeometry();
+      emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
+      emberGeo.setAttribute('color', new THREE.BufferAttribute(emberCol, 3));
+      const emberMat = new THREE.PointsMaterial({
+        size: 0.26,
+        map: sparkTex || null,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const emberPoints = new THREE.Points(emberGeo, emberMat);
+      arena.add(emberPoints);
+      this.podiumEmbers = { points: emberPoints, mat: emberMat, data: emberData };
+
       this.scene.add(arena);
     }
 
@@ -1748,9 +1818,11 @@
         if (!p.isPedestalBeam) p.mat.opacity = 0.11;
       }
 
-      // Two classy distant high-sky fireworks behind the stadium arches
-      this._spawnPodiumFireworkBurst();
-      setTimeout(() => { if (this.running) this._spawnPodiumFireworkBurst(); }, 420);
+      // Synchronized 5-volley high-sky stadium firework fan behind the arches!
+      [0, 260, 520, 860, 1240].forEach((ms) => {
+        if (ms === 0) this._spawnPodiumFireworkBurst();
+        else setTimeout(() => { if (this.running) this._spawnPodiumFireworkBurst(); }, ms);
+      });
 
       setTimeout(() => {
         if (this.running && this.onLanded) this.onLanded();
@@ -1906,6 +1978,8 @@
         if (!this.triggeredEvents.has('sonic_overtake') && t >= 6.35) {
           this.triggeredEvents.add('sonic_overtake');
           this._spawnSonicBoomRing(shipPos, dir1, '#E8C468');
+          this._spawnSonicBoomRing(shipPos.clone().add(new THREE.Vector3(0, 0, -1.6)), dir1, '#38BDF8');
+          this.shakeMag = Math.max(this.shakeMag, 0.20);
         }
 
         // Sleek Hexagonal Speed Boost Gates pulse & expand as the Winner blasts through!
@@ -2113,9 +2187,28 @@
         this.camera.position.lerp(new THREE.Vector3(goalX, goalY, goalZ), Math.min(1, dt * 3.0));
         this.camera.lookAt(this.podiumCenter.x, 2.3, this.podiumCenter.z);
 
-        // Calm distant sky fireworks every 3.6-5.0s (podium stays 100% crisp & readable!)
+        // Grand Orbital Championship Halo + Rising Golden Stadium Embers
+        if (this.podiumGrandHalo) {
+          this.podiumGrandHalo.outer.rotation.z += dt * (0.22 + bass * 0.25);
+          this.podiumGrandHalo.inner.rotation.z -= dt * (0.38 + bass * 0.30);
+          this.podiumGrandHalo.inner.rotation.y = Math.sin(postT * 0.55) * 0.28;
+        }
+        if (this.podiumEmbers) {
+          this.podiumEmbers.mat.opacity = Math.min(0.76, postT * 0.55);
+          const ep = this.podiumEmbers.points.geometry.attributes.position;
+          const ed = this.podiumEmbers.data;
+          for (let i = 0; i < ed.length; i++) {
+            let y = ep.array[i * 3 + 1] + ed[i].spd * dt;
+            if (y > 12.5) y = 0.2;
+            ep.array[i * 3 + 1] = y;
+            ep.array[i * 3] += Math.sin(postT * 1.4 + ed[i].phase) * dt * 0.25;
+          }
+          ep.needsUpdate = true;
+        }
+
+        // Calm distant sky fireworks every 3.2-4.6s (podium stays 100% crisp & readable!)
         if (postT >= this._nextFireworkAt) {
-          this._nextFireworkAt = postT + 3.6 + Math.random() * 1.4;
+          this._nextFireworkAt = postT + 3.2 + Math.random() * 1.4;
           this._spawnPodiumFireworkBurst();
         }
       }

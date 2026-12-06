@@ -1203,8 +1203,8 @@
           title: 'RÉSULTATS',
           kicker: 'FIN DE PARTIE',
           variant: 'special',
-          minHoldSec: 1.05,
-          maxWaitSec: 5.5,
+          minHoldSec: 2.4,
+          maxWaitSec: 12.0,
           onCovered: async () => {
             this.onStateUpdate(state, myId);
             topBanner?.classList.add('hidden');
