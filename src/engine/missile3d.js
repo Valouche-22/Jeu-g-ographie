@@ -1972,6 +1972,9 @@
     const proxy = Object.create(MissileDuelEngine.prototype);
     proxy.scene = scene;
     proxy.theater = th;
+    proxy.bases = {};
+    proxy.enemySide = 'red';
+    proxy.mySide = 'blue';
     proxy.solidBoxes = [];
     proxy.spinBlades = [];
     proxy.clouds = [];

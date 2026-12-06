@@ -3265,9 +3265,14 @@
     async _prepareMissileFinaleScene(myToken, rest, audioReadyPromise) {
       // Reuse the EXACT lush sunlit open-world map the player just played in!
       const thId = (global.TBMissile3D && global.TBMissile3D.lastTheaterId) || 'vallee';
-      const world = global.TBMissile3D && global.TBMissile3D.buildScenicWorldForScene
-        ? global.TBMissile3D.buildScenicWorldForScene(this.scene, thId)
-        : null;
+      let world = null;
+      try {
+        if (global.TBMissile3D && global.TBMissile3D.buildScenicWorldForScene) {
+          world = global.TBMissile3D.buildScenicWorldForScene(this.scene, thId);
+        }
+      } catch (err) {
+        console.warn('[Victory3D] buildScenicWorldForScene fallback:', err);
+      }
       const targetZ = world ? world.baseZ : 375;
       const baseY = world ? world.northY : 6.0;
       const bridgeZ = world ? world.bridgeZ : 22;

@@ -26419,9 +26419,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     async _prepareMissileFinaleScene(myToken, rest, audioReadyPromise) {
       // Reuse the EXACT lush sunlit open-world map the player just played in!
       const thId = (global.TBMissile3D && global.TBMissile3D.lastTheaterId) || 'vallee';
-      const world = global.TBMissile3D && global.TBMissile3D.buildScenicWorldForScene
-        ? global.TBMissile3D.buildScenicWorldForScene(this.scene, thId)
-        : null;
+      let world = null;
+      try {
+        if (global.TBMissile3D && global.TBMissile3D.buildScenicWorldForScene) {
+          world = global.TBMissile3D.buildScenicWorldForScene(this.scene, thId);
+        }
+      } catch (err) {
+        console.warn('[Victory3D] buildScenicWorldForScene fallback:', err);
+      }
       const targetZ = world ? world.baseZ : 375;
       const baseY = world ? world.northY : 6.0;
       const bridgeZ = world ? world.bridgeZ : 22;
@@ -28766,6 +28771,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     const proxy = Object.create(MissileDuelEngine.prototype);
     proxy.scene = scene;
     proxy.theater = th;
+    proxy.bases = {};
+    proxy.enemySide = 'red';
+    proxy.mySide = 'blue';
     proxy.solidBoxes = [];
     proxy.spinBlades = [];
     proxy.clouds = [];
@@ -39716,7 +39724,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '23.5.0';
+  const APP_VERSION = '23.5.1';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {
