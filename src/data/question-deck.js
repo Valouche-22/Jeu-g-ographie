@@ -5,12 +5,18 @@
 (function (global) {
   'use strict';
 
-  const MODE_CATEGORIES = [
+  // Toggle to re-enable Valorant / League of Legends spinoff modes later (all code kept intact!)
+  const ENABLE_SPINOFF_MODES = false;
+
+  const ALL_MODE_CATEGORIES = [
     { id: 'popular', label: '★ Populaires' },
     { id: 'tactical', label: '🎯 Valorant & LoL' },
     { id: 'themed', label: '🌍 Thématiques' },
     { id: 'competitive', label: '⚡ Compétitif' }
   ];
+  const MODE_CATEGORIES = ENABLE_SPINOFF_MODES
+    ? ALL_MODE_CATEGORIES
+    : ALL_MODE_CATEGORIES.filter((c) => c.id !== 'tactical');
 
   const REGION_FILTERS = [
     { id: 'ALL', label: 'Monde entier' },
@@ -29,7 +35,7 @@
     { id: 'HARD', label: 'Expert' }
   ];
 
-  const GAME_MODES = [
+  const ALL_GAME_MODES = [
     // --- POPULAIRES ---
     {
       id: 'valorant',
@@ -457,7 +463,12 @@
     }
   }
 
+  const GAME_MODES = ENABLE_SPINOFF_MODES
+    ? ALL_GAME_MODES
+    : ALL_GAME_MODES.filter((m) => m.category !== 'tactical');
+
   global.TBDeck = {
+    ENABLE_SPINOFF_MODES,
     MODE_CATEGORIES,
     REGION_FILTERS,
     DIFF_FILTERS,

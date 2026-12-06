@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '17.0.0';
+  const APP_VERSION = '17.1.0';
   const STATUS_URL = './status.json';
 
   function startLiveMaintenanceWatcher() {

@@ -3827,7 +3827,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         <div class="sheet-head" style="margin-bottom:12px">
           <div>
             <h3 class="sheet-title" style="font-size:28px">Modes de jeu &amp; Règles</h3>
-            <div class="sheet-subtitle">Choisissez parmi les 13 modes (dont Valorant FPS) et ajustez les règles du salon</div>
+            <div class="sheet-subtitle">Choisissez parmi les 12 modes de géographie et ajustez les règles du salon</div>
           </div>
           <button type="button" id="btn-close-modes-drawer" class="nav-pill">Fermer ✕</button>
         </div>
@@ -6212,12 +6212,18 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const MODE_CATEGORIES = [
+  // Toggle to re-enable Valorant / League of Legends spinoff modes later (all code kept intact!)
+  const ENABLE_SPINOFF_MODES = false;
+
+  const ALL_MODE_CATEGORIES = [
     { id: 'popular', label: '★ Populaires' },
     { id: 'tactical', label: '🎯 Valorant & LoL' },
     { id: 'themed', label: '🌍 Thématiques' },
     { id: 'competitive', label: '⚡ Compétitif' }
   ];
+  const MODE_CATEGORIES = ENABLE_SPINOFF_MODES
+    ? ALL_MODE_CATEGORIES
+    : ALL_MODE_CATEGORIES.filter((c) => c.id !== 'tactical');
 
   const REGION_FILTERS = [
     { id: 'ALL', label: 'Monde entier' },
@@ -6236,7 +6242,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     { id: 'HARD', label: 'Expert' }
   ];
 
-  const GAME_MODES = [
+  const ALL_GAME_MODES = [
     // --- POPULAIRES ---
     {
       id: 'valorant',
@@ -6664,7 +6670,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
   }
 
+  const GAME_MODES = ENABLE_SPINOFF_MODES
+    ? ALL_GAME_MODES
+    : ALL_GAME_MODES.filter((m) => m.category !== 'tactical');
+
   global.TBDeck = {
+    ENABLE_SPINOFF_MODES,
     MODE_CATEGORIES,
     REGION_FILTERS,
     DIFF_FILTERS,
@@ -29042,7 +29053,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '17.0.0';
+  const APP_VERSION = '17.1.0';
   const STATUS_URL = './status.json';
 
   function startLiveMaintenanceWatcher() {
