@@ -12649,6 +12649,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.isDragging = false;
       this.lastX = 0;
       this.camPreset = 'squad'; // 'squad' | 'pilot' | 'ship'
+      this.activePlayerCount = 1;
       this._camLookCur = null;
       this._pendingPlayers = null;
       this._pendingMyId = null;
@@ -12828,12 +12829,37 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.camera.aspect = nw / nh;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(nw, nh);
+        this._applyResponsiveSlotLayout();
       };
       window.addEventListener('resize', this._onResize);
 
       if (this._pendingPlayers) {
         this.syncSquad(this._pendingPlayers, this._pendingMyId);
       }
+      this._applyResponsiveSlotLayout();
+    }
+
+    _applyResponsiveSlotLayout() {
+      if (!this.slots || !this.slots.length || !this.camera) return;
+      const isPortrait = this.camera.aspect < 0.95;
+      // Tighter V-formation X spread on vertical portrait phones so ALL 2–5 players stay visible!
+      const portraitCoords = [
+        { x: 0.0,   z: 0.95,  shipX: 1.45,  shipY: 2.35, shipZ: -1.8 },
+        { x: -1.48, z: -0.45, shipX: -2.05, shipY: 2.65, shipZ: -3.0 },
+        { x: 1.48,  z: -0.45, shipX: 2.05,  shipY: 2.65, shipZ: -3.0 },
+        { x: -2.45, z: -1.85, shipX: -2.95, shipY: 3.05, shipZ: -4.2 },
+        { x: 2.45,  z: -1.85, shipX: 2.95,  shipY: 3.05, shipZ: -4.2 }
+      ];
+      this.slots.forEach((slot, idx) => {
+        const base = slot.cfg;
+        const p = portraitCoords[idx] || base;
+        if (slot.padGroup) {
+          slot.padGroup.position.set(isPortrait ? p.x : base.x, 0, isPortrait ? p.z : base.z);
+        }
+        if (slot.shipHolder) {
+          slot.shipHolder.position.set(isPortrait ? p.shipX : base.shipX, isPortrait ? p.shipY : base.shipY, isPortrait ? p.shipZ : base.shipZ);
+        }
+      });
     }
 
     syncSquad(players = [], myId = null) {
@@ -12845,6 +12871,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const me = players.find((p) => p.id === myId) || players[0];
       const others = players.filter((p) => !me || p.id !== me.id).slice(0, 4);
       const ordered = me ? [me, ...others] : [];
+      this.activePlayerCount = Math.max(1, ordered.length);
+      this._applyResponsiveSlotLayout();
 
       const sig = ordered
         .map((p) => `${p.id}|${p.name}|${p.color}|${p.avatar}|${p.pilot || 'astronaut'}|${p.hat || 'none'}|${p.glasses || 'none'}|${p.back || 'none'}|${p.isHost ? 1 : 0}|${p.lobbyReady ? 1 : 0}|${p.inLobby === false ? 0 : 1}`)
@@ -12980,15 +13008,33 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.backdropRing.children[1].rotation.z = -t * 0.26;
       }
 
-      // Smooth cinematic camera presets ('squad' | 'pilot' | 'ship') with living breathing!
+      // Smooth cinematic camera presets ('squad' | 'pilot' | 'ship') — portrait-aware on mobile!
+      const isPortrait = this.camera.aspect < 0.95;
+      const nP = this.activePlayerCount || 1;
+      let targetFov = 40;
       let gx = Math.sin(t * 0.32) * 0.22, gy = 2.38 + Math.sin(t * 0.45) * 0.07, gz = 7.25;
       let lx = 0, ly = 1.22, lz = -0.4;
+
       if (this.camPreset === 'pilot') {
-        gx = Math.sin(t * 0.35) * 0.14; gy = 1.62 + Math.sin(t * 0.5) * 0.04; gz = 4.15;
+        gx = Math.sin(t * 0.35) * 0.14; gy = 1.62 + Math.sin(t * 0.5) * 0.04; gz = isPortrait ? 5.2 : 4.15;
         lx = 0; ly = 1.25; lz = 0.95;
+        targetFov = isPortrait ? 46 : 40;
       } else if (this.camPreset === 'ship') {
-        gx = 3.45 + Math.sin(t * 0.35) * 0.22; gy = 2.65 + Math.sin(t * 0.5) * 0.06; gz = 2.15;
-        lx = 2.35; ly = 2.15; lz = -2.0;
+        gx = (isPortrait ? 2.2 : 3.45) + Math.sin(t * 0.35) * 0.22; gy = 2.65 + Math.sin(t * 0.5) * 0.06; gz = isPortrait ? 3.8 : 2.15;
+        lx = isPortrait ? 1.45 : 2.35; ly = 2.25; lz = -1.9;
+        targetFov = isPortrait ? 48 : 40;
+      } else if (isPortrait) {
+        // Pull camera back & widen FOV gracefully based on squad size so ALL 2-5 players fit cleanly in portrait!
+        targetFov = nP >= 4 ? 56 : nP >= 2 ? 52 : 46;
+        gz = nP >= 4 ? 11.8 : nP >= 2 ? 10.0 : 8.4;
+        gy = nP >= 4 ? 2.95 : nP >= 2 ? 2.7 : 2.45;
+        ly = 1.12;
+        lz = nP >= 4 ? -0.8 : -0.4;
+      }
+
+      if (Math.abs(this.camera.fov - targetFov) > 0.08) {
+        this.camera.fov += (targetFov - this.camera.fov) * 0.08;
+        this.camera.updateProjectionMatrix();
       }
       this.camera.position.x += (gx - this.camera.position.x) * 0.08;
       this.camera.position.y += (gy - this.camera.position.y) * 0.08;
@@ -23905,8 +23951,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
     }
 
+    _getVictoryTargetVol() {
+      const base = this.sound && typeof this.sound.musicVolume === 'number' ? this.sound.musicVolume : 0.30;
+      return Math.max(0, Math.min(0.65, base * 0.72));
+    }
+
     _startPreparedAudio() {
       const isMuted = this.sound && this.sound.muted;
+      const targetVol = this._getVictoryTargetVol();
       try {
         const audio = this.audioEl || new Audio('./epic-outro.mp3?v=8.2.0');
         audio.preload = 'auto';
@@ -23922,24 +23974,25 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           try {
             const nowT = this.audioCtx.currentTime;
             this.gainNode.gain.cancelScheduledValues(nowT);
-            if (!isMuted) {
+            if (!isMuted && targetVol > 0.001) {
               this.gainNode.gain.setValueAtTime(0.001, nowT);
-              this.gainNode.gain.linearRampToValueAtTime(0.56, nowT + 1.85);
+              this.gainNode.gain.linearRampToValueAtTime(targetVol, nowT + 1.85);
             } else {
               this.gainNode.gain.setValueAtTime(0.0, nowT);
             }
             if (this.audioCtx.state === 'suspended') this.audioCtx.resume().catch(() => {});
           } catch {
-            audio.volume = isMuted ? 0 : 0.54;
+            audio.volume = isMuted ? 0 : targetVol;
           }
         } else {
           audio.volume = isMuted ? 0 : 0.01;
-          if (!isMuted) {
+          if (!isMuted && targetVol > 0.001) {
             const t0 = performance.now();
             const fadeStep = () => {
               if (!this.running || !this.audioEl) return;
               const p = Math.min(1, (performance.now() - t0) / 1850);
-              this.audioEl.volume = p * 0.54;
+              const curTarget = this.sound && this.sound.muted ? 0 : this._getVictoryTargetVol();
+              this.audioEl.volume = p * curTarget;
               if (p < 1) requestAnimationFrame(fadeStep);
             };
             requestAnimationFrame(fadeStep);
@@ -23972,7 +24025,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           this.audioEl.currentTime = Math.min(this.audioEl.duration || 160, DROP_SEC - 0.05);
           if (this.gainNode && this.audioCtx && !(this.sound && this.sound.muted)) {
             this.gainNode.gain.cancelScheduledValues(this.audioCtx.currentTime);
-            this.gainNode.gain.setValueAtTime(0.56, this.audioCtx.currentTime);
+            this.gainNode.gain.setValueAtTime(this._getVictoryTargetVol(), this.audioCtx.currentTime);
           }
         } catch {}
       }
@@ -25219,6 +25272,18 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       const t = this.elapsed;
       const bass = this._getLiveBassEnergy();
+
+      // Live-sync Victory music volume with Mute toggle & Lobby music slider after fade-in
+      if (t > 1.92) {
+        const desiredVol = this.sound && this.sound.muted ? 0 : this._getVictoryTargetVol();
+        if (this.gainNode && this.audioCtx) {
+          if (Math.abs(this.gainNode.gain.value - desiredVol) > 0.008) {
+            this.gainNode.gain.setTargetAtTime(desiredVol, this.audioCtx.currentTime, 0.06);
+          }
+        } else if (this.audioEl && Math.abs(this.audioEl.volume - desiredVol) > 0.008) {
+          this.audioEl.volume = desiredVol;
+        }
+      }
 
       if (this.modeId === 'missile') {
         this._tickMissileFinale(t, dt, bass);
@@ -27065,6 +27130,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
           <div class="msl-touch-right">
             <div class="msl-touch-util-row">
+              <button type="button" id="msl-touch-mute" class="msl-touch-mini" aria-label="Son">${this.sound && this.sound.muted ? '🔇' : '🔊'}</button>
               <button type="button" id="msl-touch-cam" class="msl-touch-mini">📷</button>
               <button type="button" id="msl-touch-rel" class="msl-touch-mini">↺</button>
               <button type="button" id="msl-touch-quit" class="msl-touch-mini danger">✕</button>
@@ -27185,6 +27251,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       bindHold('#msl-touch-turbo', 'boost');
       bindHold('#msl-touch-brake', 'brake');
 
+      const muteBtn = this.container.querySelector('#msl-touch-mute');
+      muteBtn?.addEventListener('click', () => {
+        if (!this.sound || !this.sound.toggleMute) return;
+        const muted = this.sound.toggleMute();
+        muteBtn.textContent = muted ? '🔇' : '🔊';
+        const globalMuteBtn = document.getElementById('btn-toggle-mute');
+        if (globalMuteBtn) globalMuteBtn.textContent = muted ? '🔇 Muet' : '🔊 Activé';
+      });
       this.container.querySelector('#msl-touch-cam')?.addEventListener('click', () => this._toggleCamera());
       this.container.querySelector('#msl-touch-rel')?.addEventListener('click', () => this._selfDestructMyMissile('Relance'));
       this.container.querySelector('#msl-touch-quit')?.addEventListener('click', () => {
@@ -36258,11 +36332,16 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       new THREE.Vector3(0, 10, 149)    // DIRECT HIT!
     ]);
 
-    // Start chase camera directly behind the missile on frame 1 (no jump from origin!)
-    camera.position.set(0, 23.5, -162);
+    // Start chase camera directly behind the missile on frame 1 (portrait-aware!)
+    const initBack = camera.aspect < 0.95 ? 23 : 17;
+    const initUp = camera.aspect < 0.95 ? 7.2 : 5.5;
+    camera.position.set(0, 18 + initUp, -145 - initBack);
     camera.lookAt(0, 17, -110);
 
     return (tFrac) => {
+      const isPort = camera.aspect < 0.95;
+      const backD = isPort ? 23 : 17;
+      const upD = isPort ? 7.2 : 5.5;
       const hitAt = 0.78;
       if (tFrac < hitAt) {
         const u = tFrac / hitAt;
@@ -36291,8 +36370,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           trailCubes[i].scale.setScalar(1.3 - i * 0.04);
         }
 
-        // Dynamic close GTA chase camera right behind the missile!
-        const camPos = pos.clone().addScaledVector(dir, -17).add(new THREE.Vector3(0, 5.5, 0));
+        // Dynamic close GTA chase camera right behind the missile (auto-framed for portrait mobile!)
+        const camPos = pos.clone().addScaledVector(dir, -backD).add(new THREE.Vector3(0, upD, 0));
         camera.position.lerp(camPos, 0.25);
         camera.lookAt(ahead.clone().addScaledVector(dir, 14));
       } else {
@@ -36304,7 +36383,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         expBall.scale.setScalar(2 + Math.sin(Math.min(1, ep * 1.4) * Math.PI * 0.5) * 26);
         expBall.material.opacity = Math.max(0, 1 - ep * 0.9);
         const ang = ep * 2.1;
-        camera.position.set(Math.cos(ang) * 44, 28, 150 - Math.sin(ang) * 44);
+        const orbR = isPort ? 58 : 44;
+        camera.position.set(Math.cos(ang) * orbR, isPort ? 34 : 28, 150 - Math.sin(ang) * orbR);
         camera.lookAt(0, 10, 150);
       }
     };
@@ -36345,7 +36425,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     );
     globeGroup.add(atmo);
 
-    camera.position.set(0, 1.8, 8.2);
+    const getEarthDistScale = () => (camera.aspect < 0.95 ? Math.min(1.88, 1.0 + (0.95 / Math.max(0.44, camera.aspect) - 1.0) * 0.72) : 1.0);
+    camera.position.set(0, 1.8 * getEarthDistScale(), 8.2 * getEarthDistScale());
     camera.lookAt(0, 0, 0);
 
     // Mode-specific 3D VFX around the real 3D Earth!
@@ -36372,7 +36453,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         const nxt = arcs[seg].curve.getPointAt(Math.min(1, u + 0.04));
         jet.position.copy(pt); jet.lookAt(nxt); jet.rotateX(Math.PI / 2);
         shock.scale.setScalar(1 + Math.sin(tSec * 7) * 0.5);
-        camera.position.set(Math.sin(tFrac * 0.6) * 1.2, 1.5, 7.8 - tFrac * 0.8);
+        const ds = getEarthDistScale();
+        camera.position.set(Math.sin(tFrac * 0.6) * 1.2, 1.5 * ds, (7.8 - tFrac * 0.8) * ds);
         camera.lookAt(0, 0, 0);
       };
     }
@@ -36507,7 +36589,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       // Boot live Fullscreen 3D Three.js Scene!
       stage.innerHTML = '';
       this.scene = new THREE.Scene();
-      this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 900);
+      const initAspect = window.innerWidth / Math.max(1, window.innerHeight);
+      const initFov = initAspect < 0.95 ? (modeId === 'missile' ? 72 : 64) : 62;
+      this.camera = new THREE.PerspectiveCamera(initFov, initAspect, 0.1, 900);
       const isMobB = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
       this.renderer = new THREE.WebGLRenderer({ antialias: !isMobB, powerPreference: 'high-performance' });
       this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -37357,6 +37441,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         inp.value = '';
       });
       document.getElementById('btn-daily-challenge')?.addEventListener('click', () => {
+        this._requestMobileFullscreen();
         if (this.game && this.game.startDailyChallenge) this.game.startDailyChallenge();
       });
       document.getElementById('btn-share-daily')?.addEventListener('click', () => {
@@ -37459,7 +37544,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         setTimeout(() => { copyBtn.textContent = 'Copier'; }, 1800);
       });
 
-      document.getElementById('btn-start-match')?.addEventListener('click', () => this.game.startMatch());
+      document.getElementById('btn-start-match')?.addEventListener('click', () => {
+        this._requestMobileFullscreen();
+        this.game.startMatch();
+      });
       document.getElementById('btn-leave-lobby')?.addEventListener('click', () => {
         document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
         this.game.leaveCurrentRoom();
@@ -37516,6 +37604,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       // Guest Fortnite Ready-Up Toggle
       document.getElementById('btn-lobby-ready')?.addEventListener('click', () => {
+        this._requestMobileFullscreen();
         if (this.game && this.game.toggleLobbyReady) this.game.toggleLobbyReady();
       });
       document.getElementById('btn-leave-hud')?.addEventListener('click', () => this.game.leaveCurrentRoom());
@@ -37550,6 +37639,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       });
 
       document.getElementById('btn-go-rematch')?.addEventListener('click', () => {
+        this._requestMobileFullscreen();
         if (this.demoVictoryActive) { this.launchDemoVictory(); return; }
         if (this.game?.state?.isDaily) { this.game.startDailyChallenge(); return; }
         this.game.startMatch();
@@ -37919,15 +38009,21 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         if (this.globe && this.globe.setPaused) {
           this.globe.setPaused(inGameOver || inLobby || inValo || inLol || inMissile);
         }
-        if (nextPhase !== 'GAMEOVER' && nextPhase !== 'VALORANT' && nextPhase !== 'LOL' && nextPhase !== 'MISSILE') {
+        if (nextPhase !== 'GAMEOVER') {
           if (this.sound && this.sound.bgmSuspended && this.sound.resumeBgm) {
             this.sound.resumeBgm(700);
           }
         }
 
         if (prevPhase !== nextPhase) {
-          if (inLobby) this._setChatCollapsed(false);
+          const isMobileUI = Boolean(document.body && document.body.classList.contains('tb-mobile'));
+          if (inLobby) this._setChatCollapsed(isMobileUI);
           else if (inMatch || inMissile) this._setChatCollapsed(true);
+
+          if (isMobileUI && (inMatch || inMissile)) {
+            this._requestMobileFullscreen();
+            this._armMobileMatchFullscreenOnce(inMissile ? 'screen-missile' : 'screen-hud');
+          }
         }
         this._syncChatDockVisibility(nextPhase, state.code);
 
@@ -37971,6 +38067,37 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
     }
 
+    _requestMobileFullscreen() {
+      const isMob = Boolean(
+        (global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice()) ||
+        (document.body && document.body.classList.contains('tb-mobile'))
+      );
+      if (!isMob) return;
+      try {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) return;
+        const root = document.documentElement;
+        if (!root) return;
+        if (root.requestFullscreen) {
+          const p = root.requestFullscreen({ navigationUI: 'hide' });
+          if (p && p.catch) p.catch(() => {});
+        } else if (root.webkitRequestFullscreen) {
+          root.webkitRequestFullscreen();
+        }
+      } catch {}
+    }
+
+    _armMobileMatchFullscreenOnce(screenId) {
+      const el = document.getElementById(screenId);
+      if (!el || el._tbFsArmed) return;
+      el._tbFsArmed = true;
+      const onFirstTap = () => {
+        el._tbFsArmed = false;
+        this._requestMobileFullscreen();
+      };
+      el.addEventListener('pointerdown', onFirstTap, { once: true, passive: true });
+    }
+
     triggerLobbyPlayerEmote(playerId, emote) {
       if (this.lobby3d && this.lobby3d.triggerPlayerEmote) {
         this.lobby3d.triggerPlayerEmote(playerId, emote);
@@ -37982,7 +38109,6 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.showToast('Moteur League of Legends 3D indisponible.', 'danger');
         return;
       }
-      if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(350);
       if (this.globe && this.globe.setPaused) this.globe.setPaused(true);
       if (this.lobby3d && this.lobby3d.setPaused) this.lobby3d.setPaused(true);
       if (this.homeShipViewer && this.homeShipViewer.setPaused) this.homeShipViewer.setPaused(true);
@@ -38008,7 +38134,6 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.showToast('Moteur Valorant 3D indisponible.', 'danger');
         return;
       }
-      if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(350);
       if (this.globe && this.globe.setPaused) this.globe.setPaused(true);
       if (this.lobby3d && this.lobby3d.setPaused) this.lobby3d.setPaused(true);
       if (this.homeShipViewer && this.homeShipViewer.setPaused) this.homeShipViewer.setPaused(true);
@@ -38042,7 +38167,6 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.showToast('Moteur Frappe Missile 3D indisponible.', 'danger');
         return;
       }
-      if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(350);
       if (this.globe && this.globe.setPaused) this.globe.setPaused(true);
       if (this.lobby3d && this.lobby3d.setPaused) this.lobby3d.setPaused(true);
       if (this.homeShipViewer && this.homeShipViewer.setPaused) this.homeShipViewer.setPaused(true);
@@ -39387,7 +39511,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '23.1.0';
+  const APP_VERSION = '23.2.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {

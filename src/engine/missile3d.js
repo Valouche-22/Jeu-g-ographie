@@ -460,6 +460,7 @@
 
           <div class="msl-touch-right">
             <div class="msl-touch-util-row">
+              <button type="button" id="msl-touch-mute" class="msl-touch-mini" aria-label="Son">${this.sound && this.sound.muted ? '🔇' : '🔊'}</button>
               <button type="button" id="msl-touch-cam" class="msl-touch-mini">📷</button>
               <button type="button" id="msl-touch-rel" class="msl-touch-mini">↺</button>
               <button type="button" id="msl-touch-quit" class="msl-touch-mini danger">✕</button>
@@ -580,6 +581,14 @@
       bindHold('#msl-touch-turbo', 'boost');
       bindHold('#msl-touch-brake', 'brake');
 
+      const muteBtn = this.container.querySelector('#msl-touch-mute');
+      muteBtn?.addEventListener('click', () => {
+        if (!this.sound || !this.sound.toggleMute) return;
+        const muted = this.sound.toggleMute();
+        muteBtn.textContent = muted ? '🔇' : '🔊';
+        const globalMuteBtn = document.getElementById('btn-toggle-mute');
+        if (globalMuteBtn) globalMuteBtn.textContent = muted ? '🔇 Muet' : '🔊 Activé';
+      });
       this.container.querySelector('#msl-touch-cam')?.addEventListener('click', () => this._toggleCamera());
       this.container.querySelector('#msl-touch-rel')?.addEventListener('click', () => this._selfDestructMyMissile('Relance'));
       this.container.querySelector('#msl-touch-quit')?.addEventListener('click', () => {

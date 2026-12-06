@@ -864,8 +864,14 @@
       }
     }
 
+    _getVictoryTargetVol() {
+      const base = this.sound && typeof this.sound.musicVolume === 'number' ? this.sound.musicVolume : 0.30;
+      return Math.max(0, Math.min(0.65, base * 0.72));
+    }
+
     _startPreparedAudio() {
       const isMuted = this.sound && this.sound.muted;
+      const targetVol = this._getVictoryTargetVol();
       try {
         const audio = this.audioEl || new Audio('./epic-outro.mp3?v=8.2.0');
         audio.preload = 'auto';
@@ -881,24 +887,25 @@
           try {
             const nowT = this.audioCtx.currentTime;
             this.gainNode.gain.cancelScheduledValues(nowT);
-            if (!isMuted) {
+            if (!isMuted && targetVol > 0.001) {
               this.gainNode.gain.setValueAtTime(0.001, nowT);
-              this.gainNode.gain.linearRampToValueAtTime(0.56, nowT + 1.85);
+              this.gainNode.gain.linearRampToValueAtTime(targetVol, nowT + 1.85);
             } else {
               this.gainNode.gain.setValueAtTime(0.0, nowT);
             }
             if (this.audioCtx.state === 'suspended') this.audioCtx.resume().catch(() => {});
           } catch {
-            audio.volume = isMuted ? 0 : 0.54;
+            audio.volume = isMuted ? 0 : targetVol;
           }
         } else {
           audio.volume = isMuted ? 0 : 0.01;
-          if (!isMuted) {
+          if (!isMuted && targetVol > 0.001) {
             const t0 = performance.now();
             const fadeStep = () => {
               if (!this.running || !this.audioEl) return;
               const p = Math.min(1, (performance.now() - t0) / 1850);
-              this.audioEl.volume = p * 0.54;
+              const curTarget = this.sound && this.sound.muted ? 0 : this._getVictoryTargetVol();
+              this.audioEl.volume = p * curTarget;
               if (p < 1) requestAnimationFrame(fadeStep);
             };
             requestAnimationFrame(fadeStep);
@@ -931,7 +938,7 @@
           this.audioEl.currentTime = Math.min(this.audioEl.duration || 160, DROP_SEC - 0.05);
           if (this.gainNode && this.audioCtx && !(this.sound && this.sound.muted)) {
             this.gainNode.gain.cancelScheduledValues(this.audioCtx.currentTime);
-            this.gainNode.gain.setValueAtTime(0.56, this.audioCtx.currentTime);
+            this.gainNode.gain.setValueAtTime(this._getVictoryTargetVol(), this.audioCtx.currentTime);
           }
         } catch {}
       }
@@ -2178,6 +2185,18 @@
 
       const t = this.elapsed;
       const bass = this._getLiveBassEnergy();
+
+      // Live-sync Victory music volume with Mute toggle & Lobby music slider after fade-in
+      if (t > 1.92) {
+        const desiredVol = this.sound && this.sound.muted ? 0 : this._getVictoryTargetVol();
+        if (this.gainNode && this.audioCtx) {
+          if (Math.abs(this.gainNode.gain.value - desiredVol) > 0.008) {
+            this.gainNode.gain.setTargetAtTime(desiredVol, this.audioCtx.currentTime, 0.06);
+          }
+        } else if (this.audioEl && Math.abs(this.audioEl.volume - desiredVol) > 0.008) {
+          this.audioEl.volume = desiredVol;
+        }
+      }
 
       if (this.modeId === 'missile') {
         this._tickMissileFinale(t, dt, bass);

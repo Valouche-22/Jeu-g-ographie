@@ -763,6 +763,7 @@
         inp.value = '';
       });
       document.getElementById('btn-daily-challenge')?.addEventListener('click', () => {
+        this._requestMobileFullscreen();
         if (this.game && this.game.startDailyChallenge) this.game.startDailyChallenge();
       });
       document.getElementById('btn-share-daily')?.addEventListener('click', () => {
@@ -865,7 +866,10 @@
         setTimeout(() => { copyBtn.textContent = 'Copier'; }, 1800);
       });
 
-      document.getElementById('btn-start-match')?.addEventListener('click', () => this.game.startMatch());
+      document.getElementById('btn-start-match')?.addEventListener('click', () => {
+        this._requestMobileFullscreen();
+        this.game.startMatch();
+      });
       document.getElementById('btn-leave-lobby')?.addEventListener('click', () => {
         document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
         this.game.leaveCurrentRoom();
@@ -922,6 +926,7 @@
 
       // Guest Fortnite Ready-Up Toggle
       document.getElementById('btn-lobby-ready')?.addEventListener('click', () => {
+        this._requestMobileFullscreen();
         if (this.game && this.game.toggleLobbyReady) this.game.toggleLobbyReady();
       });
       document.getElementById('btn-leave-hud')?.addEventListener('click', () => this.game.leaveCurrentRoom());
@@ -956,6 +961,7 @@
       });
 
       document.getElementById('btn-go-rematch')?.addEventListener('click', () => {
+        this._requestMobileFullscreen();
         if (this.demoVictoryActive) { this.launchDemoVictory(); return; }
         if (this.game?.state?.isDaily) { this.game.startDailyChallenge(); return; }
         this.game.startMatch();
@@ -1325,15 +1331,21 @@
         if (this.globe && this.globe.setPaused) {
           this.globe.setPaused(inGameOver || inLobby || inValo || inLol || inMissile);
         }
-        if (nextPhase !== 'GAMEOVER' && nextPhase !== 'VALORANT' && nextPhase !== 'LOL' && nextPhase !== 'MISSILE') {
+        if (nextPhase !== 'GAMEOVER') {
           if (this.sound && this.sound.bgmSuspended && this.sound.resumeBgm) {
             this.sound.resumeBgm(700);
           }
         }
 
         if (prevPhase !== nextPhase) {
-          if (inLobby) this._setChatCollapsed(false);
+          const isMobileUI = Boolean(document.body && document.body.classList.contains('tb-mobile'));
+          if (inLobby) this._setChatCollapsed(isMobileUI);
           else if (inMatch || inMissile) this._setChatCollapsed(true);
+
+          if (isMobileUI && (inMatch || inMissile)) {
+            this._requestMobileFullscreen();
+            this._armMobileMatchFullscreenOnce(inMissile ? 'screen-missile' : 'screen-hud');
+          }
         }
         this._syncChatDockVisibility(nextPhase, state.code);
 
@@ -1377,6 +1389,37 @@
       }
     }
 
+    _requestMobileFullscreen() {
+      const isMob = Boolean(
+        (global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice()) ||
+        (document.body && document.body.classList.contains('tb-mobile'))
+      );
+      if (!isMob) return;
+      try {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) return;
+        const root = document.documentElement;
+        if (!root) return;
+        if (root.requestFullscreen) {
+          const p = root.requestFullscreen({ navigationUI: 'hide' });
+          if (p && p.catch) p.catch(() => {});
+        } else if (root.webkitRequestFullscreen) {
+          root.webkitRequestFullscreen();
+        }
+      } catch {}
+    }
+
+    _armMobileMatchFullscreenOnce(screenId) {
+      const el = document.getElementById(screenId);
+      if (!el || el._tbFsArmed) return;
+      el._tbFsArmed = true;
+      const onFirstTap = () => {
+        el._tbFsArmed = false;
+        this._requestMobileFullscreen();
+      };
+      el.addEventListener('pointerdown', onFirstTap, { once: true, passive: true });
+    }
+
     triggerLobbyPlayerEmote(playerId, emote) {
       if (this.lobby3d && this.lobby3d.triggerPlayerEmote) {
         this.lobby3d.triggerPlayerEmote(playerId, emote);
@@ -1388,7 +1431,6 @@
         this.showToast('Moteur League of Legends 3D indisponible.', 'danger');
         return;
       }
-      if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(350);
       if (this.globe && this.globe.setPaused) this.globe.setPaused(true);
       if (this.lobby3d && this.lobby3d.setPaused) this.lobby3d.setPaused(true);
       if (this.homeShipViewer && this.homeShipViewer.setPaused) this.homeShipViewer.setPaused(true);
@@ -1414,7 +1456,6 @@
         this.showToast('Moteur Valorant 3D indisponible.', 'danger');
         return;
       }
-      if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(350);
       if (this.globe && this.globe.setPaused) this.globe.setPaused(true);
       if (this.lobby3d && this.lobby3d.setPaused) this.lobby3d.setPaused(true);
       if (this.homeShipViewer && this.homeShipViewer.setPaused) this.homeShipViewer.setPaused(true);
@@ -1448,7 +1489,6 @@
         this.showToast('Moteur Frappe Missile 3D indisponible.', 'danger');
         return;
       }
-      if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(350);
       if (this.globe && this.globe.setPaused) this.globe.setPaused(true);
       if (this.lobby3d && this.lobby3d.setPaused) this.lobby3d.setPaused(true);
       if (this.homeShipViewer && this.homeShipViewer.setPaused) this.homeShipViewer.setPaused(true);

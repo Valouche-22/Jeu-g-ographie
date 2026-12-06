@@ -291,11 +291,16 @@
       new THREE.Vector3(0, 10, 149)    // DIRECT HIT!
     ]);
 
-    // Start chase camera directly behind the missile on frame 1 (no jump from origin!)
-    camera.position.set(0, 23.5, -162);
+    // Start chase camera directly behind the missile on frame 1 (portrait-aware!)
+    const initBack = camera.aspect < 0.95 ? 23 : 17;
+    const initUp = camera.aspect < 0.95 ? 7.2 : 5.5;
+    camera.position.set(0, 18 + initUp, -145 - initBack);
     camera.lookAt(0, 17, -110);
 
     return (tFrac) => {
+      const isPort = camera.aspect < 0.95;
+      const backD = isPort ? 23 : 17;
+      const upD = isPort ? 7.2 : 5.5;
       const hitAt = 0.78;
       if (tFrac < hitAt) {
         const u = tFrac / hitAt;
@@ -324,8 +329,8 @@
           trailCubes[i].scale.setScalar(1.3 - i * 0.04);
         }
 
-        // Dynamic close GTA chase camera right behind the missile!
-        const camPos = pos.clone().addScaledVector(dir, -17).add(new THREE.Vector3(0, 5.5, 0));
+        // Dynamic close GTA chase camera right behind the missile (auto-framed for portrait mobile!)
+        const camPos = pos.clone().addScaledVector(dir, -backD).add(new THREE.Vector3(0, upD, 0));
         camera.position.lerp(camPos, 0.25);
         camera.lookAt(ahead.clone().addScaledVector(dir, 14));
       } else {
@@ -337,7 +342,8 @@
         expBall.scale.setScalar(2 + Math.sin(Math.min(1, ep * 1.4) * Math.PI * 0.5) * 26);
         expBall.material.opacity = Math.max(0, 1 - ep * 0.9);
         const ang = ep * 2.1;
-        camera.position.set(Math.cos(ang) * 44, 28, 150 - Math.sin(ang) * 44);
+        const orbR = isPort ? 58 : 44;
+        camera.position.set(Math.cos(ang) * orbR, isPort ? 34 : 28, 150 - Math.sin(ang) * orbR);
         camera.lookAt(0, 10, 150);
       }
     };
@@ -378,7 +384,8 @@
     );
     globeGroup.add(atmo);
 
-    camera.position.set(0, 1.8, 8.2);
+    const getEarthDistScale = () => (camera.aspect < 0.95 ? Math.min(1.88, 1.0 + (0.95 / Math.max(0.44, camera.aspect) - 1.0) * 0.72) : 1.0);
+    camera.position.set(0, 1.8 * getEarthDistScale(), 8.2 * getEarthDistScale());
     camera.lookAt(0, 0, 0);
 
     // Mode-specific 3D VFX around the real 3D Earth!
@@ -405,7 +412,8 @@
         const nxt = arcs[seg].curve.getPointAt(Math.min(1, u + 0.04));
         jet.position.copy(pt); jet.lookAt(nxt); jet.rotateX(Math.PI / 2);
         shock.scale.setScalar(1 + Math.sin(tSec * 7) * 0.5);
-        camera.position.set(Math.sin(tFrac * 0.6) * 1.2, 1.5, 7.8 - tFrac * 0.8);
+        const ds = getEarthDistScale();
+        camera.position.set(Math.sin(tFrac * 0.6) * 1.2, 1.5 * ds, (7.8 - tFrac * 0.8) * ds);
         camera.lookAt(0, 0, 0);
       };
     }
@@ -540,7 +548,9 @@
       // Boot live Fullscreen 3D Three.js Scene!
       stage.innerHTML = '';
       this.scene = new THREE.Scene();
-      this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 900);
+      const initAspect = window.innerWidth / Math.max(1, window.innerHeight);
+      const initFov = initAspect < 0.95 ? (modeId === 'missile' ? 72 : 64) : 62;
+      this.camera = new THREE.PerspectiveCamera(initFov, initAspect, 0.1, 900);
       const isMobB = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
       this.renderer = new THREE.WebGLRenderer({ antialias: !isMobB, powerPreference: 'high-performance' });
       this.renderer.setSize(window.innerWidth, window.innerHeight);

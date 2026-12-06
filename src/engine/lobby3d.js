@@ -72,6 +72,7 @@
       this.isDragging = false;
       this.lastX = 0;
       this.camPreset = 'squad'; // 'squad' | 'pilot' | 'ship'
+      this.activePlayerCount = 1;
       this._camLookCur = null;
       this._pendingPlayers = null;
       this._pendingMyId = null;
@@ -251,12 +252,37 @@
         this.camera.aspect = nw / nh;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(nw, nh);
+        this._applyResponsiveSlotLayout();
       };
       window.addEventListener('resize', this._onResize);
 
       if (this._pendingPlayers) {
         this.syncSquad(this._pendingPlayers, this._pendingMyId);
       }
+      this._applyResponsiveSlotLayout();
+    }
+
+    _applyResponsiveSlotLayout() {
+      if (!this.slots || !this.slots.length || !this.camera) return;
+      const isPortrait = this.camera.aspect < 0.95;
+      // Tighter V-formation X spread on vertical portrait phones so ALL 2–5 players stay visible!
+      const portraitCoords = [
+        { x: 0.0,   z: 0.95,  shipX: 1.45,  shipY: 2.35, shipZ: -1.8 },
+        { x: -1.48, z: -0.45, shipX: -2.05, shipY: 2.65, shipZ: -3.0 },
+        { x: 1.48,  z: -0.45, shipX: 2.05,  shipY: 2.65, shipZ: -3.0 },
+        { x: -2.45, z: -1.85, shipX: -2.95, shipY: 3.05, shipZ: -4.2 },
+        { x: 2.45,  z: -1.85, shipX: 2.95,  shipY: 3.05, shipZ: -4.2 }
+      ];
+      this.slots.forEach((slot, idx) => {
+        const base = slot.cfg;
+        const p = portraitCoords[idx] || base;
+        if (slot.padGroup) {
+          slot.padGroup.position.set(isPortrait ? p.x : base.x, 0, isPortrait ? p.z : base.z);
+        }
+        if (slot.shipHolder) {
+          slot.shipHolder.position.set(isPortrait ? p.shipX : base.shipX, isPortrait ? p.shipY : base.shipY, isPortrait ? p.shipZ : base.shipZ);
+        }
+      });
     }
 
     syncSquad(players = [], myId = null) {
@@ -268,6 +294,8 @@
       const me = players.find((p) => p.id === myId) || players[0];
       const others = players.filter((p) => !me || p.id !== me.id).slice(0, 4);
       const ordered = me ? [me, ...others] : [];
+      this.activePlayerCount = Math.max(1, ordered.length);
+      this._applyResponsiveSlotLayout();
 
       const sig = ordered
         .map((p) => `${p.id}|${p.name}|${p.color}|${p.avatar}|${p.pilot || 'astronaut'}|${p.hat || 'none'}|${p.glasses || 'none'}|${p.back || 'none'}|${p.isHost ? 1 : 0}|${p.lobbyReady ? 1 : 0}|${p.inLobby === false ? 0 : 1}`)
@@ -403,15 +431,33 @@
         this.backdropRing.children[1].rotation.z = -t * 0.26;
       }
 
-      // Smooth cinematic camera presets ('squad' | 'pilot' | 'ship') with living breathing!
+      // Smooth cinematic camera presets ('squad' | 'pilot' | 'ship') — portrait-aware on mobile!
+      const isPortrait = this.camera.aspect < 0.95;
+      const nP = this.activePlayerCount || 1;
+      let targetFov = 40;
       let gx = Math.sin(t * 0.32) * 0.22, gy = 2.38 + Math.sin(t * 0.45) * 0.07, gz = 7.25;
       let lx = 0, ly = 1.22, lz = -0.4;
+
       if (this.camPreset === 'pilot') {
-        gx = Math.sin(t * 0.35) * 0.14; gy = 1.62 + Math.sin(t * 0.5) * 0.04; gz = 4.15;
+        gx = Math.sin(t * 0.35) * 0.14; gy = 1.62 + Math.sin(t * 0.5) * 0.04; gz = isPortrait ? 5.2 : 4.15;
         lx = 0; ly = 1.25; lz = 0.95;
+        targetFov = isPortrait ? 46 : 40;
       } else if (this.camPreset === 'ship') {
-        gx = 3.45 + Math.sin(t * 0.35) * 0.22; gy = 2.65 + Math.sin(t * 0.5) * 0.06; gz = 2.15;
-        lx = 2.35; ly = 2.15; lz = -2.0;
+        gx = (isPortrait ? 2.2 : 3.45) + Math.sin(t * 0.35) * 0.22; gy = 2.65 + Math.sin(t * 0.5) * 0.06; gz = isPortrait ? 3.8 : 2.15;
+        lx = isPortrait ? 1.45 : 2.35; ly = 2.25; lz = -1.9;
+        targetFov = isPortrait ? 48 : 40;
+      } else if (isPortrait) {
+        // Pull camera back & widen FOV gracefully based on squad size so ALL 2-5 players fit cleanly in portrait!
+        targetFov = nP >= 4 ? 56 : nP >= 2 ? 52 : 46;
+        gz = nP >= 4 ? 11.8 : nP >= 2 ? 10.0 : 8.4;
+        gy = nP >= 4 ? 2.95 : nP >= 2 ? 2.7 : 2.45;
+        ly = 1.12;
+        lz = nP >= 4 ? -0.8 : -0.4;
+      }
+
+      if (Math.abs(this.camera.fov - targetFov) > 0.08) {
+        this.camera.fov += (targetFov - this.camera.fov) * 0.08;
+        this.camera.updateProjectionMatrix();
       }
       this.camera.position.x += (gx - this.camera.position.x) * 0.08;
       this.camera.position.y += (gy - this.camera.position.y) * 0.08;
