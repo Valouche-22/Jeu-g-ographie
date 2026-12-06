@@ -29,6 +29,7 @@ const scriptOrder = [
   'src/engine/victory3d.js',
   'src/engine/globe3d.js',
   'src/engine/network.js',
+  'src/engine/social.js',
   'src/engine/game.js',
   'src/ui/motion-gsap.js',
   'src/ui/app-ui.js',

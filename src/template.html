@@ -30,6 +30,11 @@
       TERRA <span>BREAKER</span>
     </div>
     <div class="top-actions">
+      <button type="button" id="btn-open-social-top" class="nav-pill" title="Amis, joueurs en ligne & invitations">
+        <span>👥 Amis</span>
+        <span id="nav-social-online" class="nav-pill-tag">0 en ligne</span>
+        <span id="nav-social-badge" class="soc-notif-dot hidden">0</span>
+      </button>
       <button type="button" id="btn-open-passport-top" class="nav-pill" title="Ouvrir votre Passeport Mondial (197 pays)">
         <span>🛂 Passeport</span>
         <span id="nav-passport-count" class="nav-pill-tag">0/197</span>
@@ -70,7 +75,7 @@
       <input type="range" id="slider-music-vol" class="music-slider" min="0" max="100" step="1" value="30" />
     </div>
     <div class="set-group set-shortcuts">
-      Raccourcis : <strong>Q/W/E/R/T</strong> Pouvoirs • <strong>1–8</strong> Emotes • <strong>Espace</strong> Suivant
+      Raccourcis : <strong>Q/W/E/R/T</strong> Pouvoirs • <strong>1–8</strong> Emotes • <strong>Entrée</strong> Chat • <strong>Espace</strong> Suivant
     </div>
   </aside>
 
@@ -292,6 +297,8 @@
         <span class="fn-code-lbl">SALON</span>
         <span id="lobby-room-code" class="fn-code-val">G001</span>
         <button type="button" id="btn-copy-code" class="btn-lime btn-xs">Copier</button>
+        <button type="button" id="btn-copy-invite-link" class="nav-pill btn-xs" title="Copier le lien d'invitation directe">🔗 Lien</button>
+        <button type="button" id="btn-lobby-invite-quick" class="nav-pill btn-xs fn-inv-pill" title="Inviter des amis ou joueurs en ligne">📩 Inviter</button>
       </div>
 
       <nav class="fn-nav-tabs">
@@ -299,6 +306,7 @@
         <button type="button" id="btn-lobby-hangar" class="fn-nav-tab">CASIER</button>
         <button type="button" id="lobby-tab-modes" class="fn-nav-tab">6 MODES &amp; RÈGLES</button>
         <button type="button" id="btn-lobby-passport" class="fn-nav-tab">PASSEPORT</button>
+        <button type="button" id="btn-lobby-social" class="fn-nav-tab">👥 AMIS <span id="lobby-social-badge" class="soc-notif-dot hidden">0</span></button>
       </nav>
 
       <div class="fn-top-right" style="display:flex;gap:8px;align-items:center">
@@ -407,6 +415,7 @@
       </div>
       <div class="dock-sep"></div>
       <button type="button" id="btn-reset-cam" class="dock-btn" title="Recentrer le globe">🌐</button>
+      <button type="button" id="btn-chat-toggle" class="dock-btn" title="Ouvrir/fermer le chat [Entrée]">💬 Chat <span id="dock-chat-badge" class="dock-chat-badge hidden">0</span></button>
       <div class="emote-anchor">
         <div id="emote-drawer" class="emote-drawer hidden"></div>
         <button type="button" id="btn-emote-toggle" class="dock-btn dock-emote-btn">★ Emotes</button>
@@ -580,6 +589,68 @@
 
   <div id="subtle-notice-stack" class="subtle-notice-stack"></div>
   <div id="emote-pop-layer" class="emote-pop-layer"></div>
+
+  <!-- LIVE TEXT CHAT DOCK (Salon 3D + In-Game) -->
+  <aside id="chat-dock" class="chat-dock in-lobby hidden" aria-label="Chat textuel">
+    <div id="chat-peek-stack" class="chat-peek-stack"></div>
+    <div id="chat-panel" class="chat-panel">
+      <div id="chat-head" class="chat-head">
+        <div class="chat-head-left">
+          <span class="chat-head-ico">💬</span>
+          <span class="chat-head-title">CHAT</span>
+          <span id="chat-context-tag" class="chat-context-tag">SALON</span>
+          <span id="chat-unread-pill" class="chat-unread-pill hidden">0</span>
+        </div>
+        <button type="button" id="btn-chat-collapse" class="chat-collapse-btn" title="Réduire / Ouvrir le chat">▾</button>
+      </div>
+      <div id="chat-messages" class="chat-messages">
+        <div class="chat-empty">Aucun message pour le moment. Appuyez sur Entrée pour discuter !</div>
+      </div>
+      <form id="chat-form" class="chat-form" autocomplete="off">
+        <input id="chat-input" class="chat-input" type="text" maxlength="180" placeholder="Écrire un message… (Entrée)" autocomplete="off" />
+        <button type="submit" id="btn-chat-send" class="chat-send-btn" title="Envoyer">➤</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- NEW v18.2 : SOCIAL, AMIS & JOUEURS EN LIGNE SLIDE-OVER DRAWER -->
+  <div id="social-drawer-backdrop" class="modal-backdrop social-backdrop hidden">
+    <aside id="social-drawer" class="social-drawer" aria-label="Amis et joueurs en ligne">
+      <div class="sheet-head" style="margin-bottom:12px">
+        <div>
+          <h2 class="sheet-title" style="font-size:28px">👥 Social &amp; Amis</h2>
+          <div class="sheet-subtitle">Ajoutez vos amis, voyez qui est en ligne et invitez-les en 1 clic</div>
+        </div>
+        <button type="button" id="btn-close-social" class="nav-pill">Fermer ✕</button>
+      </div>
+
+      <div class="soc-id-card">
+        <div>
+          <div class="soc-id-lbl">MON CODE AMI</div>
+          <div id="social-my-tag" class="soc-id-val">TB-0000</div>
+        </div>
+        <div class="soc-id-actions">
+          <button type="button" id="btn-copy-my-tag" class="btn-lime btn-xs">Copier</button>
+          <button type="button" id="btn-social-copy-link" class="nav-pill btn-xs hidden" title="Copier le lien d'invitation vers votre salon">🔗 Lien salon</button>
+        </div>
+      </div>
+
+      <form id="social-add-form" class="soc-add-form" autocomplete="off">
+        <input id="social-add-input" class="text-input soc-add-input" type="text" maxlength="10" placeholder="Code ami (ex : TB-7K4M)…" autocomplete="off" />
+        <button type="submit" id="btn-social-add-submit" class="btn-lime btn-sm">+ Ajouter</button>
+      </form>
+
+      <div class="soc-tabs">
+        <button type="button" id="social-tab-friends" class="soc-tab active" data-social-tab="friends">👥 Amis <span id="social-cnt-friends">0</span></button>
+        <button type="button" id="social-tab-online" class="soc-tab" data-social-tab="online">🌐 En ligne <span id="social-cnt-online">0</span></button>
+        <button type="button" id="social-tab-requests" class="soc-tab" data-social-tab="requests">🔔 Demandes <span id="social-cnt-requests">0</span></button>
+      </div>
+
+      <div id="social-list" class="soc-list"></div>
+    </aside>
+  </div>
+
+  <div id="social-popup-stack" class="social-popup-stack"></div>
   <div id="toast-stack" class="toast-stack"></div>
   <div id="approval-container"></div>
 

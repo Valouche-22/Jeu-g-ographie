@@ -51,6 +51,11 @@
       this.hangarOpen = false;
       this.passportOpen = false;
       this.passportRegion = 'ALL';
+      this.socialOpen = false;
+      this.socialTab = 'friends';
+      this._socialSnap = { myTag: 'TB-0000', friends: [], online: [], requests: [], invites: [] };
+      this.chatCollapsed = false;
+      this.chatUnread = 0;
       this.lastPhase = 'MENU';
       this.emoteDrawerOpen = false;
       this.settingsOpen = false;
@@ -110,6 +115,7 @@
       this._syncSettingsUI();
       this._syncDailyCard();
       this.updatePassportBadge(game.getPassport ? game.getPassport() : null);
+      if (game.getSocialSnapshot) this.onSocialUpdate(game.getSocialSnapshot());
       this._syncGlobeHomeFraming(true);
 
       // Gentle entrance for Home panel
@@ -676,6 +682,51 @@
       document.getElementById('passport-modal-backdrop')?.addEventListener('click', (e) => {
         if (e.target && e.target.id === 'passport-modal-backdrop') this._closePassport();
       });
+
+      // Social, Friends, Online Players & Direct Room Invites
+      document.getElementById('btn-open-social-top')?.addEventListener('click', () => this._openSocial('friends'));
+      document.getElementById('btn-lobby-social')?.addEventListener('click', () => this._openSocial('friends'));
+      document.getElementById('btn-lobby-invite-quick')?.addEventListener('click', () => {
+        const snap = this._socialSnap || {};
+        const tab = (snap.friends || []).some((f) => f.online) ? 'friends' : 'online';
+        this._openSocial(tab);
+      });
+      document.getElementById('btn-close-social')?.addEventListener('click', () => this._closeSocial());
+      document.getElementById('social-drawer-backdrop')?.addEventListener('click', (e) => {
+        if (e.target && e.target.id === 'social-drawer-backdrop') this._closeSocial();
+      });
+      document.querySelectorAll('[data-social-tab]').forEach((tabBtn) => {
+        tabBtn.addEventListener('click', () => {
+          this.sound.playClick();
+          this.socialTab = tabBtn.dataset.socialTab || 'friends';
+          this._renderSocialDrawer();
+        });
+      });
+      document.getElementById('btn-copy-my-tag')?.addEventListener('click', () => {
+        const tag = this._socialSnap?.myTag || '';
+        if (!tag) return;
+        copyTextSafe(tag);
+        this.sound.playClick();
+        this.showToast(`Code ami ${tag} copié ! Envoyez-le à vos amis.`, 'success');
+      });
+      const copyInviteLinkAction = () => {
+        const link = this.game && this.game.getInviteLink ? this.game.getInviteLink() : '';
+        if (!link) return;
+        copyTextSafe(link);
+        this.sound.playClick();
+        this.showToast(`🔗 Lien d'invitation copié ! Vos amis rejoindront le salon ${this.game.state.code} en 1 clic.`, 'success');
+      };
+      document.getElementById('btn-copy-invite-link')?.addEventListener('click', copyInviteLinkAction);
+      document.getElementById('btn-social-copy-link')?.addEventListener('click', copyInviteLinkAction);
+      document.getElementById('social-add-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('social-add-input');
+        if (!inp || !this.game || !this.game.sendFriendRequest) return;
+        const val = inp.value.trim();
+        if (!val) return;
+        this.game.sendFriendRequest(val);
+        inp.value = '';
+      });
       document.getElementById('btn-daily-challenge')?.addEventListener('click', () => {
         if (this.game && this.game.startDailyChallenge) this.game.startDailyChallenge();
       });
@@ -890,6 +941,40 @@
       document.getElementById('photo-lightbox')?.addEventListener('click', () => {
         document.getElementById('photo-lightbox').classList.add('hidden');
       });
+
+      // Live Text Chat (Salon + In-Game)
+      document.getElementById('chat-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('chat-input');
+        if (!inp || !this.game) return;
+        const val = inp.value;
+        if (this.game.sendChatMessage && this.game.sendChatMessage(val)) {
+          inp.value = '';
+          // In-game: release keyboard focus immediately so Q/W/E/R/T & globe clicks stay snappy!
+          if (this.lastPhase === 'PLAYING' || this.lastPhase === 'REVEAL') {
+            inp.blur();
+          }
+        }
+      });
+      document.getElementById('chat-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          e.target.blur();
+          if (this.lastPhase !== 'LOBBY') this._setChatCollapsed(true);
+        }
+      });
+      document.getElementById('chat-head')?.addEventListener('click', () => {
+        this.sound.playClick();
+        this._setChatCollapsed(!this.chatCollapsed);
+      });
+      document.getElementById('btn-chat-toggle')?.addEventListener('click', () => {
+        this.sound.playClick();
+        const nextOpen = this.chatCollapsed;
+        this._setChatCollapsed(!nextOpen);
+        if (nextOpen) {
+          setTimeout(() => document.getElementById('chat-input')?.focus(), 40);
+        }
+      });
     }
 
     _bindHotkeys() {
@@ -908,6 +993,15 @@
         }
 
         const k = e.key.toLowerCase();
+        if (e.key === 'Enter' && this.game && this.game.state && !this.demoVictoryActive && !this.hangarOpen && !this.passportOpen && !this.socialOpen) {
+          const ph = this.game.state.phase;
+          if (ph === 'LOBBY' || ph === 'PLAYING' || ph === 'REVEAL' || ph === 'GAMEOVER') {
+            e.preventDefault();
+            this._setChatCollapsed(false);
+            document.getElementById('chat-input')?.focus();
+            return;
+          }
+        }
         if (this.game.state.phase === 'PLAYING') {
           if (k === 'q' || k === 'a') this.game.activatePowerup('radar');
           else if (k === 'w' || k === 'z') this.game.activatePowerup('allin');
@@ -930,6 +1024,7 @@
           document.getElementById('photo-lightbox')?.classList.add('hidden');
           this._closeHangar();
           this._closePassport();
+          this._closeSocial();
           document.getElementById('settings-popover')?.classList.add('hidden');
           this.settingsOpen = false;
         }
@@ -1152,7 +1247,9 @@
         show('btn-leave-hud', inMatch);
         show('btn-open-hangar', inMenu);
         show('btn-open-passport-top', inMenu);
+        show('btn-open-social-top', inMenu || inMatch);
         document.querySelector('.top-bar')?.classList.toggle('hidden', inLobby || inValo || inLol);
+        if (this.socialOpen) this._renderSocialDrawer();
         if (inMenu) {
           this._syncDailyCard();
           this.updatePassportBadge(this.game && this.game.getPassport ? this.game.getPassport() : null);
@@ -1176,6 +1273,12 @@
             this.sound.resumeBgm(700);
           }
         }
+
+        if (prevPhase !== nextPhase) {
+          if (inLobby) this._setChatCollapsed(false);
+          else if (inMatch) this._setChatCollapsed(true);
+        }
+        this._syncChatDockVisibility(nextPhase, state.code);
 
         if (inLobby) this._renderLobby(state, myId);
         if (inMatch) this.updateScoreboardOnly(state, myId);
@@ -1284,9 +1387,13 @@
     }
 
     _renderLobby(state, myId) {
-      const isHost = state.hostId === myId;
+      const leaderId = state.leaderId || state.hostId;
+      const isHost = leaderId === myId;
       document.getElementById('lobby-room-code').textContent = state.code || '----';
-      document.getElementById('btn-copy-code').classList.toggle('hidden', state.code === 'SOLO');
+      const isPublicRoom = Boolean(state.code && state.code !== 'SOLO' && state.code !== 'DAILY');
+      document.getElementById('btn-copy-code').classList.toggle('hidden', !isPublicRoom);
+      document.getElementById('btn-copy-invite-link')?.classList.toggle('hidden', !isPublicRoom);
+      document.getElementById('btn-lobby-invite-quick')?.classList.toggle('hidden', !isPublicRoom);
 
       const currentModeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode);
       if (!isHost && currentModeObj) this.activeModeTab = currentModeObj.category;
@@ -1298,23 +1405,61 @@
         const avName = (models.find((m) => m.id === p.avatar) || models[0]).name;
         const sk = skins.find((s) => s.id === (p.pilot || 'astronaut')) || skins[0];
         const ico = sk ? sk.icon : '👨‍🚀';
+        const pIsLeader = p.id === leaderId;
         const statusHtml =
           p.inLobby === false
             ? `<span class="fn-status-tag away">⏳ Fin</span>`
-            : p.lobbyReady || p.isHost
-              ? `<span class="fn-status-tag ready">✓ Prêt</span>`
+            : pIsLeader
+              ? `<span class="fn-status-tag leader">👑 Chef</span>`
+              : p.lobbyReady
+                ? `<span class="fn-status-tag ready">✓ Prêt</span>`
+                : '';
+        const transferBtnHtml =
+          isHost && p.id !== myId
+            ? `<button type="button" class="fn-transfer-btn" data-transfer-leader="${escHtml(p.id)}" title="Transférer les droits du salon à ${escHtml(p.name)}">👑 Transférer</button>`
+            : '';
+        const pTag = p.friendTag || '';
+        const alreadyFriend = Boolean(pTag && this.game && this.game.social && this.game.social.isFriend(pTag));
+        const reqSent = Boolean(pTag && this.game && this.game.social && this.game.social.sentRequests && this.game.social.sentRequests.has(pTag));
+        const addFriendBtnHtml =
+          p.id !== myId && pTag && !alreadyFriend
+            ? `<button type="button" class="fn-add-friend-btn" data-add-friend-tag="${escHtml(pTag)}" data-add-friend-name="${escHtml(p.name)}" ${reqSent ? 'disabled' : ''} title="Ajouter ${escHtml(p.name)} en ami">${reqSent ? '⏳ Envoyée' : '+ Ami'}</button>`
+            : p.id !== myId && alreadyFriend
+              ? `<span class="fn-friend-tag" title="Dans vos amis">👥 Ami</span>`
               : '';
         return `
-          <div class="fn-roster-chip" style="--slot-color:${escHtml(p.color)}">
+          <div class="fn-roster-chip ${pIsLeader ? 'is-leader' : ''}" style="--slot-color:${escHtml(p.color)}">
             <span class="fn-roster-icon">${ico}</span>
             <div class="fn-roster-meta">
-              <div class="fn-roster-name">${escHtml(p.name)} ${p.isHost ? '<span style="color:var(--lime);font-size:11px">★</span>' : ''}</div>
+              <div class="fn-roster-name">${escHtml(p.name)} ${pIsLeader ? '<span class="fn-leader-crown" title="Chef du salon">👑</span>' : ''}</div>
               <div class="fn-roster-sub">${escHtml(sk ? sk.name : 'Pilote')} • ${escHtml(avName)}</div>
             </div>
-            ${statusHtml}
+            <div class="fn-roster-actions">
+              ${statusHtml}
+              ${addFriendBtnHtml}
+              ${transferBtnHtml}
+            </div>
           </div>`;
       });
       rosterEl.innerHTML = tiles.join('');
+      if (isHost) {
+        rosterEl.querySelectorAll('[data-transfer-leader]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (this.game && this.game.transferHostRights) {
+              this.game.transferHostRights(btn.dataset.transferLeader);
+            }
+          });
+        });
+      }
+      rosterEl.querySelectorAll('[data-add-friend-tag]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (this.game && this.game.sendFriendRequest) {
+            this.game.sendFriendRequest(btn.dataset.addFriendTag, { name: btn.dataset.addFriendName });
+          }
+        });
+      });
 
       // Update floating Fortnite "Mode Actuel" summary card
       const modeNameEl = document.getElementById('lobby-cur-mode-name');
@@ -1490,7 +1635,8 @@
       }
 
       const inLobbyCnt = state.players.filter((p) => p.inLobby !== false).length;
-      const readyCnt = state.players.filter((p) => p.isHost || p.lobbyReady).length;
+      const readyCnt = state.players.filter((p) => p.id === leaderId || p.lobbyReady).length;
+      const leaderObj = state.players.find((p) => p.id === leaderId);
       const playSub = document.getElementById('lobby-play-sub');
       if (playSub) {
         playSub.textContent =
@@ -1509,7 +1655,13 @@
         readyBtn.classList.toggle('is-ready', myReady);
       }
       if (readyLbl) readyLbl.textContent = myReady ? 'PRÊT ✓' : 'SE METTRE PRÊT';
-      document.getElementById('lobby-guest-wait').classList.toggle('hidden', isHost);
+      const guestWaitEl = document.getElementById('lobby-guest-wait');
+      if (guestWaitEl) {
+        guestWaitEl.classList.toggle('hidden', isHost);
+        guestWaitEl.textContent = leaderObj
+          ? `En attente du lancement par ${leaderObj.name} (👑 Chef)…`
+          : 'En attente du lancement par le chef du salon…';
+      }
     }
 
     // =========================================================================
@@ -1794,7 +1946,7 @@
     }
 
     onGameOver(state, myId) {
-      const isHost = state.hostId === myId;
+      const isHost = (state.leaderId || state.hostId) === myId;
       const summary = state.matchSummary || [];
       const winners = summary.filter((s) => state.winnerIds.includes(s.id));
       const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode) || global.TBDeck.GAME_MODES[0];
@@ -2016,6 +2168,419 @@
       host.appendChild(box);
       box.querySelector('[data-act="yes"]').addEventListener('click', () => { this.game.approveJoinRequest(playerId, true); box.remove(); });
       box.querySelector('[data-act="no"]').addEventListener('click', () => { this.game.approveJoinRequest(playerId, false); box.remove(); });
+    }
+
+    // =========================================================================
+    // NEW v18.2 : SOCIAL, AMIS, JOUEURS EN LIGNE & INVITATIONS EN DIRECT
+    // =========================================================================
+    _openSocial(tab = null) {
+      const backdrop = document.getElementById('social-drawer-backdrop');
+      if (!backdrop) return;
+      this.sound.playClick();
+      if (tab) this.socialTab = tab;
+      this.socialOpen = true;
+      backdrop.classList.remove('hidden');
+      this._renderSocialDrawer();
+      if (this.motion) this.motion.animateModalIn(document.getElementById('social-drawer'));
+    }
+
+    _closeSocial() {
+      const backdrop = document.getElementById('social-drawer-backdrop');
+      if (!backdrop || !this.socialOpen) return;
+      this.sound.playClick();
+      this.socialOpen = false;
+      backdrop.classList.add('hidden');
+    }
+
+    onSocialUpdate(snap) {
+      if (!snap) return;
+      this._socialSnap = snap;
+
+      const onlineCnt = (snap.online || []).length;
+      const reqTotal = (snap.requests || []).length + (snap.invites || []).length;
+
+      const navOnline = document.getElementById('nav-social-online');
+      if (navOnline) navOnline.textContent = `${onlineCnt} en ligne`;
+
+      const navBadge = document.getElementById('nav-social-badge');
+      const lobBadge = document.getElementById('lobby-social-badge');
+      [navBadge, lobBadge].forEach((b) => {
+        if (!b) return;
+        b.textContent = reqTotal > 9 ? '9+' : String(reqTotal);
+        b.classList.toggle('hidden', reqTotal <= 0);
+      });
+
+      const myTagEl = document.getElementById('social-my-tag');
+      if (myTagEl && snap.myTag) myTagEl.textContent = snap.myTag;
+
+      const fCnt = document.getElementById('social-cnt-friends');
+      const oCnt = document.getElementById('social-cnt-online');
+      const rCnt = document.getElementById('social-cnt-requests');
+      if (fCnt) fCnt.textContent = String((snap.friends || []).length);
+      if (oCnt) oCnt.textContent = String(onlineCnt);
+      if (rCnt) rCnt.textContent = String(reqTotal);
+
+      if (this.socialOpen) this._renderSocialDrawer();
+    }
+
+    _formatPresenceSub(p) {
+      if (!p || !p.online && p.phase === 'OFFLINE') return 'Hors-ligne';
+      if (p.phase === 'LOBBY' && p.roomCode) return `🎮 En salon ${p.roomCode}${p.modeName ? ' • ' + p.modeName : ''}`;
+      if (p.phase === 'PLAYING' || p.phase === 'REVEAL' || p.phase === 'INTRO') return `🌍 En partie${p.modeName ? ' • ' + p.modeName : ''}`;
+      if (p.phase === 'GAMEOVER') return '🏆 Podium de fin de partie';
+      return '🟢 En ligne • Au menu';
+    }
+
+    _renderSocialDrawer() {
+      const snap = this._socialSnap || { myTag: 'TB-0000', friends: [], online: [], requests: [], invites: [] };
+      const myTagEl = document.getElementById('social-my-tag');
+      if (myTagEl) myTagEl.textContent = snap.myTag || 'TB-0000';
+
+      const inPublicRoom = Boolean(
+        this.game && this.game.state && this.game.state.code && this.game.state.code !== 'SOLO' && this.game.state.code !== 'DAILY'
+      );
+      document.getElementById('btn-social-copy-link')?.classList.toggle('hidden', !inPublicRoom);
+
+      document.querySelectorAll('[data-social-tab]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.socialTab === this.socialTab);
+      });
+
+      const listEl = document.getElementById('social-list');
+      if (!listEl) return;
+
+      const myRoomCode = inPublicRoom ? this.game.state.code : null;
+      const inMyRoomTags = new Set((this.game?.state?.players || []).map((pl) => pl.friendTag).filter(Boolean));
+      const skins = (global.TBPilots && global.TBPilots.PILOT_SKINS) || [];
+      const iconFor = (pilotId) => (skins.find((s) => s.id === pilotId) || { icon: '👨‍🚀' }).icon;
+
+      if (this.socialTab === 'friends') {
+        const friends = snap.friends || [];
+        if (friends.length === 0) {
+          listEl.innerHTML = `<div class="soc-empty">Aucun ami ajouté pour le moment.<br/>Partagez votre code <strong>${escHtml(snap.myTag)}</strong> ou ouvrez l'onglet <strong>🌐 En ligne</strong> pour ajouter des joueurs !</div>`;
+          return;
+        }
+        listEl.innerHTML = friends
+          .map((f) => {
+            const alreadyInMyRoom = inMyRoomTags.has(f.tag);
+            const canJoinFriend = f.online && f.phase === 'LOBBY' && f.roomCode && f.roomCode !== myRoomCode;
+            return `
+              <div class="soc-row ${f.online ? 'is-online' : 'is-offline'}">
+                <div class="soc-avatar" style="--soc-col:${escHtml(f.color)}">
+                  <span>${iconFor(f.pilot)}</span>
+                  <i class="soc-dot ${f.online ? 'on' : 'off'}"></i>
+                </div>
+                <div class="soc-meta">
+                  <div class="soc-name">${escHtml(f.name)} <span class="soc-tag">${escHtml(f.tag)}</span></div>
+                  <div class="soc-sub">${escHtml(this._formatPresenceSub(f))}</div>
+                </div>
+                <div class="soc-actions">
+                  ${canJoinFriend ? `<button type="button" class="btn-lime btn-xs" data-soc-join="${escHtml(f.roomCode)}">🚀 Rejoindre</button>` : ''}
+                  ${f.online && !alreadyInMyRoom ? `<button type="button" class="nav-pill btn-xs soc-inv-btn" data-soc-invite="${escHtml(f.tag)}" data-soc-name="${escHtml(f.name)}">📩 Inviter</button>` : alreadyInMyRoom ? `<span class="fn-status-tag ready">Dans le salon</span>` : ''}
+                  <button type="button" class="soc-del-btn" data-soc-remove="${escHtml(f.tag)}" title="Retirer de la liste d'amis">✕</button>
+                </div>
+              </div>`;
+          })
+          .join('');
+      } else if (this.socialTab === 'online') {
+        const online = snap.online || [];
+        if (online.length === 0) {
+          listEl.innerHTML = `<div class="soc-empty">Aucun autre joueur détecté en ligne pour l'instant.<br/>Envoyez votre code ami <strong>${escHtml(snap.myTag)}</strong> ou votre lien de salon pour jouer ensemble !</div>`;
+          return;
+        }
+        listEl.innerHTML = online
+          .map((p) => {
+            const alreadyInMyRoom = inMyRoomTags.has(p.tag);
+            const canJoin = p.phase === 'LOBBY' && p.roomCode && p.roomCode !== myRoomCode;
+            return `
+              <div class="soc-row is-online">
+                <div class="soc-avatar" style="--soc-col:${escHtml(p.color)}">
+                  <span>${iconFor(p.pilot)}</span>
+                  <i class="soc-dot on"></i>
+                </div>
+                <div class="soc-meta">
+                  <div class="soc-name">${escHtml(p.name)} <span class="soc-tag">${escHtml(p.tag)}</span></div>
+                  <div class="soc-sub">${escHtml(this._formatPresenceSub({ ...p, online: true }))}</div>
+                </div>
+                <div class="soc-actions">
+                  ${!p.isFriend ? `<button type="button" class="nav-pill btn-xs" data-soc-add="${escHtml(p.tag)}" data-soc-name="${escHtml(p.name)}" ${p.requestSent ? 'disabled' : ''}>${p.requestSent ? '⏳ Envoyée' : '+ Ami'}</button>` : `<span class="fn-friend-tag">👥 Ami</span>`}
+                  ${canJoin ? `<button type="button" class="btn-lime btn-xs" data-soc-join="${escHtml(p.roomCode)}">🚀 Rejoindre</button>` : ''}
+                  ${!alreadyInMyRoom ? `<button type="button" class="btn-lime btn-xs" data-soc-invite="${escHtml(p.tag)}" data-soc-name="${escHtml(p.name)}">📩 Inviter</button>` : `<span class="fn-status-tag ready">Dans le salon</span>`}
+                </div>
+              </div>`;
+          })
+          .join('');
+      } else {
+        const invites = snap.invites || [];
+        const requests = snap.requests || [];
+        if (invites.length === 0 && requests.length === 0) {
+          listEl.innerHTML = `<div class="soc-empty">Aucune invitation de salon ni demande d'ami en attente.</div>`;
+          return;
+        }
+        const invHtml = invites
+          .map(
+            (inv) => `
+            <div class="soc-row is-invite">
+              <div class="soc-meta">
+                <div class="soc-name">📩 Invitation de <strong style="color:${escHtml(inv.fromColor)}">${escHtml(inv.fromName)}</strong></div>
+                <div class="soc-sub">Salon <strong>${escHtml(inv.roomCode)}</strong> • ${escHtml(inv.modeName)} (${inv.playersCount}/${inv.maxPlayers})</div>
+              </div>
+              <div class="soc-actions">
+                <button type="button" class="btn-lime btn-xs" data-soc-acc-inv="${escHtml(inv.id)}" data-soc-inv-room="${escHtml(inv.roomCode)}">Rejoindre</button>
+                <button type="button" class="soc-del-btn" data-soc-dec-inv="${escHtml(inv.id)}" title="Ignorer">✕</button>
+              </div>
+            </div>`
+          )
+          .join('');
+        const reqHtml = requests
+          .map(
+            (req) => `
+            <div class="soc-row is-request">
+              <div class="soc-meta">
+                <div class="soc-name">👥 Demande d'ami de <strong style="color:${escHtml(req.fromColor)}">${escHtml(req.fromName)}</strong></div>
+                <div class="soc-sub">Code ami : ${escHtml(req.fromTag)}</div>
+              </div>
+              <div class="soc-actions">
+                <button type="button" class="btn-lime btn-xs" data-soc-acc-req="${escHtml(req.fromTag)}">Accepter</button>
+                <button type="button" class="soc-del-btn" data-soc-dec-req="${escHtml(req.fromTag)}" title="Refuser">✕</button>
+              </div>
+            </div>`
+          )
+          .join('');
+        listEl.innerHTML = invHtml + reqHtml;
+      }
+
+      // Bind dynamic Social row buttons
+      listEl.querySelectorAll('[data-soc-invite]').forEach((b) => {
+        b.addEventListener('click', () => {
+          this.game?.invitePlayerToSalon?.(b.dataset.socInvite, b.dataset.socName);
+        });
+      });
+      listEl.querySelectorAll('[data-soc-add]').forEach((b) => {
+        b.addEventListener('click', () => {
+          this.game?.sendFriendRequest?.(b.dataset.socAdd, { name: b.dataset.socName });
+        });
+      });
+      listEl.querySelectorAll('[data-soc-remove]').forEach((b) => {
+        b.addEventListener('click', () => {
+          this.game?.removeFriend?.(b.dataset.socRemove);
+        });
+      });
+      listEl.querySelectorAll('[data-soc-join]').forEach((b) => {
+        b.addEventListener('click', () => {
+          this._closeSocial();
+          this.game?.acceptRoomInvite?.(null, b.dataset.socJoin);
+        });
+      });
+      listEl.querySelectorAll('[data-soc-acc-inv]').forEach((b) => {
+        b.addEventListener('click', () => {
+          this._closeSocial();
+          this.game?.acceptRoomInvite?.(b.dataset.socAccInv, b.dataset.socInvRoom);
+        });
+      });
+      listEl.querySelectorAll('[data-soc-dec-inv]').forEach((b) => {
+        b.addEventListener('click', () => {
+          this.game?.dismissRoomInvite?.(b.dataset.socDecInv);
+        });
+      });
+      listEl.querySelectorAll('[data-soc-acc-req]').forEach((b) => {
+        b.addEventListener('click', () => {
+          this.game?.acceptFriendRequest?.(b.dataset.socAccReq);
+        });
+      });
+      listEl.querySelectorAll('[data-soc-dec-req]').forEach((b) => {
+        b.addEventListener('click', () => {
+          this.game?.declineFriendRequest?.(b.dataset.socDecReq);
+        });
+      });
+    }
+
+    showFriendRequestPopup(req) {
+      const stack = document.getElementById('social-popup-stack');
+      if (!stack || !req) return;
+      const box = document.createElement('div');
+      box.className = 'soc-popup soc-popup-req';
+      box.innerHTML = `
+        <div class="soc-pop-kicker">👥 DEMANDE D'AMI</div>
+        <div class="soc-pop-title"><strong style="color:${escHtml(req.fromColor)}">${escHtml(req.fromName)}</strong> (${escHtml(req.fromTag)}) souhaite vous ajouter en ami.</div>
+        <div class="soc-pop-actions">
+          <button type="button" class="btn-lime btn-xs" data-act="yes">✓ Accepter</button>
+          <button type="button" class="nav-pill btn-xs" data-act="no">Refuser</button>
+        </div>`;
+      stack.prepend(box);
+      if (this.motion) this.motion.animateFloatingPop(box, 26);
+      const closeTimer = setTimeout(() => box.remove(), 18000);
+      box.querySelector('[data-act="yes"]').addEventListener('click', () => {
+        clearTimeout(closeTimer);
+        this.game?.acceptFriendRequest?.(req.fromTag);
+        box.remove();
+      });
+      box.querySelector('[data-act="no"]').addEventListener('click', () => {
+        clearTimeout(closeTimer);
+        this.game?.declineFriendRequest?.(req.fromTag);
+        box.remove();
+      });
+    }
+
+    showRoomInvitePopup(inv) {
+      const stack = document.getElementById('social-popup-stack');
+      if (!stack || !inv) return;
+      const box = document.createElement('div');
+      box.className = 'soc-popup soc-popup-inv';
+      box.innerHTML = `
+        <div class="soc-pop-kicker">📩 INVITATION DE SALON</div>
+        <div class="soc-pop-title"><strong style="color:${escHtml(inv.fromColor)}">${escHtml(inv.fromName)}</strong> vous invite dans le salon <strong>${escHtml(inv.roomCode)}</strong></div>
+        <div class="soc-pop-sub">${escHtml(inv.modeName)} • ${inv.playersCount}/${inv.maxPlayers} joueurs</div>
+        <div class="soc-pop-actions">
+          <button type="button" class="btn-lime btn-xs" data-act="join">🚀 Rejoindre</button>
+          <button type="button" class="nav-pill btn-xs" data-act="no">Ignorer</button>
+        </div>`;
+      stack.prepend(box);
+      if (this.motion) this.motion.animateFloatingPop(box, 26);
+      const closeTimer = setTimeout(() => box.remove(), 22000);
+      box.querySelector('[data-act="join"]').addEventListener('click', () => {
+        clearTimeout(closeTimer);
+        this._closeSocial();
+        this.game?.acceptRoomInvite?.(inv.id, inv.roomCode);
+        box.remove();
+      });
+      box.querySelector('[data-act="no"]').addEventListener('click', () => {
+        clearTimeout(closeTimer);
+        this.game?.dismissRoomInvite?.(inv.id);
+        box.remove();
+      });
+    }
+
+    // =========================================================================
+    // LIVE TEXT CHAT (3D SALON + IN-GAME)
+    // =========================================================================
+    _syncChatDockVisibility(phase, code) {
+      const dock = document.getElementById('chat-dock');
+      if (!dock) return;
+      const show = !this.demoVictoryActive && (phase === 'LOBBY' || phase === 'INTRO' || phase === 'PLAYING' || phase === 'REVEAL' || phase === 'GAMEOVER');
+      dock.classList.toggle('hidden', !show);
+      dock.classList.toggle('in-lobby', phase === 'LOBBY');
+      dock.classList.toggle('in-game', phase !== 'LOBBY');
+      const ctxTag = document.getElementById('chat-context-tag');
+      if (ctxTag) {
+        ctxTag.textContent = phase === 'LOBBY' ? (code && code !== 'SOLO' ? `SALON ${code}` : 'SALON') : 'EN PARTIE';
+      }
+    }
+
+    _setChatCollapsed(collapsed) {
+      this.chatCollapsed = Boolean(collapsed);
+      const dock = document.getElementById('chat-dock');
+      const btn = document.getElementById('btn-chat-collapse');
+      if (dock) dock.classList.toggle('is-collapsed', this.chatCollapsed);
+      if (btn) btn.textContent = this.chatCollapsed ? '▴' : '▾';
+      if (!this.chatCollapsed) {
+        this.chatUnread = 0;
+        this._syncChatUnreadBadges();
+        const box = document.getElementById('chat-messages');
+        if (box) box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    _syncChatUnreadBadges() {
+      const pill = document.getElementById('chat-unread-pill');
+      const dockBadge = document.getElementById('dock-chat-badge');
+      const hasUnread = this.chatUnread > 0;
+      const txt = this.chatUnread > 9 ? '9+' : String(this.chatUnread);
+      if (pill) {
+        pill.textContent = txt;
+        pill.classList.toggle('hidden', !hasUnread);
+      }
+      if (dockBadge) {
+        dockBadge.textContent = txt;
+        dockBadge.classList.toggle('hidden', !hasUnread);
+      }
+    }
+
+    clearChat() {
+      this.chatUnread = 0;
+      this._syncChatUnreadBadges();
+      const box = document.getElementById('chat-messages');
+      if (box) {
+        box.innerHTML = `<div class="chat-empty">Aucun message pour le moment. Appuyez sur Entrée pour discuter !</div>`;
+      }
+      const peek = document.getElementById('chat-peek-stack');
+      if (peek) peek.innerHTML = '';
+    }
+
+    renderChatHistory(messages, myId) {
+      const box = document.getElementById('chat-messages');
+      if (!box) return;
+      if (!messages || messages.length === 0) {
+        this.clearChat();
+        return;
+      }
+      box.innerHTML = '';
+      for (const m of messages) {
+        this._appendChatRow(m, myId);
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    onChatMessage(msg, myId) {
+      this._appendChatRow(msg, myId);
+      if (this.chatCollapsed) {
+        if (msg.senderId !== myId) {
+          this.chatUnread += 1;
+          this._syncChatUnreadBadges();
+        }
+        this._showChatPeek(msg);
+      }
+    }
+
+    _formatChatTime(ts) {
+      try {
+        const d = new Date(ts || Date.now());
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      } catch {
+        return '';
+      }
+    }
+
+    _appendChatRow(msg, myId) {
+      const box = document.getElementById('chat-messages');
+      if (!box) return;
+      const empty = box.querySelector('.chat-empty');
+      if (empty) empty.remove();
+
+      const row = document.createElement('div');
+      const isMe = msg.senderId === myId;
+      row.className = `chat-msg ${msg.system ? 'is-system' : ''} ${isMe ? 'is-me' : ''}`;
+      if (msg.system) {
+        row.innerHTML = `<span class="cm-sys-txt">${escHtml(msg.text)}</span><span class="cm-time">${this._formatChatTime(msg.ts)}</span>`;
+      } else {
+        const crown = msg.isLeader ? '<span class="cm-crown" title="Chef du salon">👑</span>' : '';
+        row.innerHTML = `
+          <div class="cm-meta">
+            <span class="cm-author" style="color:${escHtml(msg.color || '#38BDF8')}">${crown}${escHtml(msg.name || 'Pilote')}</span>
+            <span class="cm-time">${this._formatChatTime(msg.ts)}</span>
+          </div>
+          <div class="cm-body">${escHtml(msg.text)}</div>`;
+      }
+      box.appendChild(row);
+      while (box.children.length > 80) box.firstElementChild.remove();
+      box.scrollTop = box.scrollHeight;
+    }
+
+    _showChatPeek(msg) {
+      const stack = document.getElementById('chat-peek-stack');
+      if (!stack) return;
+      const el = document.createElement('div');
+      el.className = `chat-peek-line ${msg.system ? 'is-system' : ''}`;
+      if (msg.system) {
+        el.innerHTML = `<span>${escHtml(msg.text)}</span>`;
+      } else {
+        el.innerHTML = `<strong style="color:${escHtml(msg.color || '#38BDF8')}">${escHtml(msg.name)}:</strong> <span>${escHtml(msg.text)}</span>`;
+      }
+      stack.appendChild(el);
+      while (stack.children.length > 3) stack.firstElementChild.remove();
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 350);
+      }, 4500);
     }
 
     _openLightbox(photoUrl) {

@@ -42,6 +42,7 @@ for (const f of [
   'src/data/enigmas.js',
   'src/data/question-deck.js',
   'src/engine/network.js',
+  'src/engine/social.js',
   'src/engine/game.js'
 ]) {
   vm.runInContext(fs.readFileSync(f, 'utf8'), sandbox, { filename: f });
@@ -99,7 +100,9 @@ const mockUI = {
   showBroadcastEmote: noop, flashImpactBanner: noop, onRoundReveal: noop,
   onGameOver: noop, revealProgressiveHint: noop,
   showWaitingLockBanner: noop, updateRoundTimer: noop, syncProfileInputs: noop,
-  updateHuntHUD: noop, updatePassportBadge: noop
+  updateHuntHUD: noop, updatePassportBadge: noop,
+  clearChat: noop, renderChatHistory: noop, onChatMessage: noop,
+  onSocialUpdate: noop, showFriendRequestPopup: noop, showRoomInvitePopup: noop
 };
 
 const deck = new sandbox.TBDeck.QuestionDeck(worldMap);

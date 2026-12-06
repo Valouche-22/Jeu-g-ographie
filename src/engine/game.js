@@ -120,7 +120,7 @@
         onRoomsUpdated: (rooms) => this.ui.renderDiscoveredRooms(rooms),
         onScanProgress: (pct, txt) => this.ui.setScanProgress(pct, txt),
         onHostValidateJoin: (pid, prof) => this._hostValidateJoin(pid, prof),
-        onHostApprovalRequest: (pid, prof) => this.ui.showApprovalPopup(pid, prof),
+        onHostApprovalRequest: (pid, prof) => this._hostRouteApprovalRequest(pid, prof),
         onPlayerJoin: (pid, prof) => this._hostAddPlayer(pid, prof),
         onPlayerDisconnect: (pid) => this._hostRemovePlayer(pid),
         onHostReceive: (pid, msg) => this._hostHandleMessage(pid, msg),
@@ -136,12 +136,37 @@
       this._stingerDelayTimer = null;
       this._hostGuesses = new Map();
       this._matchStats = new Map();
+      this.chatMessages = [];
+      this._lastChatMs = 0;
+
+      this.social = global.TBSocial
+        ? new global.TBSocial.SocialEngine({
+            onSocialUpdate: (snap) => this.ui.onSocialUpdate && this.ui.onSocialUpdate(snap),
+            onFriendRequest: (req) => {
+              if (this.sound && this.sound.playOpponentLock) this.sound.playOpponentLock();
+              if (this.ui.showFriendRequestPopup) this.ui.showFriendRequestPopup(req);
+            },
+            onFriendAccepted: (info) => {
+              if (this.sound && this.sound.playClick) this.sound.playClick();
+              this.ui.showToast(`👥 ${info.name} a accepté votre demande d'ami !`, 'success');
+              if (this.state.phase === 'LOBBY') this.ui.onStateUpdate(this.state, this.net.myId);
+            },
+            onRoomInvite: (inv) => {
+              if (this.sound && this.sound.playOpponentLock) this.sound.playOpponentLock();
+              if (this.ui.showRoomInvitePopup) this.ui.showRoomInvitePopup(inv);
+            }
+          })
+        : null;
+      if (this.social) {
+        this.profile.friendTag = this.social.getMyTag();
+      }
     }
 
     _createEmptyState() {
       return {
         code: null,
         hostId: null,
+        leaderId: null,
         phase: 'MENU',
         isDaily: false,
         dailyDateKey: null,
@@ -263,7 +288,10 @@
       this.state = this._createEmptyState();
       this.state.code = 'DAILY';
       this.state.hostId = this.net.myId;
+      this.state.leaderId = this.net.myId;
       this.state.phase = 'LOBBY';
+      this.chatMessages = [];
+      if (this.ui && this.ui.clearChat) this.ui.clearChat();
       this.state.isDaily = true;
       this.state.dailyDateKey = dateKey;
       this.state.dailyTotalRounds = dailyList.length || 5;
@@ -283,12 +311,165 @@
       this.net.startScanner();
       this.globe.setInteractive(false);
       this.globe.setAutoSpin(true);
+      if (this.social) {
+        this.social.start({
+          name: this.profile.name || 'PILOTE',
+          color: this.profile.color || '#CCFF00',
+          pilot: this.profile.pilot || 'astronaut',
+          phase: 'MENU',
+          roomCode: null,
+          modeName: ''
+        });
+      }
+      // Support direct invite link ?join=G001
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const joinCode = (params.get('join') || '').trim().toUpperCase();
+        if (joinCode && /^G\d{3}$/.test(joinCode)) {
+          setTimeout(() => {
+            if (this.state.phase === 'MENU') {
+              this.ui.showToast(`📩 Connexion au salon invité ${joinCode}…`, 'info');
+              this.joinMultiplayerRoom(joinCode).catch((err) => {
+                this.ui.showToast(err.message || `Salon ${joinCode} introuvable.`, 'danger');
+              });
+            }
+          }, 700);
+        }
+      } catch {}
+    }
+
+    _syncSocialPresence() {
+      if (!this.social) return;
+      const modeObj = resolveModeObj(this.state.settings.mode);
+      const isPublicRoom = Boolean(this.state.code && this.state.code !== 'SOLO' && this.state.code !== 'DAILY');
+      this.social.updatePresence({
+        name: this.profile.name || 'PILOTE',
+        color: this.profile.color || '#CCFF00',
+        pilot: this.profile.pilot || 'astronaut',
+        phase: this.state.phase,
+        roomCode: isPublicRoom ? this.state.code : null,
+        modeName: modeObj ? modeObj.name : ''
+      });
+    }
+
+    getSocialSnapshot() {
+      if (!this.social) return { myTag: 'TB-0000', friends: [], online: [], requests: [], invites: [] };
+      return {
+        myTag: this.social.getMyTag(),
+        friends: this.social.getFriends(),
+        online: this.social.getOnlinePlayers(),
+        requests: this.social.getPendingRequests(),
+        invites: this.social.getPendingInvites()
+      };
+    }
+
+    sendFriendRequest(rawTag, hintInfo = null) {
+      if (!this.social) return;
+      this.ensureValidName();
+      this._syncSocialPresence();
+      this.sound.playClick();
+      const res = this.social.sendFriendRequest(rawTag, hintInfo);
+      if (!res.ok) {
+        this.ui.showToast(res.reason || 'Impossible d\'envoyer la demande.', 'warn');
+        return;
+      }
+      if (res.acceptedMutual) {
+        this.ui.showToast(`👥 Vous êtes maintenant amis avec ${res.tag} !`, 'success');
+      } else if (res.targetOnline) {
+        this.ui.showToast(`👥 Demande d'ami envoyée à ${hintInfo?.name || res.tag} !`, 'success');
+      } else {
+        this.ui.showToast(`👥 Code ${res.tag} ajouté (demande envoyée dès qu'il sera en ligne).`, 'info');
+      }
+      if (this.state.phase === 'LOBBY') this.ui.onStateUpdate(this.state, this.net.myId);
+    }
+
+    acceptFriendRequest(fromTag) {
+      if (!this.social) return;
+      this.sound.playClick();
+      if (this.social.acceptFriendRequest(fromTag)) {
+        this.ui.showToast(`👥 Ami ajouté ! Vous pouvez maintenant vous inviter en 1 clic.`, 'success');
+        if (this.state.phase === 'LOBBY') this.ui.onStateUpdate(this.state, this.net.myId);
+      }
+    }
+
+    declineFriendRequest(fromTag) {
+      if (!this.social) return;
+      this.sound.playClick();
+      this.social.declineFriendRequest(fromTag);
+    }
+
+    removeFriend(tag) {
+      if (!this.social) return;
+      this.sound.playClick();
+      this.social.removeFriend(tag);
+      this.ui.showToast('Ami retiré de votre liste.', 'info');
+      if (this.state.phase === 'LOBBY') this.ui.onStateUpdate(this.state, this.net.myId);
+    }
+
+    async invitePlayerToSalon(targetTag, targetName = '') {
+      if (!this.social) return;
+      this.ensureValidName();
+      this.sound.playClick();
+      // Auto-create a multiplayer salon if player invites directly from Home or Solo!
+      if (!this.state.code || this.state.code === 'SOLO' || this.state.code === 'DAILY' || this.state.phase === 'MENU') {
+        try {
+          await this.createMultiplayerRoom();
+        } catch (err) {
+          this.ui.showToast(err.message || 'Impossible d\'ouvrir un salon pour inviter.', 'danger');
+          return;
+        }
+      }
+      if (this.state.phase !== 'LOBBY' && this.state.phase !== 'GAMEOVER') {
+        this.ui.showToast('Terminez la manche ou retournez au salon pour inviter un joueur.', 'warn');
+        return;
+      }
+      const modeObj = resolveModeObj(this.state.settings.mode);
+      this.social.sendRoomInvite(targetTag, {
+        roomCode: this.state.code,
+        modeName: modeObj ? modeObj.name : 'GRAND TOUR MONDIAL',
+        playersCount: this.state.players.length,
+        maxPlayers: this.state.settings.maxPlayers
+      });
+      this.ui.showToast(`📩 Invitation envoyée à ${targetName || targetTag} (Salon ${this.state.code}) !`, 'success');
+    }
+
+    async acceptRoomInvite(inviteId, roomCode) {
+      if (this.social && inviteId) this.social.dismissInvite(inviteId);
+      if (!roomCode) return;
+      if (this.state.code === roomCode && this.state.phase !== 'MENU') {
+        this.ui.showToast(`Vous êtes déjà dans le salon ${roomCode}.`, 'info');
+        return;
+      }
+      if (this.state.phase !== 'MENU') {
+        this._clearTimers();
+        this.net.leaveRoom(false);
+      }
+      try {
+        await this.joinMultiplayerRoom(roomCode);
+      } catch (err) {
+        this.ui.showToast(err.message || `Impossible de rejoindre le salon ${roomCode}.`, 'danger');
+      }
+    }
+
+    dismissRoomInvite(inviteId) {
+      if (this.social && inviteId) this.social.dismissInvite(inviteId);
+    }
+
+    getInviteLink() {
+      if (!this.state.code || this.state.code === 'SOLO' || this.state.code === 'DAILY') return '';
+      try {
+        return `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(this.state.code)}`;
+      } catch {
+        return this.state.code;
+      }
     }
 
     updateProfile(patch) {
       this.profile = { ...this.profile, ...patch };
+      if (this.social) this.profile.friendTag = this.social.getMyTag();
       if (this.profile.name) this.profile.name = this.profile.name.trim().slice(0, 18);
       saveProfile(this.profile);
+      this._syncSocialPresence();
       if (this.state.phase === 'LOBBY') {
         this.net.sendToHost({ type: 'UPDATE_PROFILE', profile: this.profile });
       }
@@ -310,9 +491,13 @@
       this.state = this._createEmptyState();
       this.state.code = res.code;
       this.state.hostId = this.net.myId;
+      this.state.leaderId = this.net.myId;
       this.state.phase = 'LOBBY';
       this.state.players = [this._makePlayerObj(this.net.myId, this.profile, true)];
+      this.chatMessages = [];
+      if (this.ui && this.ui.clearChat) this.ui.clearChat();
       this._syncStateEverywhere();
+      this._hostBroadcastSystemChat(`Salon ${res.code} ouvert. Bienvenue dans le chat !`);
       this.ui.showToast(`Salon ${res.code} ouvert ! Partagez le code ou attendez vos amis.`, 'success');
       return res;
     }
@@ -324,15 +509,20 @@
       this.state = this._createEmptyState();
       this.state.code = 'SOLO';
       this.state.hostId = this.net.myId;
+      this.state.leaderId = this.net.myId;
       this.state.phase = 'LOBBY';
       this.state.settings.maxPlayers = 1;
       this.state.players = [this._makePlayerObj(this.net.myId, this.profile, true)];
+      this.chatMessages = [];
+      if (this.ui && this.ui.clearChat) this.ui.clearChat();
       this._syncStateEverywhere();
     }
 
     async joinMultiplayerRoom(code) {
       this.ensureValidName();
       this.sound.playClick();
+      this.chatMessages = [];
+      if (this.ui && this.ui.clearChat) this.ui.clearChat();
       await this.net.joinRoom(code, this.profile);
     }
 
@@ -341,6 +531,8 @@
       this._clearTimers();
       this.net.leaveRoom(true);
       this.state = this._createEmptyState();
+      this.chatMessages = [];
+      if (this.ui && this.ui.clearChat) this.ui.clearChat();
       this.globe.clearRoundVisuals();
       if (this.globe.clearTourArcs) this.globe.clearTourArcs();
       this._lastTourPt = null;
@@ -351,17 +543,33 @@
       this.globe.setInteractive(false);
       this.globe.setAutoSpin(true);
       this.globe.setBossVisuals(false);
+      this._syncSocialPresence();
       this.ui.onStateUpdate(this.state, this.net.myId);
+    }
+
+    _hostRouteApprovalRequest(playerId, profile) {
+      const leaderId = this.state.leaderId || this.state.hostId;
+      if (leaderId && leaderId !== this.net.myId && this.net.sendToClient) {
+        this.net.sendToClient(leaderId, { type: 'APPROVAL_REQUEST', playerId, profile });
+      } else {
+        this.ui.showApprovalPopup(playerId, profile);
+      }
     }
 
     approveJoinRequest(playerId, accepted) {
       this.sound.playClick();
-      this.net.resolveApproval(playerId, accepted);
+      if (this.isHost()) {
+        this.net.resolveApproval(playerId, accepted);
+      } else if (this.isRoomLeader()) {
+        this.net.sendToHost({ type: 'LEADER_RESOLVE_APPROVAL', playerId, accepted: Boolean(accepted) });
+      }
     }
 
     _onHostDisconnected() {
       this._clearTimers();
       this.state = this._createEmptyState();
+      this.chatMessages = [];
+      if (this.ui && this.ui.clearChat) this.ui.clearChat();
       this.globe.clearRoundVisuals();
       if (this.globe.clearTourArcs) this.globe.clearTourArcs();
       this._lastTourPt = null;
@@ -370,11 +578,13 @@
       this.globe.setAutoSpin(true);
       this.globe.setBossVisuals(false);
       this.ui.showToast('L\'hôte a fermé le salon.', 'danger');
+      this._syncSocialPresence();
       this.ui.onStateUpdate(this.state, this.net.myId);
     }
 
     _getPublicRoomInfo() {
-      const host = this.state.players.find((p) => p.isHost);
+      const leaderId = this.state.leaderId || this.state.hostId;
+      const host = this.state.players.find((p) => p.id === leaderId) || this.state.players.find((p) => p.isHost);
       const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode);
       return {
         code: this.state.code,
@@ -404,7 +614,9 @@
         back: prof.back || 'none',
         color,
         callsign: prof.callsign || 'CARTOGRAPHE',
+        friendTag: prof.friendTag || null,
         isHost: Boolean(isHost),
+        isLeader: Boolean(isHost),
         inLobby: true,
         lobbyReady: Boolean(isHost),
         score: 0,
@@ -437,6 +649,10 @@
       this.sound.playOpponentLock();
       this.ui.showToast(`${p.name} a rejoint le salon`, 'info');
       this._syncStateEverywhere();
+      if (this.net.sendToClient && this.chatMessages.length > 0) {
+        this.net.sendToClient(playerId, { type: 'CHAT_HISTORY', messages: this.chatMessages.slice(-40) });
+      }
+      this._hostBroadcastSystemChat(`${p.name} a rejoint le salon.`);
     }
 
     _hostRemovePlayer(playerId) {
@@ -445,7 +661,25 @@
       const removed = this.state.players.splice(idx, 1)[0];
       this._hostGuesses.delete(playerId);
       this.ui.showToast(`${removed.name} a quitté le salon`, 'warn');
+
+      // Auto-reclaim salon leadership if the delegated leader disconnects
+      let leaderReclaimedName = null;
+      if (removed.id === this.state.leaderId) {
+        this.state.leaderId = this.state.hostId;
+        for (const pl of this.state.players) {
+          pl.isLeader = pl.id === this.state.leaderId;
+          if (pl.isLeader) {
+            pl.lobbyReady = true;
+            leaderReclaimedName = pl.name;
+          }
+        }
+      }
+
       this._syncStateEverywhere();
+      this._hostBroadcastSystemChat(`${removed.name} a quitté le salon.`);
+      if (leaderReclaimedName) {
+        this._hostBroadcastSystemChat(`👑 ${leaderReclaimedName} reprend automatiquement les droits du salon.`);
+      }
       if (this.state.phase === 'PLAYING') this._checkAllGuessed();
     }
 
@@ -453,9 +687,48 @@
       return this.net.role === 'HOST' || this.net.role === 'SOLO';
     }
 
-    updateSettings(patch) {
-      if (!this.isHost()) return;
+    isRoomLeader() {
+      const lid = this.state.leaderId || this.state.hostId;
+      return Boolean(lid && lid === this.net.myId);
+    }
+
+    transferHostRights(targetPlayerId) {
+      if (!this.isRoomLeader() || this.state.phase !== 'LOBBY') return;
+      if (!targetPlayerId || targetPlayerId === this.net.myId) return;
       this.sound.playClick();
+      this.net.sendToHost({ type: 'TRANSFER_LEADER', targetPlayerId });
+    }
+
+    sendChatMessage(rawText) {
+      if (this.state.phase === 'MENU') return false;
+      const text = String(rawText || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+      if (!text) return false;
+      const now = Date.now();
+      if (now - this._lastChatMs < 350) return false;
+      this._lastChatMs = now;
+      this.net.sendToHost({ type: 'CHAT_SEND', text });
+      return true;
+    }
+
+    _hostBroadcastSystemChat(text) {
+      if (!this.isHost() || !text) return;
+      const evt = {
+        type: 'CHAT_EVENT',
+        id: 'sys_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        senderId: 'SYSTEM',
+        name: 'SYSTÈME',
+        color: '#38BDF8',
+        isLeader: false,
+        system: true,
+        text: String(text).slice(0, 200),
+        ts: Date.now()
+      };
+      this.net.broadcastFromHost(evt);
+      this._clientHandleMessage(evt);
+    }
+
+    _applySettingsPatch(patch, settingsOnlySync = false) {
+      if (!patch || typeof patch !== 'object') return;
       this.state.settings = { ...this.state.settings, ...patch };
       if (patch.mode) {
         const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === patch.mode);
@@ -463,10 +736,36 @@
           this.state.settings.roundDuration = modeObj.defaultDuration;
         }
       }
-      this._syncStateEverywhere();
+      if (settingsOnlySync) {
+        const evt = { type: 'SETTINGS_SYNC', settings: this.state.settings };
+        this.net.broadcastFromHost(evt);
+        this._clientHandleMessage(evt);
+      } else {
+        this._syncStateEverywhere();
+      }
+    }
+
+    updateSettings(patch) {
+      if (!this.isRoomLeader()) return;
+      this.sound.playClick();
+      if (this.isHost()) {
+        this._applySettingsPatch(patch);
+      } else {
+        this.net.sendToHost({ type: 'LEADER_UPDATE_SETTINGS', patch });
+      }
     }
 
     startMatch() {
+      if (!this.isRoomLeader()) return;
+      if (!this.isHost()) {
+        this.sound.playClick();
+        this.net.sendToHost({ type: 'LEADER_START_MATCH' });
+        return;
+      }
+      this._hostStartMatch();
+    }
+
+    _hostStartMatch() {
       if (!this.isHost()) return;
       this._clearTimers();
 
@@ -588,6 +887,7 @@
         this.state.phase = 'LOBBY';
         this.state.question = null;
         this.state.revealResults = null;
+        this._syncSocialPresence();
         const me = this.state.players.find((p) => p.id === this.net.myId);
         if (me) {
           me.inLobby = true;
@@ -619,7 +919,7 @@
     }
 
     toggleLobbyReady() {
-      if (this.state.phase !== 'LOBBY' || this.isHost()) return;
+      if (this.state.phase !== 'LOBBY' || this.isRoomLeader()) return;
       this.sound.playClick();
       this.net.sendToHost({ type: 'TOGGLE_LOBBY_READY' });
     }
@@ -743,6 +1043,7 @@
           p.glasses = msg.profile.glasses != null ? msg.profile.glasses : (p.glasses || 'none');
           p.back = msg.profile.back != null ? msg.profile.back : (p.back || 'none');
           p.color = msg.profile.color || p.color;
+          if (msg.profile.friendTag) p.friendTag = msg.profile.friendTag;
           this._syncStateEverywhere();
         }
         return;
@@ -838,6 +1139,79 @@
         const evt = { type: 'LOBBY_EMOTE_EVENT', playerId, emote: msg.emote || 'dance' };
         this.net.broadcastFromHost(evt);
         this._clientHandleMessage(evt);
+        return;
+      }
+
+      if (msg.type === 'CHAT_SEND') {
+        const p = this.state.players.find((x) => x.id === playerId);
+        if (!p) return;
+        const cleanText = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+        if (!cleanText) return;
+        const evt = {
+          type: 'CHAT_EVENT',
+          id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          senderId: p.id,
+          name: p.name,
+          color: p.color,
+          isLeader: p.id === (this.state.leaderId || this.state.hostId),
+          system: false,
+          text: cleanText,
+          ts: Date.now()
+        };
+        this.net.broadcastFromHost(evt);
+        this._clientHandleMessage(evt);
+        return;
+      }
+
+      if (msg.type === 'TRANSFER_LEADER') {
+        const currentLeader = this.state.leaderId || this.state.hostId;
+        if (playerId !== currentLeader) return;
+        if (this.state.phase !== 'LOBBY' && this.state.phase !== 'GAMEOVER') return;
+        const fromP = this.state.players.find((x) => x.id === playerId);
+        const toP = this.state.players.find((x) => x.id === msg.targetPlayerId);
+        if (!toP || toP.id === playerId) return;
+
+        this.state.leaderId = toP.id;
+        for (const pl of this.state.players) {
+          pl.isLeader = pl.id === toP.id;
+          if (pl.isLeader) pl.lobbyReady = true;
+        }
+        const leaderEvt = {
+          type: 'LEADER_CHANGED',
+          leaderId: toP.id,
+          players: this.state.players,
+          fromName: fromP ? fromP.name : 'Chef',
+          toName: toP.name
+        };
+        this.net.broadcastFromHost(leaderEvt);
+        this._clientHandleMessage(leaderEvt);
+        if (this.state.phase === 'LOBBY') {
+          this._syncStateEverywhere();
+        }
+        this._hostBroadcastSystemChat(`👑 ${leaderEvt.fromName} a transféré les droits du salon à ${toP.name} !`);
+        return;
+      }
+
+      if (msg.type === 'LEADER_UPDATE_SETTINGS') {
+        const currentLeader = this.state.leaderId || this.state.hostId;
+        if (playerId !== currentLeader) return;
+        if (this.state.phase !== 'LOBBY' && this.state.phase !== 'GAMEOVER') return;
+        this._applySettingsPatch(msg.patch, this.state.phase === 'GAMEOVER');
+        return;
+      }
+
+      if (msg.type === 'LEADER_START_MATCH') {
+        const currentLeader = this.state.leaderId || this.state.hostId;
+        if (playerId !== currentLeader) return;
+        if (this.state.phase !== 'LOBBY' && this.state.phase !== 'GAMEOVER') return;
+        this._hostStartMatch();
+        return;
+      }
+
+      if (msg.type === 'LEADER_RESOLVE_APPROVAL') {
+        const currentLeader = this.state.leaderId || this.state.hostId;
+        if (playerId !== currentLeader) return;
+        this.net.resolveApproval(msg.playerId, Boolean(msg.accepted));
         return;
       }
 
@@ -1235,6 +1609,7 @@
         state: {
           code: this.state.code,
           hostId: this.state.hostId,
+          leaderId: this.state.leaderId || this.state.hostId,
           phase: this.state.phase,
           settings: this.state.settings,
           players: this.state.players,
@@ -1253,7 +1628,58 @@
       if (msg.type === 'STATE_SYNC') {
         this.state = { ...this.state, ...msg.state };
         this.globe.syncPlayers(this.state.players);
+        this._syncSocialPresence();
         this.ui.onStateUpdate(this.state, this.net.myId);
+        return;
+      }
+
+      if (msg.type === 'CHAT_HISTORY') {
+        this.chatMessages = Array.isArray(msg.messages) ? msg.messages.slice(-80) : [];
+        if (this.ui && this.ui.renderChatHistory) {
+          this.ui.renderChatHistory(this.chatMessages, this.net.myId);
+        }
+        return;
+      }
+
+      if (msg.type === 'CHAT_EVENT') {
+        this.chatMessages.push(msg);
+        if (this.chatMessages.length > 80) this.chatMessages.shift();
+        if (!msg.system && msg.senderId !== this.net.myId && this.sound && this.sound.playTick) {
+          this.sound.playTick(false);
+        }
+        if (this.ui && this.ui.onChatMessage) {
+          this.ui.onChatMessage(msg, this.net.myId);
+        }
+        return;
+      }
+
+      if (msg.type === 'SETTINGS_SYNC') {
+        this.state.settings = msg.settings || this.state.settings;
+        if (this.state.phase === 'LOBBY') {
+          this.ui.onStateUpdate(this.state, this.net.myId);
+        }
+        return;
+      }
+
+      if (msg.type === 'LEADER_CHANGED') {
+        this.state.leaderId = msg.leaderId;
+        if (Array.isArray(msg.players)) this.state.players = msg.players;
+        const isMe = msg.leaderId === this.net.myId;
+        this.sound.playOpponentLock();
+        this.ui.showToast(
+          isMe
+            ? `👑 Vous êtes maintenant Chef du salon !`
+            : `👑 ${msg.toName} est maintenant Chef du salon`,
+          isMe ? 'success' : 'info'
+        );
+        if (this.state.phase === 'LOBBY') {
+          this.ui.onStateUpdate(this.state, this.net.myId);
+        }
+        return;
+      }
+
+      if (msg.type === 'APPROVAL_REQUEST') {
+        this.ui.showApprovalPopup(msg.playerId, msg.profile);
         return;
       }
 
@@ -1321,6 +1747,7 @@
         this.state.roundDurationSec = msg.durationSec;
         this.state.players = msg.players;
         this.state.revealResults = null;
+        this._syncSocialPresence();
 
         this.localRoundState = this._freshLocalRoundState();
         this.localRoundState.durationSec = msg.durationSec;
@@ -1544,6 +1971,7 @@
         }
 
         if (!global.TBVictory3D) this.sound.playVictory();
+        this._syncSocialPresence();
         this.ui.onGameOver(this.state, this.net.myId);
       }
     }
