@@ -7,6 +7,7 @@
 
   const MODE_CATEGORIES = [
     { id: 'popular', label: '★ Populaires' },
+    { id: 'tactical', label: '🎯 Valorant (FPS)' },
     { id: 'themed', label: '🌍 Thématiques' },
     { id: 'competitive', label: '⚡ Compétitif' }
   ];
@@ -30,6 +31,17 @@
 
   const GAME_MODES = [
     // --- POPULAIRES ---
+    {
+      id: 'valorant',
+      category: 'tactical',
+      alsoInPopular: true,
+      name: 'VALORANT • VÉLOCITÉ',
+      tag: 'FPS 3D • 1V1→5V5',
+      shortDesc: 'FPS tactique 3D (style Ascent) : pose du Spike, boutique 16 armes Valorant, 5 agents (Jett, Raze, Omen, Phoenix, Sage) & 2 maps méditerranéennes !',
+      accent: '#FF4655',
+      ruleType: 'valorant',
+      defaultDuration: 15
+    },
     {
       id: 'chaos',
       category: 'popular',

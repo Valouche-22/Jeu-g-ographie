@@ -1,0 +1,2974 @@
+// ============================================================================
+// TERRA BREAKER 3D v12.0 — VALORANT VÉLOCITÉ FULL 3D FIRST-PERSON SHOOTER
+// Complete tactical FPS integrated into TERRA BREAKER 3D:
+//  - Pointer Lock FPS (AZERTY ZQSD + QWERTY WASD native via KeyboardEvent.code)
+//  - 2 Sunlit Mediterranean Maps (VENEZIA Ascent-style & SOLARIS w/ Portals)
+//  - 16 Authentic Valorant Weapons + Knife + Shields + Buy Menu [B]
+//  - 5 Playable Agents (Jett, Raze, Omen, Phoenix, Sage) & 20 3D Abilities
+//  - Full Spike Plant (4s) / Escalating Beep (45s) / Half-Defuse (7s) Loop
+//  - 1v1 to 5v5 Multiplayer P2P Sync + Smart Tactical AI Bots!
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  const EYE_H = 1.66;
+  const CROUCH_H = 1.12;
+  const PLAYER_R = 0.44;
+  const GRAVITY = 24.0;
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function dist2D(ax, az, bx, bz) { return Math.hypot(ax - bx, az - bz); }
+
+  class ValorantEngine {
+    constructor(containerEl, soundManager) {
+      this.container = containerEl;
+      this.sound = soundManager;
+      this.sfx = global.TBValoAudio ? new global.TBValoAudio.ValoAudio(soundManager) : null;
+      this.running = false;
+      this.disposed = false;
+      this._rafId = null;
+      this._lastTime = 0;
+
+      // Callbacks wired by app-ui / game.js
+      this.onNetOut = null;
+      this.onMatchEnd = null;
+      this.onQuit = null;
+
+      // Match state
+      this.isHost = true;
+      this.myId = 'local';
+      this.mapDef = null;
+      this.teamSize = 3; // 1..5 per side
+      this.botDiff = 'normal';
+      this.phase = 'AGENT_SELECT'; // AGENT_SELECT | BUY | LIVE | ROUND_END | MATCH_END
+      this.phaseTimer = 0;
+      this.roundNum = 0;
+      this.atkScore = 0;
+      this.defScore = 0;
+      this.swapped = false;
+      this.mySide = 'ATK';
+
+      // Actors (humans + bots), world entities & VFX
+      this.actors = new Map();
+      this.solidBoxes = [];
+      this.ramps = [];
+      this.buyBarrierMeshes = [];
+      this.iceWalls = [];     // breakable solid Sage walls!
+      this.smokes = [];       // opaque smoke spheres
+      this.zones = [];        // molly / slow zones
+      this.projectiles = [];  // grenades / rockets / flashes / boom bots / satchels
+      this.tracers = [];
+      this.explosions = [];
+      this.teleporters = [];
+
+      // Spike state
+      this.spike = {
+        state: 'CARRIED', // CARRIED | DROPPED | PLANTED | DEFUSED | DETONATED
+        carrierId: null,
+        x: 0, y: 0, z: 0,
+        siteId: null,
+        timer: 45,
+        beepAccum: 0,
+        defuseProgress: 0,
+        halfDefused: false,
+        mesh: null
+      };
+
+      // Local player FPS controls
+      this.keys = new Set();
+      this.pointerLocked = false;
+      this.mouseDown = false;
+      this.adsActive = false;
+      this.shopOpen = false;
+      this.menuOpen = false;
+      this.scoreboardOpen = false;
+      this.sensitivity = 0.0021;
+      this.crosshairColor = '#00FF9C';
+      this.crosshairSize = 6;
+      this.recoilPitch = 0;
+      this.recoilYaw = 0;
+      this.fireCooldown = 0;
+      this.reloadTimer = 0;
+      this.stepAccum = 0;
+      this.blindAlpha = 0;
+      this.damageAlpha = 0;
+      this.hitmarkerTimer = 0;
+      this.hitmarkerHS = false;
+      this.plantHold = 0;
+      this.defuseHold = 0;
+      this.activeSatchel = null;
+      this.phoenixAnchor = null;
+      this.phoenixUltTimer = 0;
+      this.jettKnivesActive = false;
+      this.jettKnivesCount = 0;
+      this.tpCooldown = 0;
+      this._netSendAccum = 0;
+      this._hudAccum = 0;
+      this._multiKill = 0;
+
+      // Scratch Three.js objects
+      this._ray = null;
+      this._vTmp = null;
+      this._vDir = null;
+    }
+
+    // ========================================================================
+    // LAUNCH & SHUTDOWN
+    // ========================================================================
+    start({ mapId = 'venezia', teamSize = 3, botDiff = 'normal', players = [], myId = 'local', isHost = true, onNetOut = null, onMatchEnd = null, onQuit = null } = {}) {
+      this.stop();
+      if (!this.container || typeof THREE === 'undefined' || !global.TBValoData) return;
+
+      this.running = true;
+      this.isHost = isHost;
+      this.myId = myId;
+      this.teamSize = clamp(parseInt(teamSize, 10) || 3, 1, 5);
+      this.botDiff = botDiff || 'normal';
+      this.onNetOut = onNetOut;
+      this.onMatchEnd = onMatchEnd;
+      this.onQuit = onQuit;
+      this.mapDef = global.TBValoData.MAPS[mapId] || global.TBValoData.MAPS.venezia;
+
+      this.roundNum = 0;
+      this.atkScore = 0;
+      this.defScore = 0;
+      this.swapped = false;
+      this._ray = new THREE.Raycaster();
+      this._vTmp = new THREE.Vector3();
+      this._vDir = new THREE.Vector3();
+
+      this._mountDOM();
+      this._initThree();
+      this._buildMap();
+      this._buildViewmodel();
+      this._setupActors(players);
+      this._bindInputs();
+      this._showAgentSelect();
+
+      this._lastTime = performance.now();
+      this._tick();
+    }
+
+    stop() {
+      this.running = false;
+      if (this._rafId) { cancelAnimationFrame(this._rafId); this._rafId = null; }
+      this._unbindInputs();
+      try { if (document.pointerLockElement) document.exitPointerLock(); } catch {}
+      if (this.scene) {
+        this.scene.traverse((o) => {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) {
+            if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
+            else o.material.dispose();
+          }
+        });
+      }
+      if (this.renderer) {
+        try { this.renderer.dispose(); } catch {}
+        this.renderer = null;
+      }
+      if (this.container) this.container.innerHTML = '';
+      this.actors.clear();
+      this.solidBoxes = [];
+      this.ramps = [];
+      this.buyBarrierMeshes = [];
+      this.iceWalls = [];
+      this.smokes = [];
+      this.zones = [];
+      this.projectiles = [];
+      this.tracers = [];
+      this.explosions = [];
+      this.teleporters = [];
+    }
+
+    // ========================================================================
+    // DOM SHELL: FULL VALORANT TACTICAL HUD, SHOP [B], AGENT SELECT & PAUSE
+    // ========================================================================
+    _mountDOM() {
+      this.container.innerHTML = `
+        <div id="valo-canvas-wrap" class="valo-canvas-wrap"></div>
+
+        <!-- Flashbang & Damage Vignettes + Sniper Scope -->
+        <div id="valo-blind-fx" class="valo-fx-layer"></div>
+        <div id="valo-dmg-fx" class="valo-fx-layer valo-dmg-fx"></div>
+        <div id="valo-scope-fx" class="valo-scope hidden">
+          <div class="valo-scope-h"></div>
+          <div class="valo-scope-v"></div>
+          <div class="valo-scope-dot"></div>
+        </div>
+
+        <!-- Center Crosshair + Hitmarker + Action Progress Bar -->
+        <div id="valo-crosshair" class="valo-crosshair">
+          <span class="vc-l"></span><span class="vc-r"></span>
+          <span class="vc-t"></span><span class="vc-b"></span>
+          <span class="vc-dot"></span>
+          <div id="valo-hitmarker" class="valo-hitmarker"></div>
+        </div>
+        <div id="valo-action-prompt" class="valo-action-prompt hidden"></div>
+        <div id="valo-progress-wrap" class="valo-progress-wrap hidden">
+          <div id="valo-progress-lbl" class="valo-progress-lbl">POSE DU SPIKE...</div>
+          <div class="valo-progress-track">
+            <div class="valo-progress-half"></div>
+            <div id="valo-progress-fill" class="valo-progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- Top Tactical Scoreboard & Timer -->
+        <div class="valo-top-hud">
+          <div class="valo-team-box atk">
+            <span class="valo-team-lbl">ATK</span>
+            <span id="valo-score-atk" class="valo-score-num">0</span>
+            <div id="valo-pips-atk" class="valo-alive-pips"></div>
+          </div>
+          <div class="valo-clock-box">
+            <div id="valo-phase-lbl" class="valo-phase-lbl">PHASE D'ACHAT</div>
+            <div id="valo-timer-val" class="valo-timer-val">0:12</div>
+          </div>
+          <div class="valo-team-box def">
+            <div id="valo-pips-def" class="valo-alive-pips"></div>
+            <span id="valo-score-def" class="valo-score-num">0</span>
+            <span class="valo-team-lbl">DEF</span>
+          </div>
+        </div>
+
+        <!-- Top-Left Live Tactical Minimap -->
+        <div class="valo-minimap-box">
+          <canvas id="valo-minimap" width="168" height="168"></canvas>
+          <div id="valo-map-name" class="valo-map-tag">${this.mapDef.name} • VÉLOCITÉ</div>
+        </div>
+
+        <!-- Top-Right Kill Feed -->
+        <div id="valo-killfeed" class="valo-killfeed"></div>
+
+        <!-- Round Announcement Banner -->
+        <div id="valo-banner" class="valo-banner hidden">
+          <div id="valo-banner-sub" class="valo-banner-sub">MANCHE 1</div>
+          <div id="valo-banner-main" class="valo-banner-main">PHASE D'ACHAT</div>
+        </div>
+
+        <!-- Bottom Tactical HUD (HP/Shield | Abilities C Q E X | Weapon/Ammo/Creds) -->
+        <div class="valo-bottom-hud">
+          <div class="valo-vitals">
+            <div id="valo-agent-badge" class="valo-agent-badge">💨 JETT</div>
+            <div class="valo-hp-row">
+              <span class="valo-shield-box">🛡️ <strong id="valo-ap-val">0</strong></span>
+              <span class="valo-hp-box">❤️ <strong id="valo-hp-val">100</strong></span>
+            </div>
+            <div class="valo-creds-row">¤ <strong id="valo-creds-val">800</strong> CRÉDITS • <span class="valo-key-hint">[B] Boutique</span></div>
+          </div>
+
+          <div id="valo-abilities-bar" class="valo-abilities-bar"></div>
+
+          <div class="valo-weapon-box">
+            <div id="valo-weapon-name" class="valo-weapon-name">CLASSIC</div>
+            <div class="valo-ammo-row">
+              <span id="valo-ammo-mag" class="valo-ammo-mag">12</span>
+              <span class="valo-ammo-sep">/</span>
+              <span id="valo-ammo-res" class="valo-ammo-res">36</span>
+            </div>
+            <div class="valo-slots-row">
+              <span id="valo-slot-1" class="valo-slot">[1] —</span>
+              <span id="valo-slot-2" class="valo-slot active">[2] Classic</span>
+              <span id="valo-slot-3" class="valo-slot">[3] Couteau</span>
+              <span id="valo-slot-4" class="valo-slot hidden">[4] SPIKE</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Click-to-Lock Hint -->
+        <div id="valo-lock-hint" class="valo-lock-hint hidden">
+          Cliquez sur l'écran pour viser • <strong>ZQSD / WASD</strong> Bouger • <strong>[B]</strong> Boutique • <strong>[C / A(Q) / E / X]</strong> Sorts • <strong>[ECHAP]</strong> Menu
+        </div>
+
+        <!-- Agent Select Overlay -->
+        <div id="valo-agent-overlay" class="valo-modal-overlay">
+          <div class="valo-agent-card">
+            <div class="valo-modal-kicker">MODE VALORANT • VÉLOCITÉ (1ER À 5 MANCHES) • ${this.mapDef.name}</div>
+            <h2 class="valo-modal-title">CHOISISSEZ VOTRE AGENT</h2>
+            <div id="valo-agent-grid" class="valo-agent-grid"></div>
+            <div id="valo-agent-preview" class="valo-agent-preview"></div>
+            <div class="valo-agent-footer">
+              <button type="button" id="btn-valo-lock-agent" class="btn-lime">VERROUILLER L'AGENT &amp; JOUER ▶</button>
+              <button type="button" id="btn-valo-abort-select" class="nav-pill danger">Retour au salon</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Valorant Tactical Buy Menu [B] -->
+        <div id="valo-shop-overlay" class="valo-modal-overlay hidden">
+          <div class="valo-shop-card">
+            <div class="valo-shop-head">
+              <div>
+                <div class="valo-modal-kicker">BOUTIQUE TACTIQUE [B] • VÉLOCITÉ</div>
+                <h3 class="valo-shop-title">ARSENAL &amp; COMPÉTENCES</h3>
+              </div>
+              <div class="valo-shop-creds">¤ <span id="valo-shop-creds-val">800</span></div>
+              <button type="button" id="btn-valo-close-shop" class="nav-pill">Fermer [B]</button>
+            </div>
+            <div id="valo-shop-grid" class="valo-shop-grid"></div>
+          </div>
+        </div>
+
+        <!-- Pause / Crosshair / Sensitivity Menu [ESC] -->
+        <div id="valo-menu-overlay" class="valo-modal-overlay hidden">
+          <div class="valo-pause-card">
+            <h3 class="valo-shop-title" style="margin-bottom:12px">MENU TACTIQUE</h3>
+            <div class="valo-pause-group">
+              <label>Sensibilité souris : <span id="valo-sens-lbl">1.0</span></label>
+              <input id="valo-sens-slider" type="range" min="0.3" max="2.5" step="0.1" value="1.0" class="music-slider" />
+            </div>
+            <div class="valo-pause-group">
+              <label>Couleur du Crosshair</label>
+              <div class="valo-ch-colors">
+                <button type="button" data-ch="#00FF9C" style="background:#00FF9C"></button>
+                <button type="button" data-ch="#FFFFFF" style="background:#FFFFFF"></button>
+                <button type="button" data-ch="#38BDF8" style="background:#38BDF8"></button>
+                <button type="button" data-ch="#FACC15" style="background:#FACC15"></button>
+                <button type="button" data-ch="#FF3B30" style="background:#FF3B30"></button>
+              </div>
+            </div>
+            <div class="valo-controls-legend">
+              <strong>ZQSD / WASD</strong> Déplacer • <strong>SHIFT</strong> Marcher • <strong>CTRL</strong> S'accroupir • <strong>ESPACE</strong> Sauter<br/>
+              <strong>Clic G</strong> Tirer • <strong>Clic D</strong> Viser/Zoom • <strong>[R]</strong> Recharger • <strong>[B]</strong> Boutique<br/>
+              <strong>[C / A(Q) / E / X]</strong> Sorts • <strong>[E]</strong> (maintenir sur Site) Poser / Désamorcer le Spike • <strong>[TAB]</strong> Scores
+            </div>
+            <div style="display:flex;gap:10px;margin-top:16px">
+              <button type="button" id="btn-valo-resume" class="btn-lime" style="flex:1">Reprendre la partie</button>
+              <button type="button" id="btn-valo-quit" class="nav-pill danger">Quitter au salon</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Scoreboard -->
+        <div id="valo-tab-board" class="valo-tab-board hidden"></div>
+      `;
+
+      // Bind HUD modal buttons
+      document.getElementById('btn-valo-close-shop')?.addEventListener('click', () => this._toggleShop(false));
+      document.getElementById('btn-valo-resume')?.addEventListener('click', () => {
+        this._toggleMenu(false);
+        this._requestPointerLock();
+      });
+      document.getElementById('btn-valo-quit')?.addEventListener('click', () => {
+        if (this.onQuit) this.onQuit();
+      });
+      document.getElementById('btn-valo-abort-select')?.addEventListener('click', () => {
+        if (this.onQuit) this.onQuit();
+      });
+      document.getElementById('valo-sens-slider')?.addEventListener('input', (e) => {
+        const mult = parseFloat(e.target.value) || 1.0;
+        this.sensitivity = 0.0021 * mult;
+        const lbl = document.getElementById('valo-sens-lbl');
+        if (lbl) lbl.textContent = mult.toFixed(1);
+      });
+      this.container.querySelectorAll('[data-ch]').forEach((b) => {
+        b.addEventListener('click', () => {
+          this.crosshairColor = b.dataset.ch;
+          this._applyCrosshairStyle();
+        });
+      });
+      this._applyCrosshairStyle();
+    }
+
+    _applyCrosshairStyle() {
+      const ch = document.getElementById('valo-crosshair');
+      if (ch) ch.style.setProperty('--vc-col', this.crosshairColor);
+    }
+
+    // ========================================================================
+    // THREE.JS RENDERER, SUNLIT MEDITERRANEAN SKY & ARCHITECTURAL MAP BUILDER
+    // ========================================================================
+    _initThree() {
+      const wrap = document.getElementById('valo-canvas-wrap');
+      const w = wrap.clientWidth || window.innerWidth;
+      const h = wrap.clientHeight || window.innerHeight;
+
+      this.scene = new THREE.Scene();
+      this.scene.fog = new THREE.FogExp2(this.mapDef.fogHex, this.mapDef.fogDensity);
+
+      this.camera = new THREE.PerspectiveCamera(78, w / h, 0.08, 280);
+      this.scene.add(this.camera);
+
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      this.renderer.setSize(w, h);
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.06;
+      wrap.innerHTML = '';
+      wrap.appendChild(this.renderer.domElement);
+
+      // Click canvas to lock mouse in FPS mode
+      this.renderer.domElement.addEventListener('mousedown', (e) => {
+        if (this.phase === 'AGENT_SELECT' || this.shopOpen || this.menuOpen) return;
+        if (!this.pointerLocked) {
+          this._requestPointerLock();
+          return;
+        }
+        if (e.button === 0) {
+          this.mouseDown = true;
+          this._tryFire(false);
+        } else if (e.button === 2) {
+          this._handleRightClick(true);
+        }
+      });
+      this.renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      // Warm Golden-Hour Mediterranean Sky Dome (NO sci-fi neon!)
+      const skyGeo = new THREE.SphereGeometry(220, 32, 20);
+      const skyMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTop: { value: new THREE.Color(this.mapDef.skyTop) },
+          uMid: { value: new THREE.Color(this.mapDef.skyMid) },
+          uHor: { value: new THREE.Color(this.mapDef.skyHorizon) },
+          uSunDir: { value: new THREE.Vector3(...this.mapDef.sunPos).normalize() }
+        },
+        vertexShader: `
+          varying vec3 vDir;
+          void main() {
+            vDir = normalize(position);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uTop;
+          uniform vec3 uMid;
+          uniform vec3 uHor;
+          uniform vec3 uSunDir;
+          varying vec3 vDir;
+          void main() {
+            vec3 d = normalize(vDir);
+            float h = clamp(d.y, 0.0, 1.0);
+            vec3 col = mix(uHor, uMid, smoothstep(0.0, 0.28, h));
+            col = mix(col, uTop, smoothstep(0.24, 0.85, h));
+            // Soft painted Mediterranean cumulus clouds
+            float c1 = sin(d.x * 8.0 + d.z * 5.0) * cos(d.z * 7.0 - d.x * 4.0);
+            float cloud = smoothstep(0.32, 0.82, c1) * smoothstep(0.05, 0.28, h) * smoothstep(0.75, 0.22, h);
+            col = mix(col, vec3(1.0, 0.96, 0.90), cloud * 0.36);
+            // Warm sunlit glow
+            float sunDot = max(0.0, dot(d, uSunDir));
+            col += vec3(1.0, 0.88, 0.65) * (pow(sunDot, 12.0) * 0.35 + pow(sunDot, 240.0) * 1.1);
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+        side: THREE.BackSide,
+        depthWrite: false
+      });
+      this.skyMesh = new THREE.Mesh(skyGeo, skyMat);
+      this.scene.add(this.skyMesh);
+
+      // Warm Mediterranean Sunlight + Bounce Hemisphere Light
+      this.scene.add(new THREE.HemisphereLight(0xbbe0ff, 0x9c7b58, 0.82));
+      const sun = new THREE.DirectionalLight(this.mapDef.sunColor, 1.38);
+      sun.position.set(...this.mapDef.sunPos);
+      sun.castShadow = true;
+      sun.shadow.mapSize.width = 2048;
+      sun.shadow.mapSize.height = 2048;
+      sun.shadow.camera.near = 10;
+      sun.shadow.camera.far = 180;
+      sun.shadow.camera.left = -52;
+      sun.shadow.camera.right = 52;
+      sun.shadow.camera.top = 52;
+      sun.shadow.camera.bottom = -52;
+      sun.shadow.bias = -0.0008;
+      this.scene.add(sun);
+
+      this._onResize = () => {
+        if (!this.renderer || !this.camera) return;
+        const nw = wrap.clientWidth || window.innerWidth;
+        const nh = wrap.clientHeight || window.innerHeight;
+        this.camera.aspect = nw / nh;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(nw, nh);
+      };
+      window.addEventListener('resize', this._onResize);
+    }
+
+    _buildMap() {
+      const texs = global.TBValoData.getValoTextures();
+      const mats = {};
+      for (const [k, t] of Object.entries(texs)) {
+        mats[k] = new THREE.MeshStandardMaterial({
+          map: t,
+          roughness: k === 'woodCrate' ? 0.78 : k === 'roofTile' ? 0.72 : 0.84,
+          metalness: 0.04
+        });
+      }
+
+      // Main Sunlit Cobblestone / Courtyard Floor
+      const floorGeo = new THREE.PlaneGeometry(92, 92);
+      const floor = new THREE.Mesh(floorGeo, mats[this.mapDef.floorMat] || mats.cobble);
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      this.scene.add(floor);
+
+      // Painted Tactical Plant Sites (Site A & Site B decals + ground trim!)
+      for (const site of this.mapDef.sites) {
+        const sitePlate = new THREE.Mesh(
+          new THREE.PlaneGeometry(site.r * 2, site.r * 2),
+          mats.siteTile
+        );
+        sitePlate.rotation.x = -Math.PI / 2;
+        sitePlate.position.set(site.x, 0.02, site.z);
+        sitePlate.receiveShadow = true;
+        this.scene.add(sitePlate);
+
+        // Painted golden-terracotta tactical boundary border
+        const border = new THREE.Mesh(
+          new THREE.RingGeometry(site.r - 0.22, site.r, 4),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+        );
+        border.rotation.x = -Math.PI / 2;
+        border.rotation.z = Math.PI / 4;
+        border.position.set(site.x, 0.04, site.z);
+        this.scene.add(border);
+
+        // Bold Site A / Site B ground decal!
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)'; ctx.lineWidth = 8;
+        ctx.strokeRect(10, 10, 108, 108);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.9)';
+        ctx.font = 'bold 82px "Barlow Condensed", Impact, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(site.id, 64, 68);
+        const decal = new THREE.Mesh(
+          new THREE.PlaneGeometry(3.2, 3.2),
+          new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })
+        );
+        decal.rotation.x = -Math.PI / 2;
+        decal.position.set(site.x, 0.05, site.z);
+        this.scene.add(decal);
+      }
+
+      // Build Architectural Solids + Terracotta Pitched Roofs, Stone Cornices & Venetian Shuttered Windows!
+      const corniceMat = new THREE.MeshStandardMaterial({ color: 0xd9ccb6, roughness: 0.78 });
+      const winGlassMat = new THREE.MeshStandardMaterial({ color: 0x243447, roughness: 0.18, metalness: 0.35 });
+      const shutterMat = new THREE.MeshStandardMaterial({ color: 0x2f5a44, roughness: 0.78 });
+      const sillMat = new THREE.MeshStandardMaterial({ color: 0xede2cf, roughness: 0.72 });
+      for (const s of this.mapDef.solids) {
+        const [cx, cy, cz, w, h, d, matKey, hasRoof] = s;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats[matKey] || mats.plasterWarm);
+        m.position.set(cx, cy, cz);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        m.userData.isWorldSolid = true;
+        this.scene.add(m);
+
+        this.solidBoxes.push({
+          minX: cx - w / 2, maxX: cx + w / 2,
+          minY: cy - h / 2, maxY: cy + h / 2,
+          minZ: cz - d / 2, maxZ: cz + d / 2,
+          mesh: m
+        });
+
+        if (hasRoof) {
+          // Carved limestone cornice overhang + Authentic Italian Terracotta Pitched Roof!
+          const cor = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.35, d + 0.5), corniceMat);
+          cor.position.set(cx, cy + h / 2 + 0.15, cz);
+          this.scene.add(cor);
+
+          const roofH = Math.min(2.6, Math.min(w, d) * 0.28 + 0.8);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.62, roofH, 4), mats.roofTile);
+          roof.position.set(cx, cy + h / 2 + 0.3 + roofH * 0.5, cz);
+          roof.rotation.y = Math.PI / 4;
+          roof.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
+          roof.castShadow = true;
+          this.scene.add(roof);
+
+          // Upper-story Venetian shuttered windows along wide interior facades (Ascent architectural soul!)
+          if (h >= 6.5 && w <= 22 && d <= 22) {
+            const wy = cy + h * 0.14;
+            const addWin = (wx, wz, rotY) => {
+              const wg = new THREE.Group();
+              wg.position.set(wx, wy, wz);
+              wg.rotation.y = rotY;
+              const pane = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.65, 0.12), winGlassMat);
+              const shL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.65, 0.14), shutterMat);
+              shL.position.x = -0.82;
+              const shR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.65, 0.14), shutterMat);
+              shR.position.x = 0.82;
+              const sill = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.18, 0.26), sillMat);
+              sill.position.y = -0.9;
+              wg.add(pane, shL, shR, sill);
+              this.scene.add(wg);
+            };
+            if (w >= 5.0) {
+              addWin(cx, cz + d / 2 + 0.05, 0);
+              addWin(cx, cz - d / 2 - 0.05, Math.PI);
+            }
+            if (d >= 5.0) {
+              addWin(cx + w / 2 + 0.05, cz, Math.PI / 2);
+              addWin(cx - w / 2 - 0.05, cz, -Math.PI / 2);
+            }
+          }
+        }
+      }
+
+      // Build Walkable Stone Staircase Ramps!
+      for (const r of this.mapDef.ramps) {
+        this.ramps.push(r);
+        const steps = 10;
+        for (let i = 0; i < steps; i++) {
+          const frac = (i + 1) / steps;
+          const sh = r.yLow + (r.yHigh - r.yLow) * frac;
+          const stepGeo =
+            r.dir === 'N' || r.dir === 'S'
+              ? new THREE.BoxGeometry(r.w, sh, r.d / steps + 0.04)
+              : new THREE.BoxGeometry(r.w / steps + 0.04, sh, r.d);
+          const sm = new THREE.Mesh(stepGeo, mats.stoneWall);
+          let sx = r.x, sz = r.z;
+          if (r.dir === 'S') sz = r.z - r.d / 2 + (i + 0.5) * (r.d / steps);
+          else if (r.dir === 'N') sz = r.z + r.d / 2 - (i + 0.5) * (r.d / steps);
+          else if (r.dir === 'E') sx = r.x - r.w / 2 + (i + 0.5) * (r.w / steps);
+          else sx = r.x + r.w / 2 - (i + 0.5) * (r.w / steps);
+          sm.position.set(sx, sh / 2, sz);
+          sm.castShadow = true;
+          sm.receiveShadow = true;
+          this.scene.add(sm);
+        }
+      }
+
+      // Build Buy-Phase Barrier Walls (Translucent Tactical Energy Curtains!)
+      this.buyBarrierMeshes = this.mapDef.buyBarriers.map((b) => {
+        const mat = new THREE.MeshBasicMaterial({
+          color: b.team === 'ATK' ? 0x38bdf8 : 0xf43f5e,
+          transparent: true,
+          opacity: 0.28,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), mat);
+        mesh.position.set(b.x, b.y, b.z);
+        this.scene.add(mesh);
+        return { ...b, mesh, minX: b.x - b.w / 2, maxX: b.x + b.w / 2, minZ: b.z - b.d / 2, maxZ: b.z + b.d / 2 };
+      });
+
+      // Build Bind-Style One-Way Ancient Teleporters (on SOLARIS!)
+      this.teleporters = (this.mapDef.teleporters || []).map((tp) => {
+        const g = new THREE.Group();
+        g.position.set(tp.x, 0, tp.z);
+        const frame = new THREE.Mesh(
+          new THREE.TorusGeometry(1.75, 0.24, 12, 24, Math.PI),
+          mats.stoneWall
+        );
+        frame.position.y = 1.6;
+        const swirl = new THREE.Mesh(
+          new THREE.CircleGeometry(1.55, 24),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+        );
+        swirl.position.y = 1.65;
+        g.add(frame, swirl);
+        this.scene.add(g);
+        return { ...tp, mesh: g, swirl };
+      });
+
+      // Build Handcrafted Mediterranean Landmarks & Props (Zero Sci-Fi!)
+      const cypressMat = new THREE.MeshStandardMaterial({ color: 0x2f5a38, roughness: 0.85 });
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3f28, roughness: 0.9 });
+      const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x1d8fa8, roughness: 0.12, metalness: 0.1, clearcoat: 0.9, transparent: true, opacity: 0.86 });
+      const domeMat = new THREE.MeshStandardMaterial({ color: 0x1e5aa8, roughness: 0.35, metalness: 0.25 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b84c, metalness: 0.85, roughness: 0.25 });
+
+      for (const d of this.mapDef.decor || []) {
+        if (d.type === 'cypress') {
+          const g = new THREE.Group();
+          g.position.set(d.x, 0, d.z);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.0, 8), trunkMat);
+          trunk.position.y = 1.0;
+          const foliage1 = new THREE.Mesh(new THREE.ConeGeometry(1.1, 6.2, 10), cypressMat);
+          foliage1.position.y = 4.6;
+          foliage1.castShadow = true;
+          const foliage2 = new THREE.Mesh(new THREE.ConeGeometry(0.85, 4.4, 10), cypressMat);
+          foliage2.position.y = 6.4;
+          g.add(trunk, foliage1, foliage2);
+          this.scene.add(g);
+        } else if (d.type === 'fountain') {
+          const g = new THREE.Group();
+          g.position.set(d.x, 0, d.z);
+          const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.9, 0.72, 16), mats.stoneWall);
+          basin.position.y = 0.36; basin.castShadow = true; basin.receiveShadow = true;
+          const pool = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.25, 0.12, 16), waterMat);
+          pool.position.y = 0.68;
+          const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.48, 2.2, 12), mats.stoneWall);
+          spire.position.y = 1.4;
+          const bowl = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 0.4, 0.32, 14), mats.stoneWall);
+          bowl.position.y = 2.4;
+          g.add(basin, pool, spire, bowl);
+          this.scene.add(g);
+        } else if (d.type === 'awning') {
+          const aw = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.12, 2.4), mats[d.mat] || mats.awningRed);
+          aw.position.set(d.x, d.y, d.z);
+          aw.rotation.y = d.rotY || 0;
+          aw.rotation.x = 0.34;
+          aw.castShadow = true;
+          this.scene.add(aw);
+        } else if (d.type === 'clock') {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.16, 10, 24), goldMat);
+          ring.position.set(d.x, d.y, d.z);
+          const face = new THREE.Mesh(new THREE.CircleGeometry(1.4, 24), new THREE.MeshBasicMaterial({ color: 0xfef7e6 }));
+          face.position.set(d.x, d.y, d.z + 0.04);
+          const h1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.95, 0.06), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+          h1.position.set(d.x, d.y + 0.35, d.z + 0.08);
+          const h2 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.10, 0.06), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+          h2.position.set(d.x + 0.32, d.y, d.z + 0.08);
+          this.scene.add(ring, face, h1, h2);
+        } else if (d.type === 'dome') {
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(5.2, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), domeMat);
+          dome.position.set(d.x, d.y, d.z);
+          const finial = new THREE.Mesh(new THREE.ConeGeometry(0.32, 2.2, 10), goldMat);
+          finial.position.set(d.x, d.y + 5.9, d.z);
+          this.scene.add(dome, finial);
+        } else if (d.type === 'canal') {
+          const canal = new THREE.Mesh(new THREE.PlaneGeometry(d.w, d.d), waterMat);
+          canal.rotation.x = -Math.PI / 2;
+          canal.position.set(d.x, 0.03, d.z);
+          this.scene.add(canal);
+        } else if (d.type === 'arch') {
+          const arch = new THREE.Mesh(new THREE.BoxGeometry(d.w, 1.3, 1.8), mats.stoneWall);
+          arch.position.set(d.x, d.h, d.z);
+          arch.castShadow = true;
+          this.scene.add(arch);
+        }
+      }
+
+      // Build 3D Planted Spike Model (hidden until planted!)
+      const spGroup = new THREE.Group();
+      const spBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.22, 0.62, 8),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.25 })
+      );
+      spBody.position.y = 0.31;
+      const spCore = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.16, 0),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      spCore.position.y = 0.68;
+      const spRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.35, 0.45, 24),
+        new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+      );
+      spRing.rotation.x = -Math.PI / 2;
+      spRing.position.y = 0.06;
+      spGroup.add(spBody, spCore, spRing);
+      spGroup.visible = false;
+      this.scene.add(spGroup);
+      this.spike.mesh = spGroup;
+      this.spike.core = spCore;
+    }
+
+    // ========================================================================
+    // FIRST-PERSON 3D WEAPON VIEWMODEL + MUZZLE FLASH
+    // ========================================================================
+    _buildViewmodel() {
+      this.vmPivot = new THREE.Group();
+      this.vmPivot.position.set(0.24, -0.22, -0.44);
+      this.camera.add(this.vmPivot);
+
+      this.vmWeaponHolder = new THREE.Group();
+      this.vmPivot.add(this.vmWeaponHolder);
+
+      // Muzzle flash sprite
+      this.muzzleFlash = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.085, 0),
+        new THREE.MeshBasicMaterial({ color: 0xffe89e, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })
+      );
+      this.muzzleFlash.position.set(0, 0.04, -0.52);
+      this.vmPivot.add(this.muzzleFlash);
+      this._muzzleTimer = 0;
+
+      this._refreshViewmodel('classic');
+    }
+
+    _refreshViewmodel(weaponId) {
+      if (!this.vmWeaponHolder) return;
+      while (this.vmWeaponHolder.children.length) this.vmWeaponHolder.remove(this.vmWeaponHolder.children[0]);
+
+      const w = global.TBValoData.WEAPONS[weaponId] || global.TBValoData.WEAPONS.classic;
+      const bodyMat = new THREE.MeshStandardMaterial({ color: w.color || 0x263146, metalness: 0.75, roughness: 0.28 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.65, roughness: 0.35 });
+      const accMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.2 });
+      const gloveMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+
+      // Tactical right hand grip
+      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.085, 0.14), gloveMat);
+      hand.position.set(0, -0.09, 0.04);
+      this.vmWeaponHolder.add(hand);
+
+      if (this.jettKnivesActive) {
+        const bladeMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.75, metalness: 0.9, roughness: 0.1 });
+        for (let i = 0; i < Math.min(5, this.jettKnivesCount); i++) {
+          const kn = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.24, 4), bladeMat);
+          kn.rotation.x = -Math.PI / 2;
+          kn.position.set((i - 2) * 0.055, 0.03 + Math.abs(i - 2) * -0.015, -0.18);
+          this.vmWeaponHolder.add(kn);
+        }
+        return;
+      }
+
+      if (weaponId === 'knife') {
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.12, 8), darkMat);
+        handle.rotation.x = 0.4;
+        const blade = new THREE.Mesh(
+          new THREE.BoxGeometry(0.012, 0.042, 0.28),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.96, roughness: 0.12 })
+        );
+        blade.position.set(0, 0.03, -0.16);
+        blade.rotation.x = -0.18;
+        this.vmWeaponHolder.add(handle, blade);
+        return;
+      }
+
+      const isSidearm = w.cat === 'sidearm';
+      const isSniper = w.cat === 'sniper';
+      const isHeavy = w.cat === 'heavy';
+      const len = isSniper ? 0.72 : isHeavy ? 0.62 : isSidearm ? 0.26 : 0.50;
+      const bodyW = isHeavy ? 0.085 : isSidearm ? 0.044 : 0.062;
+      const bodyH = isHeavy ? 0.105 : isSidearm ? 0.058 : 0.082;
+
+      const rec = new THREE.Mesh(new THREE.BoxGeometry(bodyW, bodyH, len * 0.68), bodyMat);
+      rec.position.set(0, 0.02, -len * 0.18);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, len * 0.55, 10), darkMat);
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(0, 0.032, -len * 0.55);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(bodyW + 0.004, 0.014, len * 0.4), accMat);
+      trim.position.set(0, 0.045, -len * 0.18);
+      this.vmWeaponHolder.add(rec, barrel, trim);
+
+      if (!isSidearm) {
+        const mag = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.14, 0.065), darkMat);
+        mag.position.set(0, -0.075, -0.16);
+        mag.rotation.x = 0.24;
+        this.vmWeaponHolder.add(mag);
+      }
+      if (w.silenced) {
+        const sup = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.18, 10), darkMat);
+        sup.rotation.x = Math.PI / 2;
+        sup.position.set(0, 0.032, -len * 0.85);
+        this.vmWeaponHolder.add(sup);
+      }
+      if (isSniper) {
+        const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.24, 12), darkMat);
+        scope.rotation.x = Math.PI / 2;
+        scope.position.set(0, 0.088, -0.16);
+        this.vmWeaponHolder.add(scope);
+      }
+    }
+
+    // ========================================================================
+    // ACTORS SETUP (HUMANS + TACTICAL BOTS FOR 1V1 TO 5V5!)
+    // ========================================================================
+    _buildActorMesh(actor) {
+      const g = new THREE.Group();
+      const ag = global.TBValoData.AGENTS.find((a) => a.id === actor.agentId) || global.TBValoData.AGENTS[0];
+      const isEnemy = actor.side !== this.mySide;
+      const outlineHex = isEnemy ? 0xff4655 : 0x38bdf8;
+
+      const armorMat = new THREE.MeshStandardMaterial({ color: ag.color, roughness: 0.42, metalness: 0.25 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e2638, roughness: 0.5 });
+      const outlineMat = new THREE.MeshBasicMaterial({ color: outlineHex });
+
+      // Legs
+      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.78, 0.24), darkMat);
+      leftLeg.position.set(-0.15, 0.39, 0);
+      leftLeg.userData = { actorId: actor.id, part: 'leg' };
+      const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.78, 0.24), darkMat);
+      rightLeg.position.set(0.15, 0.39, 0);
+      rightLeg.userData = { actorId: actor.id, part: 'leg' };
+
+      // Torso (Body Hitbox)
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.68, 0.32), armorMat);
+      torso.position.set(0, 1.12, 0);
+      torso.castShadow = true;
+      torso.userData = { actorId: actor.id, part: 'body' };
+
+      // Team-colored Valorant shoulder glow chevron!
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.12, 0.35), outlineMat);
+      band.position.set(0, 1.38, 0);
+      band.userData = { actorId: actor.id, part: 'body' };
+
+      // Head (Headshot Hitbox!)
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.21, 14, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf2c9a0, roughness: 0.5 })
+      );
+      head.position.set(0, 1.67, 0);
+      head.castShadow = true;
+      head.userData = { actorId: actor.id, part: 'head' };
+
+      // Tactical Visor / Rim
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.16), outlineMat);
+      visor.position.set(0, 1.68, -0.14);
+      visor.userData = { actorId: actor.id, part: 'head' };
+
+      // Held 3D Rifle
+      const gun = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 0.68), darkMat);
+      gun.position.set(0.32, 1.24, -0.34);
+
+      g.add(leftLeg, rightLeg, torso, band, head, visor, gun);
+      g.userData = { leftLeg, rightLeg, torso, head, gun };
+      if (actor.id === this.myId) g.visible = false; // First-person view!
+      this.scene.add(g);
+      return g;
+    }
+
+    _setupActors(humanPlayers) {
+      this.actors.clear();
+      const agents = global.TBValoData.AGENTS;
+      const botNames = ['CYPHER', 'SOVA', 'REYNA', 'BREACH', 'VIPER', 'CHAMBER', 'KILLJOY', 'SKYE', 'GEKKO', 'CLOVE'];
+      let bIdx = 0;
+
+      // Distribute humans evenly across ATK & DEF (local player always starts ATK!)
+      const humans = humanPlayers && humanPlayers.length
+        ? [...humanPlayers]
+        : [{ id: this.myId, name: 'PILOTE', color: '#38BDF8' }];
+      humans.sort((a, b) => (a.id === this.myId ? -1 : b.id === this.myId ? 1 : 0));
+
+      const atkList = [];
+      const defList = [];
+      humans.forEach((h, i) => {
+        if (i % 2 === 0 && atkList.length < this.teamSize) atkList.push(h);
+        else if (defList.length < this.teamSize) defList.push(h);
+        else atkList.push(h);
+      });
+
+      const addActor = (id, name, side, isBot, agentId) => {
+        const act = {
+          id, name, side, isBot,
+          agentId: agentId || agents[Math.floor(Math.random() * agents.length)].id,
+          x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
+          yaw: 0, pitch: 0, onGround: true, crouching: false,
+          hp: 100, ap: 0, alive: true,
+          creds: 800, kills: 0, deaths: 0, ultPts: 0,
+          primary: null, sidearm: 'classic', activeSlot: 2,
+          ammo: { classic: 12 }, reserve: { classic: 36 },
+          charges: { c: 0, q: 0, e: 1 },
+          slowTimer: 0, blindTimer: 0,
+          // Bot AI state
+          lane: ['A', 'MID', 'B'][Math.floor(Math.random() * 3)],
+          wpIdx: 0,
+          botFireCd: 0,
+          botStrafeDir: 1,
+          botStrafeTimer: 0,
+          mesh: null
+        };
+        this.actors.set(id, act);
+      };
+
+      atkList.forEach((h, i) => addActor(h.id, h.name, 'ATK', false, agents[i % agents.length].id));
+      defList.forEach((h, i) => addActor(h.id, h.name, 'DEF', false, agents[(i + 2) % agents.length].id));
+
+      while (atkList.length < this.teamSize) {
+        const id = `bot_atk_${bIdx}`;
+        const nm = `BOT ${botNames[bIdx % botNames.length]}`;
+        atkList.push({ id });
+        addActor(id, nm, 'ATK', true, agents[bIdx % agents.length].id);
+        bIdx++;
+      }
+      while (defList.length < this.teamSize) {
+        const id = `bot_def_${bIdx}`;
+        const nm = `BOT ${botNames[bIdx % botNames.length]}`;
+        defList.push({ id });
+        addActor(id, nm, 'DEF', true, agents[(bIdx + 1) % agents.length].id);
+        bIdx++;
+      }
+
+      const me = this.actors.get(this.myId);
+      this.mySide = me ? me.side : 'ATK';
+      for (const act of this.actors.values()) {
+        act.mesh = this._buildActorMesh(act);
+      }
+    }
+
+    // ========================================================================
+    // AGENT SELECT SCREEN
+    // ========================================================================
+    _showAgentSelect() {
+      this.phase = 'AGENT_SELECT';
+      const ov = document.getElementById('valo-agent-overlay');
+      const grid = document.getElementById('valo-agent-grid');
+      const prev = document.getElementById('valo-agent-preview');
+      if (!ov || !grid) return;
+
+      let chosen = 'jett';
+      const renderPreview = () => {
+        const ag = global.TBValoData.AGENTS.find((a) => a.id === chosen) || global.TBValoData.AGENTS[0];
+        grid.querySelectorAll('.valo-agent-tile').forEach((t) => t.classList.toggle('active', t.dataset.ag === chosen));
+        if (prev) {
+          prev.innerHTML = `
+            <div class="valo-ag-head">
+              <span class="valo-ag-big-ico" style="border-color:${ag.color}">${ag.icon}</span>
+              <div>
+                <div class="valo-ag-role" style="color:${ag.color}">${ag.role}</div>
+                <div class="valo-ag-name">${ag.name}</div>
+                <div class="valo-ag-desc">${ag.desc}</div>
+              </div>
+            </div>
+            <div class="valo-ag-skills">
+              ${['c', 'q', 'e', 'x'].map((k) => {
+                const sk = ag.skills[k];
+                const keyLbl = k === 'q' ? 'A/Q' : k.toUpperCase();
+                return `<div class="valo-ag-skill">
+                  <div class="valo-sk-key">${keyLbl}</div>
+                  <div><strong>${sk.icon} ${sk.name}</strong><div class="valo-sk-d">${sk.desc}</div></div>
+                </div>`;
+              }).join('')}
+            </div>
+          `;
+        }
+      };
+
+      grid.innerHTML = global.TBValoData.AGENTS.map(
+        (ag) => `<button type="button" class="valo-agent-tile" data-ag="${ag.id}" style="--ag-col:${ag.color}">
+          <span class="valo-ag-ico">${ag.icon}</span>
+          <span class="valo-ag-lbl">${ag.name}</span>
+          <span class="valo-ag-r">${ag.role}</span>
+        </button>`
+      ).join('');
+      grid.querySelectorAll('.valo-agent-tile').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (this.sound) this.sound.playClick();
+          chosen = btn.dataset.ag;
+          renderPreview();
+        });
+      });
+      renderPreview();
+
+      document.getElementById('btn-valo-lock-agent')?.addEventListener('click', () => {
+        const me = this.actors.get(this.myId);
+        if (me) me.agentId = chosen;
+        ov.classList.add('hidden');
+        this._emitNet({ kind: 'AGENT', agentId: chosen });
+        if (this.isHost) this._startRound(1);
+        else if (this.roundNum === 0) this._startRound(1);
+        this._requestPointerLock();
+      }, { once: true });
+    }
+
+    // ========================================================================
+    // ROUND LIFECYCLE (SWIFTPLAY / VÉLOCITÉ: FIRST TO 5, HALFTIME AT ROUND 4!)
+    // ========================================================================
+    _startRound(num) {
+      this.roundNum = num;
+      this.phase = 'BUY';
+      this.phaseTimer = global.TBValoData.SWIFTPLAY_RULES.buyPhaseSec;
+      this._multiKill = 0;
+      this.activeSatchel = null;
+      this.phoenixAnchor = null;
+      this.phoenixUltTimer = 0;
+      this.jettKnivesActive = false;
+      this.jettKnivesCount = 0;
+      this.adsActive = false;
+      this.plantHold = 0;
+      this.defuseHold = 0;
+
+      // Halftime Side Swap after Round 4!
+      const rules = global.TBValoData.SWIFTPLAY_RULES;
+      if (num === rules.halftimeAfter + 1 && !this.swapped) {
+        this.swapped = true;
+        const tmp = this.atkScore;
+        this.atkScore = this.defScore;
+        this.defScore = tmp;
+        for (const act of this.actors.values()) {
+          act.side = act.side === 'ATK' ? 'DEF' : 'ATK';
+          act.primary = null;
+          act.sidearm = 'classic';
+          act.activeSlot = 2;
+          act.ap = 0;
+        }
+        const me = this.actors.get(this.myId);
+        this.mySide = me ? me.side : 'DEF';
+        // Rebuild team-colored enemy/ally outlines!
+        for (const act of this.actors.values()) {
+          if (act.mesh) this.scene.remove(act.mesh);
+          act.mesh = this._buildActorMesh(act);
+        }
+      }
+
+      // Clear round temporary abilities
+      this._clearDynamicWorld();
+
+      // Show Buy Barriers!
+      for (const b of this.buyBarrierMeshes) b.mesh.visible = true;
+
+      // Swiftplay Base Economy per half-round (800 -> 2400 -> 4250 -> 4250!)
+      const halfIdx = this.swapped ? num - rules.halftimeAfter - 1 : num - 1;
+      const baseCreds = rules.baseCredsByHalfRound[Math.min(halfIdx, rules.baseCredsByHalfRound.length - 1)] || 4250;
+
+      let atkIdx = 0, defIdx = 0;
+      const lanes = ['A', 'MID', 'B'];
+      let spikeHolder = null;
+
+      for (const act of this.actors.values()) {
+        const spList = act.side === 'ATK' ? this.mapDef.atkSpawns : this.mapDef.defSpawns;
+        const idx = act.side === 'ATK' ? atkIdx++ : defIdx++;
+        const sp = spList[idx % spList.length];
+        act.x = sp[0]; act.y = sp[1]; act.z = sp[2];
+        act.vx = 0; act.vy = 0; act.vz = 0;
+        act.yaw = act.side === 'ATK' ? 0 : Math.PI;
+        act.pitch = 0;
+        act.hp = 100;
+        act.alive = true;
+        act.slowTimer = 0;
+        act.blindTimer = 0;
+        act.creds = Math.min(rules.maxCreds, halfIdx === 0 ? 800 : Math.max(baseCreds, act.creds + baseCreds * 0.45));
+        act.creds = Math.round(act.creds / 50) * 50;
+
+        // Refill agent signature & starter abilities
+        const ag = global.TBValoData.AGENTS.find((a) => a.id === act.agentId) || global.TBValoData.AGENTS[0];
+        act.charges = {
+          c: Math.max(act.charges.c || 0, ag.skills.c.start || 1),
+          q: Math.max(act.charges.q || 0, ag.skills.q.start || 1),
+          e: ag.skills.e.max || 1
+        };
+
+        // Refill magazines cleanly
+        const wSide = global.TBValoData.WEAPONS[act.sidearm || 'classic'];
+        act.ammo[act.sidearm] = wSide.mag;
+        act.reserve[act.sidearm] = wSide.reserve;
+        if (act.primary) {
+          const wPrim = global.TBValoData.WEAPONS[act.primary];
+          act.ammo[act.primary] = wPrim.mag;
+          act.reserve[act.primary] = wPrim.reserve;
+          act.activeSlot = 1;
+        } else {
+          act.activeSlot = 2;
+        }
+
+        // Smart Bot Auto-Buy & Lane Assignment!
+        if (act.isBot) {
+          act.lane = lanes[idx % lanes.length];
+          act.wpIdx = 0;
+          this._botAutoBuy(act);
+        }
+
+        if (act.side === 'ATK' && (!spikeHolder || act.id === this.myId)) {
+          spikeHolder = act.id;
+        }
+        if (act.mesh) {
+          act.mesh.visible = act.id !== this.myId;
+          act.mesh.position.set(act.x, act.y, act.z);
+          act.mesh.rotation.y = act.yaw;
+        }
+      }
+
+      // Reset Spike
+      this.spike.state = 'CARRIED';
+      this.spike.carrierId = spikeHolder;
+      this.spike.siteId = null;
+      this.spike.timer = rules.spikeTimerSec;
+      this.spike.defuseProgress = 0;
+      this.spike.halfDefused = false;
+      this.spike.beepAccum = 0;
+      if (this.spike.mesh) this.spike.mesh.visible = false;
+
+      const me = this.actors.get(this.myId);
+      if (me) this._refreshViewmodel(this._getActiveWeaponId(me));
+
+      const sideLabel = this.mySide === 'ATK' ? 'ATTAQUANTS — POSEZ LE SPIKE' : 'DÉFENSEURS — PROTÉGEZ LES SITES';
+      const title = num === rules.halftimeAfter + 1 ? 'CHANGEMENT DE CÔTÉ !' : `MANCHE ${num} — PHASE D'ACHAT`;
+      this._showBanner(sideLabel, title, 2.8);
+      if (this.sfx) this.sfx.playRoundStart();
+      if (this.isHost) {
+        this._emitNet({ kind: 'ROUND_START', num, atkScore: this.atkScore, defScore: this.defScore });
+      }
+      this._updateHUD(true);
+    }
+
+    _botAutoBuy(bot) {
+      if (bot.creds >= 3900) {
+        bot.primary = Math.random() < 0.55 ? 'vandal' : 'phantom';
+        bot.ap = 50;
+        bot.creds -= 3900;
+      } else if (bot.creds >= 2600) {
+        bot.primary = 'spectre';
+        bot.ap = 50;
+        bot.creds -= 2600;
+      } else if (bot.creds >= 1200) {
+        bot.primary = 'stinger';
+        bot.ap = 25;
+        bot.creds -= 1500;
+      } else if (bot.creds >= 500) {
+        bot.sidearm = 'ghost';
+        bot.ap = 25;
+        bot.creds = Math.max(0, bot.creds - 800);
+      }
+      if (bot.primary) {
+        const wp = global.TBValoData.WEAPONS[bot.primary];
+        bot.ammo[bot.primary] = wp.mag;
+        bot.reserve[bot.primary] = wp.reserve;
+        bot.activeSlot = 1;
+      }
+    }
+
+    _clearDynamicWorld() {
+      for (const iw of this.iceWalls) this.scene.remove(iw.mesh);
+      for (const sm of this.smokes) this.scene.remove(sm.mesh);
+      for (const zn of this.zones) this.scene.remove(zn.mesh);
+      for (const pr of this.projectiles) this.scene.remove(pr.mesh);
+      for (const tr of this.tracers) this.scene.remove(tr.mesh);
+      for (const ex of this.explosions) this.scene.remove(ex.mesh);
+      this.iceWalls = [];
+      this.smokes = [];
+      this.zones = [];
+      this.projectiles = [];
+      this.tracers = [];
+      this.explosions = [];
+    }
+
+    _endRound(winnerSide, reason) {
+      if (this.phase === 'ROUND_END' || this.phase === 'MATCH_END') return;
+      this.phase = 'ROUND_END';
+      this.phaseTimer = global.TBValoData.SWIFTPLAY_RULES.roundEndSec;
+
+      if (winnerSide === 'ATK') this.atkScore += 1;
+      else this.defScore += 1;
+
+      for (const act of this.actors.values()) {
+        if (act.side === winnerSide) {
+          act.creds = Math.min(global.TBValoData.SWIFTPLAY_RULES.maxCreds, act.creds + global.TBValoData.SWIFTPLAY_RULES.winBonus);
+        }
+        act.ultPts = Math.min(6, act.ultPts + 1);
+      }
+
+      const iWon = winnerSide === this.mySide;
+      this._showBanner(reason, iWon ? 'MANCHE REMPORTÉE !' : 'MANCHE PERDUE', 3.6);
+      if (this.sfx) this.sfx.playKill(iWon ? 4 : 1);
+      if (this.isHost) {
+        this._emitNet({ kind: 'ROUND_END', winnerSide, reason, atkScore: this.atkScore, defScore: this.defScore });
+      }
+      this._updateHUD(true);
+
+      const need = global.TBValoData.SWIFTPLAY_RULES.roundsToWin;
+      if (this.atkScore >= need || this.defScore >= need) {
+        this.phase = 'MATCH_END';
+        this.phaseTimer = 4.2;
+        const matchWinSide = this.atkScore >= need ? 'ATK' : 'DEF';
+        const playerWon = matchWinSide === this.mySide;
+        this._showBanner(
+          `SCORE FINAL ${this.atkScore} - ${this.defScore}`,
+          playerWon ? 'VICTOIRE !' : 'DÉFAITE',
+          4.2
+        );
+        setTimeout(() => {
+          if (!this.running) return;
+          try { if (document.pointerLockElement) document.exitPointerLock(); } catch {}
+          if (this.onMatchEnd) {
+            const summary = Array.from(this.actors.values())
+              .map((a) => ({
+                id: a.id,
+                name: a.name,
+                side: a.side,
+                kills: a.kills,
+                deaths: a.deaths,
+                won: a.side === matchWinSide,
+                score: a.kills * 650 + (a.side === matchWinSide ? 2500 : 800)
+              }))
+              .sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+            this.onMatchEnd({ winnerSide: matchWinSide, atkScore: this.atkScore, defScore: this.defScore, playerWon, summary });
+          }
+        }, 4000);
+      }
+    }
+
+    // ========================================================================
+    // INPUTS (AZERTY ZQSD + QWERTY WASD + MOUSE + SHOP + ABILITIES)
+    // ========================================================================
+    _bindInputs() {
+      this._onKeyDown = (e) => {
+        if (!this.running || this.phase === 'AGENT_SELECT') return;
+        this.keys.add(e.code);
+
+        if (e.code === 'KeyB') {
+          e.preventDefault();
+          this._toggleShop(!this.shopOpen);
+          return;
+        }
+        if (e.code === 'Tab') {
+          e.preventDefault();
+          this.scoreboardOpen = true;
+          this._renderTabBoard();
+          return;
+        }
+        if (e.code === 'Escape') {
+          if (this.shopOpen) { this._toggleShop(false); return; }
+          this._toggleMenu(!this.menuOpen);
+          return;
+        }
+        if (this.shopOpen || this.menuOpen) return;
+
+        const me = this.actors.get(this.myId);
+        if (!me || !me.alive) return;
+
+        if (e.code === 'Digit1' && me.primary) this._switchSlot(1);
+        else if (e.code === 'Digit2') this._switchSlot(2);
+        else if (e.code === 'Digit3') this._switchSlot(3);
+        else if (e.code === 'Digit4' && this.spike.state === 'CARRIED' && this.spike.carrierId === this.myId) {
+          this._switchSlot(4);
+        } else if (e.code === 'KeyR') this._startReload();
+        else if (e.code === 'KeyC') this._castAbility('c');
+        else if (e.code === 'KeyQ') this._castAbility('q');
+        else if (e.code === 'KeyE') {
+          // If standing on site with Spike or near planted Spike, E holds plant/defuse; otherwise casts Signature E!
+          if (!this._canPlantOrDefuse(me)) this._castAbility('e');
+        } else if (e.code === 'KeyX') this._castAbility('x');
+      };
+
+      this._onKeyUp = (e) => {
+        this.keys.delete(e.code);
+        if (e.code === 'Tab') {
+          this.scoreboardOpen = false;
+          document.getElementById('valo-tab-board')?.classList.add('hidden');
+        }
+      };
+
+      this._onMouseMove = (e) => {
+        if (!this.running || !this.pointerLocked || this.shopOpen || this.menuOpen) return;
+        const me = this.actors.get(this.myId);
+        if (!me || !me.alive) return;
+        const zoomMult = this.adsActive ? 0.55 : 1.0;
+        me.yaw -= e.movementX * this.sensitivity * zoomMult;
+        me.pitch = clamp(me.pitch - e.movementY * this.sensitivity * zoomMult, -1.42, 1.42);
+      };
+
+      this._onMouseUp = (e) => {
+        if (e.button === 0) this.mouseDown = false;
+        if (e.button === 2) this._handleRightClick(false);
+      };
+
+      this._onWheel = (e) => {
+        if (!this.running || !this.pointerLocked) return;
+        const me = this.actors.get(this.myId);
+        if (!me || !me.alive) return;
+        const slots = [me.primary ? 1 : null, 2, 3].filter(Boolean);
+        const cur = slots.indexOf(me.activeSlot);
+        const next = slots[(cur + (e.deltaY > 0 ? 1 : -1) + slots.length) % slots.length];
+        this._switchSlot(next);
+      };
+
+      this._onPointerLockChange = () => {
+        this.pointerLocked = Boolean(document.pointerLockElement && this.renderer && document.pointerLockElement === this.renderer.domElement);
+        document.getElementById('valo-lock-hint')?.classList.toggle('hidden', this.pointerLocked || this.shopOpen || this.menuOpen || this.phase === 'AGENT_SELECT');
+        if (!this.pointerLocked) {
+          this.mouseDown = false;
+          this.adsActive = false;
+        }
+      };
+
+      window.addEventListener('keydown', this._onKeyDown);
+      window.addEventListener('keyup', this._onKeyUp);
+      window.addEventListener('mousemove', this._onMouseMove);
+      window.addEventListener('mouseup', this._onMouseUp);
+      window.addEventListener('wheel', this._onWheel, { passive: true });
+      document.addEventListener('pointerlockchange', this._onPointerLockChange);
+    }
+
+    _unbindInputs() {
+      window.removeEventListener('keydown', this._onKeyDown);
+      window.removeEventListener('keyup', this._onKeyUp);
+      window.removeEventListener('mousemove', this._onMouseMove);
+      window.removeEventListener('mouseup', this._onMouseUp);
+      window.removeEventListener('wheel', this._onWheel);
+      window.removeEventListener('resize', this._onResize);
+      document.removeEventListener('pointerlockchange', this._onPointerLockChange);
+    }
+
+    _requestPointerLock() {
+      try {
+        if (this.renderer && this.renderer.domElement && this.renderer.domElement.requestPointerLock) {
+          this.renderer.domElement.requestPointerLock();
+        }
+      } catch {}
+    }
+
+    _toggleShop(open) {
+      if (open && this.phase !== 'BUY') {
+        this._showBanner('BOUTIQUE FERMÉE', 'ACHATS UNIQUEMENT EN PHASE D\'ACHAT', 1.4);
+        return;
+      }
+      this.shopOpen = Boolean(open);
+      document.getElementById('valo-shop-overlay')?.classList.toggle('hidden', !this.shopOpen);
+      if (this.shopOpen) {
+        this.menuOpen = false;
+        document.getElementById('valo-menu-overlay')?.classList.add('hidden');
+        try { if (document.pointerLockElement) document.exitPointerLock(); } catch {}
+        this._renderShop();
+      } else {
+        this._requestPointerLock();
+      }
+    }
+
+    _toggleMenu(open) {
+      this.menuOpen = Boolean(open);
+      document.getElementById('valo-menu-overlay')?.classList.toggle('hidden', !this.menuOpen);
+      if (this.menuOpen) {
+        this.shopOpen = false;
+        document.getElementById('valo-shop-overlay')?.classList.add('hidden');
+        try { if (document.pointerLockElement) document.exitPointerLock(); } catch {}
+      }
+    }
+
+    // ========================================================================
+    // VALORANT BUY MENU [B]
+    // ========================================================================
+    _renderShop() {
+      const me = this.actors.get(this.myId);
+      const grid = document.getElementById('valo-shop-grid');
+      const crEl = document.getElementById('valo-shop-creds-val');
+      if (!me || !grid) return;
+      if (crEl) crEl.textContent = String(me.creds);
+
+      const W = global.TBValoData.WEAPONS;
+      const ag = global.TBValoData.AGENTS.find((a) => a.id === me.agentId) || global.TBValoData.AGENTS[0];
+      const makeWepBtn = (id) => {
+        const w = W[id];
+        const owned = me.primary === id || me.sidearm === id;
+        const canAfford = me.creds >= w.cost;
+        return `<button type="button" class="valo-shop-item ${owned ? 'owned' : ''} ${!canAfford && !owned ? 'poor' : ''}" data-buy-wep="${id}">
+          <div class="vsi-top"><strong>${w.name}</strong><span>${w.cost === 0 ? 'GRATUIT' : `¤ ${w.cost}`}</span></div>
+          <div class="vsi-stats">Tête ${w.dmgHead} • Corps ${w.dmgBody} • ${w.mag} balles</div>
+        </button>`;
+      };
+
+      grid.innerHTML = `
+        <div class="valo-shop-col">
+          <div class="valo-shop-cat">ARMES DE POING</div>
+          ${['classic', 'ghost', 'sheriff'].map(makeWepBtn).join('')}
+          <div class="valo-shop-cat" style="margin-top:10px">PM &amp; FUSILS À POMPE</div>
+          ${['stinger', 'spectre', 'bucky', 'judge'].map(makeWepBtn).join('')}
+        </div>
+        <div class="valo-shop-col">
+          <div class="valo-shop-cat">FUSILS D'ASSAUT</div>
+          ${['bulldog', 'guardian', 'phantom', 'vandal'].map(makeWepBtn).join('')}
+          <div class="valo-shop-cat" style="margin-top:10px">SNIPERS &amp; LOURDES</div>
+          ${['marshal', 'operator', 'ares', 'odin'].map(makeWepBtn).join('')}
+        </div>
+        <div class="valo-shop-col">
+          <div class="valo-shop-cat">BOUCLIERS</div>
+          ${global.TBValoData.SHIELDS.map((sh) => {
+            const owned = me.ap >= sh.ap;
+            const can = me.creds >= sh.cost && !owned;
+            return `<button type="button" class="valo-shop-item ${owned ? 'owned' : ''} ${!can && !owned ? 'poor' : ''}" data-buy-shield="${sh.id}">
+              <div class="vsi-top"><strong>🛡️ ${sh.name} (+${sh.ap} AP)</strong><span>¤ ${sh.cost}</span></div>
+              <div class="vsi-stats">Absorbe 66% des dégâts subis</div>
+            </button>`;
+          }).join('')}
+          <div class="valo-shop-cat" style="margin-top:10px">COMPÉTENCES (${ag.name})</div>
+          ${['c', 'q'].map((k) => {
+            const sk = ag.skills[k];
+            const cur = me.charges[k] || 0;
+            const full = cur >= sk.max;
+            const can = !full && me.creds >= sk.cost;
+            return `<button type="button" class="valo-shop-item ${full ? 'owned' : ''} ${!can && !full ? 'poor' : ''}" data-buy-skill="${k}">
+              <div class="vsi-top"><strong>${sk.icon} ${sk.name} [${k.toUpperCase()}] (${cur}/${sk.max})</strong><span>¤ ${sk.cost}</span></div>
+              <div class="vsi-stats">${sk.desc}</div>
+            </button>`;
+          }).join('')}
+        </div>
+      `;
+
+      grid.querySelectorAll('[data-buy-wep]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const id = b.dataset.buyWep;
+          const w = W[id];
+          if (!w || me.creds < w.cost || me.primary === id || me.sidearm === id) return;
+          me.creds -= w.cost;
+          if (w.slot === 1) { me.primary = id; me.activeSlot = 1; }
+          else { me.sidearm = id; me.activeSlot = 2; }
+          me.ammo[id] = w.mag;
+          me.reserve[id] = w.reserve;
+          this.jettKnivesActive = false;
+          this._refreshViewmodel(id);
+          if (this.sound) this.sound.playClick();
+          this._renderShop();
+          this._updateHUD(true);
+        });
+      });
+
+      grid.querySelectorAll('[data-buy-shield]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const sh = global.TBValoData.SHIELDS.find((x) => x.id === b.dataset.buyShield);
+          if (!sh || me.creds < sh.cost || me.ap >= sh.ap) return;
+          me.creds -= sh.cost;
+          me.ap = sh.ap;
+          if (this.sound) this.sound.playClick();
+          this._renderShop();
+          this._updateHUD(true);
+        });
+      });
+
+      grid.querySelectorAll('[data-buy-skill]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const k = b.dataset.buySkill;
+          const sk = ag.skills[k];
+          if (!sk || (me.charges[k] || 0) >= sk.max || me.creds < sk.cost) return;
+          me.creds -= sk.cost;
+          me.charges[k] = (me.charges[k] || 0) + 1;
+          if (this.sound) this.sound.playClick();
+          this._renderShop();
+          this._updateHUD(true);
+        });
+      });
+    }
+
+    // ========================================================================
+    // WEAPONS, SHOOTING, RECOIL, HITBOXES & TRACERS
+    // ========================================================================
+    _getActiveWeaponId(actor) {
+      if (actor.activeSlot === 1 && actor.primary) return actor.primary;
+      if (actor.activeSlot === 3) return 'knife';
+      return actor.sidearm || 'classic';
+    }
+
+    _switchSlot(slot) {
+      const me = this.actors.get(this.myId);
+      if (!me) return;
+      this.jettKnivesActive = false;
+      this.reloadTimer = 0;
+      this.adsActive = false;
+      me.activeSlot = slot;
+      this._refreshViewmodel(this._getActiveWeaponId(me));
+      this._updateHUD(true);
+    }
+
+    _handleRightClick(down) {
+      const me = this.actors.get(this.myId);
+      if (!me || !me.alive) return;
+      const wId = this._getActiveWeaponId(me);
+      const w = global.TBValoData.WEAPONS[wId];
+      if (down && w && w.burstAlt) {
+        this._tryFire(true);
+        return;
+      }
+      if (w && w.zoom > 1.0) {
+        this.adsActive = down;
+      } else {
+        this.adsActive = false;
+      }
+    }
+
+    _startReload() {
+      const me = this.actors.get(this.myId);
+      if (!me || !me.alive || this.reloadTimer > 0 || this.jettKnivesActive) return;
+      const wId = this._getActiveWeaponId(me);
+      const w = global.TBValoData.WEAPONS[wId];
+      if (!w || w.reloadSec <= 0) return;
+      if ((me.ammo[wId] || 0) >= w.mag || (me.reserve[wId] || 0) <= 0) return;
+      this.reloadTimer = w.reloadSec;
+      this.adsActive = false;
+    }
+
+    _tryFire(isBurstAlt = false) {
+      if (this.fireCooldown > 0 || this.reloadTimer > 0) return;
+      const me = this.actors.get(this.myId);
+      if (!me || !me.alive) return;
+
+      // Jett Blade Storm Knives!
+      if (this.jettKnivesActive && this.jettKnivesCount > 0) {
+        this.jettKnivesCount -= 1;
+        this.fireCooldown = 0.22;
+        this._fireHitscan(me, {
+          id: 'knife', dmgHead: 150, dmgBody: 50, dmgLeg: 50, range: 140, spread: 0.0005, pellets: 1
+        }, 0x38bdf8);
+        if (this.sfx) this.sfx.playAbility('dash');
+        if (this.jettKnivesCount <= 0) {
+          this.jettKnivesActive = false;
+          this._refreshViewmodel(this._getActiveWeaponId(me));
+        } else {
+          this._refreshViewmodel('knife');
+        }
+        return;
+      }
+
+      const wId = this._getActiveWeaponId(me);
+      const w = global.TBValoData.WEAPONS[wId];
+      if (!w) return;
+
+      if (w.id !== 'knife') {
+        const mag = me.ammo[wId] || 0;
+        if (mag <= 0) { this._startReload(); return; }
+        const take = isBurstAlt ? Math.min(3, mag) : 1;
+        me.ammo[wId] = mag - take;
+        if (me.ammo[wId] <= 0 && (me.reserve[wId] || 0) > 0) this._startReload();
+
+        this.fireCooldown = isBurstAlt ? 0.38 : 60 / w.rpm;
+        const speed = Math.hypot(me.vx, me.vz);
+        const moveSpread = speed > 3.2 ? 0.038 : speed > 1.2 ? 0.012 : 0;
+        const jumpSpread = !me.onGround ? 0.075 : 0;
+        const adsMult = this.adsActive ? 0.55 : 1.0;
+
+        const shots = isBurstAlt ? take : w.pellets;
+        for (let s = 0; s < shots; s++) {
+          const sp = (w.spread * adsMult) + moveSpread + jumpSpread + (isBurstAlt ? 0.022 : 0) + this.recoilPitch * 0.25;
+          this._fireHitscan(me, { ...w, spread: sp }, 0xffe49e);
+        }
+
+        // Authentic vertical + slight horizontal recoil kick
+        this.recoilPitch = Math.min(0.18, this.recoilPitch + w.recoil * (this.adsActive ? 0.72 : 1.0));
+        this.recoilYaw += (Math.random() - 0.5) * w.recoil * 0.45;
+        this._muzzleTimer = 0.055;
+        if (this.sfx) this.sfx.playGunshot(wId, 0);
+        this._emitNet({ kind: 'FIRE', weaponId: wId, x: me.x, y: me.y + EYE_H, z: me.z, yaw: me.yaw, pitch: me.pitch });
+      } else {
+        this.fireCooldown = 0.48;
+        this._fireHitscan(me, w, 0x7dd3fc);
+        if (this.sfx) this.sfx.playGunshot('knife', 0);
+      }
+      this._updateHUD(true);
+    }
+
+    _fireHitscan(shooter, w, tracerHex = 0xffe49e) {
+      const origin = new THREE.Vector3(shooter.x, shooter.y + (shooter.crouching ? CROUCH_H : EYE_H), shooter.z);
+      const dir = new THREE.Vector3(0, 0, -1);
+      const eul = new THREE.Euler(shooter.pitch + (shooter.id === this.myId ? this.recoilPitch : 0), shooter.yaw, 0, 'YXZ');
+      dir.applyEuler(eul);
+      if (w.spread > 0) {
+        dir.x += (Math.random() - 0.5) * w.spread * 2;
+        dir.y += (Math.random() - 0.5) * w.spread * 2;
+        dir.z += (Math.random() - 0.5) * w.spread * 2;
+        dir.normalize();
+      }
+
+      this._ray.set(origin, dir);
+      this._ray.far = w.range || 140;
+
+      // Collect hittable meshes: world solids, Sage breakable ice walls, enemy actor hitboxes!
+      const targets = [];
+      for (const sb of this.solidBoxes) targets.push(sb.mesh);
+      for (const iw of this.iceWalls) if (iw.hp > 0) targets.push(iw.mesh);
+      if (this.phase === 'BUY') {
+        for (const bb of this.buyBarrierMeshes) targets.push(bb.mesh);
+      }
+      for (const act of this.actors.values()) {
+        if (!act.alive || act.id === shooter.id || act.side === shooter.side || !act.mesh) continue;
+        targets.push(act.mesh);
+      }
+
+      const hits = this._ray.intersectObjects(targets, true);
+      let endPt = origin.clone().addScaledVector(dir, Math.min(w.range || 100, 90));
+
+      if (hits.length > 0) {
+        const hit = hits[0];
+        endPt = hit.point;
+        const ud = hit.object.userData || {};
+
+        if (ud.iceWall) {
+          // Damage Sage's breakable 3D Ice Wall!
+          ud.iceWall.hp -= w.dmgBody || 35;
+          if (ud.iceWall.hp <= 0) {
+            this.scene.remove(ud.iceWall.mesh);
+            if (this.sfx) this.sfx.playAbility('ice');
+          }
+        } else if (ud.actorId) {
+          const victim = this.actors.get(ud.actorId);
+          if (victim && victim.alive) {
+            const isHS = ud.part === 'head';
+            const dmg = isHS ? w.dmgHead : ud.part === 'leg' ? w.dmgLeg : w.dmgBody;
+            this._applyDamage(shooter, victim, dmg, isHS, w.name || w.id);
+          }
+        }
+      }
+
+      if (w.id !== 'knife') {
+        this._spawnTracer(origin.clone().addScaledVector(dir, 0.5), endPt, tracerHex);
+      }
+    }
+
+    _applyDamage(attacker, victim, rawDmg, isHS, weaponName) {
+      if (!victim || !victim.alive || this.phase === 'BUY') return;
+
+      // Exact Valorant Shield absorption: 66% absorbed by Shield AP, 34% to HP!
+      let hpDmg = rawDmg;
+      if (victim.ap > 0) {
+        const absorb = Math.min(victim.ap, Math.round(rawDmg * 0.66));
+        victim.ap -= absorb;
+        hpDmg = Math.max(1, rawDmg - absorb);
+      }
+      victim.hp = Math.max(0, victim.hp - hpDmg);
+
+      if (attacker && attacker.id === this.myId) {
+        this.hitmarkerTimer = 0.16;
+        this.hitmarkerHS = isHS;
+        if (this.sfx) this.sfx.playHit(isHS);
+      }
+      if (victim.id === this.myId) {
+        this.damageAlpha = Math.min(0.75, this.damageAlpha + 0.42);
+      }
+
+      if (victim.hp <= 0) {
+        // Phoenix Ult "Run It Back" Rebirth Check!
+        if (victim.id === this.myId && this.phoenixAnchor && this.phoenixUltTimer > 0) {
+          victim.hp = 100;
+          victim.x = this.phoenixAnchor.x;
+          victim.y = this.phoenixAnchor.y;
+          victim.z = this.phoenixAnchor.z;
+          this.phoenixAnchor = null;
+          this.phoenixUltTimer = 0;
+          this._showBanner('PHOENIX ULTIME', 'REVENU À LA VIE !', 1.8);
+          if (this.sfx) this.sfx.playAbility('heal');
+          return;
+        }
+
+        victim.alive = false;
+        victim.deaths += 1;
+        if (victim.mesh) victim.mesh.visible = false;
+
+        // Drop Spike if carrier died!
+        if (this.spike.state === 'CARRIED' && this.spike.carrierId === victim.id) {
+          this.spike.state = 'DROPPED';
+          this.spike.carrierId = null;
+          this.spike.x = victim.x; this.spike.y = victim.y; this.spike.z = victim.z;
+          if (this.spike.mesh) {
+            this.spike.mesh.position.set(victim.x, victim.y, victim.z);
+            this.spike.mesh.visible = true;
+          }
+        }
+
+        if (attacker) {
+          attacker.kills += 1;
+          attacker.creds = Math.min(global.TBValoData.SWIFTPLAY_RULES.maxCreds, attacker.creds + global.TBValoData.SWIFTPLAY_RULES.killBonus);
+          attacker.ultPts = Math.min(6, attacker.ultPts + 1);
+          if (attacker.id === this.myId) {
+            this._multiKill += 1;
+            if (this.sfx) this.sfx.playKill(this._multiKill);
+            if (this.jettKnivesActive) {
+              this.jettKnivesCount = 5;
+              this._refreshViewmodel('knife');
+            }
+          }
+        }
+
+        this._pushKillFeed(attacker ? attacker.name : 'ZONE', victim.name, weaponName, isHS, attacker && attacker.side === this.mySide);
+        this._checkRoundWinByElimination();
+      }
+      this._updateHUD(true);
+    }
+
+    _checkRoundWinByElimination() {
+      if (this.phase !== 'LIVE') return;
+      let atkAlive = 0, defAlive = 0;
+      for (const a of this.actors.values()) {
+        if (!a.alive) continue;
+        if (a.side === 'ATK') atkAlive++;
+        else defAlive++;
+      }
+      if (defAlive === 0) {
+        this._endRound('ATK', 'DÉFENSEURS ÉLIMINÉS');
+      } else if (atkAlive === 0 && this.spike.state !== 'PLANTED') {
+        this._endRound('DEF', 'ATTAQUANTS ÉLIMINÉS');
+      }
+    }
+
+    // ========================================================================
+    // 20 FULL 3D TACTICAL ABILITIES (JETT / RAZE / OMEN / PHOENIX / SAGE)
+    // ========================================================================
+    _castAbility(slot) {
+      const me = this.actors.get(this.myId);
+      if (!me || !me.alive) return;
+      const ag = global.TBValoData.AGENTS.find((a) => a.id === me.agentId) || global.TBValoData.AGENTS[0];
+      const sk = ag.skills[slot];
+      if (!sk) return;
+
+      // Raze Satchel 2nd press detonates active C4!
+      if (sk.id === 'satchel' && this.activeSatchel) {
+        this._detonateSatchel();
+        return;
+      }
+
+      if (slot === 'x') {
+        if (me.ultPts < (sk.ultPts || 6)) {
+          this._showBanner('ULTIME NON PRÊT', `${me.ultPts}/${sk.ultPts || 6} POINTS`, 1.2);
+          return;
+        }
+        me.ultPts = 0;
+      } else {
+        if ((me.charges[slot] || 0) <= 0) return;
+        me.charges[slot] -= 1;
+      }
+
+      const fwd = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(me.pitch, me.yaw, 0, 'YXZ')).normalize();
+      const flatFwd = new THREE.Vector3(-Math.sin(me.yaw), 0, -Math.cos(me.yaw)).normalize();
+      const eye = new THREE.Vector3(me.x, me.y + EYE_H, me.z);
+
+      if (sk.id === 'dash') {
+        // JETT TAILWIND DASH!
+        const dir = this._getMoveInputDir(me);
+        const dVec = dir.lengthSq() > 0.01 ? dir : flatFwd;
+        me.vx = dVec.x * 26;
+        me.vz = dVec.z * 26;
+        me.vy = Math.max(me.vy, 2.2);
+        if (this.sfx) this.sfx.playAbility('dash');
+      } else if (sk.id === 'updraft') {
+        // JETT UPDRAFT!
+        me.vy = 11.2;
+        me.onGround = false;
+        if (this.sfx) this.sfx.playAbility('updraft');
+      } else if (sk.id === 'cloudburst' || sk.id === 'smoke') {
+        // JETT CLOUDBURST / OMEN DARK COVER SMOKE SPHERE!
+        const dist = sk.id === 'smoke' ? 14.0 : 9.0;
+        const pt = this._raycastWallPoint(eye, fwd, dist);
+        this._spawnSmoke(pt.x, Math.max(1.8, pt.y), pt.z, sk.id === 'smoke' ? 3.8 : 2.9, sk.id === 'smoke' ? 15 : 7, sk.id === 'smoke' ? 0x312e81 : 0xcbd5e1);
+        if (this.sfx) this.sfx.playAbility('smoke');
+      } else if (sk.id === 'knives') {
+        // JETT BLADE STORM ULT!
+        this.jettKnivesActive = true;
+        this.jettKnivesCount = 5;
+        this._refreshViewmodel('knife');
+        this._showBanner('JETT ULTIME', 'TEMPÊTE DE LAMES ACTIVÉE !', 1.6);
+        if (this.sfx) this.sfx.playAbility('dash');
+      } else if (sk.id === 'grenade') {
+        // RAZE PAINT SHELLS CLUSTER GRENADE!
+        this._spawnProjectile('raze_cluster', me, eye.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(17).add(new THREE.Vector3(0, 4.2, 0)), 0xf97316, 1.35);
+        if (this.sfx) this.sfx.playAbility('dash');
+      } else if (sk.id === 'satchel') {
+        // RAZE BLAST PACK SATCHEL!
+        const pr = this._spawnProjectile('satchel', me, eye.clone().addScaledVector(fwd, 0.6), fwd.clone().multiplyScalar(12).add(new THREE.Vector3(0, 3.0, 0)), 0xf59e0b, 4.0);
+        this.activeSatchel = pr;
+        if (this.sfx) this.sfx.playAbility('dash');
+      } else if (sk.id === 'boombot') {
+        // RAZE BOOM BOT!
+        this._spawnProjectile('boombot', me, new THREE.Vector3(me.x + flatFwd.x * 1.1, me.y + 0.35, me.z + flatFwd.z * 1.1), flatFwd.clone().multiplyScalar(8.5), 0xf97316, 6.0);
+        if (this.sfx) this.sfx.playAbility('dash');
+      } else if (sk.id === 'rocket') {
+        // RAZE SHOWSTOPPER ROCKET!
+        this._spawnProjectile('rocket', me, eye.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(28), 0xef4444, 3.0);
+        this._showBanner('RAZE ULTIME', 'BOUQUET FINAL !', 1.4);
+        if (this.sfx) this.sfx.playExplosion(0);
+      } else if (sk.id === 'tp') {
+        // OMEN SHROUDED STEP TELEPORT!
+        const pt = this._raycastWallPoint(eye, fwd, 18.0);
+        me.x = clamp(pt.x - flatFwd.x * 0.8, this.mapDef.bounds.minX + 1, this.mapDef.bounds.maxX - 1);
+        me.z = clamp(pt.z - flatFwd.z * 0.8, this.mapDef.bounds.minZ + 1, this.mapDef.bounds.maxZ - 1);
+        me.y = Math.max(0, Math.min(3.1, pt.y - 0.8));
+        if (this.sfx) this.sfx.playAbility('tp');
+      } else if (sk.id === 'ult_tp') {
+        // OMEN FROM THE SHADOWS — TELEPORT TO OPPOSITE SITE!
+        const s0 = this.mapDef.sites[0];
+        const s1 = this.mapDef.sites[1];
+        const d0 = dist2D(me.x, me.z, s0.x, s0.z);
+        const dest = d0 < 18 ? s1 : s0;
+        me.x = dest.x; me.y = 0.1; me.z = dest.z;
+        this._showBanner('OMEN ULTIME', `TÉLÉPORTÉ SUR ${dest.label} !`, 1.8);
+        if (this.sfx) this.sfx.playAbility('tp');
+      } else if (sk.id === 'paranoia' || sk.id === 'flash') {
+        // OMEN PARANOIA / PHOENIX CURVEBALL FLASH!
+        this._triggerFlashCone(me, sk.id === 'paranoia' ? 22 : 16, sk.id === 'paranoia' ? 0x6366f1 : 0xfef08a);
+        if (this.sfx) this.sfx.playAbility('flash');
+      } else if (sk.id === 'firewall') {
+        // PHOENIX BLAZE FIRE WALL!
+        for (let i = 1; i <= 5; i++) {
+          this._spawnZone('fire', me, me.x + flatFwd.x * (i * 2.2), me.z + flatFwd.z * (i * 2.2), 1.5, 3.2, 8.0, 0xf97316);
+        }
+        if (this.sfx) this.sfx.playAbility('smoke');
+      } else if (sk.id === 'molly') {
+        // PHOENIX HOT HANDS MOLLY!
+        const pt = this._raycastWallPoint(eye, fwd, 12.0);
+        this._spawnZone('fire', me, pt.x, pt.z, 3.4, 0.45, 7.0, 0xf97316);
+        if (this.sfx) this.sfx.playAbility('smoke');
+      } else if (sk.id === 'rebirth') {
+        // PHOENIX RUN IT BACK ULT!
+        this.phoenixAnchor = { x: me.x, y: me.y, z: me.z };
+        this.phoenixUltTimer = 10.0;
+        this._showBanner('PHOENIX ULTIME', 'REVANCHE ACTIVE (10s) !', 1.6);
+        if (this.sfx) this.sfx.playAbility('heal');
+      } else if (sk.id === 'icewall') {
+        // SAGE SOLID BREAKABLE 3D JADE ICE WALL (4 SEGMENTS)!
+        const center = this._raycastWallPoint(eye, fwd, 6.0);
+        const right = new THREE.Vector3(Math.cos(me.yaw), 0, -Math.sin(me.yaw));
+        for (let i = -1.5; i <= 1.5; i += 1.0) {
+          this._spawnIceSegment(center.x + right.x * i * 1.45, center.z + right.z * i * 1.45, me.yaw);
+        }
+        if (this.sfx) this.sfx.playAbility('ice');
+      } else if (sk.id === 'sloworb') {
+        // SAGE SLOW ORB!
+        const pt = this._raycastWallPoint(eye, fwd, 12.0);
+        this._spawnZone('slow', me, pt.x, pt.z, 3.8, 0.16, 8.5, 0x2dd4bf);
+        if (this.sfx) this.sfx.playAbility('ice');
+      } else if (sk.id === 'heal') {
+        // SAGE HEALING ORB!
+        me.hp = 100;
+        this._showBanner('SAGE SOIN', '100 HP RESTAURÉS', 1.2);
+        if (this.sfx) this.sfx.playAbility('heal');
+      } else if (sk.id === 'res') {
+        // SAGE RESURRECTION ULT!
+        const deadAlly = Array.from(this.actors.values()).find((a) => !a.alive && a.side === me.side && a.id !== me.id);
+        if (deadAlly) {
+          deadAlly.alive = true; deadAlly.hp = 100; deadAlly.ap = 25;
+          deadAlly.x = me.x + flatFwd.x * 2.2; deadAlly.y = me.y; deadAlly.z = me.z + flatFwd.z * 2.2;
+          if (deadAlly.mesh) deadAlly.mesh.visible = true;
+          this._showBanner('SAGE ULTIME', `${deadAlly.name} RANIMÉ !`, 2.0);
+        } else {
+          me.hp = 100; me.ap = 50;
+          this._showBanner('SAGE ULTIME', '100 HP + 50 BOUCLIER !', 1.6);
+        }
+        if (this.sfx) this.sfx.playAbility('heal');
+      }
+
+      this._updateHUD(true);
+    }
+
+    _raycastWallPoint(origin, dir, maxDist) {
+      this._ray.set(origin, dir);
+      this._ray.far = maxDist;
+      const hits = this._ray.intersectObjects(this.solidBoxes.map((s) => s.mesh), false);
+      if (hits.length > 0) return hits[0].point.clone();
+      return origin.clone().addScaledVector(dir, maxDist);
+    }
+
+    _spawnSmoke(x, y, z, radius, dur, hex) {
+      const mat = new THREE.MeshStandardMaterial({
+        color: hex, roughness: 0.92, transparent: true, opacity: 0.96, side: THREE.DoubleSide
+      });
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 14), mat);
+      mesh.position.set(x, y, z);
+      this.scene.add(mesh);
+      this.smokes.push({ x, y, z, radius, age: 0, maxAge: dur, mesh });
+    }
+
+    _spawnIceSegment(x, z, yaw) {
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: 0x5eead4, emissive: 0x0d9488, emissiveIntensity: 0.25, roughness: 0.22, clearcoat: 0.85
+      });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.42, 3.2, 0.72), mat);
+      mesh.position.set(x, 1.6, z);
+      mesh.rotation.y = yaw;
+      mesh.castShadow = true;
+      const seg = { x, z, r: 0.95, hp: 380, age: 0, maxAge: 28, mesh };
+      mesh.userData.iceWall = seg;
+      this.scene.add(mesh);
+      this.iceWalls.push(seg);
+    }
+
+    _spawnZone(kind, owner, x, z, radius, height, dur, hex) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: hex, transparent: true, opacity: kind === 'fire' ? 0.56 : 0.44, side: THREE.DoubleSide, depthWrite: false
+      });
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 20), mat);
+      mesh.position.set(x, height / 2 + 0.05, z);
+      this.scene.add(mesh);
+      this.zones.push({ kind, owner, x, z, radius, age: 0, maxAge: dur, tickAccum: 0, mesh });
+    }
+
+    _spawnProjectile(kind, owner, pos, vel, hex, fuse) {
+      const geo = kind === 'boombot' ? new THREE.BoxGeometry(0.45, 0.32, 0.52) : new THREE.SphereGeometry(0.18, 10, 8);
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.6 }));
+      mesh.position.copy(pos);
+      this.scene.add(mesh);
+      const pr = { kind, owner, pos: pos.clone(), vel: vel.clone(), age: 0, fuse, mesh };
+      this.projectiles.push(pr);
+      return pr;
+    }
+
+    _detonateSatchel() {
+      const pr = this.activeSatchel;
+      if (!pr) return;
+      this.activeSatchel = null;
+      pr.age = pr.fuse + 1;
+      const me = this.actors.get(this.myId);
+      if (me && me.alive) {
+        const dx = me.x - pr.pos.x, dy = (me.y + 0.8) - pr.pos.y, dz = me.z - pr.pos.z;
+        const d = Math.hypot(dx, dy, dz);
+        if (d < 5.5) {
+          const force = (1 - d / 5.5) * 18.5;
+          me.vx += (dx / Math.max(0.2, d)) * force;
+          me.vz += (dz / Math.max(0.2, d)) * force;
+          me.vy = Math.max(me.vy, 9.8);
+          me.onGround = false;
+        }
+      }
+      this._explodeAt(pr.pos, pr.owner, 4.5, 60, 'Pack Explosif', 0xf59e0b);
+    }
+
+    _explodeAt(pos, owner, radius, maxDmg, name, hex = 0xf97316) {
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.5, 16, 12),
+        new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending })
+      );
+      mesh.position.copy(pos);
+      this.scene.add(mesh);
+      this.explosions.push({ mesh, maxR: radius, age: 0, maxAge: 0.45 });
+
+      const me = this.actors.get(this.myId);
+      const distToMe = me ? Math.hypot(me.x - pos.x, me.z - pos.z) : 0;
+      if (this.sfx) this.sfx.playExplosion(distToMe);
+
+      for (const act of this.actors.values()) {
+        if (!act.alive || (owner && act.side === owner.side && act.id !== owner.id)) continue;
+        if (owner && act.id === owner.id && name === 'Pack Explosif') continue;
+        const d = Math.hypot(act.x - pos.x, (act.y + 0.9) - pos.y, act.z - pos.z);
+        if (d < radius) {
+          const dmg = Math.round(maxDmg * (1 - (d / radius) * 0.65));
+          this._applyDamage(owner, act, dmg, false, name);
+        }
+      }
+    }
+
+    _triggerFlashCone(caster, range, hex) {
+      const fwd = new THREE.Vector3(-Math.sin(caster.yaw), 0, -Math.cos(caster.yaw));
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.4, 12, 10),
+        new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })
+      );
+      mesh.position.set(caster.x + fwd.x * 4.5, caster.y + EYE_H, caster.z + fwd.z * 4.5);
+      this.scene.add(mesh);
+      this.explosions.push({ mesh, maxR: 3.2, age: 0, maxAge: 0.35 });
+
+      for (const act of this.actors.values()) {
+        if (!act.alive || act.side === caster.side) continue;
+        const dx = act.x - caster.x, dz = act.z - caster.z;
+        const d = Math.hypot(dx, dz);
+        if (d < range && (dx * fwd.x + dz * fwd.z) / Math.max(0.1, d) > 0.35) {
+          act.blindTimer = 2.6;
+          if (act.id === this.myId) this.blindAlpha = 1.0;
+        }
+      }
+    }
+
+    _spawnTracer(start, end, hex) {
+      const geo = new THREE.BufferGeometry().setFromPoints([start, end]);
+      const mat = new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.85 });
+      const line = new THREE.Line(geo, mat);
+      this.scene.add(line);
+      this.tracers.push({ mesh: line, mat, age: 0, maxAge: 0.085 });
+    }
+
+    // ========================================================================
+    // MOVEMENT, COLLISION, RAMPS & TELEPORTERS
+    // ========================================================================
+    _getMoveInputDir(actor) {
+      let f = 0, r = 0;
+      if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) f += 1;
+      if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) f -= 1;
+      if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) r += 1;
+      if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) r -= 1;
+      const v = new THREE.Vector3();
+      if (f === 0 && r === 0) return v;
+      const sin = Math.sin(actor.yaw), cos = Math.cos(actor.yaw);
+      v.set(-sin * f + cos * r, 0, -cos * f - sin * r).normalize();
+      return v;
+    }
+
+    _getFloorHeightAt(x, z, curY) {
+      let h = 0;
+      // Check walkable ramps!
+      for (const r of this.ramps) {
+        if (x >= r.x - r.w / 2 && x <= r.x + r.w / 2 && z >= r.z - r.d / 2 && z <= r.z + r.d / 2) {
+          let frac = 0;
+          if (r.dir === 'S') frac = (z - (r.z - r.d / 2)) / r.d;
+          else if (r.dir === 'N') frac = ((r.z + r.d / 2) - z) / r.d;
+          else if (r.dir === 'E') frac = (x - (r.x - r.w / 2)) / r.w;
+          else frac = ((r.x + r.w / 2) - x) / r.w;
+          const ry = r.yLow + clamp(frac, 0, 1) * (r.yHigh - r.yLow);
+          if (ry <= curY + 0.72) h = Math.max(h, ry);
+        }
+      }
+      // Check standable tops of crates, Heaven balconies, etc.!
+      for (const sb of this.solidBoxes) {
+        if (x + PLAYER_R > sb.minX && x - PLAYER_R < sb.maxX && z + PLAYER_R > sb.minZ && z - PLAYER_R < sb.maxZ) {
+          if (sb.maxY <= curY + 0.62) h = Math.max(h, sb.maxY);
+        }
+      }
+      return h;
+    }
+
+    _resolveCollisions(actor, nx, nz) {
+      let x = clamp(nx, this.mapDef.bounds.minX + 0.6, this.mapDef.bounds.maxX - 0.6);
+      let z = clamp(nz, this.mapDef.bounds.minZ + 0.6, this.mapDef.bounds.maxZ - 0.6);
+
+      const pushBox = (minX, maxX, minZ, maxZ, minY, maxY) => {
+        if (actor.y + 1.6 < minY || actor.y + 0.58 >= maxY) return;
+        const cx = clamp(x, minX, maxX);
+        const cz = clamp(z, minZ, maxZ);
+        const dx = x - cx, dz = z - cz;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < PLAYER_R * PLAYER_R) {
+          if (d2 > 0.00001) {
+            const d = Math.sqrt(d2);
+            const push = PLAYER_R - d;
+            x += (dx / d) * push;
+            z += (dz / d) * push;
+          } else {
+            // Inside box fallback: push out along nearest face
+            const dl = Math.abs(x - minX), dr = Math.abs(maxX - x), dn = Math.abs(z - minZ), ds = Math.abs(maxZ - z);
+            const m = Math.min(dl, dr, dn, ds);
+            if (m === dl) x = minX - PLAYER_R;
+            else if (m === dr) x = maxX + PLAYER_R;
+            else if (m === dn) z = minZ - PLAYER_R;
+            else z = maxZ + PLAYER_R;
+          }
+        }
+      };
+
+      for (const sb of this.solidBoxes) pushBox(sb.minX, sb.maxX, sb.minZ, sb.maxZ, sb.minY, sb.maxY);
+      if (this.phase === 'BUY') {
+        for (const bb of this.buyBarrierMeshes) pushBox(bb.minX, bb.maxX, bb.minZ, bb.maxZ, 0, 8);
+      }
+      for (const iw of this.iceWalls) {
+        if (iw.hp <= 0) continue;
+        pushBox(iw.x - 0.72, iw.x + 0.72, iw.z - 0.72, iw.z + 0.72, 0, 3.2);
+      }
+      actor.x = x;
+      actor.z = z;
+    }
+
+    // ========================================================================
+    // SPIKE PLANT & DEFUSE LOGIC
+    // ========================================================================
+    _getSiteAt(x, z) {
+      for (const s of this.mapDef.sites) {
+        if (Math.abs(x - s.x) <= s.r && Math.abs(z - s.z) <= s.r) return s;
+      }
+      return null;
+    }
+
+    _canPlantOrDefuse(me) {
+      if (this.phase !== 'LIVE') return false;
+      if (me.side === 'ATK' && this.spike.state === 'CARRIED' && this.spike.carrierId === me.id && this._getSiteAt(me.x, me.z)) return true;
+      if (me.side === 'DEF' && this.spike.state === 'PLANTED' && dist2D(me.x, me.z, this.spike.x, this.spike.z) < 2.6) return true;
+      return false;
+    }
+
+    _updateSpikeAndPrompt(dt) {
+      const me = this.actors.get(this.myId);
+      const promptEl = document.getElementById('valo-action-prompt');
+      const progWrap = document.getElementById('valo-progress-wrap');
+      const progLbl = document.getElementById('valo-progress-lbl');
+      const progFill = document.getElementById('valo-progress-fill');
+
+      // Pick up dropped Spike if Attacker walks over it
+      if (this.spike.state === 'DROPPED') {
+        for (const a of this.actors.values()) {
+          if (a.alive && a.side === 'ATK' && dist2D(a.x, a.z, this.spike.x, this.spike.z) < 1.8) {
+            this.spike.state = 'CARRIED';
+            this.spike.carrierId = a.id;
+            if (this.spike.mesh) this.spike.mesh.visible = false;
+            break;
+          }
+        }
+      }
+
+      // Planted Spike escalating countdown!
+      if (this.spike.state === 'PLANTED' && this.phase === 'LIVE') {
+        this.spike.timer -= dt;
+        const urgency = clamp(1 - this.spike.timer / 45, 0, 1);
+        const interval = this.spike.timer < 5 ? 0.14 : this.spike.timer < 10 ? 0.26 : this.spike.timer < 20 ? 0.50 : 1.0;
+        this.spike.beepAccum += dt;
+        if (this.spike.beepAccum >= interval) {
+          this.spike.beepAccum = 0;
+          if (this.sfx) this.sfx.playSpikeBeep(urgency);
+          if (this.spike.core) this.spike.core.scale.setScalar(1.45);
+        } else if (this.spike.core) {
+          this.spike.core.scale.lerp(new THREE.Vector3(1, 1, 1), dt * 10);
+        }
+        if (this.spike.timer <= 0) {
+          this.spike.state = 'DETONATED';
+          this._explodeAt(new THREE.Vector3(this.spike.x, this.spike.y + 1, this.spike.z), null, 24, 999, 'SPIKE', 0x38bdf8);
+          this._endRound('ATK', 'LE SPIKE A EXPLOSÉ !');
+        }
+      }
+
+      // Local player Plant / Defuse hold
+      let promptTxt = '';
+      let showProg = false;
+      if (me && me.alive && this.phase === 'LIVE' && !this.shopOpen && !this.menuOpen) {
+        const site = this._getSiteAt(me.x, me.z);
+        const holdingKey = this.keys.has('KeyE') || this.keys.has('Digit4');
+
+        if (me.side === 'ATK' && this.spike.state === 'CARRIED' && this.spike.carrierId === me.id && site) {
+          promptTxt = `Maintenez [E] pour poser le Spike sur ${site.label}`;
+          if (holdingKey) {
+            this.plantHold += dt;
+            showProg = true;
+            if (progLbl) progLbl.textContent = `POSE DU SPIKE (${site.label})...`;
+            if (progFill) progFill.style.width = `${clamp((this.plantHold / 4.0) * 100, 0, 100)}%`;
+            if (this.plantHold >= 4.0) {
+              this._completeSpikePlant(me, site);
+            }
+          } else {
+            this.plantHold = 0;
+          }
+        } else if (me.side === 'DEF' && this.spike.state === 'PLANTED' && dist2D(me.x, me.z, this.spike.x, this.spike.z) < 2.6) {
+          promptTxt = 'Maintenez [E] pour désamorcer le Spike';
+          if (holdingKey) {
+            this.defuseHold = Math.max(this.defuseHold, this.spike.halfDefused ? 3.5 : 0) + dt;
+            if (this.defuseHold >= 3.5) this.spike.halfDefused = true;
+            showProg = true;
+            if (progLbl) progLbl.textContent = this.spike.halfDefused ? 'DÉSAMORÇAGE (PALIER 50% ✓)...' : 'DÉSAMORÇAGE DU SPIKE...';
+            if (progFill) progFill.style.width = `${clamp((this.defuseHold / 7.0) * 100, 0, 100)}%`;
+            if (this.defuseHold >= 7.0) {
+              this.spike.state = 'DEFUSED';
+              this.defuseHold = 0;
+              this._endRound('DEF', 'SPIKE DÉSAMORCÉ !');
+            }
+          } else {
+            this.defuseHold = this.spike.halfDefused ? 3.5 : 0;
+          }
+        } else {
+          this.plantHold = 0;
+          this.defuseHold = this.spike.halfDefused ? 3.5 : 0;
+        }
+      }
+
+      if (promptEl) {
+        promptEl.textContent = promptTxt;
+        promptEl.classList.toggle('hidden', !promptTxt || showProg);
+      }
+      if (progWrap) progWrap.classList.toggle('hidden', !showProg);
+    }
+
+    _completeSpikePlant(planter, site) {
+      this.plantHold = 0;
+      this.spike.state = 'PLANTED';
+      this.spike.carrierId = null;
+      this.spike.x = planter.x; this.spike.y = planter.y; this.spike.z = planter.z;
+      this.spike.siteId = site.id;
+      this.spike.timer = global.TBValoData.SWIFTPLAY_RULES.spikeTimerSec;
+      this.spike.halfDefused = false;
+      if (this.spike.mesh) {
+        this.spike.mesh.position.set(this.spike.x, this.spike.y, this.spike.z);
+        this.spike.mesh.visible = true;
+      }
+      planter.creds = Math.min(9000, planter.creds + 300);
+      planter.ultPts = Math.min(6, planter.ultPts + 1);
+      this._showBanner(`ALERTE ${site.label}`, 'SPIKE POSÉ ! (45s)', 2.4);
+      if (this.sfx) this.sfx.playSpikeBeep(0.6);
+      this._emitNet({ kind: 'PLANT', x: this.spike.x, y: this.spike.y, z: this.spike.z, siteId: site.id });
+    }
+
+    // ========================================================================
+    // SMART TACTICAL AI BOTS (LANE NAV, SMOKE/WALL LOS, SPIKE PLANT & DEFUSE!)
+    // ========================================================================
+    _hasClearLOS(ax, ay, az, bx, by, bz) {
+      const a = new THREE.Vector3(ax, ay, az);
+      const b = new THREE.Vector3(bx, by, bz);
+      const dir = b.clone().sub(a);
+      const dist = dir.length();
+      if (dist < 0.2) return true;
+      dir.divideScalar(dist);
+
+      // Check smoke spheres blocking vision!
+      for (const sm of this.smokes) {
+        const toC = new THREE.Vector3(sm.x - ax, sm.y - ay, sm.z - az);
+        const proj = toC.dot(dir);
+        if (proj > 0 && proj < dist) {
+          const perp2 = toC.lengthSq() - proj * proj;
+          if (perp2 < sm.radius * sm.radius * 0.85) return false;
+        }
+      }
+
+      this._ray.set(a, dir);
+      this._ray.far = dist - 0.35;
+      const blockers = this.solidBoxes.map((s) => s.mesh);
+      for (const iw of this.iceWalls) if (iw.hp > 0) blockers.push(iw.mesh);
+      return this._ray.intersectObjects(blockers, false).length === 0;
+    }
+
+    _updateBots(dt) {
+      if (this.phase !== 'LIVE') return;
+      const accScale = this.botDiff === 'radiant' ? 0.58 : this.botDiff === 'pro' ? 0.85 : 1.25;
+      const fireDelay = this.botDiff === 'radiant' ? 0.22 : this.botDiff === 'pro' ? 0.34 : 0.48;
+
+      for (const bot of this.actors.values()) {
+        if (!bot.isBot || !bot.alive) continue;
+        if (bot.slowTimer > 0) bot.slowTimer -= dt;
+        if (bot.blindTimer > 0) bot.blindTimer -= dt;
+        if (bot.botFireCd > 0) bot.botFireCd -= dt;
+
+        // 1. Scan for visible enemies
+        let bestEnemy = null, bestDist = 52;
+        if (bot.blindTimer <= 0) {
+          for (const other of this.actors.values()) {
+            if (!other.alive || other.side === bot.side) continue;
+            const d = dist2D(bot.x, bot.z, other.x, other.z);
+            if (d < bestDist && this._hasClearLOS(bot.x, bot.y + 1.5, bot.z, other.x, other.y + 1.4, other.z)) {
+              bestDist = d;
+              bestEnemy = other;
+            }
+          }
+        }
+
+        // 2. Engage enemy or navigate tactically
+        if (bestEnemy) {
+          const dx = bestEnemy.x - bot.x, dz = bestEnemy.z - bot.z;
+          bot.yaw = Math.atan2(-dx, -dz);
+          bot.pitch = Math.atan2((bestEnemy.y + 1.3) - (bot.y + 1.5), Math.max(0.5, bestDist));
+
+          // Slight tactical strafe
+          bot.botStrafeTimer -= dt;
+          if (bot.botStrafeTimer <= 0) {
+            bot.botStrafeTimer = 0.7 + Math.random() * 0.9;
+            bot.botStrafeDir *= -1;
+          }
+          const spd = (bot.slowTimer > 0 ? 1.4 : 2.6);
+          this._resolveCollisions(bot, bot.x + Math.cos(bot.yaw) * bot.botStrafeDir * spd * dt, bot.z - Math.sin(bot.yaw) * bot.botStrafeDir * spd * dt);
+
+          if (bot.botFireCd <= 0) {
+            bot.botFireCd = fireDelay + Math.random() * 0.22;
+            const wId = this._getActiveWeaponId(bot);
+            const w = global.TBValoData.WEAPONS[wId] || global.TBValoData.WEAPONS.classic;
+            this._fireHitscan(bot, { ...w, spread: (w.spread + 0.032) * accScale }, 0xffb48a);
+            const me = this.actors.get(this.myId);
+            if (this.sfx && me) this.sfx.playGunshot(wId, dist2D(bot.x, bot.z, me.x, me.z));
+          }
+        } else {
+          // Objective Navigation (Plant / Defuse / Patrol)
+          let goalX = 0, goalZ = 0;
+          if (bot.side === 'DEF' && this.spike.state === 'PLANTED') {
+            goalX = this.spike.x; goalZ = this.spike.z;
+            if (dist2D(bot.x, bot.z, goalX, goalZ) < 2.2) {
+              this.spike.defuseProgress += dt;
+              if (this.spike.defuseProgress >= 7.0) {
+                this.spike.state = 'DEFUSED';
+                this._endRound('DEF', `${bot.name} A DÉSAMORCÉ LE SPIKE !`);
+              }
+              continue;
+            }
+          } else if (bot.side === 'ATK' && this.spike.state === 'CARRIED' && this.spike.carrierId === bot.id) {
+            const targetSite = bot.lane === 'B' ? this.mapDef.sites[1] : this.mapDef.sites[0];
+            goalX = targetSite.x; goalZ = targetSite.z;
+            if (dist2D(bot.x, bot.z, goalX, goalZ) < 4.5) {
+              this._completeSpikePlant(bot, targetSite);
+              continue;
+            }
+          } else {
+            const wps = this.mapDef.waypoints[bot.lane] || this.mapDef.waypoints.MID;
+            const ordered = bot.side === 'ATK' ? wps : [...wps].reverse();
+            const wp = ordered[Math.min(bot.wpIdx, ordered.length - 1)];
+            goalX = wp[0]; goalZ = wp[1];
+            if (dist2D(bot.x, bot.z, goalX, goalZ) < 2.6) {
+              bot.wpIdx = (bot.wpIdx + 1) % ordered.length;
+            }
+          }
+
+          const dx = goalX - bot.x, dz = goalZ - bot.z;
+          const d = Math.hypot(dx, dz);
+          if (d > 0.3) {
+            bot.yaw = Math.atan2(-dx, -dz);
+            const spd = (bot.slowTimer > 0 ? 2.4 : 4.9);
+            this._resolveCollisions(bot, bot.x + (dx / d) * spd * dt, bot.z + (dz / d) * spd * dt);
+          }
+        }
+
+        bot.y = this._getFloorHeightAt(bot.x, bot.z, bot.y);
+        if (bot.mesh) {
+          bot.mesh.position.set(bot.x, bot.y, bot.z);
+          bot.mesh.rotation.y = bot.yaw;
+          const t = performance.now() * 0.008;
+          bot.mesh.userData.leftLeg.rotation.x = Math.sin(t) * 0.35;
+          bot.mesh.userData.rightLeg.rotation.x = -Math.sin(t) * 0.35;
+        }
+      }
+    }
+
+    // ========================================================================
+    // MAIN 60 FPS GAME LOOP
+    // ========================================================================
+    _tick() {
+      if (!this.running) return;
+      this._rafId = requestAnimationFrame(() => this._tick());
+
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - this._lastTime) / 1000);
+      this._lastTime = now;
+
+      // Phase timers
+      if (this.phase === 'BUY') {
+        this.phaseTimer -= dt;
+        if (this.phaseTimer <= 0) {
+          this.phase = 'LIVE';
+          this.phaseTimer = global.TBValoData.SWIFTPLAY_RULES.roundSec;
+          for (const b of this.buyBarrierMeshes) b.mesh.visible = false;
+          if (this.shopOpen) this._toggleShop(false);
+          this._showBanner(`MANCHE ${this.roundNum}`, 'COMBAT !', 1.4);
+          if (this.sfx) this.sfx.playRoundStart();
+        }
+      } else if (this.phase === 'LIVE') {
+        if (this.spike.state !== 'PLANTED') {
+          this.phaseTimer -= dt;
+          if (this.phaseTimer <= 0) {
+            this._endRound('DEF', 'TEMPS ÉCOULÉ !');
+          }
+        }
+      } else if (this.phase === 'ROUND_END') {
+        this.phaseTimer -= dt;
+        if (this.phaseTimer <= 0 && this.isHost) {
+          this._startRound(this.roundNum + 1);
+        }
+      }
+
+      this._updateLocalPlayer(dt);
+      this._updateBots(dt);
+      this._updateSpikeAndPrompt(dt);
+      this._updateAbilitiesAndVFX(dt);
+
+      // Periodic HUD + Minimap + Multiplayer Sync
+      this._hudAccum += dt;
+      if (this._hudAccum >= 0.08) {
+        this._hudAccum = 0;
+        this._updateHUD(false);
+        this._renderMinimap();
+      }
+      this._netSendAccum += dt;
+      if (this._netSendAccum >= 0.05) {
+        this._netSendAccum = 0;
+        const me = this.actors.get(this.myId);
+        if (me) this._emitNet({ kind: 'POS', x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, hp: me.hp, alive: me.alive });
+      }
+
+      if (this.skyMesh) this.skyMesh.position.copy(this.camera.position);
+      this.renderer.render(this.scene, this.camera);
+    }
+
+    _updateLocalPlayer(dt) {
+      const me = this.actors.get(this.myId);
+      if (!me) return;
+
+      if (this.fireCooldown > 0) this.fireCooldown -= dt;
+      if (this.tpCooldown > 0) this.tpCooldown -= dt;
+      if (this.phoenixUltTimer > 0) this.phoenixUltTimer -= dt;
+      if (me.slowTimer > 0) me.slowTimer -= dt;
+      if (me.blindTimer > 0) me.blindTimer -= dt;
+
+      // Smooth recoil recovery
+      this.recoilPitch *= Math.pow(0.002, dt);
+      this.recoilYaw *= Math.pow(0.002, dt);
+
+      // Reload completion
+      if (this.reloadTimer > 0) {
+        this.reloadTimer -= dt;
+        if (this.reloadTimer <= 0) {
+          const wId = this._getActiveWeaponId(me);
+          const w = global.TBValoData.WEAPONS[wId];
+          if (w) {
+            const need = w.mag - (me.ammo[wId] || 0);
+            const take = Math.min(need, me.reserve[wId] || 0);
+            me.ammo[wId] = (me.ammo[wId] || 0) + take;
+            me.reserve[wId] = (me.reserve[wId] || 0) - take;
+            this._updateHUD(true);
+          }
+        }
+      }
+
+      // Automatic firing
+      if (this.mouseDown && this.pointerLocked && me.alive && !this.shopOpen && !this.menuOpen) {
+        const w = global.TBValoData.WEAPONS[this._getActiveWeaponId(me)];
+        if (w && w.auto && this.fireCooldown <= 0) this._tryFire(false);
+      }
+
+      if (me.alive && !this.shopOpen && !this.menuOpen && this.phase !== 'AGENT_SELECT') {
+        const w = global.TBValoData.WEAPONS[this._getActiveWeaponId(me)] || global.TBValoData.WEAPONS.classic;
+        const walking = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+        me.crouching = this.keys.has('ControlLeft') || this.keys.has('ControlRight');
+
+        const baseSpd = (me.crouching ? 3.2 : walking ? 3.6 : 6.15) * (w.moveMult || 1.0) * (me.slowTimer > 0 ? 0.45 : 1.0);
+        const inp = this._getMoveInputDir(me);
+
+        // Smooth acceleration & dash momentum decay
+        const damp = Math.pow(0.0004, dt);
+        me.vx = me.vx * damp + inp.x * baseSpd * (1 - damp);
+        me.vz = me.vz * damp + inp.z * baseSpd * (1 - damp);
+
+        if (this.keys.has('Space') && me.onGround) {
+          me.vy = 8.4;
+          me.onGround = false;
+        }
+        me.vy -= GRAVITY * dt;
+
+        this._resolveCollisions(me, me.x + me.vx * dt, me.z + me.vz * dt);
+        const floorY = this._getFloorHeightAt(me.x, me.z, me.y);
+        me.y += me.vy * dt;
+        if (me.y <= floorY) {
+          me.y = floorY;
+          me.vy = 0;
+          me.onGround = true;
+        } else {
+          me.onGround = false;
+        }
+
+        // Check Bind-Style Ancient Teleporters (SOLARIS)!
+        if (this.tpCooldown <= 0 && this.teleporters.length > 0) {
+          for (const tp of this.teleporters) {
+            if (dist2D(me.x, me.z, tp.x, tp.z) < tp.r) {
+              me.x = tp.toX; me.z = tp.toZ; me.y = 0.1;
+              this.tpCooldown = 2.0;
+              this._showBanner('PORTAIL ANCIEN', tp.label, 1.4);
+              if (this.sfx) this.sfx.playAbility('tp');
+              break;
+            }
+          }
+        }
+
+        // Footsteps SFX
+        const hSpd = Math.hypot(me.vx, me.vz);
+        if (me.onGround && !walking && !me.crouching && hSpd > 3.5) {
+          this.stepAccum += dt * hSpd;
+          if (this.stepAccum >= 2.2) {
+            this.stepAccum = 0;
+            if (this.sfx) this.sfx.playFootstep();
+          }
+        }
+      }
+
+      // Camera positioning (First-Person or Spectator when dead!)
+      let camActor = me;
+      if (!me.alive) {
+        const ally = Array.from(this.actors.values()).find((a) => a.alive && a.side === me.side);
+        if (ally) camActor = ally;
+      }
+      const eyeH = camActor.crouching ? CROUCH_H : EYE_H;
+      this.camera.position.set(camActor.x, camActor.y + eyeH, camActor.z);
+      this.camera.rotation.order = 'YXZ';
+      this.camera.rotation.y = camActor.yaw + (camActor.id === this.myId ? this.recoilYaw : 0);
+      this.camera.rotation.x = clamp(camActor.pitch + (camActor.id === this.myId ? this.recoilPitch : 0), -1.48, 1.48);
+
+      // ADS & Sniper Scope FOV Zoom
+      const curW = global.TBValoData.WEAPONS[this._getActiveWeaponId(me)];
+      const targetFov = this.adsActive && curW && curW.zoom > 1 ? 78 / curW.zoom : 78;
+      this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 14);
+      this.camera.updateProjectionMatrix();
+
+      const showScope = Boolean(this.adsActive && curW && curW.sniperScope && me.alive);
+      document.getElementById('valo-scope-fx')?.classList.toggle('hidden', !showScope);
+      if (this.vmPivot) {
+        this.vmPivot.visible = me.alive && !showScope;
+        const t = performance.now() * 0.008;
+        const bob = me.onGround ? Math.min(1, Math.hypot(me.vx, me.vz) / 6) * 0.012 : 0;
+        this.vmPivot.position.set(
+          (this.adsActive ? 0.08 : 0.24) + Math.cos(t) * bob,
+          (this.adsActive ? -0.17 : -0.22) - (this.reloadTimer > 0 ? 0.14 : 0) + Math.abs(Math.sin(t)) * bob,
+          -0.44 + this.recoilPitch * 0.55
+        );
+        this.vmPivot.rotation.x = this.recoilPitch * 2.2 - (this.reloadTimer > 0 ? 0.55 : 0);
+      }
+
+      // Muzzle flash & screen FX fade
+      if (this._muzzleTimer > 0) {
+        this._muzzleTimer -= dt;
+        this.muzzleFlash.material.opacity = 0.92;
+        this.muzzleFlash.rotation.z += dt * 40;
+      } else if (this.muzzleFlash) {
+        this.muzzleFlash.material.opacity = 0;
+      }
+      this.blindAlpha = Math.max(0, this.blindAlpha - dt * 0.45);
+      this.damageAlpha = Math.max(0, this.damageAlpha - dt * 1.6);
+      const bFx = document.getElementById('valo-blind-fx');
+      const dFx = document.getElementById('valo-dmg-fx');
+      if (bFx) bFx.style.opacity = String(this.blindAlpha);
+      if (dFx) dFx.style.opacity = String(this.damageAlpha);
+
+      const hm = document.getElementById('valo-hitmarker');
+      if (hm) {
+        if (this.hitmarkerTimer > 0) {
+          this.hitmarkerTimer -= dt;
+          hm.classList.add('show');
+          hm.classList.toggle('hs', this.hitmarkerHS);
+        } else {
+          hm.classList.remove('show');
+        }
+      }
+    }
+
+    _updateAbilitiesAndVFX(dt) {
+      // Smokes
+      for (let i = this.smokes.length - 1; i >= 0; i--) {
+        const s = this.smokes[i];
+        s.age += dt;
+        if (s.age >= s.maxAge) {
+          this.scene.remove(s.mesh);
+          this.smokes.splice(i, 1);
+        } else if (s.age > s.maxAge - 1.2) {
+          s.mesh.material.opacity = Math.max(0, (s.maxAge - s.age) / 1.2) * 0.96;
+        }
+      }
+
+      // Ice walls expiry
+      for (let i = this.iceWalls.length - 1; i >= 0; i--) {
+        const iw = this.iceWalls[i];
+        iw.age += dt;
+        if (iw.age >= iw.maxAge || iw.hp <= 0) {
+          this.scene.remove(iw.mesh);
+          this.iceWalls.splice(i, 1);
+        }
+      }
+
+      // Fire / Slow zones
+      for (let i = this.zones.length - 1; i >= 0; i--) {
+        const z = this.zones[i];
+        z.age += dt;
+        if (z.age >= z.maxAge) {
+          this.scene.remove(z.mesh);
+          this.zones.splice(i, 1);
+          continue;
+        }
+        z.tickAccum += dt;
+        if (z.tickAccum >= 0.35) {
+          z.tickAccum = 0;
+          for (const act of this.actors.values()) {
+            if (!act.alive) continue;
+            if (dist2D(act.x, act.z, z.x, z.z) <= z.radius) {
+              if (z.kind === 'slow') {
+                act.slowTimer = 0.55;
+              } else if (z.kind === 'fire') {
+                if (z.owner && act.id === z.owner.id && act.agentId === 'phoenix') {
+                  act.hp = Math.min(100, act.hp + 6);
+                } else {
+                  this._applyDamage(z.owner, act, 14, false, 'Flammes');
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Projectiles (Raze Cluster Grenade, Sub-munitions, Rocket, Boom Bot, Satchel!)
+      for (let i = this.projectiles.length - 1; i >= 0; i--) {
+        const pr = this.projectiles[i];
+        pr.age += dt;
+
+        if (pr.kind === 'boombot') {
+          // Seek nearest enemy!
+          let target = null, best = 24;
+          for (const a of this.actors.values()) {
+            if (!a.alive || (pr.owner && a.side === pr.owner.side)) continue;
+            const d = dist2D(pr.pos.x, pr.pos.z, a.x, a.z);
+            if (d < best) { best = d; target = a; }
+          }
+          if (target) {
+            const dx = target.x - pr.pos.x, dz = target.z - pr.pos.z;
+            pr.vel.set((dx / Math.max(0.2, best)) * 10.5, 0, (dz / Math.max(0.2, best)) * 10.5);
+            if (best < 1.8) pr.age = pr.fuse;
+          }
+          pr.pos.addScaledVector(pr.vel, dt);
+          pr.pos.y = 0.35;
+        } else if (pr.kind === 'rocket') {
+          pr.pos.addScaledVector(pr.vel, dt);
+          // Detonate on hitting wall or enemy!
+          for (const sb of this.solidBoxes) {
+            if (pr.pos.x > sb.minX && pr.pos.x < sb.maxX && pr.pos.y > sb.minY && pr.pos.y < sb.maxY && pr.pos.z > sb.minZ && pr.pos.z < sb.maxZ) {
+              pr.age = pr.fuse;
+              break;
+            }
+          }
+          for (const a of this.actors.values()) {
+            if (a.alive && pr.owner && a.side !== pr.owner.side && dist2D(pr.pos.x, pr.pos.z, a.x, a.z) < 1.5) {
+              pr.age = pr.fuse;
+              break;
+            }
+          }
+        } else {
+          pr.vel.y -= GRAVITY * 0.72 * dt;
+          pr.pos.addScaledVector(pr.vel, dt);
+          if (pr.pos.y < 0.22) {
+            pr.pos.y = 0.22;
+            pr.vel.y *= -0.38;
+            pr.vel.x *= 0.68;
+            pr.vel.z *= 0.68;
+          }
+        }
+        pr.mesh.position.copy(pr.pos);
+
+        if (pr.age >= pr.fuse) {
+          this.scene.remove(pr.mesh);
+          this.projectiles.splice(i, 1);
+          if (pr === this.activeSatchel) this.activeSatchel = null;
+
+          if (pr.kind === 'raze_cluster') {
+            this._explodeAt(pr.pos, pr.owner, 4.8, 78, 'Grenade Raze', 0xf97316);
+            // Spawn 4 secondary bouncing sub-munitions!
+            for (let k = 0; k < 4; k++) {
+              const ang = (k / 4) * Math.PI * 2 + Math.random() * 0.4;
+              this._spawnProjectile('raze_sub', pr.owner, pr.pos.clone().add(new THREE.Vector3(0, 0.4, 0)), new THREE.Vector3(Math.cos(ang) * 5.2, 5.0, Math.sin(ang) * 5.2), 0xfacc15, 0.68);
+            }
+          } else if (pr.kind === 'raze_sub') {
+            this._explodeAt(pr.pos, pr.owner, 3.6, 55, 'Grenade Raze', 0xfacc15);
+          } else if (pr.kind === 'rocket') {
+            this._explodeAt(pr.pos, pr.owner, 7.2, 160, 'Bouquet Final', 0xef4444);
+          } else if (pr.kind === 'boombot') {
+            this._explodeAt(pr.pos, pr.owner, 4.6, 95, 'Boum Bot', 0xf97316);
+          } else if (pr.kind === 'satchel') {
+            this._explodeAt(pr.pos, pr.owner, 4.2, 55, 'Pack Explosif', 0xf59e0b);
+          }
+        }
+      }
+
+      // Tracers & Explosion spheres
+      for (let i = this.tracers.length - 1; i >= 0; i--) {
+        const tr = this.tracers[i];
+        tr.age += dt;
+        if (tr.age >= tr.maxAge) {
+          this.scene.remove(tr.mesh);
+          tr.mesh.geometry.dispose();
+          tr.mat.dispose();
+          this.tracers.splice(i, 1);
+        } else {
+          tr.mat.opacity = (1 - tr.age / tr.maxAge) * 0.85;
+        }
+      }
+      for (let i = this.explosions.length - 1; i >= 0; i--) {
+        const ex = this.explosions[i];
+        ex.age += dt;
+        const p = ex.age / ex.maxAge;
+        if (p >= 1) {
+          this.scene.remove(ex.mesh);
+          ex.mesh.geometry.dispose();
+          ex.mesh.material.dispose();
+          this.explosions.splice(i, 1);
+        } else {
+          ex.mesh.scale.setScalar(1 + p * ex.maxR * 2);
+          ex.mesh.material.opacity = (1 - p) * 0.78;
+        }
+      }
+    }
+
+    // ========================================================================
+    // HUD, MINIMAP, KILL FEED & TAB SCOREBOARD
+    // ========================================================================
+    _showBanner(sub, main, sec = 2.0) {
+      const b = document.getElementById('valo-banner');
+      const sEl = document.getElementById('valo-banner-sub');
+      const mEl = document.getElementById('valo-banner-main');
+      if (!b) return;
+      if (sEl) sEl.textContent = sub;
+      if (mEl) mEl.textContent = main;
+      b.classList.remove('hidden');
+      clearTimeout(this._bannerTimeout);
+      this._bannerTimeout = setTimeout(() => b.classList.add('hidden'), sec * 1000);
+    }
+
+    _pushKillFeed(killer, victim, weapon, isHS, isAllyKill) {
+      const kf = document.getElementById('valo-killfeed');
+      if (!kf) return;
+      const row = document.createElement('div');
+      row.className = `valo-kf-row ${isAllyKill ? 'ally' : 'enemy'}`;
+      row.innerHTML = `<strong>${killer}</strong> <span class="vkf-wep">[${weapon}${isHS ? ' ◎' : ''}]</span> <span>${victim}</span>`;
+      kf.appendChild(row);
+      setTimeout(() => row.remove(), 4600);
+    }
+
+    _updateHUD(force = false) {
+      const me = this.actors.get(this.myId);
+      if (!me) return;
+
+      const sAtk = document.getElementById('valo-score-atk');
+      const sDef = document.getElementById('valo-score-def');
+      if (sAtk) sAtk.textContent = String(this.atkScore);
+      if (sDef) sDef.textContent = String(this.defScore);
+
+      const phLbl = document.getElementById('valo-phase-lbl');
+      const tmVal = document.getElementById('valo-timer-val');
+      if (phLbl) {
+        phLbl.textContent =
+          this.spike.state === 'PLANTED'
+            ? `⚠️ SPIKE (${this.spike.siteId})`
+            : this.phase === 'BUY'
+              ? 'PHASE D\'ACHAT [B]'
+              : this.phase === 'ROUND_END'
+                ? 'FIN DE MANCHE'
+                : `MANCHE ${this.roundNum}`;
+      }
+      if (tmVal) {
+        const sec = Math.max(0, Math.ceil(this.spike.state === 'PLANTED' ? this.spike.timer : this.phaseTimer));
+        const m = Math.floor(sec / 60), s = sec % 60;
+        tmVal.textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+        tmVal.classList.toggle('urgent', this.spike.state === 'PLANTED' || sec <= 10);
+      }
+
+      // Alive pips
+      const pAtk = document.getElementById('valo-pips-atk');
+      const pDef = document.getElementById('valo-pips-def');
+      if (pAtk && pDef) {
+        const atk = [], def = [];
+        for (const a of this.actors.values()) {
+          const pip = `<span class="valo-pip ${a.alive ? 'alive' : 'dead'}"></span>`;
+          if (a.side === 'ATK') atk.push(pip);
+          else def.push(pip);
+        }
+        pAtk.innerHTML = atk.join('');
+        pDef.innerHTML = def.join('');
+      }
+
+      // Vitals & Ammo
+      const hpEl = document.getElementById('valo-hp-val');
+      const apEl = document.getElementById('valo-ap-val');
+      const crEl = document.getElementById('valo-creds-val');
+      if (hpEl) hpEl.textContent = String(Math.ceil(me.hp));
+      if (apEl) apEl.textContent = String(Math.ceil(me.ap));
+      if (crEl) crEl.textContent = String(me.creds);
+
+      const ag = global.TBValoData.AGENTS.find((a) => a.id === me.agentId) || global.TBValoData.AGENTS[0];
+      const agBadge = document.getElementById('valo-agent-badge');
+      if (agBadge) agBadge.textContent = `${ag.icon} ${ag.name} (${me.side})`;
+
+      const wId = this._getActiveWeaponId(me);
+      const w = global.TBValoData.WEAPONS[wId] || global.TBValoData.WEAPONS.classic;
+      const wnEl = document.getElementById('valo-weapon-name');
+      const magEl = document.getElementById('valo-ammo-mag');
+      const resEl = document.getElementById('valo-ammo-res');
+      if (wnEl) wnEl.textContent = this.jettKnivesActive ? 'TEMPÊTE DE LAMES' : this.reloadTimer > 0 ? 'RECHARGEMENT...' : w.name.toUpperCase();
+      if (magEl) magEl.textContent = this.jettKnivesActive ? String(this.jettKnivesCount) : w.id === 'knife' ? '∞' : String(me.ammo[wId] || 0);
+      if (resEl) resEl.textContent = this.jettKnivesActive || w.id === 'knife' ? '—' : String(me.reserve[wId] || 0);
+
+      // Weapon Slots
+      const s1 = document.getElementById('valo-slot-1');
+      const s2 = document.getElementById('valo-slot-2');
+      const s3 = document.getElementById('valo-slot-3');
+      const s4 = document.getElementById('valo-slot-4');
+      if (s1) {
+        s1.textContent = me.primary ? `[1] ${global.TBValoData.WEAPONS[me.primary].name}` : '[1] —';
+        s1.classList.toggle('active', me.activeSlot === 1 && !this.jettKnivesActive);
+      }
+      if (s2) {
+        s2.textContent = `[2] ${global.TBValoData.WEAPONS[me.sidearm || 'classic'].name}`;
+        s2.classList.toggle('active', me.activeSlot === 2 && !this.jettKnivesActive);
+      }
+      if (s3) s3.classList.toggle('active', me.activeSlot === 3 && !this.jettKnivesActive);
+      if (s4) s4.classList.toggle('hidden', !(this.spike.state === 'CARRIED' && this.spike.carrierId === this.myId));
+
+      // Abilities Bar
+      const abBar = document.getElementById('valo-abilities-bar');
+      if (abBar && (force || !abBar.innerHTML)) {
+        abBar.innerHTML = ['c', 'q', 'e', 'x'].map((k) => {
+          const sk = ag.skills[k];
+          const isUlt = k === 'x';
+          const keyLbl = k === 'q' ? 'A/Q' : k.toUpperCase();
+          const cnt = isUlt ? `${me.ultPts}/${sk.ultPts || 6}` : `${me.charges[k] || 0}`;
+          const ready = isUlt ? me.ultPts >= (sk.ultPts || 6) : (me.charges[k] || 0) > 0;
+          return `<div class="valo-ab-slot ${ready ? 'ready' : 'empty'} ${isUlt ? 'ult' : ''}" title="${sk.name} — ${sk.desc}">
+            <span class="vas-key">${keyLbl}</span>
+            <span class="vas-ico">${sk.icon}</span>
+            <span class="vas-cnt">${cnt}</span>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    _renderMinimap() {
+      const c = document.getElementById('valo-minimap');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      ctx.fillStyle = '#0d1526';
+      ctx.fillRect(0, 0, W, H);
+
+      const toX = (wx) => ((wx + 43) / 86) * W;
+      const toY = (wz) => ((wz + 44) / 88) * H;
+
+      // Draw walls
+      ctx.fillStyle = '#3c4c6b';
+      for (const sb of this.solidBoxes) {
+        ctx.fillRect(toX(sb.minX), toY(sb.minZ), Math.max(2, toX(sb.maxX) - toX(sb.minX)), Math.max(2, toY(sb.maxZ) - toY(sb.minZ)));
+      }
+      // Draw Site A & B
+      for (const s of this.mapDef.sites) {
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(toX(s.x - s.r), toY(s.z - s.r), (s.r * 2 / 86) * W, (s.r * 2 / 88) * H);
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(s.id, toX(s.x) - 4, toY(s.z) + 4);
+      }
+      // Draw Smokes
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+      for (const sm of this.smokes) {
+        ctx.beginPath();
+        ctx.arc(toX(sm.x), toY(sm.z), (sm.radius / 86) * W, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Draw Spike
+      if (this.spike.state === 'PLANTED' || this.spike.state === 'DROPPED') {
+        ctx.fillStyle = '#ff3b30';
+        ctx.beginPath();
+        ctx.arc(toX(this.spike.x), toY(this.spike.z), 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Draw Players
+      const me = this.actors.get(this.myId);
+      for (const a of this.actors.values()) {
+        if (!a.alive) continue;
+        const isMe = a.id === this.myId;
+        const isAlly = a.side === this.mySide;
+        if (!isAlly && me && !this._hasClearLOS(me.x, me.y + 1.5, me.z, a.x, a.y + 1.4, a.z)) continue;
+        const px = toX(a.x), py = toY(a.z);
+        if (isMe) {
+          ctx.strokeStyle = 'rgba(204, 255, 0, 0.5)';
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px - Math.sin(a.yaw) * 16, py - Math.cos(a.yaw) * 16);
+          ctx.stroke();
+        }
+        ctx.fillStyle = isMe ? '#ccff00' : isAlly ? '#38bdf8' : '#ff4655';
+        ctx.beginPath();
+        ctx.arc(px, py, isMe ? 4.2 : 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    _renderTabBoard() {
+      const tb = document.getElementById('valo-tab-board');
+      if (!tb) return;
+      tb.classList.remove('hidden');
+      const rows = Array.from(this.actors.values())
+        .sort((a, b) => (a.side === b.side ? b.kills - a.kills : a.side === 'ATK' ? -1 : 1))
+        .map((a) => `
+          <div class="vtb-row ${a.side === 'ATK' ? 'atk' : 'def'} ${!a.alive ? 'dead' : ''}">
+            <span>${a.side}</span>
+            <strong>${a.name}</strong>
+            <span>${a.agentId.toUpperCase()}</span>
+            <span>${a.kills} / ${a.deaths}</span>
+            <span>¤ ${a.creds}</span>
+          </div>`)
+        .join('');
+      tb.innerHTML = `<div class="vtb-head"><span>CÔTÉ</span><span>JOUEUR</span><span>AGENT</span><span>K / D</span><span>CRÉDITS</span></div>${rows}`;
+    }
+
+    // ========================================================================
+    // MULTIPLAYER P2P SYNC BRIDGE (1v1 -> 5v5)
+    // ========================================================================
+    _emitNet(payload) {
+      if (this.onNetOut) this.onNetOut({ ...payload, fromId: this.myId });
+    }
+
+    handleNetIn(msg) {
+      if (!this.running || !msg || msg.fromId === this.myId) return;
+      const act = this.actors.get(msg.fromId);
+      if (!act) return;
+      if (msg.kind === 'POS') {
+        act.x = msg.x; act.y = msg.y; act.z = msg.z;
+        act.yaw = msg.yaw; act.pitch = msg.pitch;
+        act.hp = msg.hp; act.alive = msg.alive;
+        if (act.mesh) {
+          act.mesh.visible = act.alive;
+          act.mesh.position.set(act.x, act.y, act.z);
+          act.mesh.rotation.y = act.yaw;
+        }
+      } else if (msg.kind === 'AGENT') {
+        act.agentId = msg.agentId;
+        if (act.mesh) this.scene.remove(act.mesh);
+        act.mesh = this._buildActorMesh(act);
+      } else if (msg.kind === 'FIRE') {
+        const w = global.TBValoData.WEAPONS[msg.weaponId] || global.TBValoData.WEAPONS.classic;
+        const me = this.actors.get(this.myId);
+        if (this.sfx && me) this.sfx.playGunshot(msg.weaponId, dist2D(msg.x, msg.z, me.x, me.z));
+        this._fireHitscan(act, w, 0xff9966);
+      } else if (msg.kind === 'PLANT') {
+        const site = this.mapDef.sites.find((s) => s.id === msg.siteId) || this.mapDef.sites[0];
+        this._completeSpikePlant(act, site);
+      } else if (msg.kind === 'ROUND_START' && !this.isHost) {
+        if (typeof msg.atkScore === 'number') this.atkScore = msg.atkScore;
+        if (typeof msg.defScore === 'number') this.defScore = msg.defScore;
+        if (msg.num !== this.roundNum) this._startRound(msg.num);
+      } else if (msg.kind === 'ROUND_END' && !this.isHost) {
+        if (this.phase !== 'ROUND_END' && this.phase !== 'MATCH_END') {
+          this._endRound(msg.winnerSide, msg.reason || 'FIN DE MANCHE');
+          if (typeof msg.atkScore === 'number') this.atkScore = msg.atkScore;
+          if (typeof msg.defScore === 'number') this.defScore = msg.defScore;
+          this._updateHUD(true);
+        }
+      }
+    }
+  }
+
+  global.TBValorant3D = { ValorantEngine };
+})(typeof window !== 'undefined' ? window : globalThis);

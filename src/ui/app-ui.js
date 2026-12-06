@@ -40,6 +40,7 @@
       this.sound = null;
       this.motion = global.TBMotion ? new global.TBMotion.EsportMotion() : null;
       this.victory3d = null;
+      this.valoEngine = null;
       this.demoVictoryActive = false;
       this._secretCodeBuf = '';
       this.homeShipViewer = null;
@@ -68,6 +69,9 @@
 
       if (global.TBLobby3D && global.TBLobby3D.LobbyStage3D) {
         this.lobby3d = new global.TBLobby3D.LobbyStage3D(document.getElementById('lobby-3d-stage'));
+      }
+      if (global.TBValorant3D && global.TBValorant3D.ValorantEngine) {
+        this.valoEngine = new global.TBValorant3D.ValorantEngine(document.getElementById('screen-valorant'), sound);
       }
       this.casierViewMode = 'pilot';
       this.casierTab = 'pilot';
@@ -716,6 +720,7 @@
     _bindHotkeys() {
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
+        if (this.game && this.game.state && this.game.state.phase === 'VALORANT') return;
 
         // Secret Demo Trigger: type 22590 anywhere on the site to preview the 2P Epic Victory Cinematic!
         if (/^[0-9]$/.test(e.key)) {
@@ -942,12 +947,16 @@
         const inLobby = nextPhase === 'LOBBY';
         const inMatch = nextPhase === 'PLAYING' || nextPhase === 'REVEAL' || nextPhase === 'INTRO';
         const inGameOver = nextPhase === 'GAMEOVER';
+        const inValo = nextPhase === 'VALORANT';
 
         if (!inMenu) this.inJoinView = false;
         if (!inGameOver && this.victory3d && this.victory3d.running) {
           this.victory3d.stop();
         }
-        if (inMenu || inLobby) {
+        if (!inValo && this.valoEngine && this.valoEngine.running) {
+          this.valoEngine.stop();
+        }
+        if (inMenu || inLobby || inValo) {
           this.motion?.cancelMatchOverlays();
           this._disposeVsViewers();
         }
@@ -956,14 +965,16 @@
         show('screen-lobby', inLobby);
         show('screen-hud', inMatch);
         show('screen-gameover', inGameOver);
+        show('screen-valorant', inValo);
         show('boss-border-pulse', nextPhase === 'PLAYING' && state.isBoss);
         show('btn-leave-hud', inMatch);
         show('btn-open-hangar', inMenu);
-        document.querySelector('.top-bar')?.classList.toggle('hidden', inLobby);
+        document.querySelector('.top-bar')?.classList.toggle('hidden', inLobby || inValo);
         if (!inLobby) document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
+        if (inValo) this._closeHangar();
 
         this._syncGlobeHomeFraming();
-        if (deferLobbyStart) {
+        if (deferLobbyStart || inValo) {
           if (this.homeShipViewer) this.homeShipViewer.setPaused(true);
           if (this.hangarViewer) this.hangarViewer.setPaused(true);
           if (this.lobby3d) this.lobby3d.setPaused(true);
@@ -971,9 +982,9 @@
           this._syncViewerPower();
         }
         if (this.globe && this.globe.setPaused) {
-          this.globe.setPaused(inGameOver || inLobby);
+          this.globe.setPaused(inGameOver || inLobby || inValo);
         }
-        if (nextPhase !== 'GAMEOVER') {
+        if (nextPhase !== 'GAMEOVER' && nextPhase !== 'VALORANT') {
           if (this.sound && this.sound.bgmSuspended && this.sound.resumeBgm) {
             this.sound.resumeBgm(700);
           }
@@ -987,7 +998,7 @@
         }
       };
 
-      const enteringLobby = prevPhase !== nextPhase && nextPhase === 'LOBBY' && (prevPhase === 'MENU' || prevPhase === 'GAMEOVER');
+      const enteringLobby = prevPhase !== nextPhase && nextPhase === 'LOBBY' && (prevPhase === 'MENU' || prevPhase === 'GAMEOVER' || prevPhase === 'VALORANT');
       const shouldWipe =
         prevPhase !== nextPhase &&
         (prevPhase === 'LOBBY' || prevPhase === 'GAMEOVER' || prevPhase === 'PLAYING' || prevPhase === 'REVEAL') &&
@@ -1022,6 +1033,39 @@
     triggerLobbyPlayerEmote(playerId, emote) {
       if (this.lobby3d && this.lobby3d.triggerPlayerEmote) {
         this.lobby3d.triggerPlayerEmote(playerId, emote);
+      }
+    }
+
+    launchValorantMatch(state, myId, isHost) {
+      if (!this.valoEngine) {
+        this.showToast('Moteur Valorant 3D indisponible.', 'danger');
+        return;
+      }
+      if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(350);
+      if (this.globe && this.globe.setPaused) this.globe.setPaused(true);
+      if (this.lobby3d && this.lobby3d.setPaused) this.lobby3d.setPaused(true);
+      if (this.homeShipViewer && this.homeShipViewer.setPaused) this.homeShipViewer.setPaused(true);
+      if (this.hangarViewer && this.hangarViewer.setPaused) this.hangarViewer.setPaused(true);
+
+      this.valoEngine.start({
+        mapId: state.settings.valoMap || 'venezia',
+        teamSize: state.settings.valoTeamSize || 3,
+        botDiff: state.settings.valoBotDiff || 'normal',
+        players: state.players || [],
+        myId,
+        isHost,
+        onNetOut: (payload) => this.game && this.game.sendValoNet(payload),
+        onMatchEnd: (res) => this.game && this.game.finishValorantMatch(res),
+        onQuit: () => {
+          if (this.valoEngine) this.valoEngine.stop();
+          if (this.game) this.game.returnToLobbyInRoom();
+        }
+      });
+    }
+
+    handleValoNet(payload) {
+      if (this.valoEngine && this.valoEngine.running) {
+        this.valoEngine.handleNetIn(payload);
       }
     }
 
@@ -1063,14 +1107,21 @@
       const modeRulesEl = document.getElementById('lobby-cur-mode-rules');
       if (modeNameEl && currentModeObj) modeNameEl.textContent = currentModeObj.name;
       if (modeRulesEl && currentModeObj) {
-        const goalLbl =
-          currentModeObj.ruleType === 'survival'
-            ? `${state.settings.startHp} HP`
-            : currentModeObj.ruleType === 'duel'
-              ? `Premier à ${state.settings.targetWins} victoires`
-              : `${state.settings.totalRounds} manches`;
-        const regLbl = (global.TBDeck.REGION_FILTERS.find((r) => r.id === state.settings.region) || { label: 'Monde' }).label;
-        modeRulesEl.textContent = `${goalLbl} • ${state.settings.roundDurationSec}s • ${regLbl}`;
+        if (currentModeObj.ruleType === 'valorant') {
+          const mapLbl = state.settings.valoMap === 'solaris' ? 'SOLARIS (Portails)' : 'VENEZIA (Style Ascent)';
+          const sz = state.settings.valoTeamSize || 3;
+          const diffLbl = state.settings.valoBotDiff === 'radiant' ? 'Radiant' : state.settings.valoBotDiff === 'pro' ? 'Pro' : 'Normal';
+          modeRulesEl.textContent = `${mapLbl} • ${sz}v${sz} Vélocité • Bots ${diffLbl}`;
+        } else {
+          const goalLbl =
+            currentModeObj.ruleType === 'survival'
+              ? `${state.settings.startHp} HP`
+              : currentModeObj.ruleType === 'duel'
+                ? `Premier à ${state.settings.roundsToWin} manches`
+                : `${(state.settings.targetScore || 10000).toLocaleString('fr-FR')} pts`;
+          const regLbl = (global.TBDeck.REGION_FILTERS.find((r) => r.id === state.settings.region) || { label: 'Monde' }).label;
+          modeRulesEl.textContent = `${goalLbl} • ${state.settings.roundDuration || 15}s • ${regLbl}`;
+        }
       }
       const changeModeBtn = document.getElementById('btn-open-modes-drawer');
       if (changeModeBtn) {
@@ -1095,12 +1146,14 @@
       });
 
       const modesEl = document.getElementById('lobby-modes-grid');
-      const visibleModes = global.TBDeck.GAME_MODES.filter((m) => m.category === this.activeModeTab);
+      const visibleModes = global.TBDeck.GAME_MODES.filter(
+        (m) => m.category === this.activeModeTab || (this.activeModeTab === 'popular' && m.alsoInPopular)
+      );
       modesEl.innerHTML = visibleModes
         .map(
           (m) => `
-          <button type="button" class="mode-card ${state.settings.mode === m.id ? 'active' : ''} ${!isHost ? 'disabled' : ''}" data-mode="${m.id}">
-            <div class="mode-name">${escHtml(m.name)}</div>
+          <button type="button" class="mode-card ${m.id === 'valorant' ? 'mode-card-valo' : ''} ${state.settings.mode === m.id ? 'active' : ''} ${!isHost ? 'disabled' : ''}" data-mode="${m.id}">
+            <div class="mode-name">${escHtml(m.name)} ${m.id === 'valorant' ? '<span class="mode-valo-tag">FPS 3D</span>' : ''}</div>
             <div class="mode-desc">${escHtml(m.shortDesc)}</div>
           </button>`
         )
@@ -1115,53 +1168,86 @@
       const ruleType = currentModeObj ? currentModeObj.ruleType : 'score';
       const dis = isHost ? '' : 'disabled';
 
-      let goalSelect = '';
-      if (ruleType === 'survival') {
-        goalSelect = `<div>
-          <span class="set-label">Points de vie</span>
-          <select class="clean-select" data-sel-num="startHp" ${dis}>
-            ${[4000, 6000, 10000].map((v) => `<option value="${v}" ${state.settings.startHp === v ? 'selected' : ''}>${v.toLocaleString('fr-FR')} HP</option>`).join('')}
-          </select>
-        </div>`;
-      } else if (ruleType === 'duel') {
-        goalSelect = `<div>
-          <span class="set-label">Manches gagnantes</span>
-          <select class="clean-select" data-sel-num="roundsToWin" ${dis}>
-            ${[3, 5, 7].map((v) => `<option value="${v}" ${state.settings.roundsToWin === v ? 'selected' : ''}>Premier à ${v} manches</option>`).join('')}
-          </select>
-        </div>`;
-      } else {
-        goalSelect = `<div>
-          <span class="set-label">Objectif</span>
-          <select class="clean-select" data-sel-num="targetScore" ${dis}>
-            ${[5000, 10000, 15000, 20000].map((v) => `<option value="${v}" ${state.settings.targetScore === v ? 'selected' : ''}>${v.toLocaleString('fr-FR')} points</option>`).join('')}
-          </select>
-        </div>`;
-      }
-
-      setEl.innerHTML = `
-        ${goalSelect}
-        <div>
-          <span class="set-label">Chrono</span>
-          <select class="clean-select" data-sel-num="roundDuration" ${dis}>
-            ${[8, 12, 15, 20].map((v) => `<option value="${v}" ${state.settings.roundDuration === v ? 'selected' : ''}>${v} secondes</option>`).join('')}
-          </select>
-        </div>
-        <div>
-          <span class="set-label">Zone</span>
-          <select class="clean-select" data-sel-str="region" ${dis}>
-            ${global.TBDeck.REGION_FILTERS.map((r) => `<option value="${escHtml(r.id)}" ${state.settings.region === r.id ? 'selected' : ''}>${escHtml(r.label)}</option>`).join('')}
-          </select>
-        </div>
-        <div>
-          <span class="set-label">Options</span>
-          <div class="chip-row">
-            <button type="button" class="chip-btn ${state.settings.powerups ? 'active' : ''}" data-toggle="powerups" ${dis}>Pouvoirs</button>
-            <button type="button" class="chip-btn ${state.settings.bossRounds ? 'active' : ''}" data-toggle="bossRounds" ${dis}>Boss</button>
-            ${state.code !== 'SOLO' ? `<button type="button" class="chip-btn ${state.settings.requireApproval ? 'active' : ''}" data-toggle="requireApproval" ${dis}>Approb.</button>` : ''}
+      if (ruleType === 'valorant') {
+        setEl.innerHTML = `
+          <div>
+            <span class="set-label">Carte (DA style Ascent)</span>
+            <select class="clean-select" data-sel-str="valoMap" ${dis}>
+              <option value="venezia" ${(state.settings.valoMap || 'venezia') === 'venezia' ? 'selected' : ''}>🇮🇹 Venezia — Style Ascent</option>
+              <option value="solaris" ${state.settings.valoMap === 'solaris' ? 'selected' : ''}>☀️ Solaris — Forteresse &amp; Portails</option>
+            </select>
           </div>
-        </div>
-      `;
+          <div>
+            <span class="set-label">Format d'équipe</span>
+            <select class="clean-select" data-sel-num="valoTeamSize" ${dis}>
+              ${[1, 2, 3, 4, 5].map((v) => `<option value="${v}" ${(state.settings.valoTeamSize || 3) === v ? 'selected' : ''}>${v}v${v} (${v * 2} joueurs)</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <span class="set-label">Niveau des Bots IA</span>
+            <select class="clean-select" data-sel-str="valoBotDiff" ${dis}>
+              <option value="normal" ${(state.settings.valoBotDiff || 'normal') === 'normal' ? 'selected' : ''}>Normal (Accessible)</option>
+              <option value="pro" ${state.settings.valoBotDiff === 'pro' ? 'selected' : ''}>Pro (Tactique)</option>
+              <option value="radiant" ${state.settings.valoBotDiff === 'radiant' ? 'selected' : ''}>Radiant (Élite)</option>
+            </select>
+          </div>
+          <div>
+            <span class="set-label">Règles Vélocité</span>
+            <div class="chip-row">
+              <span class="chip-btn active" style="cursor:default">1er à 5 • Spike 45s</span>
+              ${state.code !== 'SOLO' ? `<button type="button" class="chip-btn ${state.settings.requireApproval ? 'active' : ''}" data-toggle="requireApproval" ${dis}>Approb.</button>` : ''}
+            </div>
+          </div>
+        `;
+      } else {
+        let goalSelect = '';
+        if (ruleType === 'survival') {
+          goalSelect = `<div>
+            <span class="set-label">Points de vie</span>
+            <select class="clean-select" data-sel-num="startHp" ${dis}>
+              ${[4000, 6000, 10000].map((v) => `<option value="${v}" ${state.settings.startHp === v ? 'selected' : ''}>${v.toLocaleString('fr-FR')} HP</option>`).join('')}
+            </select>
+          </div>`;
+        } else if (ruleType === 'duel') {
+          goalSelect = `<div>
+            <span class="set-label">Manches gagnantes</span>
+            <select class="clean-select" data-sel-num="roundsToWin" ${dis}>
+              ${[3, 5, 7].map((v) => `<option value="${v}" ${state.settings.roundsToWin === v ? 'selected' : ''}>Premier à ${v} manches</option>`).join('')}
+            </select>
+          </div>`;
+        } else {
+          goalSelect = `<div>
+            <span class="set-label">Objectif</span>
+            <select class="clean-select" data-sel-num="targetScore" ${dis}>
+              ${[5000, 10000, 15000, 20000].map((v) => `<option value="${v}" ${state.settings.targetScore === v ? 'selected' : ''}>${v.toLocaleString('fr-FR')} points</option>`).join('')}
+            </select>
+          </div>`;
+        }
+
+        setEl.innerHTML = `
+          ${goalSelect}
+          <div>
+            <span class="set-label">Chrono</span>
+            <select class="clean-select" data-sel-num="roundDuration" ${dis}>
+              ${[8, 12, 15, 20].map((v) => `<option value="${v}" ${state.settings.roundDuration === v ? 'selected' : ''}>${v} secondes</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <span class="set-label">Zone</span>
+            <select class="clean-select" data-sel-str="region" ${dis}>
+              ${global.TBDeck.REGION_FILTERS.map((r) => `<option value="${escHtml(r.id)}" ${state.settings.region === r.id ? 'selected' : ''}>${escHtml(r.label)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <span class="set-label">Options</span>
+            <div class="chip-row">
+              <button type="button" class="chip-btn ${state.settings.powerups ? 'active' : ''}" data-toggle="powerups" ${dis}>Pouvoirs</button>
+              <button type="button" class="chip-btn ${state.settings.bossRounds ? 'active' : ''}" data-toggle="bossRounds" ${dis}>Boss</button>
+              ${state.code !== 'SOLO' ? `<button type="button" class="chip-btn ${state.settings.requireApproval ? 'active' : ''}" data-toggle="requireApproval" ${dis}>Approb.</button>` : ''}
+            </div>
+          </div>
+        `;
+      }
 
       if (isHost) {
         setEl.querySelectorAll('[data-sel-num]').forEach((s) => {

@@ -107,7 +107,10 @@
           maxPlayers: 5,
           powerups: true,
           bossRounds: true,
-          requireApproval: false
+          requireApproval: false,
+          valoMap: 'venezia',
+          valoTeamSize: 3,
+          valoBotDiff: 'normal'
         },
         players: [],
         roundNum: 0,
@@ -231,7 +234,7 @@
         code: this.state.code,
         hostName: host ? host.name : this.profile.name,
         playersCount: this.state.players.length,
-        maxPlayers: this.state.settings.maxPlayers,
+        maxPlayers: this.state.settings.mode === 'valorant' ? 10 : this.state.settings.maxPlayers,
         mode: modeObj ? modeObj.name : this.state.settings.mode,
         targetScore: this.state.settings.targetScore,
         inGame: this.state.phase !== 'LOBBY' && this.state.phase !== 'GAMEOVER'
@@ -271,7 +274,8 @@
     }
 
     _hostValidateJoin(playerId, profile) {
-      if (this.state.players.length >= this.state.settings.maxPlayers) {
+      const maxCap = this.state.settings.mode === 'valorant' ? 10 : this.state.settings.maxPlayers;
+      if (this.state.players.length >= maxCap) {
         return { allowed: false, reason: `Le salon ${this.state.code} est complet.` };
       }
       if (this.state.phase !== 'LOBBY' && this.state.phase !== 'GAMEOVER') {
@@ -353,6 +357,23 @@
       this.state.roundWinnerName = null;
       this.state.matchSummary = null;
 
+      // VALORANT • VÉLOCITÉ FULL 3D FPS LAUNCH!
+      if (this.state.settings.mode === 'valorant') {
+        this.state.phase = 'VALORANT';
+        for (const p of this.state.players) {
+          p.inLobby = false;
+          p.lobbyReady = false;
+        }
+        const valoPayload = {
+          type: 'VALO_START',
+          settings: this.state.settings,
+          players: this.state.players
+        };
+        this.net.broadcastFromHost(valoPayload);
+        this._clientHandleMessage(valoPayload);
+        return;
+      }
+
       // Solo starts immediately into Round 1 (no empty VERSUS screen!)
       if (this.state.players.length <= 1) {
         this._hostStartNextRound();
@@ -421,6 +442,30 @@
       if (this.state.phase !== 'LOBBY' || this.isHost()) return;
       this.sound.playClick();
       this.net.sendToHost({ type: 'TOGGLE_LOBBY_READY' });
+    }
+
+    sendValoNet(payload) {
+      if (this.state.phase !== 'VALORANT') return;
+      this.net.sendToHost({ type: 'VALO_NET', payload });
+    }
+
+    finishValorantMatch(result) {
+      const myRow = result && Array.isArray(result.summary) ? result.summary.find((r) => r.id === this.net.myId) : null;
+      if (myRow) {
+        const prevInfo = getRankInfo(this.profile.xp);
+        const gain = 140 + (myRow.kills || 0) * 45 + (result.playerWon ? 220 : 60);
+        this.profile.xp = (Number(this.profile.xp) || 0) + gain;
+        saveProfile(this.profile);
+        const nextInfo = getRankInfo(this.profile.xp);
+        this.ui.syncProfileInputs(this.profile);
+        const scoreTxt = `${result.atkScore} - ${result.defScore}`;
+        if (nextInfo.level > prevInfo.level) {
+          this.ui.showToast(`★ NIVEAU ${nextInfo.level} ATTEINT ! (${result.playerWon ? 'Victoire' : 'Fin'} ${scoreTxt} • +${gain} XP)`, 'success');
+        } else {
+          this.ui.showToast(`${result.playerWon ? '🏆 Victoire Valorant' : 'Fin de match Valorant'} (${scoreTxt}) • ${myRow.kills} kills • +${gain} XP`, result.playerWon ? 'success' : 'info');
+        }
+      }
+      this.returnToLobbyInRoom();
     }
 
     _hostStartNextRound() {
@@ -574,6 +619,13 @@
           p.lobbyReady = !p.lobbyReady;
           this._syncStateEverywhere();
         }
+        return;
+      }
+
+      if (msg.type === 'VALO_NET' && this.state.phase === 'VALORANT') {
+        const evt = { type: 'VALO_NET', payload: msg.payload };
+        this.net.broadcastFromHost(evt);
+        this._clientHandleMessage(evt);
         return;
       }
 
@@ -921,6 +973,28 @@
         this.state = { ...this.state, ...msg.state };
         this.globe.syncPlayers(this.state.players);
         this.ui.onStateUpdate(this.state, this.net.myId);
+        return;
+      }
+
+      if (msg.type === 'VALO_START') {
+        this._stopClientCountdown();
+        this.state.phase = 'VALORANT';
+        this.state.settings = msg.settings || this.state.settings;
+        this.state.players = msg.players || this.state.players;
+        this.globe.clearRoundVisuals();
+        this.globe.setInteractive(false);
+        this.globe.setBossVisuals(false);
+        this.ui.onStateUpdate(this.state, this.net.myId);
+        if (this.ui && this.ui.launchValorantMatch) {
+          this.ui.launchValorantMatch(this.state, this.net.myId, this.isHost());
+        }
+        return;
+      }
+
+      if (msg.type === 'VALO_NET') {
+        if (this.state.phase === 'VALORANT' && this.ui && this.ui.handleValoNet) {
+          this.ui.handleValoNet(msg.payload);
+        }
         return;
       }
 

@@ -1,0 +1,220 @@
+// ============================================================================
+// TERRA BREAKER 3D v12.0 — Procedural Tactical FPS Audio Engine (Valorant SFX)
+// Crisp synthesized gunshots per weapon class, metallic headshot DINK, multi-kill
+// escalating Valorant chimes, Spike beep, abilities, footsteps & teleporter!
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  class ValoAudio {
+    constructor(soundManager) {
+      this.sound = soundManager;
+      this.ctx = null;
+      this._noiseBuf = null;
+    }
+
+    _ctx() {
+      if (this.sound && this.sound.muted) return null;
+      if (!this.ctx) {
+        const AC = global.AudioContext || global.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return this.ctx;
+    }
+
+    _noise(ctx) {
+      if (this._noiseBuf) return this._noiseBuf;
+      const len = Math.floor(ctx.sampleRate * 0.45);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      this._noiseBuf = buf;
+      return buf;
+    }
+
+    playGunshot(weaponId = 'vandal', dist = 0) {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const att = Math.max(0.08, 1 - dist / 65);
+      const now = ctx.currentTime;
+      const w = global.TBValoData && global.TBValoData.WEAPONS[weaponId];
+      const silenced = w && w.silenced;
+      const isSniper = w && w.cat === 'sniper';
+      const isShotgun = w && w.cat === 'shotgun';
+      const isKnife = weaponId === 'knife';
+
+      if (isKnife) {
+        const src = ctx.createBufferSource();
+        src.buffer = this._noise(ctx);
+        const f = ctx.createBiquadFilter();
+        f.type = 'bandpass'; f.frequency.setValueAtTime(2400, now); f.frequency.exponentialRampToValueAtTime(800, now + 0.12);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.18 * att, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        src.connect(f); f.connect(g); g.connect(ctx.destination);
+        src.start(now); src.stop(now + 0.14);
+        return;
+      }
+
+      // Punchy body thump oscillator
+      const osc = ctx.createOscillator();
+      const og = ctx.createGain();
+      osc.type = isSniper || isShotgun ? 'sawtooth' : 'triangle';
+      const f0 = isSniper ? 145 : isShotgun ? 120 : silenced ? 210 : weaponId === 'sheriff' ? 195 : 175;
+      osc.frequency.setValueAtTime(f0, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + (isSniper ? 0.24 : 0.11));
+      og.gain.setValueAtTime((silenced ? 0.14 : isSniper ? 0.34 : 0.24) * att, now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + (isSniper ? 0.26 : 0.12));
+      osc.connect(og); og.connect(ctx.destination);
+      osc.start(now); osc.stop(now + (isSniper ? 0.28 : 0.13));
+
+      // Crisp muzzle crack noise burst
+      const n = ctx.createBufferSource();
+      n.buffer = this._noise(ctx);
+      const flt = ctx.createBiquadFilter();
+      flt.type = silenced ? 'bandpass' : 'lowpass';
+      flt.frequency.setValueAtTime(silenced ? 1850 : isSniper ? 4200 : 3200, now);
+      flt.frequency.exponentialRampToValueAtTime(silenced ? 650 : 420, now + (isSniper ? 0.28 : 0.12));
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime((silenced ? 0.13 : isSniper ? 0.36 : isShotgun ? 0.32 : 0.22) * att, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + (isSniper ? 0.30 : 0.13));
+      n.connect(flt); flt.connect(ng); ng.connect(ctx.destination);
+      n.start(now); n.stop(now + (isSniper ? 0.32 : 0.15));
+    }
+
+    playHit(headshot = false) {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = headshot ? 'triangle' : 'sine';
+      o.frequency.setValueAtTime(headshot ? 1680 : 620, now);
+      o.frequency.exponentialRampToValueAtTime(headshot ? 920 : 280, now + (headshot ? 0.14 : 0.06));
+      g.gain.setValueAtTime(headshot ? 0.30 : 0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (headshot ? 0.16 : 0.07));
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.17);
+      if (headshot) {
+        const o2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        o2.type = 'sine';
+        o2.frequency.setValueAtTime(2860, now);
+        g2.gain.setValueAtTime(0.18, now);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        o2.connect(g2); g2.connect(ctx.destination);
+        o2.start(now); o2.stop(now + 0.12);
+      }
+    }
+
+    // Iconic Valorant escalating multi-kill chime (1K -> 2K -> 3K -> 4K -> 5K ACE!)
+    playKill(multi = 1) {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const notes = [330, 392, 440, 523.25, 659.25];
+      const base = notes[Math.min(notes.length - 1, Math.max(0, multi - 1))];
+      [base, base * 1.5].forEach((freq, idx) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(freq, now + idx * 0.055);
+        g.gain.setValueAtTime(0.22, now + idx * 0.055);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.42);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + idx * 0.055); o.stop(now + idx * 0.055 + 0.45);
+      });
+    }
+
+    playSpikeBeep(urgency = 0) {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(980 + urgency * 360, now);
+      g.gain.setValueAtTime(0.13 + urgency * 0.06, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.1);
+    }
+
+    playExplosion(dist = 0) {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const att = Math.max(0.12, 1 - dist / 55);
+      const n = ctx.createBufferSource();
+      n.buffer = this._noise(ctx);
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.setValueAtTime(620, now); f.frequency.exponentialRampToValueAtTime(70, now + 0.44);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.42 * att, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      n.connect(f); f.connect(g); g.connect(ctx.destination);
+      n.start(now); n.stop(now + 0.46);
+    }
+
+    playAbility(kind = 'dash') {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      if (kind === 'dash' || kind === 'updraft') {
+        o.type = 'sine'; o.frequency.setValueAtTime(280, now); o.frequency.exponentialRampToValueAtTime(840, now + 0.18);
+        g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      } else if (kind === 'tp') {
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(160, now); o.frequency.exponentialRampToValueAtTime(520, now + 0.28);
+        g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+      } else if (kind === 'ice') {
+        o.type = 'triangle'; o.frequency.setValueAtTime(1180, now); o.frequency.exponentialRampToValueAtTime(340, now + 0.26);
+        g.gain.setValueAtTime(0.20, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      } else if (kind === 'heal') {
+        o.type = 'sine'; o.frequency.setValueAtTime(440, now); o.frequency.linearRampToValueAtTime(880, now + 0.32);
+        g.gain.setValueAtTime(0.15, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      } else if (kind === 'flash') {
+        o.type = 'sine'; o.frequency.setValueAtTime(2200, now); o.frequency.exponentialRampToValueAtTime(1200, now + 0.25);
+        g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      } else {
+        o.type = 'triangle'; o.frequency.setValueAtTime(320, now); o.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+        g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      }
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.36);
+    }
+
+    playFootstep() {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const n = ctx.createBufferSource();
+      n.buffer = this._noise(ctx);
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass'; f.frequency.setValueAtTime(420 + Math.random() * 140, now);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.045, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      n.connect(f); f.connect(g); g.connect(ctx.destination);
+      n.start(now); n.stop(now + 0.06);
+    }
+
+    playRoundStart() {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [220, 330, 440].forEach((freq, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(freq, now + i * 0.08);
+        g.gain.setValueAtTime(0.16, now + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.45);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.48);
+      });
+    }
+  }
+
+  global.TBValoAudio = { ValoAudio };
+})(typeof window !== 'undefined' ? window : globalThis);
