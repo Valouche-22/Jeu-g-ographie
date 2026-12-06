@@ -26417,9 +26417,23 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     // -> Sunlit Courtyard Podium with Dancing 3D Pilot + .glb Trophy + Missile!
     // =========================================================================
     async _prepareMissileFinaleScene(myToken, rest, audioReadyPromise) {
+      // Reuse the EXACT lush sunlit open-world map the player just played in!
+      const thId = (global.TBMissile3D && global.TBMissile3D.lastTheaterId) || 'vallee';
+      const world = global.TBMissile3D && global.TBMissile3D.buildScenicWorldForScene
+        ? global.TBMissile3D.buildScenicWorldForScene(this.scene, thId)
+        : null;
+      const targetZ = world ? world.baseZ : 375;
+      const baseY = world ? world.northY : 6.0;
+      const bridgeZ = world ? world.bridgeZ : 22;
+
+      if (this.camera) {
+        this.camera.far = 1480;
+        this.camera.updateProjectionMatrix();
+      }
+
       const mc = {
-        clouds: [],
-        blades: [],
+        clouds: world ? world.clouds : [],
+        blades: world ? world.blades : [],
         trailCubes: [],
         debris: [],
         hqGroup: null,
@@ -26428,101 +26442,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         fireball: null,
         fireRing: null,
         path: null,
-        hqPos: new THREE.Vector3(0, 12, 225)
+        targetZ,
+        baseY,
+        hqPos: new THREE.Vector3(0, baseY + 11, targetZ)
       };
 
-      // Bright Sunlit Daylight Hemisphere + Sun Light + Glowing Sun Disc
-      this.scene.add(new THREE.HemisphereLight(0xffffff, 0x3b6024, 0.96));
-      const sun = new THREE.DirectionalLight(0xfffbeb, 1.38);
-      sun.position.set(160, 260, 120);
-      this.scene.add(sun);
-      const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(22, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff8dc }));
-      sunOrb.position.set(220, 250, 320);
-      this.scene.add(sunOrb);
-
-      // Sculpted Vertex-Colored Sunlit Valley Terrain (640 x 760)
-      const isMob = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
-      const segs = isMob ? 56 : 76;
-      const geo = new THREE.PlaneGeometry(620, 740, segs, segs);
-      geo.rotateX(-Math.PI / 2);
-      const pa = geo.attributes.position;
-      const cols = new Float32Array(pa.count * 3);
-      for (let i = 0; i < pa.count; i++) {
-        const x = pa.getX(i), z = pa.getZ(i);
-        const side = Math.max(0, Math.abs(x) - 62);
-        let h = 4.2 + Math.sin(x * 0.022) * Math.cos(z * 0.02) * 3.8 + Math.pow(side / 76, 1.72) * 38;
-        const rDist = Math.abs(z - Math.sin(x * 0.015) * 18);
-        if (rDist < 28) { const rf = 1 - rDist / 28; h = h * (1 - rf * rf) + (-0.5) * (rf * rf); }
-        const hqDist = Math.hypot(x, z - 225);
-        if (hqDist < 70) { const bf = Math.min(1, (70 - hqDist) / 28); h = h * (1 - bf) + 6.0 * bf; }
-        pa.setY(i, h);
-        const c = h < 2.8 ? [0.78, 0.71, 0.50] : h > 28 ? [0.48, 0.51, 0.54] : h > 13 ? [0.27, 0.64, 0.25] : [0.20, 0.58, 0.24];
-        cols[i * 3] = c[0]; cols[i * 3 + 1] = c[1]; cols[i * 3 + 2] = c[2];
-      }
-      geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-      geo.computeVertexNormals();
-      this.scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true })));
-
-      // Sparkling Blue River
-      const water = new THREE.Mesh(
-        new THREE.PlaneGeometry(620, 740),
-        new THREE.MeshStandardMaterial({ color: 0x2284d4, roughness: 0.22, metalness: 0.35, transparent: true, opacity: 0.88 })
-      );
-      water.rotation.x = -Math.PI / 2; water.position.y = 2.0;
-      this.scene.add(water);
-      await rest(50);
+      await rest(40);
       if (!this.running || this._sessionToken !== myToken) return;
 
-      // Grand Stone & Steel Arch Bridge across z = 0 (Missile threads right underneath!)
-      const brMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.72 });
-      const stMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.55, metalness: 0.4 });
-      for (const [px, pz] of [[-18, -24], [18, -24], [-18, 24], [18, 24]]) {
-        const p = new THREE.Mesh(new THREE.BoxGeometry(5.5, 25, 5.5), brMat);
-        p.position.set(px, 12.5, pz); this.scene.add(p);
-      }
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(44, 4.4, 72), stMat);
-      deck.position.set(0, 25, 0); this.scene.add(deck);
-      for (const ax of [-19, 19]) {
-        const archP = new THREE.Mesh(new THREE.BoxGeometry(3.4, 24, 3.4), stMat);
-        archP.position.set(ax, 38, 0); this.scene.add(archP);
-      }
-      const cross = new THREE.Mesh(new THREE.BoxGeometry(44, 3.0, 3.4), stMat);
-      cross.position.set(0, 49, 0); this.scene.add(cross);
-
-      // Sunlit Red-Roof Countryside Houses, Pine Trees & Spinning Windmills!
-      const wallM = new THREE.MeshStandardMaterial({ color: 0xf1ebe0, roughness: 0.78 });
-      const roofM = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.65 });
-      const treeM = new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.85, flatShading: true });
-      for (const [hx, hz] of [[-46, -90], [48, -65], [-52, 72], [50, 96], [-48, 152], [52, 148]]) {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(16, 12, 16), wallM); b.position.set(hx, 10, hz); this.scene.add(b);
-        const r = new THREE.Mesh(new THREE.ConeGeometry(13, 8, 4), roofM); r.rotation.y = Math.PI / 4; r.position.set(hx, 20, hz); this.scene.add(r);
-      }
-      for (const [tx, tz] of [[-62, -145], [58, -135], [-66, -24], [64, 28], [-64, 118], [66, 132], [-72, 195], [70, 202]]) {
-        const c = new THREE.Mesh(new THREE.ConeGeometry(6.8, 19, 6), treeM); c.position.set(tx, 14, tz); this.scene.add(c);
-      }
-      for (const [wx, wz] of [[-78, 36], [78, -38]]) {
-        const tw = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.8, 34, 8), wallM);
-        tw.position.set(wx, 24, wz); this.scene.add(tw);
-        const hub = new THREE.Group(); hub.position.set(wx, 40, wz + 2);
-        const bMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
-        hub.add(new THREE.Mesh(new THREE.BoxGeometry(32, 2, 0.9), bMat), new THREE.Mesh(new THREE.BoxGeometry(2, 32, 0.9), bMat));
-        this.scene.add(hub);
-        mc.blades.push(hub);
-      }
-
-      // Puffy Daylight Clouds
-      const clMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88 });
-      for (let i = 0; i < 14; i++) {
-        const cg = new THREE.Group();
-        cg.add(new THREE.Mesh(new THREE.BoxGeometry(34 + (i % 3) * 12, 6.5, 18), clMat));
-        cg.position.set((i - 7) * 58, 92 + (i % 4) * 14, -180 + i * 38);
-        this.scene.add(cg);
-        mc.clouds.push(cg);
-      }
-
-      // Enemy Red Tactical Radar Fortress & Reactor Citadel at z = +225 (obliterated on Drop #1!)
+      // Enemy Red Tactical Radar Fortress & Reactor Citadel on North Village Plaza (+targetZ)
       const hqGroup = new THREE.Group();
-      hqGroup.position.set(0, 6.0, 225);
+      hqGroup.position.set(0, baseY, targetZ);
       const steelM = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.35 });
       const darkSteelM = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.30 });
       const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.55, roughness: 0.35 });
@@ -26569,16 +26499,16 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         mc.trailCubes.push(cm);
       }
 
-      // Colossal Drop #1 Fireball + Shockwave Ring
+      // Colossal Drop #1 Fireball + Shockwave Ring at North Village Plaza
       mc.fireball = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0 }));
-      mc.fireball.position.set(0, 14, 225);
+      mc.fireball.position.set(0, baseY + 10, targetZ);
       mc.fireRing = new THREE.Mesh(new THREE.RingGeometry(1.5, 3.8, 40), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0, side: THREE.DoubleSide }));
-      mc.fireRing.rotation.x = -Math.PI / 2; mc.fireRing.position.set(0, 7.2, 225);
+      mc.fireRing.rotation.x = -Math.PI / 2; mc.fireRing.position.set(0, baseY + 1.4, targetZ);
       this.scene.add(mc.fireball, mc.fireRing);
 
-      // Sunlit Victory Helipad Podium at z = +225 (unveiled on Drop #1 after Fortress detonates!)
+      // Sunlit Victory Helipad Podium at North Village Plaza (+targetZ)
       const pod = new THREE.Group();
-      pod.position.set(0, 6.2, 225);
+      pod.position.set(0, baseY + 0.35, targetZ);
       const plaza = new THREE.Mesh(new THREE.CylinderGeometry(15.5, 17, 1.0, 28), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.45 }));
       plaza.position.y = 0.5; pod.add(plaza);
       const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(15.6, 0.34, 10, 48), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.2 }));
@@ -26610,7 +26540,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.crown3D = buildGoldenCrown3D();
       this.crown3D.position.set(0, 8.6, 0);
       pod.add(this.crown3D);
-      // 2 Aerobatic Flyby Wingman Missiles with sky ribbons looping over the Victory Helipad!
+      // 2 Aerobatic Flyby Wingman Missiles circling proudly over the real sunlit valley!
       mc.flybyMissiles = [];
       for (const side of [-1, 1]) {
         const fm = missile.clone();
@@ -26621,23 +26551,23 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       pod.visible = false;
       this.scene.add(pod);
       mc.podiumGroup = pod;
-      this.podiumCenter = new THREE.Vector3(0, 6.2, 225);
+      this.podiumCenter = new THREE.Vector3(0, baseY + 0.35, targetZ);
 
-      // Dramatic Appel -> Contre-Appel Stunt Flight Path through the Valley & UNDER the Bridge!
+      // Dramatic Appel -> Contre-Appel Stunt Flight Path across the REAL Open-World Valley & UNDER the Grand Arch Bridge!
       mc.path = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 24, -220),
-        new THREE.Vector3(-42, 21, -135), // Hard APPEL left!
-        new THREE.Vector3(24, 15, -55),   // Sharp CONTRE-APPEL right!
-        new THREE.Vector3(0, 12.5, 0),    // Thread right UNDER the river arch bridge!
-        new THREE.Vector3(38, 22, 82),    // Wide bank around village cottages
-        new THREE.Vector3(-18, 26, 154),  // Counter-steer climb & lock-on!
-        new THREE.Vector3(0, 16, 216),    // Bullet-time 9m from HQ!
-        new THREE.Vector3(0, 14, 224.5)   // DROP #1 DIRECT IMPACT!
+        new THREE.Vector3(0, 32, -targetZ + 35),      // Launch over Blue South Village!
+        new THREE.Vector3(-48, 26, -210),             // Hard APPEL left past golden wheat fields!
+        new THREE.Vector3(26, 18, -95),               // Sharp CONTRE-APPEL right approaching river!
+        new THREE.Vector3(0, 14.5, bridgeZ),          // Thread right UNDER the Grand Stone & Steel Arch Bridge!
+        new THREE.Vector3(44, 26, 130),               // Wide bank around North countryside hamlet!
+        new THREE.Vector3(-24, 30, 255),              // Counter-steer climb & radar lock-on!
+        new THREE.Vector3(0, baseY + 14, targetZ - 11), // Bullet-time close-up before Fortress!
+        new THREE.Vector3(0, baseY + 10, targetZ - 0.5) // DROP #1 DIRECT IMPACT!
       ]);
 
       this.missileCinema = mc;
-      this.camera.position.set(0, 30, -242);
-      this.camera.lookAt(0, 22, -180);
+      this.camera.position.set(0, 38, -targetZ + 12);
+      this.camera.lookAt(0, 26, -targetZ + 90);
       await rest(60);
       try { this.renderer.compile(this.scene, this.camera); } catch {}
       await audioReadyPromise;
@@ -26662,7 +26592,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const dCols = [0xf97316, 0xfacc15, 0xef4444, 0xf1ebe0, 0x475569];
       for (let i = 0; i < 38; i++) {
         const dm = new THREE.Mesh(dGeo, new THREE.MeshBasicMaterial({ color: dCols[i % dCols.length] }));
-        dm.position.set(0, 14, 225);
+        dm.position.set(0, (mc.baseY || 6) + 8, mc.targetZ || 375);
         this.scene.add(dm);
         mc.debris.push({
           mesh: dm,
@@ -26680,7 +26610,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const mc = this.missileCinema;
       if (!mc) return;
 
-      for (const cl of mc.clouds) { cl.position.x += dt * 4.5; if (cl.position.x > 360) cl.position.x = -360; }
+      for (const cl of mc.clouds) {
+        const grp = cl.group || cl;
+        grp.position.x += dt * (cl.speed || 4.5);
+        if (grp.position.x > 560) grp.position.x = -560;
+      }
       for (const bl of mc.blades) bl.rotation.z += dt * 1.1;
       if (mc.radarPivot) mc.radarPivot.rotation.y += dt * 1.9;
 
@@ -26730,11 +26664,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           cg.copy(pos).addScaledVector(dir, -14).add(new THREE.Vector3(Math.sin(t * 2) * 3.5, 4.5, 0));
           lg.copy(mc.hqPos);
         } else {
-          // Shot 4: Bullet-time side close-up 6m from the Red HQ!
+          // Shot 4: Bullet-time side close-up right before the Red Fortress!
           shotId = 4; fov = 46;
           const p = (t - 14.45) / (DROP_SEC - 14.45);
-          cg.set(-16 + p * 8, 17, 214 + p * 6);
-          lg.set(0, 14, 225);
+          const tz = mc.targetZ || 375;
+          const by = mc.baseY || 6;
+          cg.set(-16 + p * 8, by + 11, tz - 12 + p * 6);
+          lg.set(0, by + 8, tz);
         }
         const pfMslPre = this._getPortraitFraming();
         const effMslFov = Math.min(92, fov + pfMslPre.fovAdd * 0.65);
@@ -26772,7 +26708,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           d.age += dt;
           d.vel.y -= 54 * dt;
           d.mesh.position.addScaledVector(d.vel, dt);
-          if (d.mesh.position.y < 7.2) { d.mesh.position.y = 7.2; d.vel.y *= -0.32; }
+          if (d.mesh.position.y < (mc.baseY || 6) + 1.2) { d.mesh.position.y = (mc.baseY || 6) + 1.2; d.vel.y *= -0.32; }
           d.mesh.rotation.x += dt * 5; d.mesh.rotation.y += dt * 4;
           if (d.age > 3.2) { this.scene.remove(d.mesh); mc.debris.splice(i, 1); }
         }
@@ -26800,15 +26736,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
         // Heroic Sunlit Helipad Front Orbit Camera (100% FACING Winner Pilot! Portrait-adaptive on phone, PC untouched)
         const pfMsl = this._getPortraitFraming();
+        const tz = mc.targetZ || 375;
+        const by = mc.baseY || 6;
         const ang = Math.sin(postT * 0.42) * (pfMsl.distMul > 1.05 ? 0.36 : 0.56);
         const mslR = 16.5 * pfMsl.distMul;
         const goalX = Math.sin(ang) * mslR;
-        const goalZ = 225 - Math.cos(ang) * mslR;
-        const goalY = 11.4 + pfMsl.camYOff * 1.2 + Math.sin(postT * 0.55) * 0.85;
+        const goalZ = tz - Math.cos(ang) * mslR;
+        const goalY = by + 5.6 + pfMsl.camYOff * 1.2 + Math.sin(postT * 0.55) * 0.85;
         this.camera.fov += (46 + pfMsl.fovAdd + bass * 2 - this.camera.fov) * Math.min(1, dt * 4);
         this.camera.updateProjectionMatrix();
         this.camera.position.lerp(this._vCamGoal.set(goalX, goalY, goalZ), Math.min(1, dt * 3.2));
-        this.camera.lookAt(0, 10.8 + pfMsl.lookYOff * 0.9, 225);
+        this.camera.lookAt(0, by + 5.0 + pfMsl.lookYOff * 0.9, tz);
 
         if (postT >= this._nextFireworkAt) {
           this._nextFireworkAt = postT + 2.8 + Math.random() * 1.2;
@@ -27199,6 +27137,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       const thKey = opts.theaterId && THEATERS[opts.theaterId] ? opts.theaterId : 'vallee';
       this.theater = THEATERS[thKey];
+      if (global.TBMissile3D) global.TBMissile3D.lastTheaterId = thKey;
       this._cubeGeo = new THREE.BoxGeometry(1, 1, 1);
 
       this._buildDOM();
@@ -28807,10 +28746,67 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
   }
 
+  function buildScenicWorldForScene(scene, theaterId) {
+    const th = THEATERS[theaterId] || THEATERS.vallee;
+    scene.background = new THREE.Color(th.skyHex);
+    scene.fog = new THREE.Fog(th.fogHex, 400, 1220);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x3b6024, 0.94));
+    const sun = new THREE.DirectionalLight(th.sunHex, 1.3);
+    sun.position.set(260, 390, 160);
+    scene.add(sun);
+
+    const sunOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(30, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfff8dc })
+    );
+    sunOrb.position.set(460, 490, 340);
+    scene.add(sunOrb);
+
+    const proxy = Object.create(MissileDuelEngine.prototype);
+    proxy.scene = scene;
+    proxy.theater = th;
+    proxy.solidBoxes = [];
+    proxy.spinBlades = [];
+    proxy.clouds = [];
+    proxy._buildOpenWorld();
+    proxy._buildMiniVillageBase('blue', -BASE_Z, '#38BDF8');
+
+    // Scenic cobblestone plaza, streets & perimeter trees at North Village (+BASE_Z) where the Victory Target & Podium sit!
+    const northY = terrainHeight(0, BASE_Z);
+    const northGroup = new THREE.Group();
+    northGroup.position.set(0, northY, BASE_Z);
+    const plazaMat = new THREE.MeshStandardMaterial({ color: 0xb5afa4, roughness: 0.88 });
+    const stoneRoadMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 });
+    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(32, 34, 0.5, 20), plazaMat);
+    plaza.position.set(0, 0.25, 0);
+    northGroup.add(plaza);
+    const streetEW = new THREE.Mesh(new THREE.BoxGeometry(178, 0.35, 11), stoneRoadMat);
+    streetEW.position.set(0, 0.18, 8);
+    northGroup.add(streetEW);
+    scene.add(northGroup);
+    for (const [tx, tz] of [[-106, -54], [108, -52], [-104, 62], [106, 60], [0, 68]]) {
+      proxy._addTree(tx, BASE_Z + tz, 1.05, true);
+    }
+
+    return {
+      theater: th,
+      baseZ: BASE_Z,
+      northY,
+      bridgeZ: riverCenterZ(0),
+      clouds: proxy.clouds,
+      blades: proxy.spinBlades.map((b) => b.group)
+    };
+  }
+
   global.TBMissile3D = {
     THEATERS,
     BUILDING_DEFS,
+    BASE_Z,
+    lastTheaterId: 'vallee',
     terrainHeight,
+    riverCenterZ,
+    buildScenicWorldForScene,
     MissileDuelEngine
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -39720,7 +39716,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '23.4.1';
+  const APP_VERSION = '23.5.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {

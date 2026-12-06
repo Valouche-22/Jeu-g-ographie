@@ -343,6 +343,7 @@
 
       const thKey = opts.theaterId && THEATERS[opts.theaterId] ? opts.theaterId : 'vallee';
       this.theater = THEATERS[thKey];
+      if (global.TBMissile3D) global.TBMissile3D.lastTheaterId = thKey;
       this._cubeGeo = new THREE.BoxGeometry(1, 1, 1);
 
       this._buildDOM();
@@ -1951,10 +1952,67 @@
     }
   }
 
+  function buildScenicWorldForScene(scene, theaterId) {
+    const th = THEATERS[theaterId] || THEATERS.vallee;
+    scene.background = new THREE.Color(th.skyHex);
+    scene.fog = new THREE.Fog(th.fogHex, 400, 1220);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x3b6024, 0.94));
+    const sun = new THREE.DirectionalLight(th.sunHex, 1.3);
+    sun.position.set(260, 390, 160);
+    scene.add(sun);
+
+    const sunOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(30, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfff8dc })
+    );
+    sunOrb.position.set(460, 490, 340);
+    scene.add(sunOrb);
+
+    const proxy = Object.create(MissileDuelEngine.prototype);
+    proxy.scene = scene;
+    proxy.theater = th;
+    proxy.solidBoxes = [];
+    proxy.spinBlades = [];
+    proxy.clouds = [];
+    proxy._buildOpenWorld();
+    proxy._buildMiniVillageBase('blue', -BASE_Z, '#38BDF8');
+
+    // Scenic cobblestone plaza, streets & perimeter trees at North Village (+BASE_Z) where the Victory Target & Podium sit!
+    const northY = terrainHeight(0, BASE_Z);
+    const northGroup = new THREE.Group();
+    northGroup.position.set(0, northY, BASE_Z);
+    const plazaMat = new THREE.MeshStandardMaterial({ color: 0xb5afa4, roughness: 0.88 });
+    const stoneRoadMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 });
+    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(32, 34, 0.5, 20), plazaMat);
+    plaza.position.set(0, 0.25, 0);
+    northGroup.add(plaza);
+    const streetEW = new THREE.Mesh(new THREE.BoxGeometry(178, 0.35, 11), stoneRoadMat);
+    streetEW.position.set(0, 0.18, 8);
+    northGroup.add(streetEW);
+    scene.add(northGroup);
+    for (const [tx, tz] of [[-106, -54], [108, -52], [-104, 62], [106, 60], [0, 68]]) {
+      proxy._addTree(tx, BASE_Z + tz, 1.05, true);
+    }
+
+    return {
+      theater: th,
+      baseZ: BASE_Z,
+      northY,
+      bridgeZ: riverCenterZ(0),
+      clouds: proxy.clouds,
+      blades: proxy.spinBlades.map((b) => b.group)
+    };
+  }
+
   global.TBMissile3D = {
     THEATERS,
     BUILDING_DEFS,
+    BASE_Z,
+    lastTheaterId: 'vallee',
     terrainHeight,
+    riverCenterZ,
+    buildScenicWorldForScene,
     MissileDuelEngine
   };
 })(typeof window !== 'undefined' ? window : globalThis);
