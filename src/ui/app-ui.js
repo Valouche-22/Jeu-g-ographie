@@ -576,9 +576,10 @@
       if (progLbl) progLbl.textContent = `${stampedCount} / ${total} pays (${pct}%)`;
       if (progFill) progFill.style.width = `${pct}%`;
 
+      const euFlag = global.TBCountries.renderFlagHtml('eu', { width: 40, className: 'pp-tab-flag', preferEmojiOnMobile: true });
       const regions = [
         { id: 'ALL', label: '🌍 Monde' },
-        { id: 'Europe', label: '🇪🇺 Europe' },
+        { id: 'Europe', label: `${euFlag} Europe` },
         { id: 'Asie', label: '🌏 Asie' },
         { id: 'Afrique', label: '🌍 Afrique' },
         { id: 'Amériques', label: '🌎 Amériques' },
@@ -619,7 +620,7 @@
               const bestTxt = st.bestKm === 0 ? '🎯 0 km' : `${st.bestKm} km`;
               return `
                 <div class="pp-card unlocked">
-                  <img class="pp-flag" src="${escHtml(global.TBCountries.getFlagUrl(c.iso2, 80))}" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                  ${global.TBCountries.renderFlagHtml(c.iso2, { width: 80, className: 'pp-flag', preferEmojiOnMobile: true })}
                   <div class="pp-card-info">
                     <div class="pp-card-name">${escHtml(c.name)}</div>
                     <div class="pp-card-sub">${escHtml(c.capital)} • <strong>${bestTxt}</strong></div>
@@ -1929,7 +1930,8 @@
 
       if (q.type === 'FLAG' && q.flagUrl) {
         mediaSlot.classList.remove('hidden');
-        mediaSlot.innerHTML = `<img class="q-flag-img" src="${escHtml(q.flagUrl)}" alt="Drapeau" referrerpolicy="no-referrer" />`;
+        const fbFlag = q.iso2 && global.TBCountries.getFlagFallbackUrl ? global.TBCountries.getFlagFallbackUrl(q.iso2) : '';
+        mediaSlot.innerHTML = `<img class="q-flag-img" src="${escHtml(q.flagUrl)}" alt="Drapeau" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb&&'${escHtml(fbFlag)}'){this.dataset.fb='1';this.src='${escHtml(fbFlag)}';}" />`;
       } else if ((q.type === 'MONUMENT' || q.type === 'WONDER' || q.type === 'PHOTO_MYSTERE') && q.photo) {
         mediaSlot.classList.remove('hidden');
         mediaSlot.innerHTML = `
@@ -1955,7 +1957,7 @@
               .map(
                 (n) => `
               <div class="neighbor-chip">
-                <img src="${escHtml(n.flagUrl)}" alt="" referrerpolicy="no-referrer" />
+                ${global.TBCountries.renderFlagHtml(n.iso2, { width: 80, className: 'neighbor-flag-img', preferEmojiOnMobile: true })}
                 <span>${escHtml(n.name)}</span>
               </div>`
               )
@@ -2067,6 +2069,13 @@
 
       const flagImg = document.getElementById('reveal-flag');
       if (flagImg && q.iso2) {
+        flagImg.dataset.fb = '';
+        flagImg.onerror = () => {
+          if (!flagImg.dataset.fb && global.TBCountries.getFlagFallbackUrl) {
+            flagImg.dataset.fb = '1';
+            flagImg.src = global.TBCountries.getFlagFallbackUrl(q.iso2);
+          }
+        };
         flagImg.src = global.TBCountries.getFlagUrl(q.iso2, 160);
         flagImg.classList.remove('hidden');
       } else if (flagImg) {

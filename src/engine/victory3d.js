@@ -931,6 +931,18 @@
       }
     }
 
+    _getPortraitFraming() {
+      const aspect = this.camera ? this.camera.aspect : (window.innerWidth / Math.max(1, window.innerHeight));
+      if (aspect >= 0.95) return { distMul: 1, fovAdd: 0, lookYOff: 0, camYOff: 0 };
+      const t = Math.min(1, Math.max(0, (0.95 - aspect) / 0.50));
+      return {
+        distMul: 1 + t * 0.48,
+        fovAdd: t * 10.5,
+        lookYOff: -t * 0.45,
+        camYOff: t * 1.15
+      };
+    }
+
     skipToPodium() {
       if (!this.running || this.landedFired) return;
       if (this.audioEl && this.audioStarted) {
@@ -950,10 +962,11 @@
       this._triggerDropTouchdown();
       if (this.crown3D) this.crown3D.position.set(0, 4.65, 0);
       if (this.camera && this.podiumCenter) {
-        this.camera.position.set(this.podiumCenter.x, 4.5, this.podiumCenter.z + 14.4);
-        this.camera.fov = 45;
+        const pf = this._getPortraitFraming();
+        this.camera.position.set(this.podiumCenter.x, 4.5 + pf.camYOff, this.podiumCenter.z + 14.4 * pf.distMul);
+        this.camera.fov = 45 + pf.fovAdd;
         this.camera.updateProjectionMatrix();
-        this.camera.lookAt(this.podiumCenter.x, 2.3, this.podiumCenter.z);
+        this.camera.lookAt(this.podiumCenter.x, 2.3 + pf.lookYOff, this.podiumCenter.z);
       }
     }
 
@@ -2466,13 +2479,15 @@
           targetFov = 48 - p * 3;
         }
 
+        const pfFlight = this._getPortraitFraming();
+        const effTargetFov = Math.min(96, targetFov + pfFlight.fovAdd * 0.65);
         if (shotId !== this._lastShot) {
           this._lastShot = shotId;
           this.camera.position.copy(camPosGoal);
-          this.camera.fov = targetFov;
+          this.camera.fov = effTargetFov;
         } else {
           this.camera.position.lerp(camPosGoal, Math.min(1, dt * 7.0));
-          this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 6.0);
+          this.camera.fov += (effTargetFov - this.camera.fov) * Math.min(1, dt * 6.0);
         }
         this.camera.updateProjectionMatrix();
 
@@ -2587,16 +2602,17 @@
           if (global.TBShips) global.TBShips.animateShip(this.rivalShip, t);
         }
 
-        // Open Amphitheater Front Orbit Camera (100% unobstructed — NEVER passes behind any laser!)
-        this.camera.fov += (45 + bass * 1.6 - this.camera.fov) * Math.min(1, dt * 4);
+        // Open Amphitheater Front Orbit Camera (100% unobstructed — NEVER passes behind any laser! Portrait-adaptive on phone, PC untouched)
+        const pf = this._getPortraitFraming();
+        this.camera.fov += (45 + pf.fovAdd + bass * 1.6 - this.camera.fov) * Math.min(1, dt * 4);
         this.camera.updateProjectionMatrix();
-        const orbitAngle = Math.sin(postT * 0.36) * 0.56;
-        const camR = 14.4;
+        const orbitAngle = Math.sin(postT * 0.36) * (pf.distMul > 1.05 ? 0.38 : 0.56);
+        const camR = 14.4 * pf.distMul;
         const goalX = this.podiumCenter.x + Math.sin(orbitAngle) * camR;
         const goalZ = this.podiumCenter.z + Math.cos(orbitAngle) * camR;
-        const goalY = 4.5 + Math.sin(postT * 0.5) * 0.55;
+        const goalY = 4.5 + pf.camYOff + Math.sin(postT * 0.5) * 0.55;
         this.camera.position.lerp(this._vCamGoal.set(goalX, goalY, goalZ), Math.min(1, dt * 3.0));
-        this.camera.lookAt(this.podiumCenter.x, 2.3, this.podiumCenter.z);
+        this.camera.lookAt(this.podiumCenter.x, 2.3 + pf.lookYOff, this.podiumCenter.z);
 
         // Grand Orbital Championship Halo + Rising Golden Stadium Embers
         if (this.podiumGrandHalo) {
@@ -3482,13 +3498,15 @@
           cg.set(-16 + p * 8, 17, 214 + p * 6);
           lg.set(0, 14, 225);
         }
+        const pfMslPre = this._getPortraitFraming();
+        const effMslFov = Math.min(92, fov + pfMslPre.fovAdd * 0.65);
         if (shotId !== this._lastShot) {
           this._lastShot = shotId;
           this.camera.position.copy(cg);
-          this.camera.fov = fov;
+          this.camera.fov = effMslFov;
         } else {
           this.camera.position.lerp(cg, Math.min(1, dt * 7.5));
-          this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 6);
+          this.camera.fov += (effMslFov - this.camera.fov) * Math.min(1, dt * 6);
         }
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(lg);
@@ -3527,15 +3545,17 @@
           this.crown3D.rotation.y += dt * 0.9;
         }
 
-        // Heroic Sunlit Courtyard 360° Front Orbit Camera!
-        const ang = Math.sin(postT * 0.38) * 0.62;
-        const goalX = Math.sin(ang) * 19.5;
-        const goalZ = 225 - Math.cos(ang) * 19.5;
-        const goalY = 12.2 + Math.sin(postT * 0.55) * 1.1;
-        this.camera.fov += (48 + bass * 2 - this.camera.fov) * Math.min(1, dt * 4);
+        // Heroic Sunlit Courtyard 360° Front Orbit Camera (portrait-adaptive on phone, PC untouched)
+        const pfMsl = this._getPortraitFraming();
+        const ang = Math.sin(postT * 0.38) * (pfMsl.distMul > 1.05 ? 0.42 : 0.62);
+        const mslR = 19.5 * pfMsl.distMul;
+        const goalX = Math.sin(ang) * mslR;
+        const goalZ = 225 - Math.cos(ang) * mslR;
+        const goalY = 12.2 + pfMsl.camYOff * 1.4 + Math.sin(postT * 0.55) * 1.1;
+        this.camera.fov += (48 + pfMsl.fovAdd + bass * 2 - this.camera.fov) * Math.min(1, dt * 4);
         this.camera.updateProjectionMatrix();
         this.camera.position.lerp(this._vCamGoal.set(goalX, goalY, goalZ), Math.min(1, dt * 3.2));
-        this.camera.lookAt(0, 10.6, 225);
+        this.camera.lookAt(0, 10.6 + pfMsl.lookYOff * 1.2, 225);
 
         if (postT >= this._nextFireworkAt) {
           this._nextFireworkAt = postT + 2.8 + Math.random() * 1.2;

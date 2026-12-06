@@ -580,7 +580,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 6px;
   background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); font-size: 12.5px; font-weight: 600;
 }
-.neighbor-chip img { width: 18px; height: 12px; border-radius: 2px; object-fit: cover; }
+.neighbor-chip img,
+.neighbor-flag-img { width: 20px; height: 14px; border-radius: 2px; object-fit: cover; flex-shrink: 0; display: block; border: 1px solid rgba(255, 255, 255, 0.14); }
+.tb-flag-emoji { display: inline-flex; align-items: center; justify-content: center; line-height: 1; flex-shrink: 0; }
+.neighbor-flag-img-emoji { font-size: 15px; }
+.pp-flag-emoji { width: 34px; height: 24px; font-size: 22px; }
+.pp-tab-flag { width: 16px; height: 11px; border-radius: 2px; object-fit: cover; vertical-align: -1px; margin-right: 3px; }
+.pp-tab-flag-emoji { font-size: 13px; margin-right: 2px; }
 
 .q-hint {
   margin-top: 10px; padding: 8px 12px; border-radius: 8px;
@@ -6111,12 +6117,26 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .q-head { padding: 6px 10px 3px; }
   .q-meta { font-size: 9.5px; letter-spacing: 0.08em; }
   .q-timer { font-size: 17px; }
-  .q-body { padding: 3px 10px 9px; }
-  .q-flex { gap: 9px; align-items: center; }
-  .q-media-col { max-width: 96px; flex-shrink: 0; }
-  .q-media-col img { max-height: 70px; border-radius: 8px; }
-  .q-title { font-size: clamp(19px, 5.6vw, 26px); line-height: 1.04; }
-  .q-sub { font-size: 11px; line-height: 1.25; }
+  .q-body { padding: 5px 10px 9px; }
+  .q-flex { display: flex; gap: 10px; align-items: center; }
+  .q-media-col { flex: 0 0 auto; width: auto; max-width: 112px; overflow: hidden; }
+  .q-photo-frame {
+    width: 108px;
+    height: 74px;
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .q-photo-img { width: 100%; height: 100%; max-height: none; object-fit: cover; display: block; border-radius: 0; }
+  .q-zoom-pill { font-size: 9px; padding: 2px 5px; bottom: 4px; right: 4px; }
+  .q-sil-frame { width: 104px; height: 72px; border-radius: 8px; flex-shrink: 0; }
+  .q-flag-img { max-width: 104px; max-height: 68px; width: auto; height: auto; object-fit: contain; border-radius: 6px; }
+  .q-text { flex: 1 1 0; min-width: 0; overflow: hidden; }
+  .q-title { font-size: clamp(18px, 5.2vw, 24px); line-height: 1.06; overflow-wrap: break-word; }
+  .q-title.is-riddle { font-size: 13.5px; line-height: 1.32; }
+  .q-sub { font-size: 11px; line-height: 1.28; margin-top: 3px; overflow-wrap: break-word; }
+  .q-neighbors { gap: 5px; margin-top: 6px; }
+  .neighbor-chip { padding: 3px 7px; font-size: 11px; gap: 5px; }
   .q-hint { font-size: 11px; padding: 5px 8px; margin-top: 5px; }
   .hunt-probe-bar { margin-top: 6px; padding: 6px 8px; gap: 5px; }
   .hunt-last-reading { font-size: 11px; }
@@ -7864,13 +7884,46 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   }
 
   function getFlagUrl(iso2, width = 320) {
-    return `https://flagcdn.com/w${width}/${String(iso2 || '').toLowerCase()}.png`;
+    const code = String(iso2 || '').trim().toLowerCase();
+    return `https://flagcdn.com/w${width}/${code}.png`;
+  }
+
+  function getFlagFallbackUrl(iso2) {
+    const code = String(iso2 || '').trim().toLowerCase();
+    return `https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/flags/4x3/${code}.svg`;
+  }
+
+  function getFlagEmoji(iso2) {
+    const code = String(iso2 || '').trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(code)) return '🏳️';
+    return String.fromCodePoint(0x1f1e6 + code.charCodeAt(0) - 65, 0x1f1e6 + code.charCodeAt(1) - 65);
+  }
+
+  function isMobileFlagEnv() {
+    if (global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice()) return true;
+    return typeof document !== 'undefined' && Boolean(document.body && document.body.classList.contains('tb-mobile'));
+  }
+
+  function renderFlagHtml(iso2, opts = {}) {
+    const code = String(iso2 || '').trim().toLowerCase();
+    const width = opts.width || 80;
+    const cls = opts.className || 'tb-flag-img';
+    const alt = opts.alt || '';
+    if (opts.preferEmojiOnMobile && isMobileFlagEnv()) {
+      return `<span class="tb-flag-emoji ${cls}-emoji" aria-hidden="true">${getFlagEmoji(code)}</span>`;
+    }
+    const primary = getFlagUrl(code, width);
+    const fallback = getFlagFallbackUrl(code);
+    return `<img class="${cls}" src="${primary}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${fallback}';}else{this.style.display='none';}" />`;
   }
 
   global.TBCountries = {
     LIST: COUNTRIES,
     BY_ID: COUNTRIES_BY_ID,
-    getFlagUrl
+    getFlagUrl,
+    getFlagFallbackUrl,
+    getFlagEmoji,
+    renderFlagHtml
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -9460,7 +9513,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             countryId: c.id,
             region: c.region,
             iso2: c.iso2,
-            neighbors: validNeighbors.slice(0, 6).map((n) => ({ name: n.name, iso2: n.iso2 })),
+            neighbors: validNeighbors.slice(0, 6).map((n) => ({
+              name: n.name,
+              iso2: n.iso2,
+              flagUrl: global.TBCountries.getFlagUrl(n.iso2, 80)
+            })),
             answerTitle: c.name,
             answerSub: `${validNeighbors.length} frontières terrestres • ${c.region}`,
             promptTitle: 'TROUVEZ LE PAYS CENTRAL',
@@ -24018,6 +24075,18 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
     }
 
+    _getPortraitFraming() {
+      const aspect = this.camera ? this.camera.aspect : (window.innerWidth / Math.max(1, window.innerHeight));
+      if (aspect >= 0.95) return { distMul: 1, fovAdd: 0, lookYOff: 0, camYOff: 0 };
+      const t = Math.min(1, Math.max(0, (0.95 - aspect) / 0.50));
+      return {
+        distMul: 1 + t * 0.48,
+        fovAdd: t * 10.5,
+        lookYOff: -t * 0.45,
+        camYOff: t * 1.15
+      };
+    }
+
     skipToPodium() {
       if (!this.running || this.landedFired) return;
       if (this.audioEl && this.audioStarted) {
@@ -24037,10 +24106,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this._triggerDropTouchdown();
       if (this.crown3D) this.crown3D.position.set(0, 4.65, 0);
       if (this.camera && this.podiumCenter) {
-        this.camera.position.set(this.podiumCenter.x, 4.5, this.podiumCenter.z + 14.4);
-        this.camera.fov = 45;
+        const pf = this._getPortraitFraming();
+        this.camera.position.set(this.podiumCenter.x, 4.5 + pf.camYOff, this.podiumCenter.z + 14.4 * pf.distMul);
+        this.camera.fov = 45 + pf.fovAdd;
         this.camera.updateProjectionMatrix();
-        this.camera.lookAt(this.podiumCenter.x, 2.3, this.podiumCenter.z);
+        this.camera.lookAt(this.podiumCenter.x, 2.3 + pf.lookYOff, this.podiumCenter.z);
       }
     }
 
@@ -25553,13 +25623,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           targetFov = 48 - p * 3;
         }
 
+        const pfFlight = this._getPortraitFraming();
+        const effTargetFov = Math.min(96, targetFov + pfFlight.fovAdd * 0.65);
         if (shotId !== this._lastShot) {
           this._lastShot = shotId;
           this.camera.position.copy(camPosGoal);
-          this.camera.fov = targetFov;
+          this.camera.fov = effTargetFov;
         } else {
           this.camera.position.lerp(camPosGoal, Math.min(1, dt * 7.0));
-          this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 6.0);
+          this.camera.fov += (effTargetFov - this.camera.fov) * Math.min(1, dt * 6.0);
         }
         this.camera.updateProjectionMatrix();
 
@@ -25674,16 +25746,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           if (global.TBShips) global.TBShips.animateShip(this.rivalShip, t);
         }
 
-        // Open Amphitheater Front Orbit Camera (100% unobstructed — NEVER passes behind any laser!)
-        this.camera.fov += (45 + bass * 1.6 - this.camera.fov) * Math.min(1, dt * 4);
+        // Open Amphitheater Front Orbit Camera (100% unobstructed — NEVER passes behind any laser! Portrait-adaptive on phone, PC untouched)
+        const pf = this._getPortraitFraming();
+        this.camera.fov += (45 + pf.fovAdd + bass * 1.6 - this.camera.fov) * Math.min(1, dt * 4);
         this.camera.updateProjectionMatrix();
-        const orbitAngle = Math.sin(postT * 0.36) * 0.56;
-        const camR = 14.4;
+        const orbitAngle = Math.sin(postT * 0.36) * (pf.distMul > 1.05 ? 0.38 : 0.56);
+        const camR = 14.4 * pf.distMul;
         const goalX = this.podiumCenter.x + Math.sin(orbitAngle) * camR;
         const goalZ = this.podiumCenter.z + Math.cos(orbitAngle) * camR;
-        const goalY = 4.5 + Math.sin(postT * 0.5) * 0.55;
+        const goalY = 4.5 + pf.camYOff + Math.sin(postT * 0.5) * 0.55;
         this.camera.position.lerp(this._vCamGoal.set(goalX, goalY, goalZ), Math.min(1, dt * 3.0));
-        this.camera.lookAt(this.podiumCenter.x, 2.3, this.podiumCenter.z);
+        this.camera.lookAt(this.podiumCenter.x, 2.3 + pf.lookYOff, this.podiumCenter.z);
 
         // Grand Orbital Championship Halo + Rising Golden Stadium Embers
         if (this.podiumGrandHalo) {
@@ -26569,13 +26642,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           cg.set(-16 + p * 8, 17, 214 + p * 6);
           lg.set(0, 14, 225);
         }
+        const pfMslPre = this._getPortraitFraming();
+        const effMslFov = Math.min(92, fov + pfMslPre.fovAdd * 0.65);
         if (shotId !== this._lastShot) {
           this._lastShot = shotId;
           this.camera.position.copy(cg);
-          this.camera.fov = fov;
+          this.camera.fov = effMslFov;
         } else {
           this.camera.position.lerp(cg, Math.min(1, dt * 7.5));
-          this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 6);
+          this.camera.fov += (effMslFov - this.camera.fov) * Math.min(1, dt * 6);
         }
         this.camera.updateProjectionMatrix();
         this.camera.lookAt(lg);
@@ -26614,15 +26689,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           this.crown3D.rotation.y += dt * 0.9;
         }
 
-        // Heroic Sunlit Courtyard 360° Front Orbit Camera!
-        const ang = Math.sin(postT * 0.38) * 0.62;
-        const goalX = Math.sin(ang) * 19.5;
-        const goalZ = 225 - Math.cos(ang) * 19.5;
-        const goalY = 12.2 + Math.sin(postT * 0.55) * 1.1;
-        this.camera.fov += (48 + bass * 2 - this.camera.fov) * Math.min(1, dt * 4);
+        // Heroic Sunlit Courtyard 360° Front Orbit Camera (portrait-adaptive on phone, PC untouched)
+        const pfMsl = this._getPortraitFraming();
+        const ang = Math.sin(postT * 0.38) * (pfMsl.distMul > 1.05 ? 0.42 : 0.62);
+        const mslR = 19.5 * pfMsl.distMul;
+        const goalX = Math.sin(ang) * mslR;
+        const goalZ = 225 - Math.cos(ang) * mslR;
+        const goalY = 12.2 + pfMsl.camYOff * 1.4 + Math.sin(postT * 0.55) * 1.1;
+        this.camera.fov += (48 + pfMsl.fovAdd + bass * 2 - this.camera.fov) * Math.min(1, dt * 4);
         this.camera.updateProjectionMatrix();
         this.camera.position.lerp(this._vCamGoal.set(goalX, goalY, goalZ), Math.min(1, dt * 3.2));
-        this.camera.lookAt(0, 10.6, 225);
+        this.camera.lookAt(0, 10.6 + pfMsl.lookYOff * 1.2, 225);
 
         if (postT >= this._nextFireworkAt) {
           this._nextFireworkAt = postT + 2.8 + Math.random() * 1.2;
@@ -30013,7 +30090,16 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         });
       });
 
-      this.focusLatLon(focusLat, focusLon, focusDist, true);
+      // On mobile/portrait ONLY, pull reveal camera back slightly so nearby opponent pins stay visible & texture stays crisp (PC untouched!)
+      const isMobileReveal = Boolean(
+        (global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice()) ||
+        (this.camera && this.camera.aspect < 0.95)
+      );
+      const finalFocusDist = isMobileReveal
+        ? Math.min(6.45, Math.max(5.15, focusDist * 1.38))
+        : focusDist;
+
+      this.focusLatLon(focusLat, focusLon, finalFocusDist, true);
     }
 
     _paintCountryHighlight(geom, fillStyle) {
@@ -37254,9 +37340,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (progLbl) progLbl.textContent = `${stampedCount} / ${total} pays (${pct}%)`;
       if (progFill) progFill.style.width = `${pct}%`;
 
+      const euFlag = global.TBCountries.renderFlagHtml('eu', { width: 40, className: 'pp-tab-flag', preferEmojiOnMobile: true });
       const regions = [
         { id: 'ALL', label: '🌍 Monde' },
-        { id: 'Europe', label: '🇪🇺 Europe' },
+        { id: 'Europe', label: `${euFlag} Europe` },
         { id: 'Asie', label: '🌏 Asie' },
         { id: 'Afrique', label: '🌍 Afrique' },
         { id: 'Amériques', label: '🌎 Amériques' },
@@ -37297,7 +37384,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
               const bestTxt = st.bestKm === 0 ? '🎯 0 km' : `${st.bestKm} km`;
               return `
                 <div class="pp-card unlocked">
-                  <img class="pp-flag" src="${escHtml(global.TBCountries.getFlagUrl(c.iso2, 80))}" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                  ${global.TBCountries.renderFlagHtml(c.iso2, { width: 80, className: 'pp-flag', preferEmojiOnMobile: true })}
                   <div class="pp-card-info">
                     <div class="pp-card-name">${escHtml(c.name)}</div>
                     <div class="pp-card-sub">${escHtml(c.capital)} • <strong>${bestTxt}</strong></div>
@@ -38607,7 +38694,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       if (q.type === 'FLAG' && q.flagUrl) {
         mediaSlot.classList.remove('hidden');
-        mediaSlot.innerHTML = `<img class="q-flag-img" src="${escHtml(q.flagUrl)}" alt="Drapeau" referrerpolicy="no-referrer" />`;
+        const fbFlag = q.iso2 && global.TBCountries.getFlagFallbackUrl ? global.TBCountries.getFlagFallbackUrl(q.iso2) : '';
+        mediaSlot.innerHTML = `<img class="q-flag-img" src="${escHtml(q.flagUrl)}" alt="Drapeau" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb&&'${escHtml(fbFlag)}'){this.dataset.fb='1';this.src='${escHtml(fbFlag)}';}" />`;
       } else if ((q.type === 'MONUMENT' || q.type === 'WONDER' || q.type === 'PHOTO_MYSTERE') && q.photo) {
         mediaSlot.classList.remove('hidden');
         mediaSlot.innerHTML = `
@@ -38633,7 +38721,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
               .map(
                 (n) => `
               <div class="neighbor-chip">
-                <img src="${escHtml(n.flagUrl)}" alt="" referrerpolicy="no-referrer" />
+                ${global.TBCountries.renderFlagHtml(n.iso2, { width: 80, className: 'neighbor-flag-img', preferEmojiOnMobile: true })}
                 <span>${escHtml(n.name)}</span>
               </div>`
               )
@@ -38745,6 +38833,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       const flagImg = document.getElementById('reveal-flag');
       if (flagImg && q.iso2) {
+        flagImg.dataset.fb = '';
+        flagImg.onerror = () => {
+          if (!flagImg.dataset.fb && global.TBCountries.getFlagFallbackUrl) {
+            flagImg.dataset.fb = '1';
+            flagImg.src = global.TBCountries.getFlagFallbackUrl(q.iso2);
+          }
+        };
         flagImg.src = global.TBCountries.getFlagUrl(q.iso2, 160);
         flagImg.classList.remove('hidden');
       } else if (flagImg) {
@@ -39511,7 +39606,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '23.2.0';
+  const APP_VERSION = '23.3.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {

@@ -278,7 +278,11 @@
             countryId: c.id,
             region: c.region,
             iso2: c.iso2,
-            neighbors: validNeighbors.slice(0, 6).map((n) => ({ name: n.name, iso2: n.iso2 })),
+            neighbors: validNeighbors.slice(0, 6).map((n) => ({
+              name: n.name,
+              iso2: n.iso2,
+              flagUrl: global.TBCountries.getFlagUrl(n.iso2, 80)
+            })),
             answerTitle: c.name,
             answerSub: `${validNeighbors.length} frontières terrestres • ${c.region}`,
             promptTitle: 'TROUVEZ LE PAYS CENTRAL',

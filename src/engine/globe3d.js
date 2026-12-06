@@ -1385,7 +1385,16 @@
         });
       });
 
-      this.focusLatLon(focusLat, focusLon, focusDist, true);
+      // On mobile/portrait ONLY, pull reveal camera back slightly so nearby opponent pins stay visible & texture stays crisp (PC untouched!)
+      const isMobileReveal = Boolean(
+        (global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice()) ||
+        (this.camera && this.camera.aspect < 0.95)
+      );
+      const finalFocusDist = isMobileReveal
+        ? Math.min(6.45, Math.max(5.15, focusDist * 1.38))
+        : focusDist;
+
+      this.focusLatLon(focusLat, focusLon, finalFocusDist, true);
     }
 
     _paintCountryHighlight(geom, fillStyle) {

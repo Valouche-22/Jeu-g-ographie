@@ -238,12 +238,45 @@
   }
 
   function getFlagUrl(iso2, width = 320) {
-    return `https://flagcdn.com/w${width}/${String(iso2 || '').toLowerCase()}.png`;
+    const code = String(iso2 || '').trim().toLowerCase();
+    return `https://flagcdn.com/w${width}/${code}.png`;
+  }
+
+  function getFlagFallbackUrl(iso2) {
+    const code = String(iso2 || '').trim().toLowerCase();
+    return `https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/flags/4x3/${code}.svg`;
+  }
+
+  function getFlagEmoji(iso2) {
+    const code = String(iso2 || '').trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(code)) return '🏳️';
+    return String.fromCodePoint(0x1f1e6 + code.charCodeAt(0) - 65, 0x1f1e6 + code.charCodeAt(1) - 65);
+  }
+
+  function isMobileFlagEnv() {
+    if (global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice()) return true;
+    return typeof document !== 'undefined' && Boolean(document.body && document.body.classList.contains('tb-mobile'));
+  }
+
+  function renderFlagHtml(iso2, opts = {}) {
+    const code = String(iso2 || '').trim().toLowerCase();
+    const width = opts.width || 80;
+    const cls = opts.className || 'tb-flag-img';
+    const alt = opts.alt || '';
+    if (opts.preferEmojiOnMobile && isMobileFlagEnv()) {
+      return `<span class="tb-flag-emoji ${cls}-emoji" aria-hidden="true">${getFlagEmoji(code)}</span>`;
+    }
+    const primary = getFlagUrl(code, width);
+    const fallback = getFlagFallbackUrl(code);
+    return `<img class="${cls}" src="${primary}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${fallback}';}else{this.style.display='none';}" />`;
   }
 
   global.TBCountries = {
     LIST: COUNTRIES,
     BY_ID: COUNTRIES_BY_ID,
-    getFlagUrl
+    getFlagUrl,
+    getFlagFallbackUrl,
+    getFlagEmoji,
+    renderFlagHtml
   };
 })(typeof window !== 'undefined' ? window : globalThis);
