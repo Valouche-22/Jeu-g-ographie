@@ -672,6 +672,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .go-top-banner {
   position: fixed; top: 34px; left: 0; right: 0; z-index: 8;
   text-align: center; pointer-events: none; padding: 0 24px;
+  will-change: transform, opacity;
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.go-top-banner.go-pre-hidden {
+  opacity: 0; visibility: hidden; transform: translate3d(0, -18px, 0);
 }
 .go-kicker {
   font-family: var(--font-mono); font-size: 12px; font-weight: 700;
@@ -688,14 +693,31 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 }
 
 .gameover-card {
-  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 10;
+  position: fixed; bottom: 18px; left: 50%; transform: translate3d(-50%, 0, 0); z-index: 10;
   overflow: hidden;
   width: min(820px, calc(100vw - 28px));
   background: rgba(9, 14, 27, 0.90);
   border: 1px solid rgba(186, 230, 253, 0.22);
   border-radius: 16px; padding: 18px 22px;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.82), 0 0 46px rgba(56, 189, 248, 0.14);
+  will-change: transform, opacity;
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
 }
+.gameover-card.go-pre-hidden {
+  opacity: 0; visibility: hidden; pointer-events: none; transform: translate3d(-50%, 24px, 0);
+}
+/* Subtle IMAX 2.35:1 cinema widescreen matte bars during space flight (retract smoothly on podium!) */
+#screen-gameover::before,
+#screen-gameover::after {
+  content: ''; position: fixed; left: 0; right: 0; height: 4.5vh; z-index: 7; pointer-events: none;
+  background: linear-gradient(180deg, rgba(2, 4, 10, 0.94), rgba(2, 4, 10, 0.82));
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+#screen-gameover::before { top: 0; transform: translate3d(0, -105%, 0); }
+#screen-gameover::after { bottom: 0; transform: translate3d(0, 105%, 0); }
+#screen-gameover.cinema-flight::before { transform: translate3d(0, 0, 0); }
+#screen-gameover.cinema-flight::after { transform: translate3d(0, 0, 0); }
 .go-top-beam {
   position: absolute; top: 0; left: 8%; right: 8%; height: 2px;
   background: linear-gradient(90deg, transparent, #38bdf8, #ffffff, #ffd166, transparent);

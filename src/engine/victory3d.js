@@ -475,6 +475,8 @@
       this._lastShot = -1;
       this._nextFireworkAt = 0;
       this._flightCulled = false;
+      this._shadowFrame = 0;
+      this.stadiumBeacon = null;
       this._flashEl = document.getElementById('victory-flash');
 
       // Pre-allocated scratch vectors & transform dummy (ZERO per-frame GC allocations!)
@@ -516,7 +518,7 @@
       const h = this.container.clientHeight || window.innerHeight;
 
       this.scene = new THREE.Scene();
-      this.scene.fog = new THREE.FogExp2(0x030612, 0.0022);
+      this.scene.fog = new THREE.FogExp2(0x030612, 0.00175);
 
       this.camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 680);
 
@@ -652,6 +654,17 @@
       warmGroup.add(warmPts, warmShard, warmRing);
       this.scene.add(warmGroup);
 
+      // Keep crown3D & podiumEmbers visible during GPU compile + warm-up so 216 KB .glb trophy
+      // buffers & PBR/shadow shaders upload BEFORE playback (ZERO touchdown shader stall!)
+      if (this.crown3D) this.crown3D.visible = true;
+      if (this.podiumEmbers) {
+        this.podiumEmbers.points.visible = true;
+        this.podiumEmbers.mat.opacity = 0.001;
+      }
+      if (this.renderer && this.renderer.shadowMap) {
+        this.renderer.shadowMap.needsUpdate = true;
+      }
+
       try {
         this.renderer.compile(this.scene, this.camera);
       } catch {}
@@ -671,16 +684,19 @@
       await renderWarmFrame();
       await renderWarmFrame();
 
-      // Clean up temporary shader pre-warm proxies & apply initial zero-overdraw culling!
+      // Clean up temporary shader pre-warm proxies; keep podiumArena ALWAYS visible (ZERO mid-race pop-in!)
       this.scene.remove(warmGroup);
       wpGeo.dispose();
       warmPts.material.dispose();
       warmShard.material.dispose();
       warmRing.material.dispose();
-      if (this.podiumArena) this.podiumArena.visible = false;
+      if (this.crown3D) this.crown3D.visible = false;
       if (this.tunnelMesh) this.tunnelMesh.visible = false;
       if (this.dropWave) this.dropWave.visible = false;
-      if (this.podiumEmbers) this.podiumEmbers.points.visible = false;
+      if (this.podiumEmbers) {
+        this.podiumEmbers.mat.opacity = 0;
+        this.podiumEmbers.points.visible = false;
+      }
 
       await audioReadyPromise;
       // Pre-wire Web Audio graph during the curtain hold so beginPlayback() is < 0.5ms with ZERO audio hitch!
@@ -930,11 +946,11 @@
       this.podFill.position.set(0, 6, -326);
       this.scene.add(this.podKey, this.podFill);
 
-      // Dedicated Podium Shadow-Casting Hero Spotlight (enabled automatically near podium for 60 FPS flight!)
+      // Dedicated Podium Shadow-Casting Hero Spotlight (ALWAYS castShadow=true so ZERO mid-flight shader recompile!)
       const podShadowLight = new THREE.DirectionalLight(0xfff3dc, 1.15);
       podShadowLight.position.set(10, 18, -330);
       podShadowLight.target.position.set(0, 0, -344);
-      podShadowLight.castShadow = false;
+      podShadowLight.castShadow = true;
       podShadowLight.shadow.mapSize.width = 1024;
       podShadowLight.shadow.mapSize.height = 1024;
       podShadowLight.shadow.camera.near = 4;
@@ -965,6 +981,7 @@
           })
       );
       const placements = [
+        [34, 18, 48, 135, 2],
         [-58, 22, -70, 125, 0],
         [68, -16, -150, 140, 1],
         [-64, 18, -240, 150, 2],
@@ -1165,7 +1182,18 @@
       p4Group.position.set(0, 14, -455);
       this.scene.add(p4Group);
       this.planets.push({ obj: p4Mesh, spin: -0.06 });
-      this.flightPlanetGroups = [p1Group, p2Group, p3Group];
+
+      // 5. Golden-Rim Departure Exoplanet behind launch sector (enriches reverse/chase depth!)
+      const p5Group = new THREE.Group();
+      const p5Mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(22, 40, 30),
+        new THREE.MeshStandardMaterial({ map: makePlanetTexture('sapphire'), roughness: 0.60, metalness: 0.14 })
+      );
+      p5Group.add(p5Mesh, makeFresnelAtmosphere(22, '#E8C468', 0.50));
+      p5Group.position.set(-28, 16, 68);
+      this.scene.add(p5Group);
+      this.planets.push({ obj: p5Mesh, spin: 0.08 });
+      this.flightPlanetGroups = [p1Group, p2Group, p3Group, p5Group];
     }
 
     _makeStudioAsteroid(radius, seed, fallbackMat) {
@@ -1641,20 +1669,30 @@
       this.dropWave.position.y = 0.25;
       arena.add(this.dropWave);
 
-      // Grand World-Finals Orbital Championship Halo strictly behind the podium!
+      // Grand World-Finals Orbital Championship Halo + 6 Sculpted Golden Chevron Crests strictly behind the podium!
       const haloGroup = new THREE.Group();
       haloGroup.position.set(0, 5.6, -12.8);
+      const goldHaloMat = new MatClass({
+        color: 0xe8c468,
+        emissive: 0xdcb858,
+        emissiveIntensity: 0.34,
+        metalness: 0.92,
+        roughness: 0.18,
+        clearcoat: 0.7
+      });
       const outerGoldRing = new THREE.Mesh(
         new THREE.TorusGeometry(10.8, 0.16, 16, 84),
-        new MatClass({
-          color: 0xe8c468,
-          emissive: 0xdcb858,
-          emissiveIntensity: 0.34,
-          metalness: 0.92,
-          roughness: 0.18,
-          clearcoat: 0.7
-        })
+        goldHaloMat
       );
+      const chevronGeo = new THREE.OctahedronGeometry(0.42, 0);
+      for (let c = 0; c < 6; c++) {
+        const ca = (c / 6) * Math.PI * 2;
+        const crest = new THREE.Mesh(chevronGeo, goldHaloMat);
+        crest.position.set(Math.cos(ca) * 10.8, Math.sin(ca) * 10.8, 0);
+        crest.scale.set(0.65, 1.55, 0.55);
+        crest.rotation.z = ca + Math.PI / 2;
+        outerGoldRing.add(crest);
+      }
       const innerCyanRing = new THREE.Mesh(
         new THREE.TorusGeometry(8.9, 0.08, 12, 72),
         new THREE.MeshBasicMaterial({
@@ -1668,6 +1706,20 @@
       haloGroup.add(outerGoldRing, innerCyanRing);
       arena.add(haloGroup);
       this.podiumGrandHalo = { group: haloGroup, outer: outerGoldRing, inner: innerCyanRing };
+
+      // Subtle Distant Horizon Beacon Spine (lets players spot the legendary Stadium smoothly from afar, fades out on approach!)
+      const beaconMat = new THREE.MeshBasicMaterial({
+        color: 0xe8c468,
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 3.8, 72, 16, 1, true), beaconMat);
+      beacon.position.set(0, 36, 0);
+      arena.add(beacon);
+      this.stadiumBeacon = { mesh: beacon, mat: beaconMat };
 
       // Celebratory Rising Golden Embers around the stadium (activated on Drop #1!)
       const emberCount = 90;
@@ -1890,9 +1942,10 @@
     }
 
     _spawnPodiumFireworkBurst() {
-      // Subtle, classy distant high-sky sparks far behind the stadium arches!
+      // Subtle, classy distant high-sky sparks far behind the stadium arches (flat Float32Array vels = ZERO Vector3 alloc!)
       const side = Math.random() < 0.5 ? -1 : 1;
-      const origin = new THREE.Vector3(
+      const group = new THREE.Group();
+      group.position.set(
         this.podiumCenter.x + side * (9.5 + Math.random() * 11.0),
         this.podiumCenter.y + 9.2 + Math.random() * 5.0,
         this.podiumCenter.z - 16.5 - Math.random() * 10.0
@@ -1900,31 +1953,22 @@
       const colA = Math.random() < 0.55 ? '#E8C468' : this.winner.color || '#38BDF8';
       const colB = Math.random() < 0.5 ? '#7DD3FC' : '#F3DC96';
 
-      const group = new THREE.Group();
-      group.position.copy(origin);
-
       const pCount = 52;
       const pPos = new Float32Array(pCount * 3);
       const pCol = new Float32Array(pCount * 3);
-      const vels = [];
+      const flatVels = new Float32Array(pCount * 3);
       const cA = new THREE.Color(colA);
       const cB = new THREE.Color(colB);
 
       for (let i = 0; i < pCount; i++) {
-        pPos[i * 3] = 0;
-        pPos[i * 3 + 1] = 0;
-        pPos[i * 3 + 2] = 0;
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
         const spd = 4.0 + Math.random() * 5.0;
-        vels.push(
-          new THREE.Vector3(
-            Math.sin(phi) * Math.cos(theta) * spd,
-            Math.cos(phi) * spd,
-            Math.sin(phi) * Math.sin(theta) * spd
-          )
-        );
-        const cp = i % 2 === 0 ? cA : cB;
+        const sp = Math.sin(phi) * spd;
+        flatVels[i * 3] = sp * Math.cos(theta);
+        flatVels[i * 3 + 1] = Math.cos(phi) * spd;
+        flatVels[i * 3 + 2] = sp * Math.sin(theta);
+        const cp = (i & 1) === 0 ? cA : cB;
         pCol[i * 3] = cp.r;
         pCol[i * 3 + 1] = cp.g;
         pCol[i * 3 + 2] = cp.b;
@@ -1954,7 +1998,8 @@
         isFireworkOnly: true,
         sparks,
         pMat,
-        vels,
+        flatVels,
+        pCount,
         age: 0,
         maxAge: 2.0
       });
@@ -2032,15 +2077,18 @@
       const t = this.elapsed;
       const bass = this._getLiveBassEnergy();
 
-      // Smart visibility & shadow culling (100% visually identical, saves ~45 draw calls & full shadow pass during flight!)
-      const showPodium = t >= 9.5;
-      if (this.podiumArena && this.podiumArena.visible !== showPodium) {
-        this.podiumArena.visible = showPodium;
+      // Podium Arena stays ALWAYS visible from t=0 so it emerges organically out of the cosmic mist (ZERO pop-in!).
+      // Refresh podium shadow map gently every 3rd frame once approaching/on podium (ZERO shader recompile, 67% less GPU cost!)
+      if (this.renderer && this.renderer.shadowMap && t >= 14.55) {
+        this._shadowFrame = (this._shadowFrame + 1) % 3;
+        if (this._shadowFrame === 0) this.renderer.shadowMap.needsUpdate = true;
       }
-      const needShadow = t >= 13.0;
-      if (this.podShadowLight) this.podShadowLight.castShadow = needShadow;
-      if (this.renderer && this.renderer.shadowMap) {
-        this.renderer.shadowMap.autoUpdate = needShadow;
+      // Distant stadium beacon gently fades away as we approach the arena cleanly
+      if (this.stadiumBeacon) {
+        const bOp = t < 11.5 ? 0.14 : t < 14.2 ? 0.14 * (1 - (t - 11.5) / 2.7) : 0;
+        const showB = bOp > 0.002;
+        if (this.stadiumBeacon.mesh.visible !== showB) this.stadiumBeacon.mesh.visible = showB;
+        if (showB) this.stadiumBeacon.mat.opacity = bOp;
       }
 
       if (!this._flightCulled && t >= DROP_SEC + 0.25) {
@@ -2065,7 +2113,7 @@
         hp.obj.rotation.y += dt * hp.spin;
       }
 
-      if (showPodium) {
+      if (t >= 8.0) {
         for (const hr of this.holoRings) {
           hr.mesh.rotation.z += dt * hr.speed * (1 + bass * 0.55);
           hr.mesh.material.opacity = Math.min(0.85, hr.baseOp * (0.88 + bass * 0.32));
@@ -2244,13 +2292,13 @@
           lookGoal.set(shipPos.x - 0.6, shipPos.y + 0.2, shipPos.z - 12.0);
           targetFov = 50 + p * 8;
         } else if (t < 4.5) {
-          // SHOT 1B (2.25 -> 4.50s): Dramatic Front-Quarter Duel Push through 1st Boost Gate!
+          // SHOT 1B (2.25 -> 4.50s): Top-Gun Low-Wingman Hero Tracking Shot looking FORWARD (-Z)
+          // past sculpted wings right through Boost Gate #1, Rival cruiser & Saturn Planet ahead!
           shotId = 10;
           const p = (t - 2.25) / 2.25;
-          const ang = -0.45 + p * 0.92;
-          camPosGoal.set(shipPos.x + Math.sin(ang) * 5.4, shipPos.y + 0.4 + p * 0.9, shipPos.z - Math.cos(ang) * 5.6);
-          lookGoal.set(shipPos.x, shipPos.y + 0.15, shipPos.z + 0.5);
-          targetFov = 46 + p * 8;
+          camPosGoal.set(shipPos.x + 5.2 - p * 1.4, shipPos.y - 0.35 + p * 1.15, shipPos.z + 2.6 - p * 1.2);
+          lookGoal.set(shipPos.x - 1.2, shipPos.y + 0.35, shipPos.z - 18.0);
+          targetFov = 48 + p * 8;
         } else if (t < 8.5) {
           shotId = 2;
           const p = (t - 4.5) / 4.0;
@@ -2539,13 +2587,30 @@
           }
 
           const pAttr = ex.sparks.geometry.attributes.position;
-          for (let k = 0; k < ex.vels.length; k++) {
-            const v = ex.vels[k];
-            if (ex.isFireworkOnly) v.y -= 1.8 * dt;
-            pAttr.array[k * 3] += v.x * dt;
-            pAttr.array[k * 3 + 1] += v.y * dt;
-            pAttr.array[k * 3 + 2] += v.z * dt;
-            v.multiplyScalar(Math.pow(ex.isFireworkOnly ? 0.42 : 0.28, dt));
+          const arr = pAttr.array;
+          if (ex.flatVels) {
+            const fv = ex.flatVels;
+            const drag = Math.pow(0.42, dt);
+            const gDt = 1.8 * dt;
+            for (let k = 0; k < ex.pCount; k++) {
+              const b = k * 3;
+              fv[b + 1] -= gDt;
+              arr[b] += fv[b] * dt;
+              arr[b + 1] += fv[b + 1] * dt;
+              arr[b + 2] += fv[b + 2] * dt;
+              fv[b] *= drag;
+              fv[b + 1] *= drag;
+              fv[b + 2] *= drag;
+            }
+          } else if (ex.vels) {
+            const drag = Math.pow(0.28, dt);
+            for (let k = 0; k < ex.vels.length; k++) {
+              const v = ex.vels[k];
+              arr[k * 3] += v.x * dt;
+              arr[k * 3 + 1] += v.y * dt;
+              arr[k * 3 + 2] += v.z * dt;
+              v.multiplyScalar(drag);
+            }
           }
           pAttr.needsUpdate = true;
           ex.pMat.opacity = (ex.isFireworkOnly ? 0.62 : 0.82) * (1 - p);

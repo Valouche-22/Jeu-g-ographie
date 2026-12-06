@@ -596,6 +596,7 @@
     closeDemoVictory() {
       if (!this.demoVictoryActive) return;
       this.demoVictoryActive = false;
+      document.getElementById('screen-gameover')?.classList.remove('cinema-flight');
       if (this.victory3d && this.victory3d.running) this.victory3d.stop();
       if (this.globe && this.globe.setPaused) this.globe.setPaused(false);
       this._syncViewerPower();
@@ -1162,18 +1163,30 @@
       document.getElementById('btn-go-lobby').classList.toggle('hidden', !isHost);
       document.getElementById('go-guest-note').classList.toggle('hidden', isHost);
 
+      const goScreen = document.getElementById('screen-gameover');
       const topBanner = document.getElementById('go-top-banner');
       const bottomDock = document.getElementById('go-bottom-dock');
       const skipBtn = document.getElementById('btn-skip-victory');
 
-      const revealPodiumUI = () => {
-        skipBtn?.classList.add('hidden');
+      const preparePreHiddenHUD = () => {
+        goScreen?.classList.add('cinema-flight');
         topBanner?.classList.remove('hidden');
         bottomDock?.classList.remove('hidden');
-        if (this.motion) {
-          this.motion.animatePanelIn(topBanner);
-          this.motion.animatePanelIn(bottomDock);
-        }
+        topBanner?.classList.add('go-pre-hidden');
+        bottomDock?.classList.add('go-pre-hidden');
+        skipBtn?.classList.remove('hidden');
+      };
+
+      // Pure GPU-composited staggered reveal (ZERO DOM layout reflow at touchdown!)
+      const revealPodiumUI = () => {
+        skipBtn?.classList.add('hidden');
+        goScreen?.classList.remove('cinema-flight');
+        requestAnimationFrame(() => {
+          topBanner?.classList.remove('go-pre-hidden');
+          setTimeout(() => {
+            bottomDock?.classList.remove('go-pre-hidden');
+          }, 220);
+        });
       };
 
       const victoryOpts = {
@@ -1210,9 +1223,7 @@
           maxWaitSec: 12.0,
           onCovered: async () => {
             this.onStateUpdate(state, myId);
-            topBanner?.classList.add('hidden');
-            bottomDock?.classList.add('hidden');
-            skipBtn?.classList.remove('hidden');
+            preparePreHiddenHUD();
             await this.victory3d.prepareAsync(victoryOpts);
           },
           onBeforeExit: () => {
@@ -1223,9 +1234,7 @@
         const launchVictoryStage = () => {
           this.onStateUpdate(state, myId);
           if (this.victory3d) {
-            topBanner?.classList.add('hidden');
-            bottomDock?.classList.add('hidden');
-            skipBtn?.classList.remove('hidden');
+            preparePreHiddenHUD();
             this.victory3d.start(victoryOpts);
           } else {
             revealPodiumUI();
