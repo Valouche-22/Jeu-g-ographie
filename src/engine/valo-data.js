@@ -106,8 +106,8 @@
     },
     operator: {
       id: 'operator', name: 'Operator', cat: 'sniper', slot: 1, cost: 4700,
-      mag: 5, reserve: 10, rpm: 48, reloadSec: 3.7, auto: false, sniperScope: true,
-      dmgHead: 90, dmgBody: 55, dmgLeg: 42, range: 220, spread: 0.0005, recoil: 0.075,
+      mag: 5, reserve: 10, rpm: 48, reloadSec: 3.7, auto: false, sniperScope: true, wideShot: 0.44,
+      dmgHead: 255, dmgBody: 150, dmgLeg: 115, range: 220, spread: 0.0005, recoil: 0.075,
       moveMult: 0.88, zoom: 3.4, pellets: 1, silenced: false, color: 0x0f172a
     },
     ares: {

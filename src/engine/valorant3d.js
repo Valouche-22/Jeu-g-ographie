@@ -2048,10 +2048,13 @@
 
       const hits = this._ray.intersectObjects(targets, true);
       let endPt = origin.clone().addScaledVector(dir, Math.min(w.range || 100, 90));
+      let hitWallDist = w.range || 140;
+      let hitActorDirectly = false;
 
       if (hits.length > 0) {
         const hit = hits[0];
         endPt = hit.point;
+        hitWallDist = hit.distance;
         const ud = hit.object.userData || {};
 
         if (ud.iceWall) {
@@ -2062,6 +2065,7 @@
             if (this.sfx) this.sfx.playAbility('ice');
           }
         } else if (ud.actorId) {
+          hitActorDirectly = true;
           const victim = this.actors.get(ud.actorId);
           if (victim && victim.alive) {
             const isHS = ud.part === 'head';
@@ -2074,8 +2078,38 @@
         }
       }
 
+      // Wide heavy beam proximity hit detection (Operator wide shot!)
+      if (!hitActorDirectly && w.wideShot > 0) {
+        let bestVictim = null;
+        let bestDist = hitWallDist;
+        let bestIsHS = false;
+        let bestPt = null;
+        for (const act of this.actors.values()) {
+          if (!act.alive || act.id === shooter.id || act.side === shooter.side) continue;
+          const bodyY = act.y + (act.crouching ? 0.8 : 1.15);
+          const headY = act.y + (act.crouching ? 1.15 : 1.67);
+          const toBody = new THREE.Vector3(act.x - origin.x, bodyY - origin.y, act.z - origin.z);
+          const proj = toBody.dot(dir);
+          if (proj <= 0.4 || proj >= bestDist) continue;
+          const closestPt = origin.clone().addScaledVector(dir, proj);
+          const perpBody = Math.hypot(closestPt.x - act.x, (closestPt.y - bodyY) * 0.72, closestPt.z - act.z);
+          const perpHead = Math.hypot(closestPt.x - act.x, closestPt.y - headY, closestPt.z - act.z);
+          if (perpHead <= w.wideShot + 0.16) {
+            bestDist = proj; bestVictim = act; bestIsHS = true; bestPt = closestPt;
+          } else if (perpBody <= w.wideShot + 0.28) {
+            bestDist = proj; bestVictim = act; bestIsHS = false; bestPt = closestPt;
+          }
+        }
+        if (bestVictim) {
+          endPt = bestPt;
+          const dmg = bestIsHS ? w.dmgHead : w.dmgBody;
+          this._spawnImpactSpark(endPt, bestIsHS ? 0xff4655 : 0xfacc15);
+          this._reportHit(shooter, bestVictim, dmg, bestIsHS, w.name || w.id);
+        }
+      }
+
       if (w.id !== 'knife') {
-        this._spawnTracer(origin.clone().addScaledVector(dir, 0.55), endPt, tracerHex);
+        this._spawnTracer(origin.clone().addScaledVector(dir, 0.55), endPt, tracerHex, Boolean(w.wideShot));
       }
     }
 
@@ -2526,7 +2560,25 @@
       }
     }
 
-    _spawnTracer(start, end, hex) {
+    _spawnTracer(start, end, hex, thick = false) {
+      if (thick) {
+        const diff = end.clone().sub(start);
+        const len = Math.max(0.2, diff.length());
+        const geo = new THREE.CylinderGeometry(0.068, 0.068, len, 8, 1, true);
+        const mat = new THREE.MeshBasicMaterial({
+          color: 0xffd26a,
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const beam = new THREE.Mesh(geo, mat);
+        beam.position.copy(start).addScaledVector(diff, 0.5);
+        beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.clone().divideScalar(len));
+        this.scene.add(beam);
+        this.tracers.push({ mesh: beam, mat, age: 0, maxAge: 0.28 });
+        return;
+      }
       const geo = new THREE.BufferGeometry().setFromPoints([start, end]);
       const mat = new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.88 });
       const line = new THREE.Line(geo, mat);
@@ -4029,7 +4081,7 @@
         // Visual tracer only (damage is authoritative via HIT_REQ / DMG!)
         const start = new THREE.Vector3(msg.x, msg.y, msg.z);
         const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(msg.pitch || 0, msg.yaw || 0, 0, 'YXZ')).normalize();
-        this._spawnTracer(start.clone().addScaledVector(dir, 0.5), start.clone().addScaledVector(dir, 38), 0xff9966);
+        this._spawnTracer(start.clone().addScaledVector(dir, 0.5), start.clone().addScaledVector(dir, 55), 0xff9966, msg.weaponId === 'operator');
         return;
       }
 
