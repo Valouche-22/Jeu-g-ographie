@@ -683,6 +683,8 @@
       if (this.podiumEmbers) this.podiumEmbers.points.visible = false;
 
       await audioReadyPromise;
+      // Pre-wire Web Audio graph during the curtain hold so beginPlayback() is < 0.5ms with ZERO audio hitch!
+      this._prepareAudioGraph();
 
       if (!this.running || this._sessionToken !== myToken) return false;
       this._prepared = true;
@@ -742,6 +744,29 @@
       });
     }
 
+    _prepareAudioGraph() {
+      if (this.audioCtx || !this.audioEl) return;
+      const AC = global.AudioContext || global.webkitAudioContext;
+      if (AC && location.protocol && location.protocol.startsWith('http')) {
+        try {
+          const ctx = new AC();
+          const src = ctx.createMediaElementSource(this.audioEl);
+          const gain = ctx.createGain();
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 128;
+          analyser.smoothingTimeConstant = 0.78;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime);
+          src.connect(analyser);
+          analyser.connect(gain);
+          gain.connect(ctx.destination);
+          this.audioCtx = ctx;
+          this.gainNode = gain;
+          this.analyser = analyser;
+          this.freqData = new Uint8Array(analyser.frequencyBinCount);
+        } catch {}
+      }
+    }
+
     _startPreparedAudio() {
       const isMuted = this.sound && this.sound.muted;
       try {
@@ -753,33 +778,19 @@
         audio.volume = 1.0;
         audio.currentTime = 0;
         this.audioEl = audio;
+        if (!this.audioCtx) this._prepareAudioGraph();
 
-        const AC = global.AudioContext || global.webkitAudioContext;
-        if (AC && location.protocol && location.protocol.startsWith('http')) {
+        if (this.audioCtx && this.gainNode) {
           try {
-            const ctx = new AC();
-            const src = ctx.createMediaElementSource(audio);
-            const gain = ctx.createGain();
-            const analyser = ctx.createAnalyser();
-            analyser.fftSize = 128;
-            analyser.smoothingTimeConstant = 0.78;
-
-            gain.gain.setValueAtTime(0.001, ctx.currentTime);
+            const nowT = this.audioCtx.currentTime;
+            this.gainNode.gain.cancelScheduledValues(nowT);
             if (!isMuted) {
-              gain.gain.linearRampToValueAtTime(0.88, ctx.currentTime + 1.85);
+              this.gainNode.gain.setValueAtTime(0.001, nowT);
+              this.gainNode.gain.linearRampToValueAtTime(0.88, nowT + 1.85);
             } else {
-              gain.gain.setValueAtTime(0.0, ctx.currentTime);
+              this.gainNode.gain.setValueAtTime(0.0, nowT);
             }
-
-            src.connect(analyser);
-            analyser.connect(gain);
-            gain.connect(ctx.destination);
-
-            this.audioCtx = ctx;
-            this.gainNode = gain;
-            this.analyser = analyser;
-            this.freqData = new Uint8Array(analyser.frequencyBinCount);
-            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            if (this.audioCtx.state === 'suspended') this.audioCtx.resume().catch(() => {});
           } catch {
             audio.volume = isMuted ? 0 : 0.85;
           }

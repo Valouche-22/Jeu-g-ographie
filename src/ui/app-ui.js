@@ -1206,7 +1206,7 @@
           title: 'RÉSULTATS',
           kicker: 'FIN DE PARTIE',
           variant: 'special',
-          minHoldSec: 2.4,
+          minHoldSec: 2.8,
           maxWaitSec: 12.0,
           onCovered: async () => {
             this.onStateUpdate(state, myId);
