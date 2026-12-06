@@ -23942,11 +23942,35 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       return true;
     }
 
+    _isDirectMobileMissilePodium() {
+      if (this.modeId !== 'missile') return false;
+      return Boolean(
+        (global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice()) ||
+        (document.body && document.body.classList.contains('tb-mobile')) ||
+        window.innerWidth <= 900
+      );
+    }
+
     beginPlayback() {
       if (!this.running || !this._prepared || this._playbackStarted) return;
       this._playbackStarted = true;
-      this.elapsed = 0;
-      this._startPreparedAudio();
+      const directDrop = this._isDirectMobileMissilePodium();
+      this.elapsed = directDrop ? DROP_SEC : 0;
+      this._startPreparedAudio(directDrop ? DROP_SEC : 0);
+      if (directDrop && this.missileCinema) {
+        const mc = this.missileCinema;
+        const tz = mc.targetZ || 375;
+        const by = mc.baseY || 6;
+        const pf = this._getPortraitFraming();
+        const mslR = 16.5 * pf.distMul;
+        if (this.camera) {
+          this.camera.position.set(0, by + 5.6 + pf.camYOff * 1.2, tz - mslR);
+          this.camera.fov = 46 + pf.fovAdd;
+          this.camera.updateProjectionMatrix();
+          this.camera.lookAt(0, by + 5.0 + pf.lookYOff * 0.9, tz);
+        }
+        this._triggerMissileDrop();
+      }
       this._lastTime = performance.now();
       this._tick();
     }
@@ -24023,9 +24047,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       return Math.max(0, Math.min(0.65, base * 0.72));
     }
 
-    _startPreparedAudio() {
+    _startPreparedAudio(startSec = 0) {
       const isMuted = this.sound && this.sound.muted;
       const targetVol = this._getVictoryTargetVol();
+      const seekSec = startSec > 0 ? Math.max(0, startSec - 0.05) : 0;
+      const fadeSec = startSec > 0 ? 0.14 : 1.85;
       try {
         const audio = this.audioEl || new Audio('./epic-outro.mp3?v=8.2.0');
         audio.preload = 'auto';
@@ -24033,7 +24059,16 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           audio.crossOrigin = 'anonymous';
         }
         audio.volume = 1.0;
-        audio.currentTime = 0;
+        const applySeek = () => {
+          try {
+            if (seekSec > 0) audio.currentTime = Math.min(audio.duration || 160, seekSec);
+            else audio.currentTime = 0;
+          } catch {}
+        };
+        applySeek();
+        if (seekSec > 0 && audio.readyState < 1) {
+          audio.addEventListener('loadedmetadata', applySeek, { once: true });
+        }
         this.audioEl = audio;
         if (!this.audioCtx) this._prepareAudioGraph();
 
@@ -24043,7 +24078,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             this.gainNode.gain.cancelScheduledValues(nowT);
             if (!isMuted && targetVol > 0.001) {
               this.gainNode.gain.setValueAtTime(0.001, nowT);
-              this.gainNode.gain.linearRampToValueAtTime(targetVol, nowT + 1.85);
+              this.gainNode.gain.linearRampToValueAtTime(targetVol, nowT + fadeSec);
             } else {
               this.gainNode.gain.setValueAtTime(0.0, nowT);
             }
@@ -24052,8 +24087,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             audio.volume = isMuted ? 0 : targetVol;
           }
         } else {
-          audio.volume = isMuted ? 0 : 0.01;
-          if (!isMuted && targetVol > 0.001) {
+          audio.volume = isMuted ? 0 : (startSec > 0 ? targetVol : 0.01);
+          if (!isMuted && targetVol > 0.001 && startSec === 0) {
             const t0 = performance.now();
             const fadeStep = () => {
               if (!this.running || !this.audioEl) return;
@@ -39724,7 +39759,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '23.5.1';
+  const APP_VERSION = '23.5.2';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {
