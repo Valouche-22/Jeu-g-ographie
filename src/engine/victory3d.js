@@ -2602,17 +2602,69 @@
           if (global.TBShips) global.TBShips.animateShip(this.rivalShip, t);
         }
 
-        // Open Amphitheater Front Orbit Camera (100% unobstructed — NEVER passes behind any laser! Portrait-adaptive on phone, PC untouched)
+        // Bespoke Post-Drop Podium Camera & Atmosphere per Game Mode! (Portrait-adaptive on phone, PC untouched)
         const pf = this._getPortraitFraming();
-        this.camera.fov += (45 + pf.fovAdd + bass * 1.6 - this.camera.fov) * Math.min(1, dt * 4);
+        let baseFov = 45 + bass * 1.6;
+        let orbitAngle = Math.sin(postT * 0.36) * (pf.distMul > 1.05 ? 0.38 : 0.56);
+        let camR = 14.4 * pf.distMul;
+        let goalY = 4.5 + pf.camYOff + Math.sin(postT * 0.5) * 0.55;
+        let lookX = this.podiumCenter.x;
+        let lookY = 2.3 + pf.lookYOff;
+
+        if (this.modeId === 'chasse') {
+          // Treasure Hunt: High compass-map swoop descending into emerald treasure aura
+          const settle = Math.min(1, postT / 3.2);
+          orbitAngle = Math.sin(postT * 0.45) * (pf.distMul > 1.05 ? 0.44 : 0.72);
+          goalY = (8.8 - settle * 3.6) + pf.camYOff + Math.sin(postT * 0.7) * 0.45;
+          camR = (15.6 - settle * 1.1) * pf.distMul;
+          baseFov = 48 + bass * 2.0;
+        } else if (this.modeId === 'survival') {
+          // Survival: Heroic low-angle volcanic counter-plunge with bass punch
+          orbitAngle = Math.sin(postT * 0.52) * (pf.distMul > 1.05 ? 0.36 : 0.62);
+          goalY = 2.75 + pf.camYOff * 0.85 + Math.cos(postT * 0.85) * 0.38;
+          camR = 13.6 * pf.distMul;
+          lookY = 2.75 + pf.lookYOff;
+          baseFov = 49 + bass * 3.2;
+        } else if (this.modeId === 'duel') {
+          // Duel 1v1: Dramatic esports face-off sweeping between winner & defeated rival
+          const sweep = Math.sin(postT * 0.58);
+          orbitAngle = sweep * (pf.distMul > 1.05 ? 0.42 : 0.74);
+          lookX = this.podiumCenter.x - Math.max(0, -sweep) * (pf.distMul > 1.05 ? 1.1 : 1.9);
+          goalY = 3.8 + pf.camYOff + Math.abs(sweep) * 0.9;
+          camR = 14.8 * pf.distMul;
+          baseFov = 44 + bass * 2.2;
+        } else if (this.modeId === 'geophoto') {
+          // GeoPhoto: Crisp editorial shutter-cut angles every 3.2s with subtle flash!
+          const poseIdx = Math.floor(postT / 3.2) % 4;
+          if (this._geoPoseIdx !== poseIdx && postT > 0.25) {
+            this._geoPoseIdx = poseIdx;
+            this._triggerFlash(0.10, 0.24);
+          }
+          const poses = [
+            { ang: 0.0, r: 13.8, y: 4.1, fov: 43 },
+            { ang: 0.42, r: 12.6, y: 3.2, fov: 40 },
+            { ang: -0.44, r: 14.6, y: 5.5, fov: 47 },
+            { ang: 0.18, r: 15.2, y: 2.9, fov: 45 }
+          ];
+          const ps = poses[poseIdx];
+          orbitAngle = ps.ang * (pf.distMul > 1.05 ? 0.72 : 1.0) + Math.sin(postT * 0.4) * 0.06;
+          camR = ps.r * pf.distMul;
+          goalY = ps.y + pf.camYOff;
+          baseFov = ps.fov + bass * 1.5;
+        } else if (this.modeId === 'blitz') {
+          // Blitz Turbo: Fast energetic high-voltage orbit with warp FOV kicks
+          orbitAngle = Math.sin(postT * 0.95) * (pf.distMul > 1.05 ? 0.45 : 0.78);
+          camR = (13.4 + Math.cos(postT * 1.1) * 1.1) * pf.distMul;
+          goalY = 4.2 + pf.camYOff + Math.sin(postT * 1.4) * 0.85;
+          baseFov = 51 + bass * 4.5;
+        }
+
+        this.camera.fov += (baseFov + pf.fovAdd - this.camera.fov) * Math.min(1, dt * 4.5);
         this.camera.updateProjectionMatrix();
-        const orbitAngle = Math.sin(postT * 0.36) * (pf.distMul > 1.05 ? 0.38 : 0.56);
-        const camR = 14.4 * pf.distMul;
         const goalX = this.podiumCenter.x + Math.sin(orbitAngle) * camR;
         const goalZ = this.podiumCenter.z + Math.cos(orbitAngle) * camR;
-        const goalY = 4.5 + pf.camYOff + Math.sin(postT * 0.5) * 0.55;
-        this.camera.position.lerp(this._vCamGoal.set(goalX, goalY, goalZ), Math.min(1, dt * 3.0));
-        this.camera.lookAt(this.podiumCenter.x, 2.3 + pf.lookYOff, this.podiumCenter.z);
+        this.camera.position.lerp(this._vCamGoal.set(goalX, goalY, goalZ), Math.min(1, dt * 3.4));
+        this.camera.lookAt(lookX, lookY, this.podiumCenter.z);
 
         // Grand Orbital Championship Halo + Rising Golden Stadium Embers
         if (this.podiumGrandHalo) {
@@ -3314,14 +3366,30 @@
         mc.clouds.push(cg);
       }
 
-      // Enemy Red HQ Town Hall Target at z = +225 (obliterated on Drop #1!)
+      // Enemy Red Tactical Radar Fortress & Reactor Citadel at z = +225 (obliterated on Drop #1!)
       const hqGroup = new THREE.Group();
       hqGroup.position.set(0, 6.0, 225);
-      const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.25, roughness: 0.55 });
-      const hall = new THREE.Mesh(new THREE.BoxGeometry(24, 16, 20), wallM); hall.position.y = 8; hqGroup.add(hall);
-      const hRoof = new THREE.Mesh(new THREE.ConeGeometry(18, 10, 4), redMat); hRoof.rotation.y = Math.PI / 4; hRoof.position.y = 21; hqGroup.add(hRoof);
-      const clock = new THREE.Mesh(new THREE.BoxGeometry(7.5, 14, 7.5), wallM); clock.position.y = 25; hqGroup.add(clock);
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(5.8, 9, 4), redMat); spire.rotation.y = Math.PI / 4; spire.position.y = 36.5; hqGroup.add(spire);
+      const steelM = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.35 });
+      const darkSteelM = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.30 });
+      const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.55, roughness: 0.35 });
+      const reactorGlowM = new THREE.MeshBasicMaterial({ color: 0xff4d4d });
+      // Armored Octagonal Command Bunker
+      const bunker = new THREE.Mesh(new THREE.CylinderGeometry(18, 22, 12, 8), steelM); bunker.position.y = 6; hqGroup.add(bunker);
+      const armorRing = new THREE.Mesh(new THREE.TorusGeometry(19.2, 0.9, 8, 24), redMat); armorRing.rotation.x = Math.PI / 2; armorRing.position.y = 11.5; hqGroup.add(armorRing);
+      // Side Missile Silo Bunkers
+      for (const sx of [-24, 24]) {
+        const silo = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 6.8, 10, 12), darkSteelM); silo.position.set(sx, 5, 2); hqGroup.add(silo);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 1.2, 12), redMat); cap.position.set(sx, 10.4, 2); hqGroup.add(cap);
+      }
+      // Glowing Reactor Core Cylinder + Rotating Radar Dish on top
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 8.2, 11, 12), darkSteelM); core.position.y = 17.5; hqGroup.add(core);
+      const coreRing = new THREE.Mesh(new THREE.CylinderGeometry(6.9, 6.9, 3.2, 16), reactorGlowM); coreRing.position.y = 18.0; hqGroup.add(coreRing);
+      const radarPivot = new THREE.Group(); radarPivot.position.y = 25.5;
+      const dish = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 2.2, 2.8, 14, 1, true), steelM);
+      dish.rotation.x = Math.PI * 0.32; radarPivot.add(dish);
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 10), reactorGlowM); beacon.position.y = 4.2; radarPivot.add(beacon);
+      hqGroup.add(radarPivot);
+      mc.radarPivot = radarPivot;
       this.scene.add(hqGroup);
       mc.hqGroup = hqGroup;
 
@@ -3354,33 +3422,48 @@
       mc.fireRing.rotation.x = -Math.PI / 2; mc.fireRing.position.set(0, 7.2, 225);
       this.scene.add(mc.fireball, mc.fireRing);
 
-      // Sunlit Victory Courtyard Podium at z = +225 (unveiled on Drop #1 after HQ detonates!)
+      // Sunlit Victory Helipad Podium at z = +225 (unveiled on Drop #1 after Fortress detonates!)
       const pod = new THREE.Group();
       pod.position.set(0, 6.2, 225);
-      const plaza = new THREE.Mesh(new THREE.CylinderGeometry(14, 15.5, 0.9, 24), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.72, metalness: 0.3 }));
-      plaza.position.y = 0.45; pod.add(plaza);
-      const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(14.2, 0.28, 10, 48), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2 }));
-      goldTrim.rotation.x = Math.PI / 2; goldTrim.position.y = 0.95; pod.add(goldTrim);
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.1, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.3 }));
-      ped.position.y = 1.8; pod.add(ped);
-      // Hero Missile Monument standing upright beside Winner!
-      const monu = missile.clone();
-      monu.scale.setScalar(0.85);
-      monu.rotation.set(-Math.PI / 2, 0, 0);
-      monu.position.set(-4.8, 3.6, -1.5);
-      pod.add(monu);
-      // Winner's Custom 3D Pilot Dancing on the Sunlit Podium!
+      const plaza = new THREE.Mesh(new THREE.CylinderGeometry(15.5, 17, 1.0, 28), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.45 }));
+      plaza.position.y = 0.5; pod.add(plaza);
+      const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(15.6, 0.34, 10, 48), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.2 }));
+      goldTrim.rotation.x = Math.PI / 2; goldTrim.position.y = 1.05; pod.add(goldTrim);
+      const innerRing = new THREE.Mesh(new THREE.RingGeometry(8.5, 9.2, 36), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide }));
+      innerRing.rotation.x = -Math.PI / 2; innerRing.position.y = 1.04; pod.add(innerRing);
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.6, 2.3, 12), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.78, roughness: 0.25 }));
+      ped.position.y = 1.9; pod.add(ped);
+      const pedRim = new THREE.Mesh(new THREE.TorusGeometry(3.15, 0.14, 8, 32), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+      pedRim.rotation.x = Math.PI / 2; pedRim.position.y = 3.02; pod.add(pedRim);
+      // Twin Hero Missiles displayed proudly on launch racks BEHIND Winner!
+      for (const side of [-1, 1]) {
+        const monu = missile.clone();
+        monu.scale.setScalar(0.72);
+        monu.rotation.set(-Math.PI * 0.36, 0, side * -0.18);
+        monu.position.set(side * 6.2, 3.8, 3.6);
+        pod.add(monu);
+      }
+      // Winner's Custom 3D Pilot Dancing FACING THE FRONT CAMERA (-Z)!
       this.winnerPilot3D = null;
       if (global.TBPilots) {
-        this.winnerPilot3D = global.TBPilots.buildPilotMesh(this.winner, { seated: false, scale: 1.45 });
-        this.winnerPilot3D.position.set(0, 2.95, 0.2);
+        this.winnerPilot3D = global.TBPilots.buildPilotMesh(this.winner, { seated: false, scale: 1.55 });
+        this.winnerPilot3D.position.set(0, 3.1, 0);
+        this.winnerPilot3D.rotation.y = Math.PI; // Faces -Z (directly toward the front victory camera!)
         global.TBPilots.triggerPilotEmote(this.winnerPilot3D, 'dance', 180);
         pod.add(this.winnerPilot3D);
       }
-      // Golden .glb Championship Trophy hovering above Winner!
+      // Golden Championship Trophy hovering above Winner!
       this.crown3D = buildGoldenCrown3D();
-      this.crown3D.position.set(0, 8.2, 0);
+      this.crown3D.position.set(0, 8.6, 0);
       pod.add(this.crown3D);
+      // 2 Aerobatic Flyby Wingman Missiles with sky ribbons looping over the Victory Helipad!
+      mc.flybyMissiles = [];
+      for (const side of [-1, 1]) {
+        const fm = missile.clone();
+        fm.scale.setScalar(0.68);
+        pod.add(fm);
+        mc.flybyMissiles.push({ mesh: fm, side });
+      }
       pod.visible = false;
       this.scene.add(pod);
       mc.podiumGroup = pod;
@@ -3445,6 +3528,7 @@
 
       for (const cl of mc.clouds) { cl.position.x += dt * 4.5; if (cl.position.x > 360) cl.position.x = -360; }
       for (const bl of mc.blades) bl.rotation.z += dt * 1.1;
+      if (mc.radarPivot) mc.radarPivot.rotation.y += dt * 1.9;
 
       if (t < DROP_SEC) {
         let u;
@@ -3541,21 +3625,36 @@
 
         if (this.winnerPilot3D && global.TBPilots) global.TBPilots.animatePilot(this.winnerPilot3D, t);
         if (this.crown3D) {
-          this.crown3D.position.y = 7.4 + Math.sin(postT * 2.4) * 0.25;
+          this.crown3D.position.y = 8.4 + Math.sin(postT * 2.4) * 0.25;
           this.crown3D.rotation.y += dt * 0.9;
         }
+        // Aerobatic Wingman Missiles circling proudly in the sunny sky behind the Champion!
+        if (mc.flybyMissiles) {
+          for (const fm of mc.flybyMissiles) {
+            const a = postT * 1.15 + (fm.side > 0 ? 0 : Math.PI);
+            const rx = Math.cos(a) * 26;
+            const rz = Math.sin(a) * 18 + 10;
+            const ry = 13.5 + Math.sin(a * 2) * 2.4;
+            fm.mesh.position.set(rx, ry, rz);
+            fm.mesh.lookAt(
+              Math.cos(a + 0.12) * 26,
+              13.5 + Math.sin((a + 0.12) * 2) * 2.4,
+              Math.sin(a + 0.12) * 18 + 10
+            );
+          }
+        }
 
-        // Heroic Sunlit Courtyard 360° Front Orbit Camera (portrait-adaptive on phone, PC untouched)
+        // Heroic Sunlit Helipad Front Orbit Camera (100% FACING Winner Pilot! Portrait-adaptive on phone, PC untouched)
         const pfMsl = this._getPortraitFraming();
-        const ang = Math.sin(postT * 0.38) * (pfMsl.distMul > 1.05 ? 0.42 : 0.62);
-        const mslR = 19.5 * pfMsl.distMul;
+        const ang = Math.sin(postT * 0.42) * (pfMsl.distMul > 1.05 ? 0.36 : 0.56);
+        const mslR = 16.5 * pfMsl.distMul;
         const goalX = Math.sin(ang) * mslR;
         const goalZ = 225 - Math.cos(ang) * mslR;
-        const goalY = 12.2 + pfMsl.camYOff * 1.4 + Math.sin(postT * 0.55) * 1.1;
-        this.camera.fov += (48 + pfMsl.fovAdd + bass * 2 - this.camera.fov) * Math.min(1, dt * 4);
+        const goalY = 11.4 + pfMsl.camYOff * 1.2 + Math.sin(postT * 0.55) * 0.85;
+        this.camera.fov += (46 + pfMsl.fovAdd + bass * 2 - this.camera.fov) * Math.min(1, dt * 4);
         this.camera.updateProjectionMatrix();
         this.camera.position.lerp(this._vCamGoal.set(goalX, goalY, goalZ), Math.min(1, dt * 3.2));
-        this.camera.lookAt(0, 10.6 + pfMsl.lookYOff * 1.2, 225);
+        this.camera.lookAt(0, 10.8 + pfMsl.lookYOff * 0.9, 225);
 
         if (postT >= this._nextFireworkAt) {
           this._nextFireworkAt = postT + 2.8 + Math.random() * 1.2;

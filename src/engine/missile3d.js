@@ -506,13 +506,12 @@
       const stick = this.container.querySelector('#msl-touch-stick');
       const knob = this.container.querySelector('#msl-stick-knob');
       if (stick && knob) {
+        let originX = 0;
+        let originY = 0;
         const updateStick = (clientX, clientY) => {
-          const rect = stick.getBoundingClientRect();
-          const cx = rect.left + rect.width * 0.5;
-          const cy = rect.top + rect.height * 0.5;
-          const maxR = rect.width * 0.38;
-          let dx = clientX - cx;
-          let dy = clientY - cy;
+          const maxR = 38; // Compact 38px throw so thumb NEVER slides near phone bottom gesture bar!
+          let dx = clientX - originX;
+          let dy = clientY - originY;
           const dist = Math.hypot(dx, dy);
           if (dist > maxR && dist > 0.001) {
             dx = (dx / dist) * maxR;
@@ -521,7 +520,7 @@
           const nx = dx / maxR; // +right, -left
           const ny = dy / maxR; // +down, -up
           // Smooth deadzone for crisp appel / contre-appel feel on mobile!
-          const dz = (v) => (Math.abs(v) < 0.08 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.08) / 0.92));
+          const dz = (v) => (Math.abs(v) < 0.07 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.07) / 0.93));
           this.touch.yaw = -dz(nx);    // Left = +yaw, Right = -yaw (matches Q/D!)
           this.touch.pitch = dz(ny);   // Up = -pitch (nose down / Z), Down = +pitch (pull up / S)
           knob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
@@ -539,6 +538,12 @@
           e.preventDefault();
           e.stopPropagation();
           if (this.audio) this.audio.startEngine();
+          const rect = stick.getBoundingClientRect();
+          // Anchor near thumb contact point (clamped inside inner ring) so downward pull stays high & ergonomic!
+          const cx = rect.left + rect.width * 0.5;
+          const cy = rect.top + rect.height * 0.5;
+          originX = cx + Math.max(-16, Math.min(16, e.clientX - cx));
+          originY = cy + Math.max(-16, Math.min(16, e.clientY - cy));
           this.touch.stickPointerId = e.pointerId;
           stick.classList.add('active');
           try { stick.setPointerCapture(e.pointerId); } catch {}

@@ -5437,13 +5437,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: calc(64px + env(safe-area-inset-bottom));
   z-index: 16;
-  padding: 0 max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding: 0 max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left));
   align-items: flex-end;
   justify-content: space-between;
   pointer-events: none;
   touch-action: none;
+  overscroll-behavior: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -5576,6 +5577,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
 /* Landscape phone optimization for Missile 3D & 3D Games */
 @media (hover: none) and (pointer: coarse) and (max-height: 480px) {
+  .msl-touch-controls { bottom: calc(34px + env(safe-area-inset-bottom)); }
   .msl-touch-stick { width: 112px; height: 112px; }
   .msl-stick-knob { width: 44px; height: 44px; }
   .msl-touch-act { width: 62px; height: 62px; }
@@ -5591,6 +5593,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 @media (max-width: 900px) {
   html, body {
     height: 100dvh;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #screen-missile, #screen-hud {
+    overscroll-behavior: none;
+    touch-action: none;
+  }
+  button:active {
+    transform: scale(0.965);
+    transition: transform 0.08s ease;
+  }
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
   }
@@ -6128,17 +6141,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .hunt-probe-bar { margin-top: 6px; padding: 6px 8px; gap: 5px; }
   .hunt-last-reading { font-size: 11px; }
 
-  /* Thumb-friendly full-width Bottom Dock (scrollable powers + pinned 🌐 💬 ★, ZERO popover clipping!) */
+  /* Thumb-friendly full-width Bottom Dock (raised above phone gesture bar, scrollable powers + pinned 🌐 💬 ★!) */
   .bottom-dock {
     left: 50%;
-    bottom: max(8px, env(safe-area-inset-bottom));
+    bottom: max(18px, calc(12px + env(safe-area-inset-bottom)));
     width: calc(100vw - 14px);
     max-width: 500px;
-    padding: 5px 6px;
+    padding: 6px 7px;
     gap: 5px;
     justify-content: space-between;
     overflow: visible;
-    border-radius: 16px;
+    border-radius: 18px;
   }
   .powerup-bar {
     display: flex;
@@ -6151,10 +6164,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   }
   .powerup-bar::-webkit-scrollbar { display: none; }
   .dock-btn {
-    height: 38px;
-    padding: 0 9px;
-    font-size: 11.5px;
-    border-radius: 11px;
+    height: 42px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 12px;
     white-space: nowrap;
     flex-shrink: 0;
     justify-content: center;
