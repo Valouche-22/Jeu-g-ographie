@@ -105,7 +105,7 @@
       this._initWssRelay();
       this._initPeers();
 
-      this._hbTimer = setInterval(() => this._heartbeat(), 4500);
+      this._hbTimer = setInterval(() => this._heartbeat(), 7500);
       if (typeof window !== 'undefined' && window.addEventListener) {
         window.addEventListener('beforeunload', () => this.destroy());
       }
@@ -117,7 +117,7 @@
       if (this._reconnectTimer) { clearTimeout(this._reconnectTimer); this._reconnectTimer = null; }
       try { this._bc && this._bc.postMessage({ type: 'BC_SOC_BYE', tag: this.myTag }); } catch {}
       if (this._relay) {
-        try { this._relay.publish('tb3d/v22/social/presence', { t: 'BYE', tag: this.myTag }); } catch {}
+        try { this._relay.publish('tb3d/v23/social/presence', { t: 'BYE', tag: this.myTag }); } catch {}
       }
       for (const u of this._relayUnsubs) { try { u(); } catch {} }
       this._relayUnsubs = [];
@@ -354,7 +354,7 @@
       if (!global.TBNetwork || typeof global.TBNetwork.getSharedRelay !== 'function') return;
       try {
         this._relay = global.TBNetwork.getSharedRelay();
-        const uPres = this._relay.subscribe('tb3d/v22/social/presence', (_topic, raw) => {
+        const uPres = this._relay.subscribe('tb3d/v23/social/presence', (_topic, raw) => {
           try {
             const msg = JSON.parse(raw);
             if (!msg) return;
@@ -366,12 +366,12 @@
             if ((msg.t === 'HELLO' || msg.t === 'PING') && msg.info && msg.info.tag && msg.info.tag !== this.myTag) {
               this._recordOnline(msg.info, 'wss');
               if (msg.t === 'HELLO') {
-                this._relay.publish('tb3d/v22/social/presence', { t: 'PING', info: this.myInfo });
+                this._relay.publish('tb3d/v23/social/presence', { t: 'PING', info: this.myInfo });
               }
             }
           } catch {}
         });
-        const uDir = this._relay.subscribe(`tb3d/v22/social/direct/${this.myTag}`, (_topic, raw) => {
+        const uDir = this._relay.subscribe(`tb3d/v23/social/direct/${this.myTag}`, (_topic, raw) => {
           try {
             const msg = JSON.parse(raw);
             if (msg && msg.packet) this._handleIncomingPacket(msg.packet);
@@ -379,7 +379,7 @@
         });
         this._relayUnsubs.push(uPres, uDir);
         this._relay.ensureConnected(4000).then((ok) => {
-          if (ok) this._relay.publish('tb3d/v22/social/presence', { t: 'HELLO', info: this.myInfo });
+          if (ok) this._relay.publish('tb3d/v23/social/presence', { t: 'HELLO', info: this.myInfo });
         });
       } catch {}
     }
@@ -562,7 +562,7 @@
         try { this._bc.postMessage({ type: 'BC_SOC_PING', info: this.myInfo }); } catch {}
       }
       if (this._relay && this._relay.connected) {
-        try { this._relay.publish('tb3d/v22/social/presence', { t: 'PING', info: this.myInfo }); } catch {}
+        try { this._relay.publish('tb3d/v23/social/presence', { t: 'PING', info: this.myInfo }); } catch {}
       }
       if (this.isHub) {
         this._broadcastHubRoster();
@@ -591,7 +591,7 @@
       }
       // 1B) Shared WSS Cloud Relay (Mobile 4G/5G <-> PC!)
       if (this._relay) {
-        try { this._relay.publish(`tb3d/v22/social/direct/${targetTag}`, { packet }); } catch {}
+        try { this._relay.publish(`tb3d/v23/social/direct/${targetTag}`, { packet }); } catch {}
       }
       // 2) Hub Relay (fast cross-PC through active Hub)
       if (this.isHub) {

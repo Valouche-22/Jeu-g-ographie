@@ -92,11 +92,12 @@
       this._camLookCur = new THREE.Vector3(0, 1.22, -0.4);
       this.camera.lookAt(this._camLookCur);
 
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      const isMob = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
+      this.renderer = new THREE.WebGLRenderer({ antialias: !isMob, alpha: false, powerPreference: 'high-performance' });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMob ? 1.25 : 1.5));
       this.renderer.setSize(w, h);
       this.renderer.setClearColor(0x060b19, 1);
-      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.enabled = !isMob;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.08;
@@ -124,7 +125,7 @@
       this.scene.add(new THREE.AmbientLight(0xa5c0e8, 0.72));
       const key = new THREE.DirectionalLight(0xfff6e5, 1.55);
       key.position.set(6, 12, 8);
-      key.castShadow = true;
+      key.castShadow = !isMob;
       key.shadow.mapSize.width = 1024;
       key.shadow.mapSize.height = 1024;
       key.shadow.camera.near = 2;

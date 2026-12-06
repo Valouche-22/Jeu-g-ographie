@@ -541,9 +541,10 @@
       stage.innerHTML = '';
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 900);
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      const isMobB = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
+      this.renderer = new THREE.WebGLRenderer({ antialias: !isMobB, powerPreference: 'high-performance' });
       this.renderer.setSize(window.innerWidth, window.innerHeight);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobB ? 1.35 : 2));
       stage.appendChild(this.renderer.domElement);
 
       const update3D = modeId === 'missile'

@@ -158,9 +158,10 @@
       this.screenPins = [];
       this.pinLayerEl = null;
 
+      const isMobGlobe = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
       this.highlightCanvas = document.createElement('canvas');
-      this.highlightCanvas.width = 2048;
-      this.highlightCanvas.height = 1024;
+      this.highlightCanvas.width = isMobGlobe ? 1024 : 2048;
+      this.highlightCanvas.height = isMobGlobe ? 512 : 1024;
       this.highlightCtx = this.highlightCanvas.getContext('2d');
       this.highlightTexture = null;
 
@@ -184,7 +185,8 @@
         alpha: true,
         powerPreference: 'high-performance'
       });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const isMobG = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobG ? 1.5 : 2));
       this.renderer.setSize(w, h);
       this.renderer.setClearColor(THEMES[this.themeKey].bgHex, 1);
       if (THREE.ACESFilmicToneMapping) {

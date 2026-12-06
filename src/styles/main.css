@@ -5558,6 +5558,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   box-shadow: 0 0 24px rgba(255, 255, 255, 0.45);
 }
 
+/* Mobile-only utility button: STRICTLY HIDDEN ON PC DESKTOP! */
+.mob-only-btn { display: none !important; }
+
 /* Enable Missile Touch Controls on touch phones (both Portrait AND Landscape!) */
 @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1024px) {
   .missile-screen { touch-action: none; }
@@ -5565,8 +5568,19 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .msl-touch-controls { display: flex !important; }
 }
 
+/* Landscape phone optimization for Missile 3D & 3D Games */
+@media (hover: none) and (pointer: coarse) and (max-height: 480px) {
+  .msl-touch-stick { width: 112px; height: 112px; }
+  .msl-stick-knob { width: 44px; height: 44px; }
+  .msl-touch-act { width: 62px; height: 62px; }
+  .msl-touch-act.turbo { width: 70px; height: 70px; }
+  .msl-touch-mini { width: 36px; height: 36px; font-size: 14px; }
+  .msl-topbar-pure { top: 4px; }
+}
+
 /* ============================================================================
-   DEDICATED MOBILE PHONE LAYOUT (<= 900px) — PC > 900px 100% UNTOUCHED!
+   TERRA BREAKER 3D v23.0 — COMPLETE MOBILE APP UI (<= 900px)
+   (STRICTLY ISOLATED: PC desktop > 900px stays 100% pixel-identical!)
    ============================================================================ */
 @media (max-width: 900px) {
   html, body {
@@ -5575,131 +5589,209 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Prevent iOS Safari auto-zoom when focusing inputs */
+  .mob-only-btn { display: inline-flex !important; align-items: center; gap: 4px; }
+
+  /* Prevent iOS Safari auto-zoom when tapping inputs / dropdowns */
   input, select, textarea { font-size: 16px !important; }
 
-  /* 1. COMPACT SINGLE-ROW MOBILE TOP BAR */
+  /* --------------------------------------------------------------------------
+     1. ULTRA-CLEAN SINGLE-ROW MOBILE TOP BAR (ZERO OVERFLOW / ZERO WRAP)
+     -------------------------------------------------------------------------- */
   .top-bar {
     top: 0;
     left: 0;
     right: 0;
-    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
-    gap: 6px;
-    background: linear-gradient(180deg, rgba(5, 9, 20, 0.88) 0%, rgba(5, 9, 20, 0.45) 75%, transparent 100%);
+    height: calc(50px + env(safe-area-inset-top));
+    padding: max(6px, env(safe-area-inset-top)) 12px 6px;
+    gap: 8px;
+    align-items: center;
+    background: linear-gradient(180deg, rgba(5, 9, 20, 0.90) 0%, rgba(5, 9, 20, 0.50) 76%, transparent 100%);
   }
   .brand-wordmark {
     font-size: 18px;
     letter-spacing: 0.04em;
     white-space: nowrap;
+    flex-shrink: 0;
   }
   .top-actions {
-    gap: 5px;
+    gap: 6px;
     flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
+    margin-left: auto;
   }
-  .top-actions::-webkit-scrollbar { display: none; }
   .top-actions .nav-pill {
     height: 34px;
-    padding: 0 9px;
+    padding: 0 10px;
     font-size: 12px;
     white-space: nowrap;
     flex-shrink: 0;
+    border-radius: 999px;
   }
+  /* Keep top bar minimal on phone: Passport & Casier are already prominent cards on Home! */
+  #btn-open-passport-top,
+  #btn-open-hangar,
   .top-actions .nav-pill-tag,
   #nav-player-name {
-    display: none;
+    display: none !important;
+  }
+  #btn-open-settings {
+    padding: 0 10px;
+    font-size: 0;
+  }
+  #btn-open-settings::before {
+    content: '⚙';
+    font-size: 15px;
   }
 
-  /* 2. SCROLLABLE ERGONOMIC HOME SCREEN ON PHONE */
+  /* --------------------------------------------------------------------------
+     2. MOBILE HOME SCREEN (3D EARTH HERO PEEK + SLEEK FLOATING ACTION SHEET)
+     -------------------------------------------------------------------------- */
   .home-stage {
     position: fixed;
     inset: 0;
     height: 100dvh;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    align-items: flex-start;
-    justify-content: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
     padding: calc(58px + env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
   }
   .home-panel {
     width: 100%;
-    max-width: 460px;
+    max-width: 440px;
     gap: 12px;
-    padding: 16px 14px;
-    border-radius: 18px;
-    background: rgba(7, 12, 24, 0.80);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
   }
-  .home-kicker { font-size: 9.5px; letter-spacing: 0.14em; }
-  .home-title { font-size: clamp(34px, 10vw, 46px); line-height: 0.96; }
-  .home-sub { font-size: 12.5px; line-height: 1.4; }
+  .home-hero {
+    text-align: center;
+    padding: 12px 4px 10px;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+  }
+  .home-kicker {
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    justify-content: center;
+  }
+  .home-title {
+    font-size: clamp(38px, 11.5vw, 50px);
+    line-height: 0.94;
+    margin: 4px 0 6px;
+  }
+  .home-sub {
+    display: none;
+  }
 
+  /* Sleek frosted mobile pilot + play cards */
   .pilot-card {
-    padding: 10px;
-    gap: 10px;
+    padding: 12px;
+    gap: 11px;
+    border-radius: 18px;
+    background: rgba(8, 14, 28, 0.84);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
   }
   .pilot-ship-box {
-    width: 78px;
-    height: 78px;
+    width: 76px;
+    height: 76px;
     flex-shrink: 0;
   }
+  .pilot-field-label { font-size: 9.5px; margin-bottom: 3px; }
   .pilot-name-input {
     height: 38px;
     padding: 0 10px;
+    border-radius: 10px;
   }
+  .pilot-meta-row { gap: 6px; }
+  .pilot-ship-name { font-size: 11px; }
   .pilot-change-btn {
-    min-height: 34px;
-    font-size: 11.5px;
+    min-height: 36px;
+    font-size: 12px;
+    border-radius: 10px;
   }
 
+  .home-actions {
+    gap: 9px;
+    padding: 12px;
+    border-radius: 18px;
+    background: rgba(8, 14, 28, 0.84);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+  }
   .home-primary-row {
     display: grid;
-    grid-template-columns: 1.45fr 1fr;
+    grid-template-columns: 1.5fr 1fr;
     gap: 8px;
   }
   .home-primary-row .btn-primary,
   .home-primary-row .btn-secondary,
   .btn-join-full {
-    min-height: 48px;
+    min-height: 50px;
     font-size: 15px;
+    border-radius: 13px;
   }
   .home-feature-row {
+    display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
   .feature-tile {
-    padding: 10px;
+    padding: 11px 10px;
+    border-radius: 13px;
   }
-  .ft-title { font-size: 14px; }
-  .ft-sub { font-size: 10.5px; }
+  .ft-badge { font-size: 9.5px; }
+  .ft-date { font-size: 9.5px; }
+  .ft-title { font-size: 14.5px; margin-top: 3px; }
+  .ft-sub { font-size: 10px; }
 
-  /* 3. JOIN SCREEN SHEET ON PHONE */
+  /* --------------------------------------------------------------------------
+     3. MOBILE JOIN ROOM VIEW
+     -------------------------------------------------------------------------- */
   #screen-join .centered-sheet-wrap {
-    padding: calc(60px + env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
+    padding: calc(58px + env(safe-area-inset-top)) 12px max(22px, env(safe-area-inset-bottom));
     height: 100dvh;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     align-items: flex-start;
   }
   #screen-join .sheet-card {
     width: 100%;
     padding: 16px 14px;
-    border-radius: 16px;
+    border-radius: 18px;
+    gap: 14px;
   }
-  .join-code-row {
-    gap: 8px;
-  }
+  .sheet-title { font-size: 24px !important; }
+  .sheet-subtitle { font-size: 12px; }
+  .join-code-row { gap: 8px; }
   .join-code-row .code-input {
-    height: 46px;
-    letter-spacing: 0.14em;
+    height: 48px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-align: center;
   }
   .join-code-row .btn-lime {
-    height: 46px;
-    padding: 0 16px;
+    height: 48px;
+    padding: 0 18px;
+    white-space: nowrap;
+  }
+  .room-row {
+    padding: 11px 12px;
+    border-radius: 13px;
+  }
+  .room-row .btn-sm {
+    min-height: 38px;
+    padding: 0 14px;
   }
 
-  /* 4. FORTNITE 3D LOBBY ADAPTED FOR PHONE */
+  /* --------------------------------------------------------------------------
+     4. MOBILE 3D SQUAD LOBBY (CLEAN HEADER + SQUAD STRIP + OPEN 3D CENTER + DOCK)
+     -------------------------------------------------------------------------- */
   .fn-lobby {
     height: 100dvh;
   }
@@ -5711,50 +5803,58 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     gap: 6px;
     flex-wrap: wrap;
     justify-content: space-between;
-    background: linear-gradient(180deg, rgba(6, 10, 22, 0.90) 0%, rgba(6, 10, 22, 0.55) 75%, transparent 100%);
+    background: linear-gradient(180deg, rgba(6, 10, 22, 0.92) 0%, rgba(6, 10, 22, 0.56) 78%, transparent 100%);
   }
   .fn-code-pill {
-    padding: 4px 8px 4px 10px;
-    gap: 6px;
-    max-width: 100%;
+    padding: 3px 6px 3px 10px;
+    gap: 5px;
   }
   .fn-code-lbl { display: none; }
-  .fn-code-val { font-size: 18px; }
+  .fn-code-val { font-size: 18px; letter-spacing: 0.06em; }
   .fn-code-pill .btn-xs {
     height: 28px;
     padding: 0 8px;
     font-size: 11px;
   }
+  #btn-lobby-invite-quick { display: none !important; } /* Friends/Invite is right in nav tab! */
+
   .fn-top-right {
     gap: 5px !important;
   }
   .fn-xp-badge { display: none; }
   .fn-top-right .nav-pill {
     height: 32px;
-    padding: 0 10px;
+    padding: 0 9px;
     font-size: 12px;
   }
+  #btn-leave-lobby {
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+
   .fn-nav-tabs {
     order: 3;
     width: 100%;
     overflow-x: auto;
-    justify-content: flex-start;
+    justify-content: space-between;
     padding: 3px;
     gap: 4px;
     scrollbar-width: none;
   }
   .fn-nav-tabs::-webkit-scrollbar { display: none; }
+  #lobby-tab-play { display: none; } /* Already on Play stage on mobile! */
   .fn-nav-tab {
+    flex: 1 0 auto;
     height: 32px;
-    padding: 0 12px;
-    font-size: 13px;
-    flex-shrink: 0;
+    padding: 0 10px;
+    font-size: 12.5px;
+    text-align: center;
   }
 
-  /* Restore Squad Strip on Mobile as Sleek Horizontal Pill Bar (so host sees players & can transfer/kick!) */
+  /* Compact Horizontal Squad Strip below header (keeps center 3D pilots open!) */
   .fn-squad-bar {
     display: flex !important;
-    top: calc(96px + env(safe-area-inset-top));
+    top: calc(92px + env(safe-area-inset-top));
     left: 10px;
     right: 10px;
     width: auto;
@@ -5766,23 +5866,27 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     flex-direction: row;
     overflow-x: auto;
     gap: 6px;
-    padding-bottom: 4px;
+    padding-bottom: 2px;
     scrollbar-width: none;
   }
   .fn-roster-chips::-webkit-scrollbar { display: none; }
   .fn-roster-chip {
     flex-shrink: 0;
     padding: 5px 10px;
-    gap: 7px;
+    gap: 6px;
+    border-radius: 10px;
   }
-  .fn-roster-name { font-size: 14px; }
-  .fn-roster-sub { font-size: 9.5px; }
+  .fn-roster-icon { font-size: 15px; }
+  .fn-roster-name { font-size: 13.5px; }
+  .fn-roster-sub { font-size: 9px; }
 
+  /* Compact Docked Bottom Lobby Controls */
   .fn-bottom-left {
     left: 10px;
     right: 10px;
-    bottom: calc(82px + env(safe-area-inset-bottom));
+    bottom: calc(74px + env(safe-area-inset-bottom));
     gap: 6px;
+    width: auto;
   }
   .fn-emote-bar {
     flex-wrap: nowrap;
@@ -5792,29 +5896,31 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   }
   .fn-emote-bar::-webkit-scrollbar { display: none; }
   .fn-emote-btn {
-    height: 30px;
+    height: 29px;
     padding: 0 10px;
-    font-size: 11.5px;
+    font-size: 11px;
     flex-shrink: 0;
   }
   .fn-mode-card {
-    padding: 9px 12px;
+    padding: 8px 12px;
+    border-radius: 13px;
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
     column-gap: 10px;
   }
-  .fn-mode-kicker { grid-column: 1; font-size: 9px; }
+  .fn-mode-kicker { grid-column: 1; font-size: 8.5px; }
   .fn-mode-name { grid-column: 1; font-size: 18px; margin: 1px 0; }
-  .fn-mode-rules { grid-column: 1; font-size: 11px; margin-bottom: 0; }
+  .fn-mode-rules { grid-column: 1; font-size: 10.5px; margin-bottom: 0; }
   .fn-mode-change-btn {
     grid-column: 2;
     grid-row: 1 / span 3;
     width: auto;
-    height: 38px;
+    height: 36px;
     padding: 0 12px;
     font-size: 11.5px;
     white-space: nowrap;
+    border-radius: 10px;
   }
 
   .fn-bottom-right {
@@ -5824,22 +5930,28 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     align-items: stretch;
   }
   .fn-play-btn {
-    padding: 10px 18px;
-    border-radius: 12px;
+    width: 100%;
+    min-width: 0;
+    padding: 9px 18px;
+    border-radius: 13px;
   }
-  .fn-play-sub { font-size: 9px; }
-  .fn-play-main { font-size: 23px; }
+  .fn-play-sub { font-size: 8.5px; }
+  .fn-play-main { font-size: 22px; }
   .fn-guest-wait {
     text-align: center;
-    padding: 12px 14px;
+    padding: 11px 14px;
     font-size: 11.5px;
+    border-radius: 12px;
   }
 
-  /* 5. FULL-SCREEN MOBILE SHEETS (Modes, Casier, Passport, Social) */
+  /* --------------------------------------------------------------------------
+     5. NATIVE MOBILE BOTTOM SHEETS (Modes, Casier 3D, Passeport, Social, Settings)
+     -------------------------------------------------------------------------- */
   .fn-drawer,
   .modal-backdrop {
     padding: 0;
     align-items: flex-end;
+    justify-content: center;
   }
   .fn-drawer-card,
   .casier-modal,
@@ -5847,88 +5959,240 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .social-drawer {
     width: 100vw !important;
     max-width: 100vw !important;
-    max-height: 90dvh !important;
-    border-radius: 20px 20px 0 0 !important;
+    max-height: 91dvh !important;
+    border-radius: 22px 22px 0 0 !important;
     padding: 16px 14px max(18px, env(safe-area-inset-bottom)) !important;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: none !important;
   }
   .modes-grid-6 {
     grid-template-columns: 1fr !important;
-    gap: 10px !important;
+    gap: 9px !important;
+  }
+  .mode-card-v18 {
+    padding: 12px !important;
   }
   .rules-bar {
     grid-template-columns: 1fr 1fr !important;
     gap: 8px !important;
   }
-
-  /* 6. IN-GAME 3D GLOBE HUD ON PHONE (MAX GLOBE VISIBILITY!) */
-  .question-dock {
-    top: calc(50px + env(safe-area-inset-top));
-    width: calc(100vw - 16px);
-    border-radius: 14px;
+  .rules-bar select {
+    height: 42px;
+    border-radius: 10px;
   }
-  .q-head { padding: 7px 10px 4px; }
-  .q-meta { font-size: 10px; }
-  .q-timer { font-size: 18px; }
-  .q-body { padding: 4px 10px 10px; }
-  .q-title { font-size: clamp(20px, 6vw, 28px); line-height: 1.05; }
-  .q-sub { font-size: 11.5px; }
-  .q-media-col img { max-height: 82px; }
 
-  .bottom-dock {
-    bottom: max(8px, env(safe-area-inset-bottom));
-    max-width: calc(100vw - 14px);
-    padding: 5px 7px;
-    gap: 5px;
+  /* Casier 3D on Phone */
+  .casier-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+  .casier-stage {
+    width: 100% !important;
+    height: 195px !important;
+  }
+  .casier-opt-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 7px;
+  }
+  .casier-opt-btn {
+    min-height: 40px;
+    padding: 7px 9px;
+  }
+  .hangar-footer {
+    position: sticky;
+    bottom: 0;
+    padding-top: 10px;
+    background: linear-gradient(180deg, transparent, rgba(10, 16, 30, 0.96) 28%);
+  }
+  .hangar-footer .btn-lime {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  /* Passport on Phone */
+  .passport-stats-row {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px;
+  }
+  .passport-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+  .passport-tabs::-webkit-scrollbar { display: none; }
+  .passport-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 7px;
+  }
+
+  /* Settings Popover on Phone (Clean Bottom Sheet Card!) */
+  .settings-popover {
+    position: fixed !important;
+    top: auto !important;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    max-height: 75dvh;
+    overflow-y: auto;
+    border-radius: 18px;
+    z-index: 120;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+  }
+  .set-shortcuts { display: none; }
+
+  /* Popups & Toasts never clip off-screen on narrow phones */
+  .approval-popup,
+  .social-popup-stack,
+  .toast-stack {
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: none !important;
+    transform: none !important;
+  }
+  .toast-stack {
+    top: calc(54px + env(safe-area-inset-top)) !important;
+  }
+  .social-popup-stack {
+    top: calc(58px + env(safe-area-inset-top)) !important;
+  }
+
+  /* --------------------------------------------------------------------------
+     6. IN-GAME 3D GLOBE HUD — ALL 6 GEOGRAPHY MODES PERFECTED ON PHONE!
+     -------------------------------------------------------------------------- */
+  /* Restore Mini-Scores as a sleek 1-line horizontal pill bar (crucial for Survie HP & Duel rounds!) */
+  .mini-scores {
+    display: flex !important;
+    flex-direction: row !important;
+    position: fixed;
+    top: calc(46px + env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    width: auto !important;
+    gap: 6px;
     overflow-x: auto;
     scrollbar-width: none;
+    z-index: 26;
+    pointer-events: auto;
+  }
+  .mini-scores::-webkit-scrollbar { display: none; }
+  .mini-score-row {
+    flex-shrink: 0;
+    padding: 4px 9px !important;
+    border-radius: 999px !important;
+    gap: 6px !important;
+    font-size: 11px !important;
+  }
+
+  /* Compact Focused Question Card below Mini-Scores (leaves ~62% open 3D Globe!) */
+  .question-dock {
+    top: calc(78px + env(safe-area-inset-top));
+    width: calc(100vw - 16px);
+    min-width: 0;
+    border-radius: 14px;
+  }
+  .q-head { padding: 6px 10px 3px; }
+  .q-meta { font-size: 9.5px; letter-spacing: 0.08em; }
+  .q-timer { font-size: 17px; }
+  .q-body { padding: 3px 10px 9px; }
+  .q-flex { gap: 9px; align-items: center; }
+  .q-media-col { max-width: 96px; flex-shrink: 0; }
+  .q-media-col img { max-height: 70px; border-radius: 8px; }
+  .q-title { font-size: clamp(19px, 5.6vw, 26px); line-height: 1.04; }
+  .q-sub { font-size: 11px; line-height: 1.25; }
+  .q-hint { font-size: 11px; padding: 5px 8px; margin-top: 5px; }
+  .hunt-probe-bar { margin-top: 6px; padding: 6px 8px; gap: 5px; }
+  .hunt-last-reading { font-size: 11px; }
+
+  /* Thumb-friendly full-width Bottom Dock (scrollable powers + pinned 🌐 💬 ★, ZERO popover clipping!) */
+  .bottom-dock {
+    left: 50%;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: calc(100vw - 14px);
+    max-width: 500px;
+    padding: 5px 6px;
+    gap: 5px;
+    justify-content: space-between;
+    overflow: visible;
     border-radius: 16px;
   }
-  .bottom-dock::-webkit-scrollbar { display: none; }
-  .powerup-bar { gap: 4px; flex-wrap: nowrap; }
+  .powerup-bar {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 4px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .powerup-bar::-webkit-scrollbar { display: none; }
   .dock-btn {
     height: 38px;
     padding: 0 9px;
     font-size: 11.5px;
+    border-radius: 11px;
     white-space: nowrap;
     flex-shrink: 0;
+    justify-content: center;
+  }
+  .powerup-bar .pu-cnt {
+    font-size: 9.5px;
+    padding: 1px 4px;
+  }
+  #btn-chat-toggle,
+  #btn-emote-toggle,
+  #btn-reset-cam {
+    flex: 0 0 auto;
+    padding: 0 9px;
   }
   .dock-sep { display: none; }
 
+  /* Fixed Centered 4x2 Mobile Emote Grid above Bottom Dock (ZERO clipping!) */
+  .emote-drawer {
+    position: fixed !important;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: calc(62px + env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 6px !important;
+    padding: 10px !important;
+    border-radius: 16px !important;
+    z-index: 90 !important;
+    box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.72) !important;
+  }
+  .emote-drawer.hidden { display: none !important; }
+
+  /* Compact Bottom Reveal Sheet (Upper 58% shows highlighted 3D country + geodesic arc!) */
   .reveal-card {
     bottom: max(8px, env(safe-area-inset-bottom));
     width: calc(100vw - 16px);
-    max-height: 44dvh;
+    max-height: 40dvh;
     overflow-y: auto;
-    padding: 12px;
+    -webkit-overflow-scrolling: touch;
+    padding: 11px 12px;
     border-radius: 16px;
   }
-  .reveal-answer { font-size: 20px; }
-  .reveal-fact { font-size: 11px; }
+  .reveal-top { gap: 8px; }
+  .reveal-answer { font-size: 19px; }
+  .reveal-fact { font-size: 10.5px; }
+  .btn-next { min-height: 38px; padding: 0 14px; font-size: 13px; flex-shrink: 0; }
 
-  /* 7. MOBILE CHAT DOCK (ZERO OVERLAP: hidden when collapsed in-game, tiny pill in lobby, clean bottom sheet when open!) */
-  .chat-dock.in-game.is-collapsed {
-    display: none !important;
-  }
-  .chat-dock.in-lobby.is-collapsed {
-    top: calc(146px + env(safe-area-inset-top));
-    right: 10px;
-    left: auto;
-    bottom: auto;
-    width: auto !important;
-    z-index: 28;
-  }
-  .chat-dock.in-lobby.is-collapsed .chat-head-title,
-  .chat-dock.in-lobby.is-collapsed .chat-context-tag,
-  .chat-dock.in-lobby.is-collapsed .chat-collapse-btn {
-    display: none;
-  }
-  .chat-dock.in-lobby.is-collapsed .chat-head {
-    padding: 8px 11px;
-    border-radius: 999px;
-  }
-  .chat-dock.in-lobby.is-collapsed .chat-peek-stack {
+  /* Broadcast Impact & Versus overlays sized cleanly for narrow phones */
+  .es-impact { top: calc(52px + env(safe-area-inset-top)); width: calc(100vw - 20px); }
+  .esi-title { font-size: 22px; }
+  .esi-sub { font-size: 11px; }
+  .esv-mode { font-size: 28px; }
+  .esv-roster { flex-wrap: wrap; gap: 10px; justify-content: center; }
+
+  /* --------------------------------------------------------------------------
+     7. ZERO-OVERLAP MOBILE CHAT (COMPLETELY HIDDEN WHEN COLLAPSED -> CLEAN SHEET!)
+     -------------------------------------------------------------------------- */
+  .chat-dock.is-collapsed {
     display: none !important;
   }
   .chat-dock:not(.is-collapsed) {
@@ -5941,52 +6205,79 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     max-width: 100vw !important;
     z-index: 98 !important;
   }
+  .chat-dock:not(.is-collapsed) .chat-peek-stack {
+    display: none !important;
+  }
   .chat-dock:not(.is-collapsed) .chat-panel {
-    border-radius: 18px 18px 0 0;
+    border-radius: 20px 20px 0 0;
     background: rgba(8, 13, 26, 0.97);
     border-left: none;
     border-right: none;
     border-bottom: none;
-    padding-bottom: max(8px, env(safe-area-inset-bottom));
-    box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.78);
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    box-shadow: 0 -18px 54px rgba(0, 0, 0, 0.85);
+  }
+  .chat-dock:not(.is-collapsed) .chat-head {
+    padding: 11px 14px;
   }
   .chat-dock:not(.is-collapsed) .chat-messages {
-    max-height: 36dvh;
+    max-height: 38dvh;
+    padding: 8px 12px;
+  }
+  .chat-dock:not(.is-collapsed) .chat-form {
+    padding: 8px 10px;
+  }
+  .chat-dock:not(.is-collapsed) .chat-input {
+    height: 42px;
+  }
+  .chat-dock:not(.is-collapsed) .chat-send-btn {
+    width: 44px;
+    height: 42px;
   }
 
-  /* 8. MISSILE 3D COMPACT TOP BAR ON PHONE */
+  /* --------------------------------------------------------------------------
+     8. MISSILE 3D COMPACT TOP BAR ON PHONE
+     -------------------------------------------------------------------------- */
   .msl-topbar-pure {
     top: max(6px, env(safe-area-inset-top));
     left: 8px;
     right: 8px;
-    gap: 6px;
+    gap: 5px;
   }
   .msl-base-card {
-    padding: 5px 8px;
+    padding: 4px 7px;
     min-width: 0;
     flex: 1;
+    border-radius: 10px;
   }
-  .msl-base-name { font-size: 11px; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .msl-base-cnt { font-size: 12px; }
-  .msl-bldg-strip { gap: 3px; }
-  .msl-bldg-pip { width: 19px; height: 19px; font-size: 10px; }
-  .msl-pure-center { padding: 4px 10px; }
-  .msl-pure-dist { font-size: 16px; }
-  .msl-pure-spd { font-size: 9px; }
+  .msl-base-name { font-size: 10.5px; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msl-base-cnt { font-size: 11.5px; }
+  .msl-bldg-strip { gap: 2px; }
+  .msl-bldg-pip { width: 18px; height: 18px; font-size: 9.5px; }
+  .msl-pure-center { padding: 4px 9px; }
+  .msl-pure-dist { font-size: 15px; }
+  .msl-pure-spd { font-size: 8.5px; }
+  .msl-bldg-pin { font-size: 9px; padding: 2px 6px; }
 
-  /* 9. MODE BRIEFING & GAME OVER MOBILE SAFE AREA */
+  /* --------------------------------------------------------------------------
+     9. MODE BRIEFING 3D & GAME OVER PODIUM ON PHONE
+     -------------------------------------------------------------------------- */
   .mb-top-hud { top: calc(14px + env(safe-area-inset-top)); width: 92vw; }
-  .mb-title { font-size: clamp(26px, 8vw, 38px); }
-  .mb-beat-text { bottom: calc(78px + env(safe-area-inset-bottom)); padding: 7px 14px; font-size: 16px; }
+  .mb-title { font-size: clamp(24px, 7.6vw, 36px); }
+  .mb-beat-text { bottom: calc(78px + env(safe-area-inset-bottom)); padding: 7px 14px; font-size: 15px; }
   .mb-bottom-hud { bottom: max(12px, env(safe-area-inset-bottom)); padding: 7px 10px; }
 
+  .go-top-banner { top: calc(54px + env(safe-area-inset-top)); }
+  .go-winner { font-size: clamp(32px, 9vw, 48px); }
   .gameover-card {
     width: calc(100vw - 16px);
-    max-height: 54dvh;
+    max-height: 48dvh;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     bottom: max(10px, env(safe-area-inset-bottom));
     padding: 14px 12px;
+    border-radius: 18px;
   }
   .go-actions { flex-wrap: wrap; gap: 8px; }
-  .go-actions button { flex: 1 1 130px; min-height: 44px; }
+  .go-actions button { flex: 1 1 130px; min-height: 44px; font-size: 13.5px; }
 }

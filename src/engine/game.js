@@ -126,7 +126,8 @@
         onHostReceive: (pid, msg) => this._hostHandleMessage(pid, msg),
         onClientReceive: (msg) => this._clientHandleMessage(msg),
         onJoinRejected: (reason) => this.ui.showToast(reason, 'danger'),
-        onHostDisconnected: () => this._onHostDisconnected()
+        onHostDisconnected: () => this._onHostDisconnected(),
+        onHostWakeSync: () => { if (this.isHost() && this.state.phase !== 'MENU') this._syncStateEverywhere(); }
       });
 
       this.state = this._createEmptyState();
@@ -326,7 +327,7 @@
       try {
         const params = new URLSearchParams(window.location.search);
         const joinCode = (params.get('join') || '').trim().toUpperCase();
-        if (joinCode && /^G\d{3}$/.test(joinCode)) {
+        if (joinCode && /^[GHM]\d{3}$/.test(joinCode)) {
           setTimeout(() => {
             if (this.state.phase === 'MENU') {
               this.ui.showToast(`📩 Connexion au salon invité ${joinCode}…`, 'info');
@@ -497,6 +498,7 @@
       this.state.players = [this._makePlayerObj(this.net.myId, this.profile, true)];
       this.chatMessages = [];
       if (this.ui && this.ui.clearChat) this.ui.clearChat();
+      if (this.net.refreshRoomAnnouncement) this.net.refreshRoomAnnouncement();
       this._syncStateEverywhere();
       this._hostBroadcastSystemChat(`Salon ${res.code} ouvert. Bienvenue dans le chat !`);
       this.ui.showToast(`Salon ${res.code} ouvert ! Partagez le code ou attendez vos amis.`, 'success');
@@ -516,6 +518,7 @@
       this.state.players = [this._makePlayerObj(this.net.myId, this.profile, true)];
       this.chatMessages = [];
       if (this.ui && this.ui.clearChat) this.ui.clearChat();
+      if (this.net.refreshRoomAnnouncement) this.net.refreshRoomAnnouncement();
       this._syncStateEverywhere();
     }
 
@@ -584,6 +587,7 @@
     }
 
     _getPublicRoomInfo() {
+      if (!this.state || !this.state.code || this.state.phase === 'MENU') return null;
       const leaderId = this.state.leaderId || this.state.hostId;
       const host = this.state.players.find((p) => p.id === leaderId) || this.state.players.find((p) => p.isHost);
       const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode);
@@ -633,6 +637,10 @@
     }
 
     _hostValidateJoin(playerId, profile) {
+      // Allow seamless re-attach for an already-connected mobile player waking up from background!
+      if (this.state.players.some((p) => p.id === playerId)) {
+        return { allowed: true, requireApproval: false };
+      }
       const maxCap = this.state.settings.mode === 'valorant' ? 10 : this.state.settings.maxPlayers;
       if (this.state.players.length >= maxCap) {
         return { allowed: false, reason: `Le salon ${this.state.code} est complet.` };
@@ -644,7 +652,13 @@
     }
 
     _hostAddPlayer(playerId, profile) {
-      if (this.state.players.some((p) => p.id === playerId)) return;
+      if (this.state.players.some((p) => p.id === playerId)) {
+        // Re-attached mobile player -> send fresh authoritative state immediately!
+        if (this.net.sendToClient) {
+          this.net.sendToClient(playerId, this._buildStateSyncPayload());
+        }
+        return;
+      }
       const p = this._makePlayerObj(playerId, profile, false);
       this.state.players.push(p);
       this.sound.playOpponentLock();
@@ -1115,6 +1129,13 @@
 
     _hostHandleMessage(playerId, msg) {
       if (!msg) return;
+
+      if (msg.type === 'SYNC_REQ') {
+        if (this.net.sendToClient) {
+          this.net.sendToClient(playerId, this._buildStateSyncPayload());
+        }
+        return;
+      }
 
       if (msg.type === 'UPDATE_PROFILE') {
         const p = this.state.players.find((x) => x.id === playerId);
@@ -1707,8 +1728,8 @@
       }
     }
 
-    _syncStateEverywhere() {
-      const payload = {
+    _buildStateSyncPayload() {
+      return {
         type: 'STATE_SYNC',
         state: {
           code: this.state.code,
@@ -1722,6 +1743,10 @@
           zoneMult: this.state.zoneMult
         }
       };
+    }
+
+    _syncStateEverywhere() {
+      const payload = this._buildStateSyncPayload();
       this.net.broadcastFromHost(payload);
       this._clientHandleMessage(payload);
     }

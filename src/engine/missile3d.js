@@ -609,9 +609,10 @@
       this.scene.fog = new THREE.Fog(this.theater.fogHex, 400, 1220);
 
       this.camera = new THREE.PerspectiveCamera(68, W / H, 0.35, 1450);
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      const isMob = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
+      this.renderer = new THREE.WebGLRenderer({ antialias: !isMob, powerPreference: 'high-performance' });
       this.renderer.setSize(W, H);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMob ? 1.4 : 2));
       wrap.appendChild(this.renderer.domElement);
 
       this.scene.add(new THREE.HemisphereLight(0xffffff, 0x3b6024, 0.94));
@@ -748,7 +749,8 @@
 
     _buildOpenWorld() {
       // 1) Sculpted Vertex-Colored Low-Poly Open-World Terrain with Country Roads & Wheat Fields!
-      const segs = 124;
+      const isMobT = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
+      const segs = isMobT ? 84 : 124;
       const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
       geo.rotateX(-Math.PI / 2);
       const posAttr = geo.attributes.position;
@@ -1575,11 +1577,18 @@
     _tickRemoteEnemyMissile(dt) {
       const em = this.enemyMissile;
       if (!em || !em.active) return;
-      em.pos.addScaledVector(em.forward, em.speed * dt * 0.45);
+      if (em.netTargetPos) {
+        em.pos.lerp(em.netTargetPos, Math.min(1, dt * 14));
+      } else {
+        em.pos.addScaledVector(em.forward, em.speed * dt * 0.45);
+      }
+      if (em.netTargetFwd) {
+        em.forward.lerp(em.netTargetFwd, Math.min(1, dt * 14)).normalize();
+      }
       this.enemyMissileMesh.position.copy(em.pos);
       this.enemyMissileMesh.lookAt(em.pos.clone().add(em.forward));
       this._enFireAccum += dt;
-      if (this._enFireAccum >= 0.04) {
+      if (this._enFireAccum >= 0.045) {
         this._enFireAccum = 0;
         this._spawnFireCube(em.pos, em.forward, false);
       }
@@ -1861,9 +1870,16 @@
       if (!this.running || !payload || payload.side === this.mySide) return;
       if (payload.t === 'MPOS' && Array.isArray(payload.p) && Array.isArray(payload.f)) {
         if (!this.enemyMissile) this._spawnEnemyMissile();
+        const wasInactive = !this.enemyMissile.active;
         this.enemyMissile.active = true;
-        this.enemyMissile.pos.set(payload.p[0], payload.p[1], payload.p[2]);
-        this.enemyMissile.forward.set(payload.f[0], payload.f[1], payload.f[2]).normalize();
+        if (!this.enemyMissile.netTargetPos) this.enemyMissile.netTargetPos = new THREE.Vector3();
+        if (!this.enemyMissile.netTargetFwd) this.enemyMissile.netTargetFwd = new THREE.Vector3(0, 0, 1);
+        this.enemyMissile.netTargetPos.set(payload.p[0], payload.p[1], payload.p[2]);
+        this.enemyMissile.netTargetFwd.set(payload.f[0], payload.f[1], payload.f[2]).normalize();
+        if (wasInactive || this.enemyMissile.pos.distanceTo(this.enemyMissile.netTargetPos) > 95) {
+          this.enemyMissile.pos.copy(this.enemyMissile.netTargetPos);
+          this.enemyMissile.forward.copy(this.enemyMissile.netTargetFwd);
+        }
         this.enemyMissileMesh.visible = true;
         return;
       }

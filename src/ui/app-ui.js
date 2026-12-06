@@ -1010,6 +1010,15 @@
           setTimeout(() => document.getElementById('chat-input')?.focus(), 40);
         }
       });
+      document.getElementById('btn-lobby-chat-mob')?.addEventListener('click', () => {
+        this.sound.playClick();
+        const nextOpen = this.chatCollapsed;
+        this._setChatCollapsed(!nextOpen);
+        if (nextOpen) {
+          setTimeout(() => document.getElementById('chat-input')?.focus(), 40);
+        }
+      });
+      if (this.chatCollapsed) this._setChatCollapsed(true);
     }
 
     _bindHotkeys() {
@@ -2630,6 +2639,7 @@
     _syncChatUnreadBadges() {
       const pill = document.getElementById('chat-unread-pill');
       const dockBadge = document.getElementById('dock-chat-badge');
+      const mobLobbyBadge = document.getElementById('lobby-chat-badge-mob');
       const hasUnread = this.chatUnread > 0;
       const txt = this.chatUnread > 9 ? '9+' : String(this.chatUnread);
       if (pill) {
@@ -2639,6 +2649,10 @@
       if (dockBadge) {
         dockBadge.textContent = txt;
         dockBadge.classList.toggle('hidden', !hasUnread);
+      }
+      if (mobLobbyBadge) {
+        mobLobbyBadge.textContent = txt;
+        mobLobbyBadge.classList.toggle('hidden', !hasUnread);
       }
     }
 
