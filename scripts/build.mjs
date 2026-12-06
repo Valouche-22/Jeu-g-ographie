@@ -33,6 +33,7 @@ const scriptOrder = [
   'src/engine/social.js',
   'src/engine/game.js',
   'src/ui/motion-gsap.js',
+  'src/ui/mode-briefing.js',
   'src/ui/app-ui.js',
   'src/app.js'
 ];

@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const html = fs.readFileSync('TERRA_BREAKER_3D.html', 'utf8');
 
 // 1. Verify EVERY getElementById(...) in JS exists in TERRA_BREAKER_3D.html (or dynamic templates)
-const jsFiles = ['src/ui/motion-gsap.js', 'src/ui/app-ui.js', 'src/app.js'];
+const jsFiles = ['src/ui/motion-gsap.js', 'src/ui/mode-briefing.js', 'src/ui/app-ui.js', 'src/app.js'];
 const missingIds = [];
 const checkedIds = new Set();
 const idRe = /getElementById\(['"]([^'"]+)['"]\)/g;

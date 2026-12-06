@@ -187,7 +187,7 @@
           valoMap: 'venezia',
           valoTeamSize: 3,
           valoBotDiff: 'normal',
-          missileTheater: 'random'
+          missileTheater: 'vallee'
         },
         players: [],
         roundNum: 0,
@@ -758,16 +758,44 @@
 
     startMatch() {
       if (!this.isRoomLeader()) return;
+      const modeId = this.state.settings.mode;
+      const shouldBrief = !this.state.isDaily && global.TBBriefing && global.TBBriefing.shouldShow(modeId);
+
       if (!this.isHost()) {
         this.sound.playClick();
-        this.net.sendToHost({ type: 'LEADER_START_MATCH' });
+        this.net.sendToHost({ type: 'LEADER_START_MATCH', withBriefing: Boolean(shouldBrief) });
         return;
       }
-      this._hostStartMatch();
+      if (shouldBrief) {
+        this._hostRunBriefingThenStart(modeId);
+      } else {
+        this._hostStartMatch();
+      }
+    }
+
+    _hostRunBriefingThenStart(modeId) {
+      if (!this.isHost()) return;
+      const cfg = global.TBBriefing && global.TBBriefing.BRIEFINGS && global.TBBriefing.BRIEFINGS[modeId];
+      if (!cfg) {
+        this._hostStartMatch();
+        return;
+      }
+      this._clearTimers();
+      this._briefingPendingMode = modeId;
+      const payload = { type: 'MODE_BRIEFING', modeId };
+      this.net.broadcastFromHost(payload);
+      this._clientHandleMessage(payload);
+    }
+
+    skipModeBriefing() {
+      if (this.isRoomLeader()) {
+        this.net.sendToHost({ type: 'SKIP_BRIEFING' });
+      }
     }
 
     _hostStartMatch() {
       if (!this.isHost()) return;
+      this._briefingPendingMode = null;
       this._clearTimers();
 
       this._matchStats.clear();
@@ -818,9 +846,9 @@
           p.inLobby = false;
           p.lobbyReady = false;
         }
-        const theaterKeys = ['paris_tokyo', 'ny_sydney', 'cairo_rio', 'moscow_lima'];
+        const theaterKeys = ['vallee', 'desert', 'neige'];
         const chosenTheater =
-          this.state.settings.missileTheater && this.state.settings.missileTheater !== 'random'
+          this.state.settings.missileTheater && theaterKeys.includes(this.state.settings.missileTheater)
             ? this.state.settings.missileTheater
             : theaterKeys[Math.floor(Math.random() * theaterKeys.length)];
         const missilePayload = {
@@ -1266,6 +1294,20 @@
         const currentLeader = this.state.leaderId || this.state.hostId;
         if (playerId !== currentLeader) return;
         if (this.state.phase !== 'LOBBY' && this.state.phase !== 'GAMEOVER') return;
+        if (msg.withBriefing) {
+          this._hostRunBriefingThenStart(this.state.settings.mode);
+        } else {
+          this._hostStartMatch();
+        }
+        return;
+      }
+
+      if (msg.type === 'SKIP_BRIEFING') {
+        const currentLeader = this.state.leaderId || this.state.hostId;
+        if (playerId !== currentLeader || !this._briefingPendingMode) return;
+        const stopEvt = { type: 'STOP_BRIEFING' };
+        this.net.broadcastFromHost(stopEvt);
+        this._clientHandleMessage(stopEvt);
         this._hostStartMatch();
         return;
       }
@@ -1742,6 +1784,31 @@
 
       if (msg.type === 'APPROVAL_REQUEST') {
         this.ui.showApprovalPopup(msg.playerId, msg.profile);
+        return;
+      }
+
+      if (msg.type === 'MODE_BRIEFING') {
+        const isLeader = this.isRoomLeader();
+        if (this.ui && this.ui.playModeBriefing) {
+          this.ui.playModeBriefing(msg.modeId, {
+            canSkip: isLeader,
+            onDone: () => {
+              if (this.isHost() && this._briefingPendingMode) {
+                this.net.broadcastFromHost({ type: 'STOP_BRIEFING' });
+                this._hostStartMatch();
+              } else if (isLeader) {
+                this.net.sendToHost({ type: 'SKIP_BRIEFING' });
+              }
+            }
+          });
+        } else if (this.isHost()) {
+          this._hostStartMatch();
+        }
+        return;
+      }
+
+      if (msg.type === 'STOP_BRIEFING') {
+        if (this.ui && this.ui.stopModeBriefing) this.ui.stopModeBriefing();
         return;
       }
 

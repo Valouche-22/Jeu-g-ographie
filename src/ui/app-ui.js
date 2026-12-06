@@ -91,6 +91,9 @@
           sound
         );
       }
+      if (global.TBBriefing && global.TBBriefing.ModeBriefingEngine) {
+        this.briefing = new global.TBBriefing.ModeBriefingEngine();
+      }
       this.casierViewMode = 'pilot';
       this.casierTab = 'pilot';
 
@@ -1440,6 +1443,24 @@
       }
     }
 
+    playModeBriefing(modeId, opts = {}) {
+      if (!this.briefing) {
+        if (opts.onDone) opts.onDone();
+        return;
+      }
+      document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
+      this.briefing.show({
+        modeId,
+        isPreview: Boolean(opts.isPreview),
+        canSkip: opts.canSkip !== false,
+        onDone: opts.onDone
+      });
+    }
+
+    stopModeBriefing() {
+      if (this.briefing) this.briefing.stop(false);
+    }
+
     _renderLobby(state, myId) {
       const leaderId = state.leaderId || state.hostId;
       const isHost = leaderId === myId;
@@ -1523,14 +1544,13 @@
       if (modeRulesEl && activeMode) {
         if (activeMode.ruleType === 'missile') {
           const thMap = {
-            random: 'Antipodes aléatoires',
-            paris_tokyo: 'Paris ↔ Tokyo',
-            ny_sydney: 'New York ↔ Sydney',
-            cairo_rio: 'Le Caire ↔ Rio',
-            moscow_lima: 'Moscou ↔ Lima'
+            vallee: 'Vallée Verte',
+            desert: 'Canyon Désert',
+            neige: 'Vallée Polaire',
+            random: 'Carte aléatoire'
           };
-          const thLbl = thMap[state.settings.missileTheater || 'random'] || 'Antipodes';
-          modeRulesEl.textContent = `1v1 Missile Stunt • 5 bâtiments à raser • ${thLbl}`;
+          const thLbl = thMap[state.settings.missileTheater || 'vallee'] || 'Vallée Verte';
+          modeRulesEl.textContent = `1v1 Missile Stunt • 5 cibles • ${thLbl}`;
         } else if (activeMode.ruleType === 'lol') {
           const sz = state.settings.valoTeamSize || 3;
           modeRulesEl.textContent = `Faille Mid-Lane • ${sz}v${sz} • Nexus à détruire`;
@@ -1573,16 +1593,26 @@
       modesEl.innerHTML = visibleModes
         .map(
           (m) => `
-          <button type="button" class="mode-card mode-card-v18 ${state.settings.mode === m.id ? 'active' : ''} ${!isHost ? 'disabled' : ''}" data-mode="${m.id}" style="--mode-accent:${escHtml(m.accent || '#38BDF8')}">
+          <div class="mode-card mode-card-v18 ${state.settings.mode === m.id ? 'active' : ''} ${!isHost ? 'disabled' : ''}" data-mode="${m.id}" role="button" tabindex="0" style="--mode-accent:${escHtml(m.accent || '#38BDF8')}">
             <div class="mc-top">
               <span class="mc-ico">${m.icon || '🌍'}</span>
-              <span class="mc-tag">${escHtml(m.tag || 'GÉO 3D')}</span>
+              <div class="mc-top-right">
+                <span class="mc-tag">${escHtml(m.tag || 'GÉO 3D')}</span>
+                <button type="button" class="mc-preview-btn" data-preview-mode="${m.id}" title="Voir l'animation démo du mode">▶ Démo</button>
+              </div>
             </div>
             <div class="mode-name">${escHtml(m.name)}</div>
             <div class="mode-desc">${escHtml(m.shortDesc)}</div>
-          </button>`
+          </div>`
         )
         .join('');
+      modesEl.querySelectorAll('[data-preview-mode]').forEach((pb) => {
+        pb.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.sound.playClick();
+          this.playModeBriefing(pb.dataset.previewMode, { isPreview: true, canSkip: true });
+        });
+      });
       if (isHost) {
         modesEl.querySelectorAll('[data-mode]').forEach((btn) => {
           btn.addEventListener('click', () => this.game.updateSettings({ mode: btn.dataset.mode }));
@@ -1596,18 +1626,17 @@
       if (ruleType === 'missile') {
         setEl.innerHTML = `
           <div>
-            <span class="set-label">Théâtre Planétaire (Bases opposées)</span>
+            <span class="set-label">Terrain 3D Stunt (1v1)</span>
             <select class="clean-select" data-sel-str="missileTheater" ${dis}>
-              <option value="random" ${(state.settings.missileTheater || 'random') === 'random' ? 'selected' : ''}>🌍 Aléatoire (Antipodes)</option>
-              <option value="paris_tokyo" ${state.settings.missileTheater === 'paris_tokyo' ? 'selected' : ''}>🇫🇷 Paris ↔ 🇯🇵 Tokyo</option>
-              <option value="ny_sydney" ${state.settings.missileTheater === 'ny_sydney' ? 'selected' : ''}>🇺🇸 New York ↔ 🇦🇺 Sydney</option>
-              <option value="cairo_rio" ${state.settings.missileTheater === 'cairo_rio' ? 'selected' : ''}>🇪🇬 Le Caire ↔ 🇧🇷 Rio</option>
-              <option value="moscow_lima" ${state.settings.missileTheater === 'moscow_lima' ? 'selected' : ''}>🇷🇺 Moscou ↔ 🇵🇪 Lima</option>
+              <option value="vallee" ${(state.settings.missileTheater || 'vallee') === 'vallee' ? 'selected' : ''}>🌿 Vallée Verte (Maisons &amp; Pont)</option>
+              <option value="desert" ${state.settings.missileTheater === 'desert' ? 'selected' : ''}>🏜️ Canyon Désert (Arches &amp; Silos)</option>
+              <option value="neige" ${state.settings.missileTheater === 'neige' ? 'selected' : ''}>❄️ Vallée Polaire (Sapins &amp; Murs)</option>
+              <option value="random" ${state.settings.missileTheater === 'random' ? 'selected' : ''}>🎲 Aléatoire</option>
             </select>
           </div>
           <div style="grid-column:span 3">
-            <span class="set-label">Arsenal, Stunts &amp; Commandes 1v1</span>
-            <div class="mode-desc"><b>ZQSD / Flèches</b> Vol Stunt • <b>Espace</b> Turbo • <b>1–4</b> Missiles (Stunt / Hypersonique / MIRV ×4 / Nuke) • <b>E</b> Tonneau + Leurres • <b>F</b> Split MIRV / Piqué • <b>B</b> Bouclier Base • <b>R</b> Réparer • <b>C</b> Caméra TV-Missile. Détruisez les 5 bâtiments ennemis !</div>
+            <span class="set-label">Commandes Stunt &amp; Duel 1v1</span>
+            <div class="mode-desc"><b>ZQSD / Flèches</b> (ou clic-glisser) Piloter • <b>Espace</b> Turbo • <b>1–4</b> Missiles (Stunt / Mach 6 / MIRV ×4 / Nuke) • <b>E</b> Tonneau • <b>F</b> Split MIRV / Piqué • <b>B</b> Bouclier • <b>C</b> Caméra Nez. Rasez les 5 cibles en face !</div>
           </div>`;
       } else if (ruleType === 'lol') {
         setEl.innerHTML = `

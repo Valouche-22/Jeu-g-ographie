@@ -106,9 +106,9 @@
       category: 'all',
       icon: '🚀',
       name: 'FRAPPE MISSILE 3D',
-      tag: '1V1 STUNT • PLANÈTE 3D',
-      shortDesc: 'Pilotez un missile guidé façon GTA Stunt autour du globe ! Traversez les anneaux turbo, esquivez la DCA et rasez les 5 bâtiments de la base ennemie à l\'autre bout de la Terre.',
-      accent: '#FF4655',
+      tag: '1V1 STUNT • VRAIS OBSTACLES',
+      shortDesc: 'Duel 1v1 en vallée 3D : pilotez un missile à travers maisons, ponts et éoliennes pour exploser les 5 cibles de la base ennemie en face !',
+      accent: '#FF7A1A',
       ruleType: 'missile',
       defaultDuration: 15
     },

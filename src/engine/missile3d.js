@@ -1,42 +1,59 @@
 // ============================================================================
-// TERRA BREAKER 3D v19.0 — FRAPPE MISSILE 3D (ARCHI-COMPLET 1V1 STUNT WARFARE)
-// 4 Missile Classes (Croisière Stunt, Hypersonique Mach 6, MIRV x4 Ogives,
-// Ogive Thermonucléaire), Stunt Boost Rings, Low-Altitude Ras-Mottes Combo,
-// 360° Barrel Roll + Chaff Flares [E], MIRV Split / Dive Lock [F], Base Energy
-// Shield Dome [B], Emergency Repair [R], Orbital Supply Crates, EMP Storms,
-// Strategic 5-Building Bonuses, Live World Radar Minimap, Solo AI & 1v1 P2P!
+// TERRA BREAKER 3D v20.0 — FRAPPE MISSILE 3D (SUNLIT 1V1 GUIDED MISSILE STUNT)
+// Inspired by daylight 3D guided-missile gameplay: bright sky, lush green
+// valley, pine trees, hollow houses & hangars with fly-through windows/doors,
+// bridges, tanks & bunkers, chunky 3D missiles with fiery orange voxel-cube
+// exhaust trails, flying debris explosions, 4 missile classes, Solo AI & 1v1!
 // ============================================================================
 (function (global) {
   'use strict';
 
-  const PLANET_R = 42;
-  const DEG2RAD = Math.PI / 180;
-  const RAD2DEG = 180 / Math.PI;
+  const ARENA_HALF_Z = 245;
+  const ARENA_HALF_X = 138;
+  const MAX_ALT = 72;
 
   const THEATERS = {
-    paris_tokyo: {
-      id: 'paris_tokyo',
-      label: '🇫🇷 Paris ↔ 🇯🇵 Tokyo',
-      a: { name: 'BASE PARIS', lat: 48.85, lon: 2.35 },
-      b: { name: 'BASE TOKYO', lat: 35.68, lon: 139.69 }
+    vallee: {
+      id: 'vallee',
+      label: '🌿 Vallée Verte (Maisons & Pont)',
+      skyHex: 0x86c7f3,
+      fogHex: 0x9ed3f5,
+      grassA: '#2d7a36',
+      grassB: '#266b2e',
+      roadCol: '#4b5563',
+      hillCol: 0x256d2c,
+      treeCol: 0x1a5321,
+      wallCol: 0x9ca3af,
+      roofCol: 0x6b7280,
+      accentCol: 0xf59e0b
     },
-    ny_sydney: {
-      id: 'ny_sydney',
-      label: '🇺🇸 New York ↔ 🇦🇺 Sydney',
-      a: { name: 'BASE NEW YORK', lat: 40.71, lon: -74.01 },
-      b: { name: 'BASE SYDNEY', lat: -33.87, lon: 151.21 }
+    desert: {
+      id: 'desert',
+      label: '🏜️ Canyon Désert (Arches & Silos)',
+      skyHex: 0x93c5fd,
+      fogHex: 0xfde68a,
+      grassA: '#c99b5b',
+      grassB: '#bd8d4d',
+      roadCol: '#6b5c4d',
+      hillCol: 0xb07d44,
+      treeCol: 0x4d7c3f,
+      wallCol: 0xb49675,
+      roofCol: 0x785d44,
+      accentCol: 0xea580c
     },
-    cairo_rio: {
-      id: 'cairo_rio',
-      label: '🇪🇬 Le Caire ↔ 🇧🇷 Rio',
-      a: { name: 'BASE LE CAIRE', lat: 30.04, lon: 31.24 },
-      b: { name: 'BASE RIO', lat: -22.91, lon: -43.17 }
-    },
-    moscow_lima: {
-      id: 'moscow_lima',
-      label: '🇷🇺 Moscou ↔ 🇵🇪 Lima',
-      a: { name: 'BASE MOSCOU', lat: 55.75, lon: 37.62 },
-      b: { name: 'BASE LIMA', lat: -12.05, lon: -77.04 }
+    neige: {
+      id: 'neige',
+      label: '❄️ Vallée Polaire (Sapins & Murs)',
+      skyHex: 0xbae6fd,
+      fogHex: 0xdbeafe,
+      grassA: '#dbeafe',
+      grassB: '#cbd5e1',
+      roadCol: '#64748b',
+      hillCol: 0xcbd5e1,
+      treeCol: 0x1e4d3b,
+      wallCol: 0x94a3b8,
+      roofCol: 0x475569,
+      accentCol: 0x0284c7
     }
   };
 
@@ -45,175 +62,103 @@
       id: 'cruise',
       keyNum: '1',
       icon: '🚀',
-      name: 'Croisière Stunt',
-      short: 'Stunt Agile',
+      name: 'Stunt Agile',
       cost: 0,
-      baseSpeed: 14.8,
-      boostSpeed: 26.2,
-      turnRate: 1.78,
-      pitchRate: 1.55,
-      fuelSec: 42,
-      directDmg: 150,
-      splashDmg: 105,
-      splashR: 3.7,
-      hp: 100,
-      color: '#38BDF8',
-      scale: 1.0,
-      specialLabel: 'Piqué Verrouillé [F]'
+      baseSpeed: 50,
+      boostSpeed: 88,
+      turnRate: 2.05,
+      pitchRate: 1.85,
+      directDmg: 145,
+      splashDmg: 100,
+      splashR: 18,
+      bodyHex: 0xd9e0e8,
+      finHex: 0xff6b1a,
+      color: '#FF7A1A',
+      scale: 1.0
     },
     hyper: {
       id: 'hyper',
       keyNum: '2',
       icon: '⚡',
-      name: 'Hypersonique',
-      short: 'Mach 6 Express',
-      cost: 150,
-      baseSpeed: 22.0,
-      boostSpeed: 34.5,
-      turnRate: 1.38,
-      pitchRate: 1.3,
-      fuelSec: 34,
+      name: 'Mach 6',
+      cost: 140,
+      baseSpeed: 78,
+      boostSpeed: 122,
+      turnRate: 1.5,
+      pitchRate: 1.45,
       directDmg: 195,
-      splashDmg: 120,
-      splashR: 3.9,
-      hp: 110,
-      color: '#00F5D4',
-      scale: 1.05,
-      specialLabel: 'Piqué Mach 7 [F]'
+      splashDmg: 115,
+      splashR: 19,
+      bodyHex: 0xe0f2fe,
+      finHex: 0x0ea5e9,
+      color: '#38BDF8',
+      scale: 1.08
     },
     mirv: {
       id: 'mirv',
       keyNum: '3',
       icon: '💣',
-      name: 'MIRV ×4 Ogives',
-      short: 'Split 4 Cibles',
-      cost: 220,
-      baseSpeed: 13.8,
-      boostSpeed: 23.5,
-      turnRate: 1.52,
-      pitchRate: 1.4,
-      fuelSec: 42,
+      name: 'MIRV ×4',
+      cost: 210,
+      baseSpeed: 48,
+      boostSpeed: 82,
+      turnRate: 1.72,
+      pitchRate: 1.55,
       directDmg: 135,
       splashDmg: 95,
-      splashR: 3.4,
-      hp: 115,
+      splashR: 16,
+      bodyHex: 0xfef3c7,
+      finHex: 0xf59e0b,
       color: '#FACC15',
-      scale: 1.15,
-      specialLabel: 'Séparer ×4 Ogives [F]'
+      scale: 1.15
     },
     nuke: {
       id: 'nuke',
       keyNum: '4',
       icon: '☢️',
-      name: 'Thermonucléaire',
-      short: 'Méga-Explosion',
-      cost: 360,
-      baseSpeed: 11.8,
-      boostSpeed: 19.8,
-      turnRate: 1.24,
-      pitchRate: 1.15,
-      fuelSec: 46,
+      name: 'Nuke',
+      cost: 340,
+      baseSpeed: 42,
+      boostSpeed: 70,
+      turnRate: 1.38,
+      pitchRate: 1.3,
       directDmg: 260,
-      splashDmg: 215,
-      splashR: 6.8,
-      hp: 150,
+      splashDmg: 210,
+      splashR: 35,
+      bodyHex: 0x334155,
+      finHex: 0xef4444,
       color: '#FF4655',
-      scale: 1.38,
-      specialLabel: 'Piqué Nucléaire [F]'
+      scale: 1.38
     }
   };
 
-  // Each building gives a real strategic passive while standing!
   const BUILDING_DEFS = [
-    { key: 'radar', icon: '📡', name: 'Tour Radar', perk: 'Radar ennemi + SAM', maxHp: 110, offX: -2.25, offZ: -1.45, hitR: 1.6 },
-    { key: 'reactor', icon: '⚡', name: 'Réacteur', perk: '+100% Énergie/s', maxHp: 140, offX: 2.35, offZ: -1.35, hitR: 1.8 },
-    { key: 'hangar', icon: '🏭', name: 'Hangar Blindé', perk: 'Relance rapide', maxHp: 130, offX: -2.15, offZ: 1.85, hitR: 1.85 },
-    { key: 'flak', icon: '🛡️', name: 'Tourelle DCA', perk: 'Défense Flak/SAM', maxHp: 115, offX: 2.25, offZ: 1.95, hitR: 1.6 },
-    { key: 'hq', icon: '🏛️', name: 'QG Commandement', perk: 'Centre névralgique', maxHp: 180, offX: 0.0, offZ: 0.1, hitR: 2.1 }
+    { key: 'tank', icon: '🪖', name: 'Char Blindé', maxHp: 115, offX: -24, offZ: -11, hitR: 8.5 },
+    { key: 'radar', icon: '📡', name: 'Tour Radar', maxHp: 110, offX: 24, offZ: -11, hitR: 8.5 },
+    { key: 'hangar', icon: '🏭', name: 'Hangar Ouvert', maxHp: 135, offX: -22, offZ: 14, hitR: 9.5 },
+    { key: 'reactor', icon: '⚡', name: 'Centrale', maxHp: 130, offX: 22, offZ: 14, hitR: 8.5 },
+    { key: 'hq', icon: '🏛️', name: 'Bunker QG', maxHp: 170, offX: 0, offZ: 2, hitR: 10.5 }
   ];
 
-  function latLonToVec3(lat, lon, r = PLANET_R) {
-    const phi = (90 - lat) * DEG2RAD;
-    const theta = (lon + 180) * DEG2RAD;
-    return new THREE.Vector3(
-      -r * Math.sin(phi) * Math.cos(theta),
-      r * Math.cos(phi),
-      r * Math.sin(phi) * Math.sin(theta)
-    );
-  }
-
-  function vec3ToLatLon(v) {
-    const n = v.clone().normalize();
-    const lat = Math.asin(Math.max(-1, Math.min(1, n.y))) * RAD2DEG;
-    const theta = Math.atan2(n.z, -n.x);
-    let lon = theta * RAD2DEG - 180;
-    if (lon < -180) lon += 360;
-    if (lon > 180) lon -= 360;
-    return { lat, lon };
-  }
-
-  function surfaceFrame(normal) {
-    const up = normal.clone().normalize();
-    const ref = Math.abs(up.y) > 0.92 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
-    const east = new THREE.Vector3().crossVectors(ref, up).normalize();
-    const north = new THREE.Vector3().crossVectors(up, east).normalize();
-    return { up, east, north };
-  }
-
-  function buildEarthCanvas(worldMap, W = 2048, H = 1024) {
+  function makeValleyGroundTexture(theme) {
     const cvs = document.createElement('canvas');
-    cvs.width = W;
-    cvs.height = H;
+    cvs.width = 512;
+    cvs.height = 512;
     const ctx = cvs.getContext('2d');
-
-    const og = ctx.createLinearGradient(0, 0, 0, H);
-    og.addColorStop(0, '#071528');
-    og.addColorStop(0.24, '#0a2342');
-    og.addColorStop(0.5, '#0c3059');
-    og.addColorStop(0.76, '#0a2342');
-    og.addColorStop(1, '#071324');
-    ctx.fillStyle = og;
-    ctx.fillRect(0, 0, W, H);
-
-    // Subtle tactical grid
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.11)';
-    ctx.lineWidth = Math.max(0.6, W / 2048);
-    for (let lon = -180; lon <= 180; lon += 15) {
-      const x = ((lon + 180) / 360) * W;
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-    }
-    for (let lat = -75; lat <= 75; lat += 15) {
-      const y = ((90 - lat) / 180) * H;
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    }
-
-    if (worldMap && typeof worldMap.values === 'function') {
-      ctx.lineJoin = 'round';
-      for (const geom of worldMap.values()) {
-        if (!geom || !geom.polygons) continue;
-        for (const poly of geom.polygons) {
-          const outer = poly[0];
-          if (!outer || outer.length < 3) continue;
-          ctx.beginPath();
-          let prevX = null;
-          for (let i = 0; i < outer.length; i++) {
-            const lon = outer[i][0], lat = outer[i][1];
-            const x = ((lon + 180) / 360) * W;
-            const y = ((90 - lat) / 180) * H;
-            if (i === 0 || (prevX !== null && Math.abs(x - prevX) > W * 0.45)) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-            prevX = x;
-          }
-          ctx.closePath();
-          ctx.fillStyle = '#194a46';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(110, 231, 183, 0.48)';
-          ctx.lineWidth = Math.max(0.7, W / 1800);
-          ctx.stroke();
-        }
+    // Subtle voxel grass checkerboard (exact crisp daylight Roblox/Brick Rigs style!)
+    const tile = 32;
+    for (let y = 0; y < 512; y += tile) {
+      for (let x = 0; x < 512; x += tile) {
+        ctx.fillStyle = ((x / tile + y / tile) % 2 === 0) ? theme.grassA : theme.grassB;
+        ctx.fillRect(x, y, tile, tile);
       }
     }
-    return cvs;
+    const tex = new THREE.CanvasTexture(cvs);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(16, 26);
+    tex.anisotropy = 4;
+    return tex;
   }
 
   class MissileAudio {
@@ -246,10 +191,10 @@
         const filter = ctx.createBiquadFilter();
         const gain = ctx.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.value = 65;
+        osc.frequency.value = 68;
         filter.type = 'lowpass';
         filter.frequency.value = 260;
-        gain.gain.value = 0.032;
+        gain.gain.value = 0.028;
         osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
         osc.start();
         this.engineOsc = osc; this.engineFilter = filter; this.engineGain = gain;
@@ -260,9 +205,9 @@
       if (!this.engineGain || !this.ctx) return;
       const muted = Boolean(this.parentSound && this.parentSound.muted);
       const t = this.ctx.currentTime;
-      const targetGain = muted || !flying ? 0.0001 : boosting ? 0.072 : 0.032;
-      const targetFreq = 56 + Math.max(0, speedRatio) * 62 + (boosting ? 46 : 0);
-      const targetCut = boosting ? 860 : 280 + Math.max(0, speedRatio) * 260;
+      const targetGain = muted || !flying ? 0.0001 : boosting ? 0.065 : 0.028;
+      const targetFreq = 60 + Math.max(0, speedRatio) * 58 + (boosting ? 44 : 0);
+      const targetCut = boosting ? 860 : 280 + Math.max(0, speedRatio) * 250;
       this.engineGain.gain.setTargetAtTime(targetGain, t, 0.07);
       this.engineOsc.frequency.setTargetAtTime(targetFreq, t, 0.07);
       this.engineFilter.frequency.setTargetAtTime(targetCut, t, 0.07);
@@ -283,26 +228,24 @@
       osc.start(t); osc.stop(t + dur + 0.03);
     }
 
-    playLaunch() { this.playTone(105, 440, 0.36, 'triangle', 0.14); }
-    playFlare() { this.playTone(900, 320, 0.22, 'sawtooth', 0.10); }
-    playShield() { this.playTone(220, 680, 0.45, 'sine', 0.14); }
-    playRepair() { this.playTone(360, 820, 0.36, 'sine', 0.11); }
-    playSplit() { this.playTone(620, 190, 0.32, 'square', 0.12); }
+    playLaunch() { this.playTone(115, 460, 0.34, 'triangle', 0.14); }
+    playRoll() { this.playTone(620, 280, 0.2, 'sine', 0.09); }
+    playShield() { this.playTone(220, 680, 0.42, 'sine', 0.14); }
+    playSplit() { this.playTone(620, 190, 0.3, 'square', 0.12); }
 
-    playRingBoost(combo = 1) {
+    playRingBoost() {
       const ctx = this._ensureCtx();
       if (!ctx) return;
-      const mult = 1 + Math.min(4, combo - 1) * 0.12;
       const t = ctx.currentTime;
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+      [523, 659, 880].forEach((f, idx) => {
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(f * mult, t + idx * 0.042);
-        g.gain.setValueAtTime(0.085, t + idx * 0.042);
-        g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.042 + 0.22);
+        osc.frequency.setValueAtTime(f, t + idx * 0.045);
+        g.gain.setValueAtTime(0.085, t + idx * 0.045);
+        g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.045 + 0.2);
         osc.connect(g); g.connect(ctx.destination);
-        osc.start(t + idx * 0.042); osc.stop(t + idx * 0.042 + 0.24);
+        osc.start(t + idx * 0.045); osc.stop(t + idx * 0.045 + 0.22);
       });
     }
 
@@ -310,18 +253,18 @@
       const ctx = this._ensureCtx();
       if (!ctx) return;
       const t = ctx.currentTime;
-      const dur = scale >= 1.5 ? 1.4 : scale >= 1 ? 0.85 : 0.42;
+      const dur = scale >= 1.5 ? 1.3 : scale >= 1 ? 0.8 : 0.42;
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(scale >= 1.5 ? 95 : 115, t);
       osc.frequency.exponentialRampToValueAtTime(18, t + dur);
-      g.gain.setValueAtTime(Math.min(0.42, 0.22 * scale), t);
+      g.gain.setValueAtTime(Math.min(0.4, 0.22 * scale), t);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       osc.connect(g); g.connect(ctx.destination);
       osc.start(t); osc.stop(t + dur + 0.05);
 
-      const nDur = Math.min(1.1, dur * 0.85);
+      const nDur = Math.min(1.0, dur * 0.8);
       const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * nDur), ctx.sampleRate);
       const data = buf.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.34));
@@ -329,10 +272,10 @@
       src.buffer = buf;
       const filt = ctx.createBiquadFilter();
       filt.type = 'lowpass';
-      filt.frequency.setValueAtTime(scale >= 1.5 ? 1600 : 1100, t);
-      filt.frequency.exponentialRampToValueAtTime(95, t + nDur);
+      filt.frequency.setValueAtTime(scale >= 1.5 ? 1500 : 1050, t);
+      filt.frequency.exponentialRampToValueAtTime(100, t + nDur);
       const ng = ctx.createGain();
-      ng.gain.setValueAtTime(Math.min(0.35, 0.2 * scale), t);
+      ng.gain.setValueAtTime(Math.min(0.32, 0.18 * scale), t);
       ng.gain.exponentialRampToValueAtTime(0.001, t + nDur);
       src.connect(filt); filt.connect(ng); ng.connect(ctx.destination);
       src.start(t);
@@ -362,42 +305,29 @@
       this.mySide = 'a';
       this.enemySide = 'b';
       this.isSoloAI = true;
-      this.theater = THEATERS.paris_tokyo;
+      this.theater = THEATERS.vallee;
 
       this.bases = { a: null, b: null };
+      this.solidBoxes = [];
+      this.spinBlades = [];
       this.stuntRings = [];
-      this.supplyCrates = [];
-      this.empStorms = [];
+      this.fireParticles = []; // Iconic bright orange/yellow voxel fire-cube exhaust trail!
+      this.debrisChunks = []; // Flying 3D debris cubes on building explosion!
       this.explosions = [];
-      this.flakBolts = [];
-      this.samMissiles = [];
-      this.flares = [];
       this.mirvWarheads = [];
-      this.trailPoints = [];
-      this.enemyTrailPoints = [];
 
       this.myMissile = null;
       this.enemyMissile = null;
       this.myMissileMesh = null;
       this.enemyMissileMesh = null;
-      this.myTrailLine = null;
-      this.enemyTrailLine = null;
 
-      // Arsenal, Energy & Active Gadgets
-      this.energy = 140;
-      this.enemyEnergy = 140;
+      this.energy = 120;
+      this.enemyEnergy = 120;
       this.selectedMissileType = 'cruise';
-      this.flareCooldown = 0;
+      this.rollCooldown = 0;
       this.shieldCooldown = 0;
-      this.repairCooldown = 0;
-      this.empScrambleTimer = 0;
-      this.skimAccum = 0;
-      this.stuntCombo = 0;
-      this.stuntComboTimer = 0;
-
-      // Minimap cache
-      this.minimapBg = null;
-      this.minimapCtx = null;
+      this._fireSpawnAccum = 0;
+      this._enFireAccum = 0;
 
       this.keys = {};
       this.mouseSteerX = 0;
@@ -405,7 +335,6 @@
       this.mouseDragging = false;
       this.camMode = 'chase';
       this.camPosSmooth = new THREE.Vector3();
-      this.camUpSmooth = new THREE.Vector3(0, 1, 0);
       this.shakeTime = 0;
       this.shakeMag = 0;
       this.impactCam = null;
@@ -415,9 +344,11 @@
       this.myLaunches = 0;
       this.myHits = 0;
       this.myRingsHit = 0;
-      this.myCratesHit = 0;
       this.lastNetSendMs = 0;
       this.lastFrameMs = 0;
+
+      // Shared particle geometries for ultra-fast 60fps
+      this._cubeGeo = null;
 
       this._onKeyDown = (e) => this._handleKey(e, true);
       this._onKeyUp = (e) => this._handleKey(e, false);
@@ -442,29 +373,22 @@
       this.winnerSide = null;
       this.keys = {};
       this.camMode = 'chase';
-      this.energy = 140;
-      this.enemyEnergy = 140;
+      this.energy = 120;
+      this.enemyEnergy = 120;
       this.selectedMissileType = 'cruise';
-      this.flareCooldown = 0;
+      this.rollCooldown = 0;
       this.shieldCooldown = 0;
-      this.repairCooldown = 0;
-      this.empScrambleTimer = 0;
-      this.stuntCombo = 0;
-      this.stuntComboTimer = 0;
-      this.skimAccum = 0;
       this.myLaunches = 0;
       this.myHits = 0;
       this.myRingsHit = 0;
-      this.myCratesHit = 0;
       this.impactCam = null;
-      this.explosions = [];
-      this.flakBolts = [];
-      this.samMissiles = [];
-      this.flares = [];
-      this.mirvWarheads = [];
+      this.solidBoxes = [];
+      this.spinBlades = [];
       this.stuntRings = [];
-      this.supplyCrates = [];
-      this.empStorms = [];
+      this.fireParticles = [];
+      this.debrisChunks = [];
+      this.explosions = [];
+      this.mirvWarheads = [];
 
       const players = Array.isArray(opts.players) ? opts.players : [];
       this.isSoloAI = players.length <= 1;
@@ -472,22 +396,21 @@
       this.mySide = myIdx % 2 === 0 ? 'a' : 'b';
       this.enemySide = this.mySide === 'a' ? 'b' : 'a';
 
-      const myP = players[myIdx] || { name: 'PILOTE', color: '#38BDF8' };
-      const enemyP = players.find((p, i) => i !== myIdx) || { name: 'IA COMMANDANT', color: '#FF4655' };
+      const myP = players[myIdx] || { name: 'VOUS', color: '#38BDF8' };
+      const enemyP = players.find((p, i) => i !== myIdx) || { name: 'IA STUNT', color: '#FF4655' };
       this.sideNames = { [this.mySide]: myP.name || 'VOUS', [this.enemySide]: enemyP.name || 'ENNEMI' };
-      this.sideColors = { a: '#38BDF8', b: '#FF4655' };
+      this.sideColors = { a: '#0284C7', b: '#EF4444' };
 
-      const thKey = opts.theaterId && THEATERS[opts.theaterId] ? opts.theaterId : 'paris_tokyo';
+      const thKey = opts.theaterId && THEATERS[opts.theaterId] ? opts.theaterId : 'vallee';
       this.theater = THEATERS[thKey];
+      this._cubeGeo = new THREE.BoxGeometry(1, 1, 1);
 
       this._buildDOM();
       this._initThree();
-      this._buildPlanetAndSky();
-      this._buildBase('a', this.theater.a, this.sideColors.a);
-      this._buildBase('b', this.theater.b, this.sideColors.b);
-      this._buildStuntCourse();
+      this._buildSunlitValleyAndObstacles();
+      this._buildBase('a', -ARENA_HALF_Z, this.sideColors.a);
+      this._buildBase('b', ARENA_HALF_Z, this.sideColors.b);
       this._buildMissileMeshes();
-      this._initMinimap();
 
       this.audio = new MissileAudio(this.sound);
       this.audio.startEngine();
@@ -535,18 +458,16 @@
     }
 
     // =========================================================================
-    // FULL TACTICAL + GTA STUNT HUD
+    // CRISP, ULTRA-CLEAN MINIMAL HUD (ZERO CLUTTER!)
     // =========================================================================
     _buildDOM() {
-      const myBaseInfo = this.theater[this.mySide];
-      const enBaseInfo = this.theater[this.enemySide];
       const arsenalBtns = Object.values(MISSILE_TYPES)
         .map(
           (mt) => `
-          <button type="button" class="msl-ars-btn ${mt.id === 'cruise' ? 'active' : ''}" data-mtype="${mt.id}" title="${mt.name} — ${mt.short} (${mt.cost === 0 ? 'Gratuit' : mt.cost + ' ⚡'})">
+          <button type="button" class="msl-ars-btn ${mt.id === 'cruise' ? 'active' : ''}" data-mtype="${mt.id}">
             <span class="msl-ars-key">[${mt.keyNum}]</span>
             <span class="msl-ars-ico">${mt.icon}</span>
-            <span class="msl-ars-name">${mt.short}</span>
+            <span class="msl-ars-name">${mt.name}</span>
             <span class="msl-ars-cost">${mt.cost === 0 ? 'LIBRE' : mt.cost + ' ⚡'}</span>
           </button>`
         )
@@ -555,95 +476,66 @@
       this.container.innerHTML = `
         <div id="msl-canvas-wrap" class="msl-canvas-wrap"></div>
         <div id="msl-tv-overlay" class="msl-tv-overlay hidden"></div>
-        <div id="msl-emp-glitch" class="msl-emp-glitch hidden"><span>⚡ ORAGE EMP — CAPTEURS BROUILLÉS</span></div>
 
-        <!-- TOP 1V1 BASE DESTRUCTION & STRATEGIC PERKS BAR -->
+        <!-- CLEAN TOP 1V1 SCOREBAR -->
         <div class="msl-topbar">
           <div class="msl-base-card mine">
             <div class="msl-base-head">
-              <span class="msl-base-name">🛡️ ${this.sideNames[this.mySide]} (${myBaseInfo.name})</span>
+              <span class="msl-base-name">🛡️ ${this.sideNames[this.mySide]}</span>
               <span id="msl-my-count" class="msl-base-cnt">5/5</span>
             </div>
             <div id="msl-my-bldgs" class="msl-bldg-strip"></div>
           </div>
 
-          <div class="msl-compass-box">
-            <div class="msl-compass-label">CAP VERS BASE ENNEMIE</div>
-            <div id="msl-compass-arrow" class="msl-compass-arrow">▲ DROIT DEVANT</div>
+          <div class="msl-compass-box msl-compass-clean">
+            <div id="msl-dist-km" class="msl-compass-arrow">490 m</div>
             <div class="msl-compass-meta">
-              <span id="msl-dist-km" class="msl-dist-km">12 000 km</span>
-              <span id="msl-energy-pill" class="msl-energy-pill">⚡ 140</span>
+              <span id="msl-energy-pill" class="msl-energy-pill">⚡ 120</span>
+              <span id="msl-speed-val" class="msl-dist-km">MACH 2.1</span>
             </div>
           </div>
 
           <div class="msl-base-card enemy">
             <div class="msl-base-head">
-              <span class="msl-base-name">🎯 ${this.sideNames[this.enemySide]} (${enBaseInfo.name})</span>
+              <span class="msl-base-name">🎯 ${this.sideNames[this.enemySide]}</span>
               <span id="msl-en-count" class="msl-base-cnt">5/5</span>
             </div>
             <div id="msl-en-bldgs" class="msl-bldg-strip"></div>
           </div>
         </div>
 
-        <!-- 3D PROJECTED TARGET DIAMOND -->
         <div id="msl-target-marker" class="msl-target-marker">
           <div class="msl-tm-diamond"></div>
-          <div id="msl-tm-label" class="msl-tm-label">BASE ENNEMIE</div>
+          <div id="msl-tm-label" class="msl-tm-label">CIBLE</div>
         </div>
 
-        <!-- CENTER CROSSHAIR + SKIM / STUNT / WARNING CALLOUTS -->
-        <div class="msl-reticle">
-          <div class="msl-ret-ring"></div>
-          <div class="msl-ret-dot"></div>
-        </div>
-        <div id="msl-skim-pill" class="msl-skim-pill hidden">🔥 RAS-MOTTES STUNT +⚡</div>
+        <!-- CLEAN X CROSSHAIR LIKE THE VIDEO! -->
+        <div class="msl-reticle msl-reticle-x" aria-hidden="true">✕</div>
         <div id="msl-callout" class="msl-callout hidden"></div>
-        <div id="msl-warning" class="msl-warning hidden">⚠️ MISSILE ENNEMI EN APPROCHE ! ACTIVEZ [B] BOUCLIER !</div>
+        <div id="msl-warning" class="msl-warning hidden">⚠️ MISSILE ENNEMI EN APPROCHE ! [B] BOUCLIER</div>
 
-        <!-- RIGHT LIVE WORLD RADAR MINIMAP -->
-        <div class="msl-minimap-box">
-          <div class="msl-mm-head"><span>RADAR PLANÉTAIRE</span><span id="msl-mm-status">ACTIF</span></div>
-          <canvas id="msl-minimap-canvas" width="220" height="110"></canvas>
-        </div>
+        <!-- SINGLE CLEAN BOTTOM BAR -->
+        <div class="msl-bottom-hud msl-bottom-clean">
+          <div class="msl-ars-row">${arsenalBtns}</div>
 
-        <!-- LEFT COMPACT FLIGHT TELEMETRY & ARSENAL SELECTOR -->
-        <div class="msl-bottom-hud">
-          <div class="msl-left-stack">
-            <div class="msl-arsenal-bar">
-              <div class="msl-ars-lbl">PROCHAIN MISSILE (1-4)</div>
-              <div class="msl-ars-row">${arsenalBtns}</div>
-            </div>
-
-            <div class="msl-telem-box">
-              <div class="msl-telem-item"><span>MISSILE</span><strong id="msl-cur-type">🚀 STUNT</strong></div>
-              <div class="msl-telem-item"><span>VITESSE</span><strong id="msl-speed-val">MACH 2.4</strong></div>
-              <div class="msl-telem-item"><span>ALTITUDE</span><strong id="msl-alt-val">4.5 km</strong></div>
-              <div class="msl-telem-item"><span>BLINDAGE</span><div class="msl-bar"><div id="msl-hp-fill" class="msl-bar-fill hp"></div></div></div>
-              <div class="msl-telem-item"><span>TURBO</span><div class="msl-bar"><div id="msl-boost-fill" class="msl-bar-fill boost"></div></div></div>
-              <div class="msl-telem-item"><span>CARBURANT</span><div class="msl-bar"><div id="msl-fuel-fill" class="msl-bar-fill fuel"></div></div></div>
-            </div>
+          <div class="msl-boost-wrap">
+            <span class="msl-boost-lbl">TURBO [ESPACE]</span>
+            <div class="msl-bar"><div id="msl-boost-fill" class="msl-bar-fill boost"></div></div>
           </div>
 
-          <div class="msl-right-stack">
-            <div class="msl-gadgets-row">
-              <button type="button" id="msl-btn-flare" class="msl-gad-btn" title="Tonneau Stunt 360° + Leurres anti-DCA [E]">🌀 Tonneau/Leurres <span class="msl-gk">[E]</span></button>
-              <button type="button" id="msl-btn-special" class="msl-gad-btn special" title="Action spéciale missile (Split MIRV ×4 ou Piqué) [F]">🎯 <span id="msl-spec-lbl">Piqué</span> <span class="msl-gk">[F]</span></button>
-              <button type="button" id="msl-btn-shield" class="msl-gad-btn shield" title="Bouclier Dôme Base 6.5s (180 ⚡) [B]">🛡️ Bouclier 180⚡ <span class="msl-gk">[B]</span></button>
-              <button type="button" id="msl-btn-repair" class="msl-gad-btn repair" title="Réparer tous vos bâtiments (+55 HP, 160 ⚡) [R]">🔧 Réparer 160⚡ <span class="msl-gk">[R]</span></button>
-            </div>
-            <div class="msl-quick-btns">
-              <span class="msl-mini-help"><b>ZQSD/Flèches</b> Vol • <b>Espace</b> Turbo</span>
-              <button type="button" id="msl-btn-cam" class="nav-pill btn-xs">📷 GTA [C]</button>
-              <button type="button" id="msl-btn-respawn" class="nav-pill btn-xs">🚀 Relancer [X]</button>
-              <button type="button" id="msl-btn-quit" class="nav-pill btn-xs danger">Quitter</button>
-            </div>
+          <div class="msl-quick-btns">
+            <button type="button" id="msl-btn-special" class="msl-gad-btn special" title="Split MIRV ×4 ou Piqué [F]">🎯 <span id="msl-spec-lbl">Piqué</span> [F]</button>
+            <button type="button" id="msl-btn-shield" class="msl-gad-btn shield" title="Bouclier Dôme sur ta base (180 ⚡) [B]">🛡️ Bouclier [B]</button>
+            <button type="button" id="msl-btn-cam" class="nav-pill btn-xs">📷 GTA [C]</button>
+            <button type="button" id="msl-btn-respawn" class="nav-pill btn-xs">↺ [X]</button>
+            <button type="button" id="msl-btn-quit" class="nav-pill btn-xs danger">Quitter</button>
           </div>
         </div>
 
         <!-- VICTORY / DEFEAT OVERLAY -->
         <div id="msl-end-overlay" class="msl-end-overlay hidden">
           <div class="msl-end-card">
-            <div class="msl-end-kicker">FRAPPE MISSILE 3D • 1V1</div>
+            <div class="msl-end-kicker">FRAPPE MISSILE 3D • 1V1 STUNT</div>
             <h2 id="msl-end-title" class="msl-end-title">VICTOIRE TOTALE !</h2>
             <p id="msl-end-sub" class="msl-end-sub">Tous les bâtiments ennemis ont été rasés.</p>
             <div id="msl-end-stats" class="msl-end-stats"></div>
@@ -658,12 +550,10 @@
       this.container.querySelectorAll('[data-mtype]').forEach((b) => {
         b.addEventListener('click', () => this._selectMissileType(b.dataset.mtype));
       });
-      this.container.querySelector('#msl-btn-flare')?.addEventListener('click', () => this._triggerBarrelRollFlares());
       this.container.querySelector('#msl-btn-special')?.addEventListener('click', () => this._triggerSpecialAction());
       this.container.querySelector('#msl-btn-shield')?.addEventListener('click', () => this._activateMyShield());
-      this.container.querySelector('#msl-btn-repair')?.addEventListener('click', () => this._activateMyRepair());
       this.container.querySelector('#msl-btn-cam')?.addEventListener('click', () => this._toggleCamera());
-      this.container.querySelector('#msl-btn-respawn')?.addEventListener('click', () => this._selfDestructMyMissile('Relance tactique'));
+      this.container.querySelector('#msl-btn-respawn')?.addEventListener('click', () => this._selfDestructMyMissile('Relance'));
       this.container.querySelector('#msl-btn-quit')?.addEventListener('click', () => {
         if (this.opts && this.opts.onQuit) this.opts.onQuit();
       });
@@ -679,277 +569,405 @@
       const wrap = this.container.querySelector('#msl-canvas-wrap');
       const W = window.innerWidth, H = window.innerHeight;
       this.scene = new THREE.Scene();
-      this.scene.background = new THREE.Color(0x030712);
-      this.camera = new THREE.PerspectiveCamera(66, W / H, 0.15, 650);
+      this.scene.background = new THREE.Color(this.theater.skyHex);
+      this.scene.fog = new THREE.Fog(this.theater.fogHex, 260, 760);
+
+      this.camera = new THREE.PerspectiveCamera(68, W / H, 0.3, 980);
       this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       this.renderer.setSize(W, H);
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       wrap.appendChild(this.renderer.domElement);
 
-      this.scene.add(new THREE.AmbientLight(0x8bb6ea, 0.76));
-      const sun = new THREE.DirectionalLight(0xfff5e4, 1.38);
-      sun.position.set(120, 80, 95);
+      // Crisp Sunny Daylight Lighting!
+      this.scene.add(new THREE.HemisphereLight(0xffffff, 0x3f6212, 0.92));
+      const sun = new THREE.DirectionalLight(0xfffbeb, 1.25);
+      sun.position.set(160, 260, 110);
       this.scene.add(sun);
-      const rim = new THREE.DirectionalLight(0x38bdf8, 0.55);
-      rim.position.set(-100, -50, -90);
-      this.scene.add(rim);
     }
 
-    _buildPlanetAndSky() {
-      const starGeo = new THREE.BufferGeometry();
-      const sPos = new Float32Array(2400 * 3);
-      for (let i = 0; i < 2400; i++) {
-        const u = Math.random(), v = Math.random();
-        const theta = u * Math.PI * 2;
-        const phi = Math.acos(2 * v - 1);
-        const rad = 230 + Math.random() * 120;
-        sPos[i * 3] = rad * Math.sin(phi) * Math.cos(theta);
-        sPos[i * 3 + 1] = rad * Math.cos(phi);
-        sPos[i * 3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
+    // =========================================================================
+    // DAYLIGHT VALLEY + REAL SOLID ARCHITECTURAL OBSTACLES (FLY-THROUGH HOUSES!)
+    // =========================================================================
+    _addSolidBlock(cx, cy, cz, sx, sy, sz, mat, label = 'Obstacle') {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+      mesh.position.set(cx, cy, cz);
+      this.scene.add(mesh);
+      this.solidBoxes.push({
+        minX: cx - sx * 0.5, maxX: cx + sx * 0.5,
+        minY: cy - sy * 0.5, maxY: cy + sy * 0.5,
+        minZ: cz - sz * 0.5, maxZ: cz + sz * 0.5,
+        label
+      });
+    }
+
+    // Hollow 3D House / Barn with WIDE OPEN FRONT & BACK WINDOWS/DOORS you can fly straight through!
+    _addFlyThroughHouse(cx, cz, widthX, heightY, depthZ, wallMat, roofMat) {
+      const pillarW = Math.max(5, widthX * 0.24);
+      const sideX = widthX * 0.5 - pillarW * 0.5;
+      // Left wall
+      this._addSolidBlock(cx - sideX, heightY * 0.5, cz, pillarW, heightY, depthZ, wallMat, 'Mur de maison');
+      // Right wall
+      this._addSolidBlock(cx + sideX, heightY * 0.5, cz, pillarW, heightY, depthZ, wallMat, 'Mur de maison');
+      // Solid roof deck + pitched cap (open middle corridor straight along Z!)
+      this._addSolidBlock(cx, heightY + 2.5, cz, widthX + 2, 5, depthZ + 2, roofMat, 'Toit de maison');
+      const gable = new THREE.Mesh(
+        new THREE.ConeGeometry(Math.max(widthX, depthZ) * 0.62, 10, 4),
+        roofMat
+      );
+      gable.position.set(cx, heightY + 10, cz);
+      gable.rotation.y = Math.PI / 4;
+      this.scene.add(gable);
+    }
+
+    _addStuntArch(cx, cz, spanX, heightY, thick, wallMat, stripeMat) {
+      const pW = 7;
+      this._addSolidBlock(cx - spanX * 0.5, heightY * 0.5, cz, pW, heightY, thick, wallMat, 'Pilier du pont');
+      this._addSolidBlock(cx + spanX * 0.5, heightY * 0.5, cz, pW, heightY, thick, wallMat, 'Pilier du pont');
+      this._addSolidBlock(cx, heightY + 3, cz, spanX + pW + 6, 6, thick + 3, wallMat, 'Tablier du pont');
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(spanX + pW + 6.4, 1.2, thick + 3.4), stripeMat);
+      trim.position.set(cx, heightY + 5.8, cz);
+      this.scene.add(trim);
+    }
+
+    _addSpinningBlade(cx, cy, cz, bladeLen, speed) {
+      const hub = new THREE.Group();
+      hub.position.set(cx, cy, cz);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.2, cy, 10), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 }));
+      mast.position.set(cx, cy * 0.5, cz - 3);
+      this.scene.add(mast);
+
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 4.5, 12), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      core.rotation.x = Math.PI / 2;
+      hub.add(core);
+
+      const bladeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+      const tipMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(bladeLen * 2, 3.8, 2.0), bladeMat);
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(3.8, bladeLen * 2, 2.0), tipMat);
+      hub.add(b1); hub.add(b2);
+      this.scene.add(hub);
+      this.spinBlades.push({ group: hub, cx, cy, cz, halfLen: bladeLen, angle: Math.random() * 6.28, speed });
+    }
+
+    _addPineTree(x, z, scale = 1) {
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.1 * scale, 1.5 * scale, 7 * scale, 6),
+        new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.9 })
+      );
+      trunk.position.set(x, 3.5 * scale, z);
+      this.scene.add(trunk);
+
+      const foliageMat = new THREE.MeshStandardMaterial({ color: this.theater.treeCol, roughness: 0.85 });
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(6.5 * scale, 14 * scale, 7), foliageMat);
+      c1.position.set(x, 12 * scale, z);
+      this.scene.add(c1);
+      const c2 = new THREE.Mesh(new THREE.ConeGeometry(4.8 * scale, 11 * scale, 7), foliageMat);
+      c2.position.set(x, 19 * scale, z);
+      this.scene.add(c2);
+    }
+
+    _addStuntRing(x, y, z, radius = 8.5) {
+      const mesh = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, 0.72, 10, 28),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.94 })
+      );
+      mesh.position.set(x, y, z);
+      this.scene.add(mesh);
+      this.stuntRings.push({ pos: new THREE.Vector3(x, y, z), mesh, radius: radius + 1.8, cooldown: 0 });
+    }
+
+    _buildSunlitValleyAndObstacles() {
+      // 1) Bright Lush Flat Ground + Paved Central Road
+      const groundTex = makeValleyGroundTexture(this.theater);
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(760, 860),
+        new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.92 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      this.scene.add(ground);
+
+      const road = new THREE.Mesh(
+        new THREE.PlaneGeometry(24, ARENA_HALF_Z * 2 + 20),
+        new THREE.MeshStandardMaterial({ color: this.theater.roadCol, roughness: 0.95 })
+      );
+      road.rotation.x = -Math.PI / 2;
+      road.position.y = 0.08;
+      this.scene.add(road);
+
+      // Rolling Scenic Hills framing left & right valley borders (exact silhouette from the Short!)
+      const hillMat = new THREE.MeshStandardMaterial({ color: this.theater.hillCol, roughness: 0.92 });
+      for (let z = -260; z <= 260; z += 75) {
+        [-195, 195].forEach((hx, idx) => {
+          const h = new THREE.Mesh(new THREE.ConeGeometry(78, 52 + ((Math.abs(z) + idx * 17) % 24), 7), hillMat);
+          h.position.set(hx, 22, z);
+          this.scene.add(h);
+        });
       }
-      starGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
-      this.scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe2f0ff, size: 1.0, transparent: true, opacity: 0.85 })));
 
-      const earthCvs = buildEarthCanvas(this.worldMap, 2048, 1024);
-      const earthTex = new THREE.CanvasTexture(earthCvs);
-      earthTex.anisotropy = 4;
-      earthTex.needsUpdate = true;
-      this.scene.add(new THREE.Mesh(
-        new THREE.SphereGeometry(PLANET_R, 72, 48),
-        new THREE.MeshStandardMaterial({ map: earthTex, roughness: 0.72, metalness: 0.12 })
-      ));
+      // Soft White Daylight Clouds high in the sky
+      const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+      for (let i = 0; i < 14; i++) {
+        const cx = ((i * 79) % 340) - 170;
+        const cz = ((i * 113) % 520) - 260;
+        const cl = new THREE.Mesh(new THREE.BoxGeometry(28 + (i % 3) * 12, 6, 16), cloudMat);
+        cl.position.set(cx, 95 + (i % 4) * 10, cz);
+        this.scene.add(cl);
+      }
 
-      this.scene.add(new THREE.Mesh(
-        new THREE.SphereGeometry(PLANET_R + 1.2, 48, 32),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.11, side: THREE.BackSide })
-      ));
+      // Stylized Pine Trees dotted along valley edges
+      const treeCoords = [
+        [-115, -180], [-102, -95], [-118, -20], [-106, 75], [-112, 165],
+        [115, -175], [104, -85], [118, 15], [108, 95], [114, 175],
+        [-72, -165], [74, 165], [-78, 150], [78, -150]
+      ];
+      treeCoords.forEach(([tx, tz], i) => this._addPineTree(tx, tz, 0.95 + (i % 3) * 0.25));
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: this.theater.wallCol, roughness: 0.72 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: this.theater.roofCol, roughness: 0.65 });
+      const stripeMat = new THREE.MeshBasicMaterial({ color: this.theater.accentCol });
+
+      if (this.theater.id === 'desert') {
+        // 🏜️ CANYON DÉSERT — Huge Sandstone Arches, Armored Silos & Concrete Walls!
+        this._addStuntArch(0, -110, 58, 28, 16, wallMat, stripeMat);
+        this._addStuntArch(0, 0, 44, 24, 22, roofMat, stripeMat);
+        this._addStuntArch(0, 110, 58, 28, 16, wallMat, stripeMat);
+        this._addSolidBlock(-62, 24, -55, 34, 48, 16, wallMat, 'Rocher Canyon');
+        this._addSolidBlock(62, 24, 55, 34, 48, 16, wallMat, 'Rocher Canyon');
+        this._addSolidBlock(60, 22, -115, 24, 44, 24, roofMat, 'Silo');
+        this._addSolidBlock(-60, 22, 115, 24, 44, 24, roofMat, 'Silo');
+        this._addSpinningBlade(-56, 26, 0, 22, 0.75);
+        this._addSpinningBlade(56, 26, 0, 22, -0.75);
+        this._addStuntRing(0, 13, 0, 8.5);
+        this._addStuntRing(0, 15, -110, 8.5);
+        this._addStuntRing(0, 15, 110, 8.5);
+      } else if (this.theater.id === 'neige') {
+        // ❄️ VALLÉE POLAIRE — Giant Concrete Blast Walls + Spinning Turbines + Central Hangar!
+        this._addSolidBlock(-42, 22, -125, 72, 44, 10, wallMat, 'Mur polaire');
+        this._addSolidBlock(42, 22, 125, 72, 44, 10, wallMat, 'Mur polaire');
+        this._addSolidBlock(46, 20, -60, 66, 40, 10, roofMat, 'Chicane');
+        this._addSolidBlock(-46, 20, 60, 66, 40, 10, roofMat, 'Chicane');
+        this._addFlyThroughHouse(0, 0, 44, 22, 48, wallMat, roofMat);
+        this._addSpinningBlade(-62, 25, 0, 22, 0.85);
+        this._addSpinningBlade(62, 25, 0, 22, -0.85);
+        this._addStuntRing(0, 11, 0, 8.5);
+        this._addStuntRing(50, 16, -125, 8.5);
+        this._addStuntRing(-50, 16, 125, 8.5);
+      } else {
+        // 🌿 VALLÉE VERTE (Signature Daylight Map Inspired by the Video!)
+        // Fly-through houses & barn right along the valley + concrete highway bridge + towers + wind turbines!
+        this._addFlyThroughHouse(0, 0, 46, 24, 52, wallMat, roofMat); // Central giant fly-through hangar/house!
+        this._addStuntRing(0, 12, 0, 8.6);
+
+        // Twin Highway Viaduct Bridges spanning the central road
+        this._addStuntArch(0, -118, 56, 26, 14, wallMat, stripeMat);
+        this._addStuntArch(0, 118, 56, 26, 14, wallMat, stripeMat);
+        this._addStuntRing(0, 14, -118, 8.5);
+        this._addStuntRing(0, 14, 118, 8.5);
+
+        // Flanking Fly-Through Village Houses (exact gray walls + dark roof vibe from the Short!)
+        this._addFlyThroughHouse(-56, -64, 38, 20, 32, wallMat, roofMat);
+        this._addFlyThroughHouse(56, 64, 38, 20, 32, wallMat, roofMat);
+        this._addSolidBlock(58, 19, -64, 32, 38, 18, wallMat, 'Immeuble');
+        this._addSolidBlock(-58, 19, 64, 32, 38, 18, wallMat, 'Immeuble');
+
+        // Tall Concrete Radio Pillars & Slalom Walls
+        this._addSolidBlock(-26, 17, -168, 14, 34, 14, roofMat, 'Tour Nord');
+        this._addSolidBlock(26, 17, -168, 14, 34, 14, roofMat, 'Tour Nord');
+        this._addSolidBlock(-26, 17, 168, 14, 34, 14, roofMat, 'Tour Sud');
+        this._addSolidBlock(26, 17, 168, 14, 34, 14, roofMat, 'Tour Sud');
+
+        // Giant White/Red Wind Turbines spinning on both flanks!
+        this._addSpinningBlade(-74, 28, 0, 22, 0.72);
+        this._addSpinningBlade(74, 28, 0, 22, -0.72);
+        this._addStuntRing(-56, 10, -64, 8.2);
+        this._addStuntRing(56, 10, 64, 8.2);
+      }
     }
 
-    _initMinimap() {
-      this.minimapBg = buildEarthCanvas(this.worldMap, 220, 110);
-      const mmCvs = this.container.querySelector('#msl-minimap-canvas');
-      if (mmCvs) this.minimapCtx = mmCvs.getContext('2d');
-    }
-
-    _buildBase(sideKey, loc, colorHex) {
-      const center = latLonToVec3(loc.lat, loc.lon, PLANET_R);
-      const { up, east, north } = surfaceFrame(center);
+    _buildBase(sideKey, zPos, colorHex) {
       const baseGroup = new THREE.Group();
-      baseGroup.position.copy(center);
-      baseGroup.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(east, up, north));
+      baseGroup.position.set(0, 0, zPos);
       this.scene.add(baseGroup);
 
       const accentCol = new THREE.Color(colorHex);
-
-      // Military tarmac pad
       const pad = new THREE.Mesh(
-        new THREE.CylinderGeometry(4.6, 5.1, 0.32, 24),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85, metalness: 0.25 })
+        new THREE.BoxGeometry(76, 0.9, 48),
+        new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 })
       );
-      pad.position.y = 0.08;
+      pad.position.y = 0.45;
       baseGroup.add(pad);
 
-      // Tactical glowing perimeter ring
-      const perim = new THREE.Mesh(
-        new THREE.RingGeometry(4.8, 5.4, 32),
-        new THREE.MeshBasicMaterial({ color: accentCol, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
+      // Colored team curb strips on pad
+      const trim = new THREE.Mesh(
+        new THREE.BoxGeometry(78, 1.1, 50),
+        new THREE.MeshBasicMaterial({ color: accentCol, wireframe: true })
       );
-      perim.rotation.x = -Math.PI / 2;
-      perim.position.y = 0.28;
-      baseGroup.add(perim);
+      trim.position.y = 0.7;
+      baseGroup.add(trim);
 
-      // Orbital beacon beam
+      // Subtle vertical beacon beam so enemy base is unmistakably clear across the valley
       const beam = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.65, 17, 12, 1, true),
-        new THREE.MeshBasicMaterial({ color: accentCol, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+        new THREE.CylinderGeometry(1.0, 2.2, 85, 10, 1, true),
+        new THREE.MeshBasicMaterial({ color: accentCol, transparent: true, opacity: 0.14, side: THREE.DoubleSide })
       );
-      beam.position.y = 8.6;
+      beam.position.y = 43;
       baseGroup.add(beam);
 
-      // 3D Energy Shield Dome (hidden until [B] activated!)
+      // 3D Energy Shield Dome ([B])
       const shieldDome = new THREE.Mesh(
-        new THREE.SphereGeometry(5.6, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55),
-        new THREE.MeshBasicMaterial({ color: 0x00f5d4, transparent: true, opacity: 0.34, wireframe: false, side: THREE.DoubleSide })
+        new THREE.SphereGeometry(43, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        new THREE.MeshBasicMaterial({ color: 0x00f5d4, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
       );
-      const shieldWire = new THREE.Mesh(
-        new THREE.SphereGeometry(5.65, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
-        new THREE.MeshBasicMaterial({ color: 0x7dd3fc, wireframe: true, transparent: true, opacity: 0.65 })
-      );
-      shieldDome.add(shieldWire);
+      shieldDome.add(new THREE.Mesh(
+        new THREE.SphereGeometry(43.4, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.65 })
+      ));
       shieldDome.visible = false;
       baseGroup.add(shieldDome);
 
       const buildings = [];
       for (const def of BUILDING_DEFS) {
         const bg = new THREE.Group();
-        bg.position.set(def.offX, 0.24, def.offZ);
-        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.55, metalness: 0.45 });
-        const glowMat = new THREE.MeshBasicMaterial({ color: accentCol });
+        bg.position.set(def.offX, 0.9, def.offZ);
+        const concreteMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65 });
+        const armorMat = new THREE.MeshStandardMaterial({ color: 0x4d5d42, roughness: 0.7 }); // Olive military tank green!
+        const teamMat = new THREE.MeshStandardMaterial({ color: accentCol, emissive: accentCol, emissiveIntensity: 0.25 });
 
-        if (def.key === 'radar') {
-          const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 1.5, 10), bodyMat);
-          tower.position.y = 0.75; bg.add(tower);
-          const dish = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.55, 0.16), glowMat);
-          dish.position.y = 1.7; bg.add(dish);
-          bg.userData.spinPart = dish;
-        } else if (def.key === 'reactor') {
-          const core = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.88, 1.48, 14), bodyMat);
-          core.position.y = 0.74; bg.add(core);
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.11, 8, 16), glowMat);
-          ring.rotation.x = Math.PI / 2; ring.position.y = 1.18; bg.add(ring);
+        if (def.key === 'tank') {
+          // Iconic Blocky Armored Tank (straight out of the Short!)
+          const hull = new THREE.Mesh(new THREE.BoxGeometry(10.5, 4.2, 14), armorMat);
+          hull.position.y = 2.1; bg.add(hull);
+          const turret = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.6, 8.0), teamMat);
+          turret.position.y = 5.8; bg.add(turret);
+          const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.8, 10, 8), concreteMat);
+          barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 6.0, zPos < 0 ? 7.5 : -7.5);
+          bg.add(barrel);
+          bg.userData.spinPart = turret;
+        } else if (def.key === 'radar') {
+          const t = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.2, 11, 10), concreteMat);
+          t.position.y = 5.5; bg.add(t);
+          const d = new THREE.Mesh(new THREE.BoxGeometry(8.5, 3.6, 1.1), teamMat);
+          d.position.y = 12.2; bg.add(d);
+          bg.userData.spinPart = d;
         } else if (def.key === 'hangar') {
-          const shed = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.96, 1.85), bodyMat);
-          shed.position.y = 0.48; bg.add(shed);
-          const roof = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.14, 1.92), glowMat);
-          roof.position.y = 1.02; bg.add(roof);
-        } else if (def.key === 'flak') {
-          const bunk = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.84, 0.72, 8), bodyMat);
-          bunk.position.y = 0.36; bg.add(bunk);
-          const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 1.35, 8), glowMat);
-          gun.position.y = 1.06; gun.rotation.z = 0.35; bg.add(gun);
-          bg.userData.spinPart = gun;
+          const s = new THREE.Mesh(new THREE.BoxGeometry(12, 8.2, 14), concreteMat);
+          s.position.y = 4.1; bg.add(s);
+          const rf = new THREE.Mesh(new THREE.BoxGeometry(12.6, 1.3, 14.6), teamMat);
+          rf.position.y = 8.6; bg.add(rf);
+        } else if (def.key === 'reactor') {
+          const c = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 5.8, 10.5, 14), concreteMat);
+          c.position.y = 5.25; bg.add(c);
+          const r = new THREE.Mesh(new THREE.TorusGeometry(4.9, 0.75, 8, 16), teamMat);
+          r.rotation.x = Math.PI / 2; r.position.y = 8.4; bg.add(r);
         } else {
-          const base = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.45, 1.55), bodyMat);
-          base.position.y = 0.72; bg.add(base);
-          const spire = new THREE.Mesh(new THREE.ConeGeometry(0.78, 1.7, 6), glowMat);
-          spire.position.y = 2.25; bg.add(spire);
+          // Central Command Bunker QG
+          const b = new THREE.Mesh(new THREE.BoxGeometry(13, 11, 13), concreteMat);
+          b.position.y = 5.5; bg.add(b);
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(6.2, 10, 4), teamMat);
+          sp.rotation.y = Math.PI / 4; sp.position.y = 16; bg.add(sp);
         }
 
         const crater = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.88, 1.08, 0.12, 12),
-          new THREE.MeshBasicMaterial({ color: 0x0f172a })
+          new THREE.CylinderGeometry(6.2, 7.6, 0.9, 12),
+          new THREE.MeshBasicMaterial({ color: 0x1e293b })
         );
-        crater.position.y = 0.06; crater.visible = false; bg.add(crater);
+        crater.position.y = 0.45; crater.visible = false; bg.add(crater);
 
         baseGroup.add(bg);
-        baseGroup.updateMatrixWorld(true);
-        const worldPos = new THREE.Vector3();
-        bg.getWorldPosition(worldPos);
-
+        const worldPos = new THREE.Vector3(def.offX, 5.5, zPos + def.offZ);
         buildings.push({ ...def, hp: def.maxHp, destroyed: false, group: bg, crater, worldPos });
       }
 
       this.bases[sideKey] = {
-        side: sideKey, loc, center, up, east, north,
-        group: baseGroup, beam, shieldDome, shieldTimer: 0,
-        buildings, flakCooldown: 0, samCooldown: 1.5
+        side: sideKey,
+        center: new THREE.Vector3(0, 6, zPos),
+        zPos,
+        group: baseGroup,
+        shieldDome,
+        shieldTimer: 0,
+        buildings
       };
     }
 
-    _buildStuntCourse() {
-      const nA = this.bases.a.up.clone();
-      const nB = this.bases.b.up.clone();
-      const axis = new THREE.Vector3().crossVectors(nA, nB);
-      if (axis.lengthSq() < 0.0001) axis.set(0, 1, 0);
-      axis.normalize();
-      const totalAngle = Math.acos(Math.max(-1, Math.min(1, nA.dot(nB))));
-
-      // 1) 9 GTA Stunt Boost Rings (golden/cyan hoops curving across the planet)
-      for (let i = 1; i <= 9; i++) {
-        const t = i / 10;
-        const dir = nA.clone().applyAxisAngle(axis, totalAngle * t).normalize();
-        const lateral = axis.clone().multiplyScalar(Math.sin(i * 1.55) * 0.085);
-        const surfNormal = dir.clone().add(lateral).normalize();
-        const alt = 3.0 + (i % 3) * 2.0;
-        const pos = surfNormal.clone().multiplyScalar(PLANET_R + alt);
-        const tangent = new THREE.Vector3().crossVectors(axis, surfNormal).normalize();
-
-        const ringMesh = new THREE.Mesh(
-          new THREE.TorusGeometry(2.65, 0.22, 10, 28),
-          new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.94 })
-        );
-        ringMesh.position.copy(pos);
-        ringMesh.lookAt(pos.clone().add(tangent));
-        ringMesh.add(new THREE.Mesh(
-          new THREE.TorusGeometry(2.12, 0.08, 8, 24),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 })
-        ));
-        this.scene.add(ringMesh);
-        this.stuntRings.push({ id: i, pos, mesh: ringMesh, radius: 3.3, cooldown: 0 });
-      }
-
-      // 2) 4 Floating Orbital Supply Crates (+140 Energy!) on flanking stunt arcs
-      [0.22, 0.42, 0.58, 0.78].forEach((t, idx) => {
-        const dir = nA.clone().applyAxisAngle(axis, totalAngle * t).normalize();
-        const sideSign = idx % 2 === 0 ? 1 : -1;
-        const surfNormal = dir.clone().addScaledVector(axis, sideSign * 0.15).normalize();
-        const pos = surfNormal.clone().multiplyScalar(PLANET_R + 4.4);
-        const crate = new THREE.Mesh(
-          new THREE.OctahedronGeometry(1.15, 0),
-          new THREE.MeshBasicMaterial({ color: 0xccff00, wireframe: false, transparent: true, opacity: 0.92 })
-        );
-        crate.add(new THREE.Mesh(
-          new THREE.OctahedronGeometry(1.48, 0),
-          new THREE.MeshBasicMaterial({ color: 0x00f5d4, wireframe: true, transparent: true, opacity: 0.75 })
-        ));
-        crate.position.copy(pos);
-        this.scene.add(crate);
-        this.supplyCrates.push({ id: idx, pos, mesh: crate, respawn: 0 });
-      });
-
-      // 3) 3 Pulsing EMP Orbital Storms (hazards to weave around or Barrel-Roll through!)
-      [0.33, 0.5, 0.67].forEach((t, idx) => {
-        const dir = nA.clone().applyAxisAngle(axis, totalAngle * t).normalize();
-        const offset = idx === 1 ? -0.04 : (idx === 0 ? 0.1 : -0.1);
-        const surfNormal = dir.clone().addScaledVector(axis, offset).normalize();
-        const pos = surfNormal.clone().multiplyScalar(PLANET_R + 5.2);
-        const storm = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(3.2, 1),
-          new THREE.MeshBasicMaterial({ color: 0xa855f7, wireframe: true, transparent: true, opacity: 0.48 })
-        );
-        storm.add(new THREE.Mesh(
-          new THREE.SphereGeometry(2.3, 14, 10),
-          new THREE.MeshBasicMaterial({ color: 0x7c3aed, transparent: true, opacity: 0.22 })
-        ));
-        storm.position.copy(pos);
-        this.scene.add(storm);
-        this.empStorms.push({ pos, mesh: storm, radius: 3.5 });
-      });
-    }
-
-    _createSculptedMissile(colorHex) {
+    // Chunky, readable missile with 4 bright orange cruciform tail fins (exact Short look!)
+    _createSculptedMissile(bodyHex, finHex) {
       const g = new THREE.Group();
-      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.68, roughness: 0.25 });
-      const accentMat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.55, metalness: 0.3, roughness: 0.32 });
+      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.42, metalness: 0.28 });
+      const noseMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.5 });
+      const finMat = new THREE.MeshStandardMaterial({ color: finHex, emissive: finHex, emissiveIntensity: 0.22, roughness: 0.4 });
+      const stripeMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.5 });
 
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.25, 1.95, 12), bodyMat);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.96, 5.4, 12), bodyMat);
       body.rotation.x = Math.PI / 2; g.add(body);
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.75, 12), accentMat);
-      nose.rotation.x = Math.PI / 2; nose.position.z = 1.34; g.add(nose);
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.05, 0.5), accentMat);
-      wing.position.set(0, 0, -0.15); g.add(wing);
-      const tailH = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.04, 0.34), bodyMat);
-      tailH.position.set(0, 0, -0.84); g.add(tailH);
-      const tailV = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.58, 0.36), accentMat);
-      tailV.position.set(0, 0.23, -0.84); g.add(tailV);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 1.3, 12), stripeMat);
+      band.rotation.x = Math.PI / 2; band.position.z = 0.8; g.add(band);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.92, 12, 10), noseMat);
+      nose.scale.set(1, 1, 1.75); nose.position.z = 2.75; g.add(nose);
 
-      const flame = new THREE.Mesh(
-        new THREE.ConeGeometry(0.23, 1.2, 10),
-        new THREE.MeshBasicMaterial({ color: 0xccff00, transparent: true, opacity: 0.92 })
-      );
-      flame.rotation.x = -Math.PI / 2; flame.position.z = -1.52;
-      g.add(flame);
-      g.userData.flame = flame;
-      g.userData.accentMat = accentMat;
+      // 4 Iconic Chunky Orange Cruciform Tail Fins!
+      const finH = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.35, 1.8), finMat);
+      finH.position.set(0, 0, -2.0); g.add(finH);
+      const finV = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.8, 1.8), finMat);
+      finV.position.set(0, 0, -2.0); g.add(finV);
+
+      const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 0.8, 10), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+      nozzle.rotation.x = Math.PI / 2; nozzle.position.z = -2.95; g.add(nozzle);
+
+      g.userData.bodyMat = bodyMat;
+      g.userData.finMat = finMat;
       return g;
     }
 
     _buildMissileMeshes() {
-      this.myMissileMesh = this._createSculptedMissile(this.sideColors[this.mySide]);
+      this.myMissileMesh = this._createSculptedMissile(0xd9e0e8, 0xff6b1a);
       this.scene.add(this.myMissileMesh);
-      this.enemyMissileMesh = this._createSculptedMissile(this.sideColors[this.enemySide]);
+      this.enemyMissileMesh = this._createSculptedMissile(0xfecaca, 0xef4444);
       this.scene.add(this.enemyMissileMesh);
+    }
 
-      const makeTrail = (hex) => {
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(70 * 3), 3));
-        const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.78 }));
-        line.frustumCulled = false;
-        this.scene.add(line);
-        return line;
-      };
-      this.myTrailLine = makeTrail(this.sideColors[this.mySide]);
-      this.enemyTrailLine = makeTrail(this.sideColors[this.enemySide]);
+    // Spawn glowing bright orange/yellow/red VOXEL FIRE CUBES pouring from the thruster (just like the video!)
+    _spawnFireCube(pos, fwd, scale = 1, boost = false) {
+      const cols = boost ? [0xfef08a, 0x38bdf8, 0xf97316] : [0xfacc15, 0xf97316, 0xea580c, 0xef4444];
+      const col = cols[Math.floor(Math.random() * cols.length)];
+      const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.92 });
+      const mesh = new THREE.Mesh(this._cubeGeo, mat);
+      const sz = (1.1 + Math.random() * 0.95) * scale;
+      mesh.scale.setScalar(sz);
+      mesh.position.copy(pos).addScaledVector(fwd, -3.4 * scale).add(
+        new THREE.Vector3((Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.7)
+      );
+      mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+      this.scene.add(mesh);
+      this.fireParticles.push({
+        mesh,
+        vel: fwd.clone().multiplyScalar(-10).add(new THREE.Vector3((Math.random() - 0.5) * 3, 1.5 + Math.random() * 2.5, (Math.random() - 0.5) * 3)),
+        age: 0,
+        dur: 0.55 + Math.random() * 0.25,
+        initScale: sz
+      });
+      // Cap particles strictly for silky 60fps
+      if (this.fireParticles.length > 110) {
+        const old = this.fireParticles.shift();
+        this.scene.remove(old.mesh);
+      }
+    }
+
+    _spawnVoxelDebris(pos, count = 20, big = false) {
+      const cols = [0xf97316, 0xfacc15, 0xef4444, 0x475569, 0x1e293b];
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: cols[i % cols.length] });
+        const mesh = new THREE.Mesh(this._cubeGeo, mat);
+        const sz = (big ? 2.2 : 1.3) + Math.random() * 1.8;
+        mesh.scale.setScalar(sz);
+        mesh.position.copy(pos);
+        this.scene.add(mesh);
+        this.debrisChunks.push({
+          mesh,
+          vel: new THREE.Vector3((Math.random() - 0.5) * (big ? 70 : 44), 16 + Math.random() * (big ? 45 : 26), (Math.random() - 0.5) * (big ? 70 : 44)),
+          age: 0,
+          dur: 1.4 + Math.random() * 0.8
+        });
+      }
     }
 
     _selectMissileType(typeId) {
@@ -957,7 +975,7 @@
       this.selectedMissileType = typeId;
       this._syncArsenalUI();
       const mt = MISSILE_TYPES[typeId];
-      this._showCallout(`${mt.icon} ${mt.name.toUpperCase()}`, `Sélectionné pour le prochain lancement (${mt.cost === 0 ? 'Gratuit' : mt.cost + ' ⚡'})`, mt.color, 1200);
+      this._showCallout(`${mt.icon} ${mt.name.toUpperCase()}`, `Prêt pour le prochain tir (${mt.cost === 0 ? 'Gratuit' : mt.cost + ' ⚡'})`, mt.color, 1000);
     }
 
     _syncArsenalUI() {
@@ -968,102 +986,82 @@
       });
       const ep = this.container.querySelector('#msl-energy-pill');
       if (ep) ep.textContent = `⚡ ${Math.floor(this.energy)}`;
-
       const shBtn = this.container.querySelector('#msl-btn-shield');
       if (shBtn) shBtn.disabled = this.shieldCooldown > 0 || this.energy < 180;
-      const rpBtn = this.container.querySelector('#msl-btn-repair');
-      if (rpBtn) rpBtn.disabled = this.repairCooldown > 0 || this.energy < 160;
-      const flBtn = this.container.querySelector('#msl-btn-flare');
-      if (flBtn) flBtn.disabled = this.flareCooldown > 0 || !this.myMissile?.active;
     }
 
     _spawnMyMissile(forcedType = null) {
       let chosen = forcedType || this.selectedMissileType || 'cruise';
       let spec = MISSILE_TYPES[chosen] || MISSILE_TYPES.cruise;
       if (spec.cost > 0) {
-        if (this.energy >= spec.cost) {
-          this.energy -= spec.cost;
-        } else {
-          spec = MISSILE_TYPES.cruise;
-          chosen = 'cruise';
-        }
+        if (this.energy >= spec.cost) this.energy -= spec.cost;
+        else { spec = MISSILE_TYPES.cruise; chosen = 'cruise'; }
       }
-      // Auto-reset selection back to free Cruise after firing a premium warhead (convenience!)
       if (chosen !== 'cruise') this.selectedMissileType = 'cruise';
 
-      const home = this.bases[this.mySide];
-      const target = this.bases[this.enemySide];
-      const startPos = home.up.clone().multiplyScalar(PLANET_R + 3.2);
-      const rawDir = target.center.clone().sub(startPos);
-      const tangent = rawDir.sub(home.up.clone().multiplyScalar(rawDir.dot(home.up))).normalize();
+      const homeZ = this.bases[this.mySide].zPos;
+      const dirZ = this.mySide === 'a' ? 1 : -1;
+      const startPos = new THREE.Vector3(0, 17, homeZ + dirZ * 18);
+      const yaw = dirZ > 0 ? 0 : Math.PI;
 
       this.myMissile = {
         active: true,
         typeId: spec.id,
         spec,
         pos: startPos,
-        forward: tangent.clone(),
-        up: home.up.clone(),
-        speed: spec.baseSpeed,
-        hp: spec.hp,
-        maxHp: spec.hp,
+        yaw,
+        pitch: 0,
         bank: 0,
+        forward: new THREE.Vector3(0, 0, dirZ),
+        speed: spec.baseSpeed,
         barrelRollTimer: 0,
         diveLockTarget: null,
         boostFuel: 100,
-        fuelSec: spec.fuelSec,
         surgeTimer: 0,
         respawnTimer: 0
       };
       this.myLaunches += 1;
-      this.trailPoints = [];
       this.myMissileMesh.visible = true;
       this.myMissileMesh.scale.setScalar(spec.scale);
-      if (this.myMissileMesh.userData.accentMat) {
-        this.myMissileMesh.userData.accentMat.color.set(spec.color);
-        this.myMissileMesh.userData.accentMat.emissive.set(spec.color);
+      if (this.myMissileMesh.userData.bodyMat) this.myMissileMesh.userData.bodyMat.color.setHex(spec.bodyHex);
+      if (this.myMissileMesh.userData.finMat) {
+        this.myMissileMesh.userData.finMat.color.setHex(spec.finHex);
+        this.myMissileMesh.userData.finMat.emissive.setHex(spec.finHex);
       }
-      this.myTrailLine.material.color.set(spec.color);
 
-      const curLbl = this.container.querySelector('#msl-cur-type');
-      if (curLbl) curLbl.textContent = `${spec.icon} ${spec.short.toUpperCase()}`;
       const specLbl = this.container.querySelector('#msl-spec-lbl');
       if (specLbl) specLbl.textContent = spec.id === 'mirv' ? 'Split ×4' : 'Piqué';
 
-      this.camPosSmooth.copy(startPos.clone().addScaledVector(tangent, -7.2).addScaledVector(home.up, 2.8));
-      this.camUpSmooth.copy(home.up);
+      this.camPosSmooth.set(startPos.x, startPos.y + 6.5, startPos.z - dirZ * 17);
       if (this.audio) this.audio.playLaunch();
       this._syncArsenalUI();
-      this._showCallout(`${spec.icon} ${spec.name.toUpperCase()} #${this.myLaunches}`, 'CAP SUR LA BASE ENNEMIE', spec.color, 1600);
+      this._showCallout(`${spec.icon} ${spec.name.toUpperCase()} #${this.myLaunches}`, 'PASSEZ LES OBSTACLES • DÉTRUISEZ LA BASE EN FACE !', spec.color, 1300);
     }
 
     _spawnEnemyMissile(forcedType = null) {
       let typeId = forcedType || 'cruise';
       if (!forcedType && this.isSoloAI) {
-        if (this.enemyEnergy >= 360 && Math.random() < 0.45) { typeId = 'nuke'; this.enemyEnergy -= 360; }
-        else if (this.enemyEnergy >= 220 && Math.random() < 0.5) { typeId = 'mirv'; this.enemyEnergy -= 220; }
-        else if (this.enemyEnergy >= 150 && Math.random() < 0.5) { typeId = 'hyper'; this.enemyEnergy -= 150; }
+        if (this.enemyEnergy >= 340 && Math.random() < 0.35) { typeId = 'nuke'; this.enemyEnergy -= 340; }
+        else if (this.enemyEnergy >= 140 && Math.random() < 0.45) { typeId = 'hyper'; this.enemyEnergy -= 140; }
       }
       const spec = MISSILE_TYPES[typeId] || MISSILE_TYPES.cruise;
-      const home = this.bases[this.enemySide];
-      const target = this.bases[this.mySide];
-      const startPos = home.up.clone().multiplyScalar(PLANET_R + 3.2);
-      const rawDir = target.center.clone().sub(startPos);
-      const tangent = rawDir.sub(home.up.clone().multiplyScalar(rawDir.dot(home.up))).normalize();
+      const homeZ = this.bases[this.enemySide].zPos;
+      const dirZ = this.enemySide === 'a' ? 1 : -1;
+      const laneX = [-36, 0, 36][Math.floor(Math.random() * 3)];
+      const laneY = laneX === 0 ? 12 : 34;
 
       this.enemyMissile = {
         active: true,
         typeId: spec.id,
         spec,
-        pos: startPos,
-        forward: tangent.clone(),
-        up: home.up.clone(),
-        speed: spec.baseSpeed * 0.78,
-        respawnTimer: 0,
+        pos: new THREE.Vector3(laneX * 0.4, 19, homeZ + dirZ * 18),
+        forward: new THREE.Vector3(0, 0, dirZ),
+        speed: spec.baseSpeed * 0.72,
+        laneX,
+        laneY,
         targetBldgIdx: this._pickAliveBuildingIdx(this.mySide),
-        wobblePhase: Math.random() * Math.PI * 2
+        respawnTimer: 0
       };
-      this.enemyTrailPoints = [];
       this.enemyMissileMesh.visible = true;
       this.enemyMissileMesh.scale.setScalar(spec.scale);
     }
@@ -1075,80 +1073,58 @@
       return alive[Math.floor(Math.random() * alive.length)].i;
     }
 
-    _isBuildingAlive(sideKey, bldgKey) {
-      const b = this.bases[sideKey]?.buildings.find((x) => x.key === bldgKey);
-      return Boolean(b && !b.destroyed);
-    }
-
-    // =========================================================================
-    // ACTIVE IN-FLIGHT GADGETS: BARREL ROLL FLARES [E], MIRV/DIVE [F], SHIELD [B], REPAIR [R]
-    // =========================================================================
-    _triggerBarrelRollFlares() {
+    _triggerBarrelRoll() {
       const m = this.myMissile;
-      if (!m || !m.active || this.flareCooldown > 0 || this.matchEnded) return;
-      this.flareCooldown = 5.0;
-      m.barrelRollTimer = 1.05;
-      this.energy = Math.min(999, this.energy + 25);
-      this._spawnFlares(m.pos, m.forward);
-      if (this.audio) this.audio.playFlare();
-      // Break all enemy SAM missile locks!
-      for (const sam of this.samMissiles) {
-        if (sam.targetMine) sam.decoyed = true;
-      }
-      this._showCallout('🌀 TONNEAU STUNT + LEURRES !', 'DCA & SAM DÉVIÉS • +25 ⚡', '#FACC15', 1300);
-      if (!this.isSoloAI) this._sendNet({ t: 'FLARE', side: this.mySide, p: [m.pos.x, m.pos.y, m.pos.z] });
-      this._syncArsenalUI();
+      if (!m || !m.active || this.rollCooldown > 0 || this.matchEnded) return;
+      this.rollCooldown = 3.2;
+      m.barrelRollTimer = 0.85;
+      m.surgeTimer = Math.max(m.surgeTimer, 1.0);
+      if (this.audio) this.audio.playRoll();
     }
 
     _triggerSpecialAction() {
       const m = this.myMissile;
       if (!m || !m.active || this.matchEnded) return;
       const enBase = this.bases[this.enemySide];
+      const dist = m.pos.distanceTo(enBase.center);
 
-      // 1) MIRV x4 WARHEAD SPLIT!
       if (m.typeId === 'mirv') {
-        const dist = m.pos.distanceTo(enBase.center);
-        if (dist > 34) {
-          this._showCallout('💣 TROP LOIN POUR SPLIT MIRV', 'Approchez-vous de la base ennemie (< 5 000 km) !', '#FACC15', 1300);
+        if (dist > 235) {
+          this._showCallout('💣 APPROCHEZ-VOUS !', 'Split MIRV à < 235 m de la base ennemie', '#FACC15', 1100);
           return;
         }
         this._executeMirvSplit();
         return;
       }
 
-      // 2) TERMINAL DIVE-BOMB LOCK!
       const alive = enBase.buildings.filter((b) => !b.destroyed);
-      if (!alive.length) return;
-      const dist = m.pos.distanceTo(enBase.center);
-      if (dist > 26) {
-        this._showCallout('🎯 PIQUÉ VERROUILLÉ', 'Approchez-vous à moins de 3 800 km de la base ennemie !', '#38BDF8', 1200);
+      if (!alive.length || dist > 180) {
+        this._showCallout('🎯 PIQUÉ FINAL', 'Approchez-vous à < 180 m de la base ennemie !', '#38BDF8', 1100);
         return;
       }
-      // Lock onto closest standing enemy building!
       alive.sort((a, b) => a.worldPos.distanceTo(m.pos) - b.worldPos.distanceTo(m.pos));
       m.diveLockTarget = alive[0];
-      m.surgeTimer = Math.max(m.surgeTimer, 2.5);
+      m.surgeTimer = Math.max(m.surgeTimer, 2.0);
       if (this.audio) this.audio.playLaunch();
-      this._showCallout(`🎯 PIQUÉ FINAL : ${alive[0].name.toUpperCase()} !`, 'VITESSE SUPERSONIQUE VERROUILLÉE', '#CCFF00', 1400);
+      this._showCallout(`🎯 PIQUÉ : ${alive[0].name.toUpperCase()} !`, 'VERROUILLAGE FINAL', '#CCFF00', 1100);
     }
 
     _executeMirvSplit() {
       const m = this.myMissile;
       if (!m || !m.active) return;
       m.active = false;
-      m.respawnTimer = 2.6;
+      m.respawnTimer = 2.3;
       this.myMissileMesh.visible = false;
 
       const enBase = this.bases[this.enemySide];
-      const aliveIndices = enBase.buildings.map((b, idx) => ({ b, idx })).filter((x) => !x.b.destroyed);
-      const count = Math.min(4, Math.max(1, aliveIndices.length));
+      const alive = enBase.buildings.map((b, idx) => ({ b, idx })).filter((x) => !x.b.destroyed);
+      const count = Math.min(4, Math.max(1, alive.length));
 
       for (let i = 0; i < count; i++) {
-        const pick = aliveIndices[i % aliveIndices.length];
-        const mesh = this._createSculptedMissile('#FACC15');
+        const pick = alive[i % alive.length];
+        const mesh = this._createSculptedMissile(0xfef3c7, 0xf59e0b);
         mesh.scale.setScalar(0.62);
-        const spread = new THREE.Vector3((Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.4);
-        const startPos = m.pos.clone().add(spread);
+        const startPos = m.pos.clone().add(new THREE.Vector3((i - 1.5) * 3.5, 2, 0));
         mesh.position.copy(startPos);
         this.scene.add(mesh);
         this.mirvWarheads.push({
@@ -1156,69 +1132,28 @@
           targetSide: this.enemySide,
           bldgIdx: pick.idx,
           pos: startPos,
-          vel: m.forward.clone().multiplyScalar(22).addScaledVector(spread, 3),
+          vel: m.forward.clone().multiplyScalar(86),
           mesh,
           life: 4.5
         });
       }
       if (this.audio) this.audio.playSplit();
-      this.impactCam = { center: enBase.center.clone(), timer: 2.5, angle: Math.random() * 6.28 };
-      this._showCallout(`💣 SPLIT MIRV ×${count} OGIVES !`, 'PLUIE DE FEU SUR LA BASE ENNEMIE !', '#FACC15', 2200);
-      if (!this.isSoloAI) this._sendNet({ t: 'MIRV', side: this.mySide, p: [m.pos.x, m.pos.y, m.pos.z] });
+      this.impactCam = { center: enBase.center.clone(), timer: 2.2, angle: Math.random() * 6.28 };
+      this._showCallout(`💣 SPLIT MIRV ×${count} OGIVES !`, 'PLUIE SUR LA BASE ENNEMIE !', '#FACC15', 1800);
     }
 
     _activateMyShield() {
       if (this.matchEnded || this.shieldCooldown > 0 || this.energy < 180) return;
       this.energy -= 180;
-      this.shieldCooldown = 22.0;
+      this.shieldCooldown = 20.0;
       this.bases[this.mySide].shieldTimer = 6.5;
       this.bases[this.mySide].shieldDome.visible = true;
       if (this.audio) this.audio.playShield();
-      this._showCallout('🛡️ BOUCLIER DÔME ACTIVÉ !', 'Base protégée (-75% dégâts) pendant 6.5s', '#00F5D4', 1700);
+      this._showCallout('🛡️ BOUCLIER ACTIVÉ !', 'Base protégée (-75% dégâts) 6.5s', '#00F5D4', 1400);
       if (!this.isSoloAI) this._sendNet({ t: 'SHIELD', side: this.mySide });
       this._syncArsenalUI();
     }
 
-    _activateMyRepair() {
-      if (this.matchEnded || this.repairCooldown > 0 || this.energy < 160) return;
-      const myBldgs = this.bases[this.mySide].buildings;
-      const damaged = myBldgs.filter((b) => !b.destroyed && b.hp < b.maxHp);
-      if (!damaged.length) {
-        this._showCallout('🔧 BASE INTACTE', 'Aucun bâtiment endommagé à réparer.', '#94A3B8', 1100);
-        return;
-      }
-      this.energy -= 160;
-      this.repairCooldown = 20.0;
-      for (const b of damaged) {
-        b.hp = Math.min(b.maxHp, b.hp + 55);
-      }
-      if (this.audio) this.audio.playRepair();
-      this._showCallout('🔧 RÉPARATION ORBITALE !', '+55 HP sur vos bâtiments endommagés', '#34D399', 1600);
-      if (!this.isSoloAI) {
-        this._sendNet({ t: 'REPAIR', side: this.mySide, hps: myBldgs.map((b) => b.hp) });
-      }
-      this._updateBuildingsHUD();
-      this._syncArsenalUI();
-    }
-
-    _spawnFlares(pos, fwd) {
-      for (let i = 0; i < 12; i++) {
-        const mesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.18, 6, 6),
-          new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfacc15 : 0xffffff })
-        );
-        mesh.position.copy(pos);
-        const vel = fwd.clone().multiplyScalar(-6).add(
-          new THREE.Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9)
-        );
-        this.scene.add(mesh);
-        this.flares.push({ mesh, vel, life: 1.1 + Math.random() * 0.4 });
-      }
-    }
-
-    // =========================================================================
-    // INPUT & CONTROLS
-    // =========================================================================
     _handleKey(e, down) {
       if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
       const k = e.key.toLowerCase();
@@ -1226,15 +1161,14 @@
       this.keys[k] = down;
       if (down) {
         if (k === 'c') this._toggleCamera();
-        else if (k === 'e') this._triggerBarrelRollFlares();
+        else if (k === 'e') this._triggerBarrelRoll();
         else if (k === 'f') this._triggerSpecialAction();
         else if (k === 'b') this._activateMyShield();
-        else if (k === 'r') this._activateMyRepair();
         else if (k === '1') this._selectMissileType('cruise');
         else if (k === '2') this._selectMissileType('hyper');
         else if (k === '3') this._selectMissileType('mirv');
         else if (k === '4') this._selectMissileType('nuke');
-        else if (k === 'x' || k === 'backspace') this._selfDestructMyMissile('Relance tactique');
+        else if (k === 'x' || k === 'backspace') this._selfDestructMyMissile('Relance');
       }
     }
 
@@ -1250,7 +1184,7 @@
       this.camMode = this.camMode === 'chase' ? 'nose' : 'chase';
       const btn = this.container.querySelector('#msl-btn-cam');
       const tv = this.container.querySelector('#msl-tv-overlay');
-      if (btn) btn.textContent = this.camMode === 'chase' ? '📷 GTA [C]' : '🎯 TV-Missile [C]';
+      if (btn) btn.textContent = this.camMode === 'chase' ? '📷 GTA [C]' : '🎯 Nez [C]';
       if (tv) tv.classList.toggle('hidden', this.camMode !== 'nose');
     }
 
@@ -1261,30 +1195,40 @@
       this.renderer.setSize(window.innerWidth, window.innerHeight);
     }
 
-    // =========================================================================
-    // MAIN 60FPS PHYSICS, WORLD HAZARDS & COMBAT LOOP
-    // =========================================================================
-    _tick(dt, now) {
-      // Passive Energy generation (doubled while Reactor is standing!)
-      if (!this.matchEnded) {
-        const myIncome = this._isBuildingAlive(this.mySide, 'reactor') ? 16 : 8;
-        this.energy = Math.min(999, this.energy + myIncome * dt);
-        if (this.isSoloAI) {
-          const enIncome = this._isBuildingAlive(this.enemySide, 'reactor') ? 14 : 7;
-          this.enemyEnergy = Math.min(999, this.enemyEnergy + enIncome * dt);
+    _checkSolidObstacleHit(pos) {
+      const r = 1.45;
+      for (const box of this.solidBoxes) {
+        if (
+          pos.x + r > box.minX && pos.x - r < box.maxX &&
+          pos.y + r > box.minY && pos.y - r < box.maxY &&
+          pos.z + r > box.minZ && pos.z - r < box.maxZ
+        ) {
+          return box.label;
         }
       }
-
-      if (this.flareCooldown > 0) this.flareCooldown = Math.max(0, this.flareCooldown - dt);
-      if (this.shieldCooldown > 0) this.shieldCooldown = Math.max(0, this.shieldCooldown - dt);
-      if (this.repairCooldown > 0) this.repairCooldown = Math.max(0, this.repairCooldown - dt);
-      if (this.empScrambleTimer > 0) this.empScrambleTimer = Math.max(0, this.empScrambleTimer - dt);
-      if (this.stuntComboTimer > 0) {
-        this.stuntComboTimer = Math.max(0, this.stuntComboTimer - dt);
-        if (this.stuntComboTimer <= 0) this.stuntCombo = 0;
+      for (const sb of this.spinBlades) {
+        if (Math.abs(pos.z - sb.cz) < 3.0) {
+          const dx = pos.x - sb.cx, dy = pos.y - sb.cy;
+          if (Math.hypot(dx, dy) < sb.halfLen + 1.2) {
+            const c = Math.cos(-sb.angle), s = Math.sin(-sb.angle);
+            const lx = dx * c - dy * s, ly = dx * s + dy * c;
+            if ((Math.abs(lx) < sb.halfLen && Math.abs(ly) < 2.8) || (Math.abs(ly) < sb.halfLen && Math.abs(lx) < 2.8)) {
+              return 'Pale d\'éolienne';
+            }
+          }
+        }
       }
+      return null;
+    }
 
-      // Update Base Shields & spinning turrets/dishes
+    _tick(dt, now) {
+      if (!this.matchEnded) {
+        this.energy = Math.min(999, this.energy + 18 * dt);
+        if (this.isSoloAI) this.enemyEnergy = Math.min(999, this.enemyEnergy + 14 * dt);
+      }
+      if (this.rollCooldown > 0) this.rollCooldown = Math.max(0, this.rollCooldown - dt);
+      if (this.shieldCooldown > 0) this.shieldCooldown = Math.max(0, this.shieldCooldown - dt);
+
       for (const side of ['a', 'b']) {
         const base = this.bases[side];
         if (base.shieldTimer > 0) {
@@ -1293,26 +1237,17 @@
           base.shieldDome.visible = base.shieldTimer > 0;
         }
         for (const b of base.buildings) {
-          if (!b.destroyed && b.group.userData.spinPart) b.group.userData.spinPart.rotation.y += dt * 1.9;
+          if (!b.destroyed && b.group.userData.spinPart) b.group.userData.spinPart.rotation.y += dt * 1.6;
         }
       }
 
-      // Spin stunt rings, supply crates & EMP storms
+      for (const sb of this.spinBlades) {
+        sb.angle += sb.speed * dt;
+        sb.group.rotation.z = sb.angle;
+      }
       for (const r of this.stuntRings) {
         r.mesh.rotation.z += dt * 1.5;
         if (r.cooldown > 0) r.cooldown = Math.max(0, r.cooldown - dt);
-      }
-      for (const c of this.supplyCrates) {
-        c.mesh.rotation.y += dt * 2.1;
-        c.mesh.rotation.x += dt * 1.1;
-        if (c.respawn > 0) {
-          c.respawn = Math.max(0, c.respawn - dt);
-          c.mesh.visible = c.respawn <= 0;
-        }
-      }
-      for (const st of this.empStorms) {
-        st.mesh.rotation.y += dt * 0.9;
-        st.mesh.rotation.z -= dt * 0.6;
       }
 
       if (!this.matchEnded) {
@@ -1320,15 +1255,12 @@
         if (this.isSoloAI) this._tickEnemyAIMissile(dt);
         else this._tickRemoteEnemyMissile(dt);
         this._tickMirvWarheads(dt);
-        this._tickDefenses(dt);
         this._checkMidAirInterception();
       }
 
-      this._tickFlares(dt);
-      this._tickExplosions(dt);
+      this._tickParticlesAndExplosions(dt);
       this._updateCamera(dt);
       this._updateHUD();
-      this._renderMinimap();
     }
 
     _tickMyMissile(dt, now) {
@@ -1355,139 +1287,83 @@
       if (this.keys['s'] || this.keys['arrowdown']) pitchIn += 1;
       if (this.mouseDragging && Math.abs(this.mouseSteerY) > 0.08) pitchIn += this.mouseSteerY;
 
-      // Cancel dive lock if player actively steers away
-      if (m.diveLockTarget && (Math.abs(steer) > 0.2 || Math.abs(pitchIn) > 0.2)) {
-        m.diveLockTarget = null;
-      }
+      if (m.diveLockTarget && (Math.abs(steer) > 0.2 || Math.abs(pitchIn) > 0.2)) m.diveLockTarget = null;
 
       const wantsBoost = Boolean(this.keys[' '] || this.keys['shift']);
       const boosting = wantsBoost && m.boostFuel > 2;
       if (boosting) m.boostFuel = Math.max(0, m.boostFuel - 34 * dt);
-      else m.boostFuel = Math.min(100, m.boostFuel + 16 * dt);
+      else m.boostFuel = Math.min(100, m.boostFuel + 18 * dt);
       if (m.surgeTimer > 0) m.surgeTimer = Math.max(0, m.surgeTimer - dt);
       if (m.barrelRollTimer > 0) m.barrelRollTimer = Math.max(0, m.barrelRollTimer - dt);
 
-      const empSlow = this.empScrambleTimer > 0 ? 0.72 : 1.0;
-      const targetSpeed = (boosting ? spec.boostSpeed : spec.baseSpeed) * (m.surgeTimer > 0 ? 1.38 : 1.0) * empSlow;
+      const targetSpeed = (boosting ? spec.boostSpeed : spec.baseSpeed) * (m.surgeTimer > 0 ? 1.35 : 1.0);
       m.speed += (targetSpeed - m.speed) * Math.min(1, dt * 6);
-      m.fuelSec = Math.max(0, m.fuelSec - dt);
 
-      const surfUp = m.pos.clone().normalize();
       if (m.diveLockTarget && !m.diveLockTarget.destroyed) {
         const toB = m.diveLockTarget.worldPos.clone().sub(m.pos).normalize();
-        m.forward.lerp(toB, Math.min(1, dt * 4.5)).normalize();
+        m.forward.lerp(toB, Math.min(1, dt * 5.0)).normalize();
       } else {
-        m.up.lerp(surfUp, Math.min(1, dt * 5.0)).normalize();
-        const turnAngle = steer * spec.turnRate * dt;
-        if (Math.abs(turnAngle) > 0.0001) m.forward.applyAxisAngle(surfUp, turnAngle).normalize();
-
-        const rightNow = new THREE.Vector3().crossVectors(m.forward, surfUp).normalize();
-        const curClimb = m.forward.dot(surfUp);
-        const pitchDelta = pitchIn * spec.pitchRate * dt;
-        if (Math.abs(pitchDelta) > 0.0001) {
-          const nextFwd = m.forward.clone().applyAxisAngle(rightNow, pitchDelta).normalize();
-          const nextClimb = nextFwd.dot(surfUp);
-          if (nextClimb > -0.86 && nextClimb < 0.72) m.forward.copy(nextFwd);
-        } else {
-          const alt = m.pos.length() - PLANET_R;
-          const desiredClimb = alt > 9.5 ? -0.18 : alt < 1.1 ? 0.04 : 0;
-          m.forward.addScaledVector(surfUp, (desiredClimb - curClimb) * Math.min(1, dt * 1.35)).normalize();
-        }
+        m.yaw += steer * spec.turnRate * dt;
+        m.pitch = Math.max(-1.05, Math.min(0.85, m.pitch + pitchIn * spec.pitchRate * dt));
+        if (Math.abs(pitchIn) < 0.05) m.pitch *= Math.max(0, 1 - dt * 1.4);
+        const cp = Math.cos(m.pitch);
+        m.forward.set(Math.sin(m.yaw) * cp, Math.sin(m.pitch), Math.cos(m.yaw) * cp).normalize();
       }
 
       m.pos.addScaledVector(m.forward, m.speed * dt);
-      if (m.pos.length() > PLANET_R + 12.8) m.pos.setLength(PLANET_R + 12.8);
+      if (m.pos.y > MAX_ALT) { m.pos.y = MAX_ALT; if (m.pitch > 0) m.pitch *= 0.4; }
+      if (Math.abs(m.pos.x) > ARENA_HALF_X + 18) m.pos.x = Math.sign(m.pos.x) * (ARENA_HALF_X + 18);
+      if (Math.abs(m.pos.z) > ARENA_HALF_Z + 85) { this._selfDestructMyMissile('Hors zone !'); return; }
 
-      // Low-Altitude GTA Stunt Skimming Bonus ("RAS-MOTTES")!
-      const altUnits = m.pos.length() - PLANET_R;
-      const isSkimming = altUnits > 0.42 && altUnits < 1.35 && m.pos.distanceTo(this.bases[this.mySide].center) > 7;
-      const skimEl = this.container.querySelector('#msl-skim-pill');
-      if (skimEl) skimEl.classList.toggle('hidden', !isSkimming);
-      if (isSkimming) {
-        this.energy = Math.min(999, this.energy + 28 * dt);
-        m.boostFuel = Math.min(100, m.boostFuel + 12 * dt);
-      }
+      const targetBank = -steer * 0.92;
+      m.bank += (targetBank - m.bank) * Math.min(1, dt * 9);
+      const rollSpin = m.barrelRollTimer > 0 ? (1 - m.barrelRollTimer / 0.85) * Math.PI * 2 : 0;
 
-      // Visual stunt bank + 360° Barrel Roll spin!
-      const targetBank = -steer * 0.9;
-      m.bank += (targetBank - m.bank) * Math.min(1, dt * 8);
-      const rollSpin = m.barrelRollTimer > 0 ? (1 - m.barrelRollTimer / 1.05) * Math.PI * 2 : 0;
-
-      const visUp = m.pos.clone().normalize();
-      const visRight = new THREE.Vector3().crossVectors(m.forward, visUp).normalize();
-      const orthoUp = new THREE.Vector3().crossVectors(visRight, m.forward).normalize();
       this.myMissileMesh.position.copy(m.pos);
-      this.myMissileMesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(visRight, orthoUp, m.forward));
+      this.myMissileMesh.lookAt(m.pos.clone().add(m.forward));
       this.myMissileMesh.rotateZ(m.bank + rollSpin);
 
-      const flame = this.myMissileMesh.userData.flame;
-      if (flame) {
-        const sc = boosting || m.surgeTimer > 0 ? 1.65 + Math.random() * 0.45 : 0.85 + Math.random() * 0.2;
-        flame.scale.set(1, sc, 1);
-        flame.material.color.setHex(m.surgeTimer > 0 ? 0xfacc15 : boosting ? 0x38bdf8 : 0xccff00);
+      // Iconic billowing voxel orange fire-cube exhaust trail!
+      this._fireSpawnAccum += dt;
+      const fireStep = boosting ? 0.016 : 0.028;
+      if (this._fireSpawnAccum >= fireStep) {
+        this._fireSpawnAccum = 0;
+        this._spawnFireCube(m.pos, m.forward, spec.scale, boosting || m.surgeTimer > 0);
       }
 
-      this._pushTrail(this.trailPoints, this.myTrailLine, m.pos);
-      if (this.audio) this.audio.updateEngine((m.speed - 11) / 22, boosting || m.surgeTimer > 0, true);
+      if (this.audio) this.audio.updateEngine((m.speed - 40) / 85, boosting || m.surgeTimer > 0, true);
 
-      // 1) Stunt Boost Rings!
       for (const ring of this.stuntRings) {
         if (ring.cooldown <= 0 && m.pos.distanceTo(ring.pos) < ring.radius) {
-          ring.cooldown = 4.5;
-          this.stuntCombo = Math.min(5, this.stuntCombo + 1);
-          this.stuntComboTimer = 9.0;
-          const eGain = 55 + this.stuntCombo * 15;
-          this.energy = Math.min(999, this.energy + eGain);
+          ring.cooldown = 4.0;
           m.boostFuel = 100;
-          m.fuelSec = Math.min(spec.fuelSec + 6, m.fuelSec + 6);
-          m.surgeTimer = 3.2;
+          m.surgeTimer = 2.6;
+          this.energy = Math.min(999, this.energy + 70);
           this.myRingsHit += 1;
-          if (this.audio) this.audio.playRingBoost(this.stuntCombo);
-          this._showCallout(`⚡ ANNEAU STUNT ×${this.stuntCombo} !`, `+${eGain} ⚡ • +100% TURBO • VITESSE ×1.4`, '#FACC15', 1450);
+          if (this.audio) this.audio.playRingBoost();
+          this._showCallout('⚡ ANNEAU STUNT !', '+70 ⚡ • TURBO MAX', '#FACC15', 1100);
         }
       }
 
-      // 2) Orbital Supply Crates (+140 Energy!)
-      for (const crate of this.supplyCrates) {
-        if (crate.respawn <= 0 && m.pos.distanceTo(crate.pos) < 2.5) {
-          crate.respawn = 16.0;
-          crate.mesh.visible = false;
-          this.energy = Math.min(999, this.energy + 140);
-          m.hp = m.maxHp;
-          this.myCratesHit += 1;
-          if (this.audio) this.audio.playRingBoost(3);
-          this._showCallout('📦 CAISSE ORBITALE !', '+140 ⚡ ÉNERGIE • BLINDAGE 100%', '#CCFF00', 1600);
-        }
-      }
-
-      // 3) EMP Storms!
-      if (m.barrelRollTimer <= 0) {
-        for (const st of this.empStorms) {
-          if (m.pos.distanceTo(st.pos) < st.radius) {
-            this.empScrambleTimer = 2.4;
-            this.shakeTime = 0.25;
-            this.shakeMag = 0.35;
-          }
-        }
-      }
-      const empEl = this.container.querySelector('#msl-emp-glitch');
-      if (empEl) empEl.classList.toggle('hidden', this.empScrambleTimer <= 0);
-
-      // 4) Network sync (1v1 P2P)
-      if (!this.isSoloAI && now - this.lastNetSendMs > 55) {
+      if (!this.isSoloAI && now - this.lastNetSendMs > 50) {
         this.lastNetSendMs = now;
         this._sendNet({
           t: 'MPOS',
           side: this.mySide,
           mt: m.typeId,
-          p: [Number(m.pos.x.toFixed(2)), Number(m.pos.y.toFixed(2)), Number(m.pos.z.toFixed(2))],
+          p: [Number(m.pos.x.toFixed(1)), Number(m.pos.y.toFixed(1)), Number(m.pos.z.toFixed(1))],
           f: [Number(m.forward.x.toFixed(3)), Number(m.forward.y.toFixed(3)), Number(m.forward.z.toFixed(3))]
         });
       }
 
-      // 5) Check Enemy Base Impact (Buildings or Shield Dome!)
+      const hitObs = this._checkSolidObstacleHit(m.pos);
+      if (hitObs) {
+        this._crashOnObstacle(m.pos.clone(), hitObs);
+        return;
+      }
+
       const enBase = this.bases[this.enemySide];
-      if (enBase.shieldTimer > 0 && m.pos.distanceTo(enBase.center) <= 5.7) {
+      if (enBase.shieldTimer > 0 && m.pos.distanceTo(enBase.center) <= 43) {
         this._detonateMyMissile(m.pos.clone(), -1, true);
         return;
       }
@@ -1499,12 +1375,23 @@
         }
       }
 
-      // 6) Surface crash or fuel out
-      if (m.pos.length() <= PLANET_R + 0.35) {
-        this._detonateMyMissile(m.pos.clone().setLength(PLANET_R + 0.35), -1, false);
-        return;
+      if (m.pos.y <= 1.2) {
+        this._detonateMyMissile(new THREE.Vector3(m.pos.x, 1.2, m.pos.z), -1, false);
       }
-      if (m.fuelSec <= 0) this._selfDestructMyMissile('Carburant épuisé !');
+    }
+
+    _crashOnObstacle(pos, obstacleName) {
+      const m = this.myMissile;
+      if (!m || !m.active) return;
+      m.active = false;
+      m.respawnTimer = 1.4;
+      this.myMissileMesh.visible = false;
+      this._spawnExplosion(pos, 11, 0xf97316, false);
+      this._spawnVoxelDebris(pos, 16, false);
+      if (this.audio) this.audio.playExplosion(0.85);
+      this.shakeTime = 0.42; this.shakeMag = 1.8;
+      this.impactCam = { center: pos.clone(), timer: 1.3, angle: Math.random() * 6.28 };
+      this._showCallout(`💥 CRASH : ${obstacleName.toUpperCase()} !`, 'Relance rapide…', '#FF4655', 1300);
     }
 
     _detonateMyMissile(impactPos, directBldgIdx, hitShield = false) {
@@ -1512,8 +1399,7 @@
       if (!m || !m.active) return;
       const spec = m.spec;
       m.active = false;
-      const hangarAlive = this._isBuildingAlive(this.mySide, 'hangar');
-      m.respawnTimer = hangarAlive ? 1.9 : 3.8;
+      m.respawnTimer = 1.75;
       this.myMissileMesh.visible = false;
 
       const enBase = this.bases[this.enemySide];
@@ -1526,8 +1412,8 @@
         if (b.destroyed) continue;
         const dist = impactPos.distanceTo(b.worldPos);
         if (i === directBldgIdx || dist <= spec.splashR) {
-          const rawDmg = i === directBldgIdx ? spec.directDmg : Math.round(spec.splashDmg * Math.max(0.28, 1 - dist / (spec.splashR + 0.3)));
-          const dmg = Math.max(10, Math.round(rawDmg * shieldMult));
+          const rawDmg = i === directBldgIdx ? spec.directDmg : Math.round(spec.splashDmg * Math.max(0.28, 1 - dist / (spec.splashR + 2)));
+          const dmg = Math.max(12, Math.round(rawDmg * shieldMult));
           b.hp = Math.max(0, b.hp - dmg);
           damaged.push({ idx: i, hp: b.hp });
           if (b.hp <= 0) {
@@ -1540,16 +1426,16 @@
       const hitBase = damaged.length > 0;
       if (hitBase) {
         this.myHits += 1;
-        this.energy = Math.min(999, this.energy + 85 + destroyedNow.length * 100);
+        this.energy = Math.min(999, this.energy + 80 + destroyedNow.length * 90);
       }
 
       const isNuke = spec.id === 'nuke';
-      const expR = isNuke ? 7.8 : hitBase ? 4.5 : 2.3;
-      this._spawnExplosion(impactPos, expR, isNuke ? 0xfacc15 : hitShield ? 0x00f5d4 : hitBase ? 0xff6b2b : 0x38bdf8, isNuke);
-      if (this.audio) this.audio.playExplosion(isNuke ? 1.8 : hitBase ? 1.1 : 0.65);
-      this.shakeTime = isNuke ? 1.0 : hitBase ? 0.65 : 0.3;
-      this.shakeMag = isNuke ? 1.3 : hitBase ? 0.85 : 0.35;
-      this.impactCam = { center: impactPos.clone(), timer: isNuke ? 2.4 : 1.85, angle: Math.random() * 6.28 };
+      this._spawnExplosion(impactPos, isNuke ? 34 : hitBase ? 19 : 11, isNuke ? 0xfacc15 : hitShield ? 0x00f5d4 : 0xf97316, isNuke);
+      this._spawnVoxelDebris(impactPos, isNuke ? 34 : hitBase ? 24 : 12, isNuke || hitBase);
+      if (this.audio) this.audio.playExplosion(isNuke ? 1.8 : hitBase ? 1.15 : 0.7);
+      this.shakeTime = isNuke ? 0.9 : 0.55;
+      this.shakeMag = isNuke ? 3.2 : 1.9;
+      this.impactCam = { center: impactPos.clone(), timer: isNuke ? 2.2 : 1.65, angle: Math.random() * 6.28 };
 
       if (!this.isSoloAI) {
         this._sendNet({
@@ -1564,19 +1450,13 @@
       }
 
       if (hitShield && destroyedNow.length === 0) {
-        this._showCallout('🛡️ IMPACT ABSORBÉ PAR LE BOUCLIER !', 'Dégâts réduits de 75% par le dôme ennemi !', '#00F5D4', 1900);
+        this._showCallout('🛡️ BLOQUÉ PAR LE BOUCLIER !', 'Dégâts réduits de 75%', '#00F5D4', 1500);
       } else if (destroyedNow.length > 0) {
-        this._showCallout(
-          `${isNuke ? '☢️' : '💥'} ${destroyedNow.join(' & ').toUpperCase()} DÉTRUIT !`,
-          `+${85 + destroyedNow.length * 100} ⚡ ÉNERGIE`,
-          isNuke ? '#FACC15' : '#CCFF00',
-          2200
-        );
+        this._showCallout(`${isNuke ? '☢️' : '💥'} ${destroyedNow.join(' & ').toUpperCase()} DÉTRUIT !`, `+${80 + destroyedNow.length * 90} ⚡`, '#CCFF00', 1800);
       } else if (hitBase) {
-        this._showCallout('🔥 BASE ENNEMIE TOUCHÉE !', '+85 ⚡ ÉNERGIE — Continuez l\'assaut !', '#FFB800', 1700);
+        this._showCallout('🔥 BASE ENNEMIE TOUCHÉE !', '+80 ⚡ ÉNERGIE', '#FFB800', 1350);
       } else {
-        const kmOff = Math.round((impactPos.distanceTo(enBase.center) / PLANET_R) * 6371);
-        this._showCallout('💦 IMPACT MANQUÉ', `${kmOff.toLocaleString('fr-FR')} km de la base ennemie`, '#94A3B8', 1500);
+        this._showCallout('💥 IMPACT AU SOL', 'Visez les cibles rouges !', '#E2E8F0', 1150);
       }
 
       this._updateBuildingsHUD();
@@ -1591,24 +1471,26 @@
         const base = this.bases[wh.targetSide];
         const b = base?.buildings[wh.bldgIdx];
         const tgtPos = b && !b.destroyed ? b.worldPos : base.center;
-        const desired = tgtPos.clone().sub(wh.pos).normalize().multiplyScalar(25);
+        const desired = tgtPos.clone().sub(wh.pos).normalize().multiplyScalar(92);
         wh.vel.lerp(desired, Math.min(1, dt * 6));
         wh.pos.addScaledVector(wh.vel, dt);
         wh.mesh.position.copy(wh.pos);
         wh.mesh.lookAt(wh.pos.clone().add(wh.vel));
+        if (Math.random() < 0.45) this._spawnFireCube(wh.pos, wh.vel.clone().normalize(), 0.55, false);
 
-        if (wh.life <= 0 || wh.pos.distanceTo(tgtPos) <= 1.7 || wh.pos.length() <= PLANET_R + 0.35) {
+        if (wh.life <= 0 || wh.pos.distanceTo(tgtPos) <= 8.5 || wh.pos.y <= 1.2) {
           this.scene.remove(wh.mesh);
           this.mirvWarheads.splice(i, 1);
-          this._spawnExplosion(wh.pos.clone(), 3.2, 0xfacc15, false);
-          if (this.audio) this.audio.playExplosion(0.9);
+          this._spawnExplosion(wh.pos.clone(), 15, 0xfacc15, false);
+          this._spawnVoxelDebris(wh.pos.clone(), 16, true);
+          if (this.audio) this.audio.playExplosion(0.95);
           if (wh.ownerMine && b && !b.destroyed) {
             const mult = base.shieldTimer > 0 ? 0.25 : 1.0;
             b.hp = Math.max(0, b.hp - Math.round(125 * mult));
             const damaged = [{ idx: wh.bldgIdx, hp: b.hp }];
             if (b.hp <= 0) {
               this._markBuildingDestroyed(wh.targetSide, wh.bldgIdx);
-              this.energy = Math.min(999, this.energy + 95);
+              this.energy = Math.min(999, this.energy + 90);
             }
             if (!this.isSoloAI) {
               this._sendNet({ t: 'IMP', side: this.mySide, p: [wh.pos.x, wh.pos.y, wh.pos.z], big: true, targetSide: wh.targetSide, damaged });
@@ -1624,16 +1506,13 @@
       const m = this.myMissile;
       if (!m || !m.active || this.matchEnded) return;
       m.active = false;
-      m.respawnTimer = 1.25;
+      m.respawnTimer = 1.0;
       this.myMissileMesh.visible = false;
-      this._spawnExplosion(m.pos.clone(), 1.8, 0x38bdf8, false);
+      this._spawnExplosion(m.pos.clone(), 9, 0xf97316, false);
       if (this.audio) this.audio.playExplosion(0.5);
-      this._showCallout('🔄 RELANCE MISSILE', reason || 'Nouveau lancement…', '#7DD3FC', 1200);
+      this._showCallout('🔄 RELANCE', reason || 'Nouveau missile…', '#7DD3FC', 1000);
     }
 
-    // =========================================================================
-    // SMART AI COMMANDER & STRATEGIC BASE DEFENSES (FLAK + HOMING SAM!)
-    // =========================================================================
     _tickEnemyAIMissile(dt) {
       const em = this.enemyMissile;
       if (!em) return;
@@ -1643,73 +1522,61 @@
         return;
       }
 
-      // Smart AI pops Shield if our missile dives close and AI has energy!
       const enBase = this.bases[this.enemySide];
-      if (this.myMissile?.active && enBase.shieldTimer <= 0 && this.enemyEnergy >= 210 && this.myMissile.pos.distanceTo(enBase.center) < 11) {
+      if (this.myMissile?.active && enBase.shieldTimer <= 0 && this.enemyEnergy >= 200 && this.myMissile.pos.distanceTo(enBase.center) < 62) {
         this.enemyEnergy -= 180;
         enBase.shieldTimer = 5.5;
         enBase.shieldDome.visible = true;
-        this._showCallout('🛡️ BOUCLIER ENNEMI ACTIVÉ !', 'Attendez ou percez le dôme !', '#FF4655', 1400);
+        this._showCallout('🛡️ BOUCLIER ENNEMI !', 'Dôme activé sur la base adverse', '#FF4655', 1300);
       }
 
       const myBase = this.bases[this.mySide];
       const tgtBldg = myBase.buildings[em.targetBldgIdx] || myBase.buildings[0];
       const tgtPos = tgtBldg.destroyed ? myBase.center : tgtBldg.worldPos;
       const distToBase = em.pos.distanceTo(myBase.center);
-      const surfUp = em.pos.clone().normalize();
-      const desiredAlt = distToBase < 12 ? 0.5 : 4.6 + Math.sin(em.wobblePhase) * 1.1;
-      em.wobblePhase += dt * 1.8;
 
-      const aimPoint = distToBase < 10 ? tgtPos.clone() : tgtPos.clone().normalize().multiplyScalar(PLANET_R + desiredAlt);
-      const toAim = aimPoint.sub(em.pos);
-      if (distToBase >= 10) {
-        const altErr = desiredAlt - (em.pos.length() - PLANET_R);
-        toAim.sub(surfUp.clone().multiplyScalar(toAim.dot(surfUp))).normalize();
-        toAim.addScaledVector(surfUp, Math.max(-0.45, Math.min(0.45, altErr * 0.25))).normalize();
-      } else {
-        toAim.normalize();
+      const aimPt = distToBase < 95 ? tgtPos.clone() : new THREE.Vector3(em.laneX, em.laneY, tgtPos.z);
+      const toAim = aimPt.sub(em.pos).normalize();
+      em.forward.lerp(toAim, Math.min(1, dt * 2.6)).normalize();
+      em.pos.addScaledVector(em.forward, em.speed * dt);
+      if (em.pos.y < 6 && distToBase > 45) em.pos.y = 6;
+
+      this.enemyMissileMesh.position.copy(em.pos);
+      this.enemyMissileMesh.lookAt(em.pos.clone().add(em.forward));
+      this._enFireAccum += dt;
+      if (this._enFireAccum >= 0.04) {
+        this._enFireAccum = 0;
+        this._spawnFireCube(em.pos, em.forward, 0.9, false);
       }
 
-      em.forward.lerp(toAim, Math.min(1, dt * 2.2)).normalize();
-      em.pos.addScaledVector(em.forward, em.speed * dt);
-      if (em.pos.length() < PLANET_R + 0.35 && distToBase > 6) em.pos.setLength(PLANET_R + 1.0);
-
-      const visUp = em.pos.clone().normalize();
-      const visRight = new THREE.Vector3().crossVectors(em.forward, visUp).normalize();
-      const orthoUp = new THREE.Vector3().crossVectors(visRight, em.forward).normalize();
-      this.enemyMissileMesh.position.copy(em.pos);
-      this.enemyMissileMesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(visRight, orthoUp, em.forward));
-      this._pushTrail(this.enemyTrailPoints, this.enemyTrailLine, em.pos);
-
-      const radarAlive = this._isBuildingAlive(this.mySide, 'radar');
       const warnEl = this.container.querySelector('#msl-warning');
-      if (warnEl) warnEl.classList.toggle('hidden', distToBase > (radarAlive ? 22 : 10));
+      if (warnEl) warnEl.classList.toggle('hidden', distToBase > 140);
 
-      if (em.pos.distanceTo(tgtPos) <= 1.8 || (distToBase < 5.2 && em.pos.length() <= PLANET_R + 0.6)) {
+      if (em.pos.distanceTo(tgtPos) <= 9.5 || (distToBase < 38 && em.pos.y <= 3)) {
         em.active = false;
-        const enHangarAlive = this._isBuildingAlive(this.enemySide, 'hangar');
-        em.respawnTimer = enHangarAlive ? 4.4 : 6.8;
+        em.respawnTimer = 4.0;
         this.enemyMissileMesh.visible = false;
         if (warnEl) warnEl.classList.add('hidden');
 
         const shielded = myBase.shieldTimer > 0;
         const mult = shielded ? 0.25 : 1.0;
         let hitName = null;
-        if (!tgtBldg.destroyed && Math.random() < 0.82) {
-          const rawD = em.typeId === 'nuke' ? 160 : em.typeId === 'hyper' ? 130 : 105;
+        if (!tgtBldg.destroyed && Math.random() < 0.78) {
+          const rawD = em.typeId === 'nuke' ? 160 : 105;
           tgtBldg.hp = Math.max(0, tgtBldg.hp - Math.round(rawD * mult));
           if (tgtBldg.hp <= 0) {
             this._markBuildingDestroyed(this.mySide, em.targetBldgIdx);
             hitName = tgtBldg.name;
           }
         }
-        this._spawnExplosion(em.pos.clone(), em.typeId === 'nuke' ? 6.0 : 3.8, shielded ? 0x00f5d4 : 0xff4655, em.typeId === 'nuke');
+        this._spawnExplosion(em.pos.clone(), em.typeId === 'nuke' ? 28 : 17, shielded ? 0x00f5d4 : 0xf97316, em.typeId === 'nuke');
+        this._spawnVoxelDebris(em.pos.clone(), 18, true);
         if (shielded) {
           if (this.audio) this.audio.playShield();
-          this._showCallout('🛡️ FRAPPE ENNEMIE BLOQUÉE !', 'Votre Bouclier Dôme a sauvé la base !', '#00F5D4', 1900);
+          this._showCallout('🛡️ FRAPPE BLOQUÉE !', 'Ton Bouclier Dôme a tenu !', '#00F5D4', 1600);
         } else if (hitName) {
           if (this.audio) this.audio.playExplosion(1.1);
-          this._showCallout(`⚠️ ${hitName.toUpperCase()} DÉTRUIT !`, 'L\'ennemi a frappé votre base !', '#FF4655', 2000);
+          this._showCallout(`⚠️ ${hitName.toUpperCase()} DÉTRUIT !`, 'L\'ennemi a touché ta base !', '#FF4655', 1800);
         }
         this._updateBuildingsHUD();
         this._checkVictory();
@@ -1720,115 +1587,28 @@
       const em = this.enemyMissile;
       if (!em || !em.active) return;
       em.pos.addScaledVector(em.forward, em.speed * dt * 0.45);
-      const visUp = em.pos.clone().normalize();
-      const visRight = new THREE.Vector3().crossVectors(em.forward, visUp).normalize();
-      const orthoUp = new THREE.Vector3().crossVectors(visRight, em.forward).normalize();
       this.enemyMissileMesh.position.copy(em.pos);
-      this.enemyMissileMesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(visRight, orthoUp, em.forward));
-      this._pushTrail(this.enemyTrailPoints, this.enemyTrailLine, em.pos);
-
-      const radarAlive = this._isBuildingAlive(this.mySide, 'radar');
+      this.enemyMissileMesh.lookAt(em.pos.clone().add(em.forward));
+      this._enFireAccum += dt;
+      if (this._enFireAccum >= 0.04) {
+        this._enFireAccum = 0;
+        this._spawnFireCube(em.pos, em.forward, 0.9, false);
+      }
       const warnEl = this.container.querySelector('#msl-warning');
-      if (warnEl) warnEl.classList.toggle('hidden', em.pos.distanceTo(this.bases[this.mySide].center) > (radarAlive ? 22 : 10));
-    }
-
-    _tickDefenses(dt) {
-      const enBase = this.bases[this.enemySide];
-      const flakBldg = enBase.buildings.find((b) => b.key === 'flak' && !b.destroyed);
-      const radarAlive = this._isBuildingAlive(this.enemySide, 'radar');
-
-      if (flakBldg && this.myMissile && this.myMissile.active) {
-        const dist = this.myMissile.pos.distanceTo(flakBldg.worldPos);
-        enBase.flakCooldown -= dt;
-        enBase.samCooldown -= dt;
-
-        // 1) Rapid AA Flak tracers
-        if (dist < 18 && enBase.flakCooldown <= 0) {
-          enBase.flakCooldown = 0.52;
-          const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff4655 }));
-          bolt.position.copy(flakBldg.worldPos);
-          const aim = this.myMissile.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3.8, (Math.random() - 0.5) * 3.8, (Math.random() - 0.5) * 3.8));
-          this.scene.add(bolt);
-          this.flakBolts.push({ mesh: bolt, vel: aim.sub(flakBldg.worldPos).normalize().multiplyScalar(36), life: 0.72 });
-        }
-
-        // 2) Homing Anti-Missile SAM (only when enemy Radar + Flak are BOTH alive!)
-        if (radarAlive && dist < 21 && dist > 6 && enBase.samCooldown <= 0) {
-          enBase.samCooldown = 4.6;
-          const samMesh = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.9, 8), new THREE.MeshBasicMaterial({ color: 0xff4655 }));
-          samMesh.position.copy(flakBldg.worldPos);
-          this.scene.add(samMesh);
-          this.samMissiles.push({
-            mesh: samMesh,
-            pos: flakBldg.worldPos.clone(),
-            vel: enBase.up.clone().multiplyScalar(18),
-            targetMine: true,
-            decoyed: false,
-            life: 2.8
-          });
-        }
-      }
-
-      // Tick flak bolts
-      for (let i = this.flakBolts.length - 1; i >= 0; i--) {
-        const fb = this.flakBolts[i];
-        fb.life -= dt;
-        fb.mesh.position.addScaledVector(fb.vel, dt);
-        if (this.myMissile?.active && this.myMissile.barrelRollTimer <= 0 && fb.mesh.position.distanceTo(this.myMissile.pos) < 1.15) {
-          this.myMissile.hp = Math.max(0, this.myMissile.hp - 18);
-          this.shakeTime = 0.25; this.shakeMag = 0.45;
-          fb.life = 0;
-          if (this.myMissile.hp <= 0) this._selfDestructMyMissile('Abattu par la DCA ennemie !');
-        }
-        if (fb.life <= 0) { this.scene.remove(fb.mesh); this.flakBolts.splice(i, 1); }
-      }
-
-      // Tick homing SAM missiles
-      for (let i = this.samMissiles.length - 1; i >= 0; i--) {
-        const s = this.samMissiles[i];
-        s.life -= dt;
-        if (!s.decoyed && this.myMissile?.active) {
-          const toM = this.myMissile.pos.clone().sub(s.pos).normalize().multiplyScalar(23);
-          s.vel.lerp(toM, Math.min(1, dt * 4.2));
-        }
-        s.pos.addScaledVector(s.vel, dt);
-        s.mesh.position.copy(s.pos);
-        s.mesh.lookAt(s.pos.clone().add(s.vel));
-        if (!s.decoyed && this.myMissile?.active && this.myMissile.barrelRollTimer <= 0 && s.pos.distanceTo(this.myMissile.pos) < 1.3) {
-          this.myMissile.hp = Math.max(0, this.myMissile.hp - 48);
-          this._spawnExplosion(s.pos.clone(), 2.0, 0xff4655, false);
-          this.shakeTime = 0.4; this.shakeMag = 0.65;
-          s.life = 0;
-          if (this.myMissile.hp <= 0) this._selfDestructMyMissile('Intercepté par un missile SAM ! (Utilisez [E] Leurres)');
-        }
-        if (s.life <= 0) { this.scene.remove(s.mesh); this.samMissiles.splice(i, 1); }
-      }
-    }
-
-    _tickFlares(dt) {
-      for (let i = this.flares.length - 1; i >= 0; i--) {
-        const f = this.flares[i];
-        f.life -= dt;
-        f.mesh.position.addScaledVector(f.vel, dt);
-        f.mesh.scale.setScalar(Math.max(0.05, f.life));
-        if (f.life <= 0) { this.scene.remove(f.mesh); this.flares.splice(i, 1); }
-      }
+      if (warnEl) warnEl.classList.toggle('hidden', em.pos.distanceTo(this.bases[this.mySide].center) > 140);
     }
 
     _checkMidAirInterception() {
       if (!this.myMissile?.active || !this.enemyMissile?.active) return;
-      if (this.myMissile.pos.distanceTo(this.enemyMissile.pos) < 1.95) {
+      if (this.myMissile.pos.distanceTo(this.enemyMissile.pos) < 8.5) {
         const mid = this.myMissile.pos.clone().lerp(this.enemyMissile.pos, 0.5);
-        this.myMissile.active = false;
-        this.myMissile.respawnTimer = 1.5;
-        this.myMissileMesh.visible = false;
-        this.enemyMissile.active = false;
-        this.enemyMissile.respawnTimer = 3.0;
-        this.enemyMissileMesh.visible = false;
+        this.myMissile.active = false; this.myMissile.respawnTimer = 1.4; this.myMissileMesh.visible = false;
+        this.enemyMissile.active = false; this.enemyMissile.respawnTimer = 2.8; this.enemyMissileMesh.visible = false;
         this.energy = Math.min(999, this.energy + 150);
-        this._spawnExplosion(mid, 4.0, 0xfacc15, false);
-        if (this.audio) this.audio.playExplosion(1.3);
-        this._showCallout('💥 INTERCEPTION AÉRIENNE !', 'Missile ennemi détruit en vol • +150 ⚡', '#FACC15', 2000);
+        this._spawnExplosion(mid, 18, 0xfacc15, false);
+        this._spawnVoxelDebris(mid, 20, true);
+        if (this.audio) this.audio.playExplosion(1.25);
+        this._showCallout('💥 INTERCEPTION EN VOL !', '+150 ⚡ ÉNERGIE', '#FACC15', 1700);
       }
     }
 
@@ -1843,47 +1623,72 @@
 
     _spawnExplosion(pos, maxR, colorHex, isNuke = false) {
       const core = new THREE.Mesh(
-        new THREE.SphereGeometry(0.55, 16, 12),
+        new THREE.SphereGeometry(1.0, 16, 12),
         new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.96 })
       );
       core.position.copy(pos);
       this.scene.add(core);
 
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.4, 0.95, 28),
-        new THREE.MeshBasicMaterial({ color: isNuke ? 0xffffff : 0xfef08a, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+        new THREE.RingGeometry(0.8, 2.0, 28),
+        new THREE.MeshBasicMaterial({ color: isNuke ? 0xffffff : 0xfef08a, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
       );
-      ring.position.copy(pos);
-      ring.lookAt(pos.clone().multiplyScalar(2));
+      ring.position.set(pos.x, Math.max(1.2, pos.y), pos.z);
+      ring.rotation.x = -Math.PI / 2;
       this.scene.add(ring);
 
       let stem = null;
       if (isNuke) {
         stem = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.45, 0.9, 5.5, 12),
-          new THREE.MeshBasicMaterial({ color: 0xff8a3d, transparent: true, opacity: 0.85 })
+          new THREE.CylinderGeometry(2.5, 5.2, 26, 12),
+          new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.85 })
         );
-        const up = pos.clone().normalize();
-        stem.position.copy(pos).addScaledVector(up, 2.5);
-        stem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
+        stem.position.set(pos.x, pos.y + 13, pos.z);
         this.scene.add(stem);
       }
-
-      this.explosions.push({ core, ring, stem, age: 0, dur: isNuke ? 2.1 : 1.15, maxR });
+      this.explosions.push({ core, ring, stem, age: 0, dur: isNuke ? 2.0 : 1.05, maxR });
     }
 
-    _tickExplosions(dt) {
+    _tickParticlesAndExplosions(dt) {
+      // Voxel fire exhaust trail cubes
+      for (let i = this.fireParticles.length - 1; i >= 0; i--) {
+        const fp = this.fireParticles[i];
+        fp.age += dt;
+        const p = fp.age / fp.dur;
+        fp.mesh.position.addScaledVector(fp.vel, dt);
+        fp.mesh.scale.setScalar(fp.initScale * (1 + p * 0.9));
+        fp.mesh.material.opacity = Math.max(0, (1 - p) * 0.9);
+        if (p >= 1) {
+          this.scene.remove(fp.mesh);
+          this.fireParticles.splice(i, 1);
+        }
+      }
+      // Flying 3D debris chunks with gravity
+      for (let i = this.debrisChunks.length - 1; i >= 0; i--) {
+        const dc = this.debrisChunks[i];
+        dc.age += dt;
+        dc.vel.y -= 48 * dt;
+        dc.mesh.position.addScaledVector(dc.vel, dt);
+        if (dc.mesh.position.y < 0.8) { dc.mesh.position.y = 0.8; dc.vel.y *= -0.35; }
+        dc.mesh.rotation.x += dt * 5;
+        dc.mesh.rotation.y += dt * 4;
+        if (dc.age >= dc.dur) {
+          this.scene.remove(dc.mesh);
+          this.debrisChunks.splice(i, 1);
+        }
+      }
+      // Explosion fireballs
       for (let i = this.explosions.length - 1; i >= 0; i--) {
         const ex = this.explosions[i];
         ex.age += dt;
         const p = Math.min(1, ex.age / ex.dur);
         const ease = 1 - Math.pow(1 - p, 3);
-        ex.core.scale.setScalar(1 + ease * ex.maxR * 2.0);
+        ex.core.scale.setScalar(1 + ease * ex.maxR);
         ex.core.material.opacity = Math.max(0, (1 - p) * 0.92);
-        ex.ring.scale.setScalar(1 + ease * ex.maxR * 3.8);
-        ex.ring.material.opacity = Math.max(0, (1 - p) * 0.88);
+        ex.ring.scale.setScalar(1 + ease * ex.maxR * 1.4);
+        ex.ring.material.opacity = Math.max(0, (1 - p) * 0.85);
         if (ex.stem) {
-          ex.stem.scale.set(1 + ease * 1.4, 1 + ease * 1.6, 1 + ease * 1.4);
+          ex.stem.scale.set(1 + ease * 1.3, 1 + ease * 1.4, 1 + ease * 1.3);
           ex.stem.material.opacity = Math.max(0, (1 - p) * 0.82);
         }
         if (p >= 1) {
@@ -1895,28 +1700,16 @@
       }
     }
 
-    _pushTrail(arr, line, pos) {
-      arr.push(pos.clone());
-      if (arr.length > 70) arr.shift();
-      const attr = line.geometry.attributes.position;
-      for (let i = 0; i < 70; i++) {
-        const pt = arr[Math.min(i, arr.length - 1)] || pos;
-        attr.setXYZ(i, pt.x, pt.y, pt.z);
-      }
-      attr.needsUpdate = true;
-    }
-
     _updateCamera(dt) {
       if (this.impactCam && this.impactCam.timer > 0) {
         this.impactCam.timer -= dt;
-        this.impactCam.angle += dt * 1.15;
-        const up = this.impactCam.center.clone().normalize();
-        const { east, north } = surfaceFrame(up);
-        const camOffset = east.clone().multiplyScalar(Math.cos(this.impactCam.angle) * 9.5)
-          .addScaledVector(north, Math.sin(this.impactCam.angle) * 9.5)
-          .addScaledVector(up, 5.8);
-        this.camera.position.copy(this.impactCam.center).add(camOffset);
-        this.camera.up.copy(up);
+        this.impactCam.angle += dt * 1.1;
+        this.camera.position.set(
+          this.impactCam.center.x + Math.cos(this.impactCam.angle) * 40,
+          Math.max(18, this.impactCam.center.y + 22),
+          this.impactCam.center.z + Math.sin(this.impactCam.angle) * 40
+        );
+        this.camera.up.set(0, 1, 0);
         this.camera.lookAt(this.impactCam.center);
         return;
       }
@@ -1924,96 +1717,37 @@
       const m = this.myMissile;
       if (!m || !m.active) return;
 
-      const surfUp = m.pos.clone().normalize();
       if (this.camMode === 'nose') {
-        const nosePos = m.pos.clone().addScaledVector(m.forward, 1.45);
+        const nosePos = m.pos.clone().addScaledVector(m.forward, 4.5);
         this.camera.position.copy(nosePos);
-        this.camera.up.copy(surfUp);
-        this.camera.lookAt(nosePos.clone().addScaledVector(m.forward, 18));
-        this.camera.fov += ((m.speed > 20 ? 84 : 68) - this.camera.fov) * Math.min(1, dt * 6);
+        this.camera.up.set(0, 1, 0);
+        this.camera.lookAt(nosePos.clone().addScaledVector(m.forward, 45));
+        this.camera.fov += ((m.speed > 74 ? 84 : 70) - this.camera.fov) * Math.min(1, dt * 6);
         this.camera.updateProjectionMatrix();
         return;
       }
 
-      const backDist = m.speed > 20 ? 7.8 : 6.3;
-      const desiredCam = m.pos.clone().addScaledVector(m.forward, -backDist).addScaledVector(surfUp, 2.4);
-      this.camPosSmooth.lerp(desiredCam, Math.min(1, dt * 10));
-      this.camUpSmooth.lerp(surfUp, Math.min(1, dt * 6)).normalize();
+      // Close, punchy chase camera right behind the chunky missile (exact feel of the Short!)
+      const backDist = m.speed > 74 ? 22 : 16.5;
+      const desiredCam = m.pos.clone().addScaledVector(m.forward, -backDist);
+      desiredCam.y = Math.max(3.2, desiredCam.y + 5.6);
+      this.camPosSmooth.lerp(desiredCam, Math.min(1, dt * 11));
 
       const camFinal = this.camPosSmooth.clone();
       if (this.shakeTime > 0) {
         this.shakeTime = Math.max(0, this.shakeTime - dt);
         camFinal.x += (Math.random() - 0.5) * this.shakeMag;
         camFinal.y += (Math.random() - 0.5) * this.shakeMag;
-        camFinal.z += (Math.random() - 0.5) * this.shakeMag;
       }
 
       this.camera.position.copy(camFinal);
-      this.camera.up.copy(this.camUpSmooth);
-      this.camera.lookAt(m.pos.clone().addScaledVector(m.forward, 11));
+      this.camera.up.set(0, 1, 0);
+      this.camera.lookAt(m.pos.clone().addScaledVector(m.forward, 32));
 
-      const targetFov = m.speed > 20 ? 84 : 66;
+      const targetFov = m.speed > 74 ? 84 : 68;
       if (Math.abs(this.camera.fov - targetFov) > 0.1) {
         this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 6);
         this.camera.updateProjectionMatrix();
-      }
-    }
-
-    // =========================================================================
-    // LIVE HUD + 2D EQUIRRECTANGULAR PLANETARY RADAR MINIMAP
-    // =========================================================================
-    _renderMinimap() {
-      const ctx = this.minimapCtx;
-      if (!ctx || !this.minimapBg) return;
-      const W = 220, H = 110;
-      ctx.drawImage(this.minimapBg, 0, 0, W, H);
-
-      const toXY = (vec) => {
-        const { lat, lon } = vec3ToLatLon(vec);
-        return { x: ((lon + 180) / 360) * W, y: ((90 - lat) / 180) * H };
-      };
-
-      // Stunt rings (tiny gold dots)
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.75)';
-      for (const r of this.stuntRings) {
-        const p = toXY(r.pos);
-        ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
-      }
-
-      // EMP storms (purple halos)
-      ctx.strokeStyle = 'rgba(168, 85, 247, 0.8)';
-      ctx.lineWidth = 1.2;
-      for (const st of this.empStorms) {
-        const p = toXY(st.pos);
-        ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.stroke();
-      }
-
-      // Bases
-      const myP = toXY(this.bases[this.mySide].center);
-      const enP = toXY(this.bases[this.enemySide].center);
-      ctx.fillStyle = '#38BDF8';
-      ctx.beginPath(); ctx.arc(myP.x, myP.y, 4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#FF4655';
-      ctx.beginPath(); ctx.arc(enP.x, enP.y, 4.2, 0, Math.PI * 2); ctx.fill();
-
-      // My Missile blip (lime)
-      if (this.myMissile?.active) {
-        const mp = toXY(this.myMissile.pos);
-        ctx.fillStyle = '#CCFF00';
-        ctx.beginPath(); ctx.arc(mp.x, mp.y, 3.2, 0, Math.PI * 2); ctx.fill();
-      }
-
-      // Enemy Missile blip (only visible on minimap if YOUR Tour Radar is still standing!)
-      const radarAlive = this._isBuildingAlive(this.mySide, 'radar');
-      const mmSt = this.container.querySelector('#msl-mm-status');
-      if (mmSt) {
-        mmSt.textContent = radarAlive ? 'ACTIF' : 'RADAR HS';
-        mmSt.style.color = radarAlive ? '#CCFF00' : '#FF4655';
-      }
-      if (radarAlive && this.enemyMissile?.active) {
-        const ep = toXY(this.enemyMissile.pos);
-        ctx.fillStyle = '#FF4655';
-        ctx.beginPath(); ctx.arc(ep.x, ep.y, 3.2, 0, Math.PI * 2); ctx.fill();
       }
     }
 
@@ -2022,53 +1756,29 @@
       const m = this.myMissile;
       if (!m) return;
       const enBase = this.bases[this.enemySide];
+      const distM = Math.round(m.pos.distanceTo(enBase.center));
 
-      const ang = Math.acos(Math.max(-1, Math.min(1, m.pos.clone().normalize().dot(enBase.up))));
-      const distKm = Math.round(ang * 6371);
       const distEl = this.container.querySelector('#msl-dist-km');
-      if (distEl) distEl.textContent = distKm < 650 ? `🎯 ${distKm} km — EN VUE !` : `${distKm.toLocaleString('fr-FR')} km`;
-
-      const surfUp = m.pos.clone().normalize();
-      const toEnemy = enBase.center.clone().sub(m.pos);
-      const toEnemyTan = toEnemy.sub(surfUp.clone().multiplyScalar(toEnemy.dot(surfUp))).normalize();
-      const fwdTan = m.forward.clone().sub(surfUp.clone().multiplyScalar(m.forward.dot(surfUp))).normalize();
-      const rightTan = new THREE.Vector3().crossVectors(fwdTan, surfUp).normalize();
-      const dotF = fwdTan.dot(toEnemyTan);
-      const dotR = rightTan.dot(toEnemyTan);
-
-      const arrowEl = this.container.querySelector('#msl-compass-arrow');
-      if (arrowEl) {
-        if (dotF > 0.92) { arrowEl.textContent = '▲ DROIT DEVANT'; arrowEl.style.color = '#CCFF00'; }
-        else if (dotF < -0.55) { arrowEl.textContent = '↺ DEMI-TOUR (DERRIÈRE)'; arrowEl.style.color = '#FF4655'; }
-        else if (dotR > 0) { arrowEl.textContent = dotF > 0.35 ? '↗ SERREZ À DROITE' : '▶ TOURNEZ À DROITE'; arrowEl.style.color = '#38BDF8'; }
-        else { arrowEl.textContent = dotF > 0.35 ? '↖ SERREZ À GAUCHE' : '◀ TOURNEZ À GAUCHE'; arrowEl.style.color = '#38BDF8'; }
-      }
+      if (distEl) distEl.textContent = `${distM} m`;
+      const spEl = this.container.querySelector('#msl-speed-val');
+      if (spEl) spEl.textContent = `MACH ${(m.speed / 24).toFixed(1)}`;
+      const bFill = this.container.querySelector('#msl-boost-fill');
+      if (bFill) bFill.style.width = `${Math.round(m.boostFuel)}%`;
 
       const marker = this.container.querySelector('#msl-target-marker');
       const tmLbl = this.container.querySelector('#msl-tm-label');
       if (marker && this.camera) {
-        const proj = enBase.center.clone().addScaledVector(enBase.up, 2.6).project(this.camera);
+        const proj = enBase.center.clone().add(new THREE.Vector3(0, 16, 0)).project(this.camera);
         const W = window.innerWidth, H = window.innerHeight;
         let sx = (proj.x * 0.5 + 0.5) * W;
         let sy = (-proj.y * 0.5 + 0.5) * H;
         if (proj.z >= 1) { sx = W - sx; sy = H - 85; }
         sx = Math.max(48, Math.min(W - 48, sx));
-        sy = Math.max(104, Math.min(H - 130, sy));
+        sy = Math.max(96, Math.min(H - 115, sy));
         marker.style.transform = `translate(${sx}px, ${sy}px)`;
-        marker.classList.toggle('is-close', distKm < 1400);
-        if (tmLbl) tmLbl.textContent = `${enBase.loc.name} • ${distKm.toLocaleString('fr-FR')} km`;
+        marker.classList.toggle('is-close', distM < 130);
+        if (tmLbl) tmLbl.textContent = `CIBLE • ${distM} m`;
       }
-
-      const spEl = this.container.querySelector('#msl-speed-val');
-      const altEl = this.container.querySelector('#msl-alt-val');
-      const hpFill = this.container.querySelector('#msl-hp-fill');
-      const bFill = this.container.querySelector('#msl-boost-fill');
-      const fFill = this.container.querySelector('#msl-fuel-fill');
-      if (spEl) spEl.textContent = `MACH ${(m.speed / 5.4).toFixed(1)}`;
-      if (altEl) altEl.textContent = `${Math.max(0, (m.pos.length() - PLANET_R) * 1.2).toFixed(1)} km`;
-      if (hpFill) hpFill.style.width = `${Math.round((m.hp / m.maxHp) * 100)}%`;
-      if (bFill) bFill.style.width = `${Math.round(m.boostFuel)}%`;
-      if (fFill) fFill.style.width = `${Math.round((m.fuelSec / m.spec.fuelSec) * 100)}%`;
     }
 
     _updateBuildingsHUD() {
@@ -2083,7 +1793,7 @@
             .map((b) => {
               const pct = Math.round((b.hp / b.maxHp) * 100);
               return `
-                <span class="msl-bldg-pip ${b.destroyed ? 'dead' : ''}" title="${b.name} (${b.hp}/${b.maxHp} HP) — ${b.perk}">
+                <span class="msl-bldg-pip ${b.destroyed ? 'dead' : ''}" title="${b.name} (${b.hp}/${b.maxHp} HP)">
                   <span>${b.destroyed ? '💥' : b.icon}</span>
                   ${!b.destroyed ? `<i class="msl-pip-hp" style="width:${pct}%"></i>` : ''}
                 </span>`;
@@ -2095,7 +1805,7 @@
       renderStrip(this.enemySide, '#msl-en-bldgs', '#msl-en-count');
     }
 
-    _showCallout(title, sub, colorHex, ms = 1600) {
+    _showCallout(title, sub, colorHex, ms = 1400) {
       const el = this.container.querySelector('#msl-callout');
       if (!el) return;
       el.innerHTML = `<div class="msl-co-title" style="color:${colorHex}">${title}</div><div class="msl-co-sub">${sub}</div>`;
@@ -2120,20 +1830,20 @@
         const subEl = this.container.querySelector('#msl-end-sub');
         const statsEl = this.container.querySelector('#msl-end-stats');
         if (titleEl) {
-          titleEl.textContent = playerWon ? '🏆 BASE ENNEMIE ANÉANTIE !' : '💥 VOTRE BASE EST DÉTRUITE';
+          titleEl.textContent = playerWon ? '🏆 BASE ENNEMIE RASÉE !' : '💥 TA BASE EST DÉTRUITE';
           titleEl.style.color = playerWon ? '#CCFF00' : '#FF4655';
         }
         if (subEl) {
           subEl.textContent = playerWon
-            ? `Victoire de ${this.sideNames[this.mySide]} — 5/5 bâtiments rasés !`
-            : `${this.sideNames[this.enemySide]} a détruit tous vos bâtiments en premier.`;
+            ? `Victoire de ${this.sideNames[this.mySide]} — 5/5 cibles détruites !`
+            : `${this.sideNames[this.enemySide]} a détruit ta base en premier.`;
         }
         if (statsEl) {
           statsEl.innerHTML = `
             <div class="msl-es-box"><span>Missiles lancés</span><strong>${this.myLaunches}</strong></div>
             <div class="msl-es-box"><span>Impacts base</span><strong>${this.myHits}</strong></div>
             <div class="msl-es-box"><span>Anneaux Stunt ⚡</span><strong>${this.myRingsHit}</strong></div>
-            <div class="msl-es-box"><span>Caisses orbitales 📦</span><strong>${this.myCratesHit}</strong></div>`;
+            <div class="msl-es-box"><span>Ta base</span><strong>${myAlive}/5</strong></div>`;
         }
         ov?.classList.remove('hidden');
       }
@@ -2149,9 +1859,6 @@
       };
     }
 
-    // =========================================================================
-    // 1V1 MULTIPLAYER NETWORK SYNC (PeerJS / BroadcastChannel)
-    // =========================================================================
     _sendNet(payload) {
       if (this.opts && this.opts.onNetOut) this.opts.onNetOut(payload);
     }
@@ -2172,21 +1879,7 @@
         const eb = this.bases[this.enemySide];
         eb.shieldTimer = 6.5;
         eb.shieldDome.visible = true;
-        this._showCallout('🛡️ BOUCLIER ENNEMI ACTIVÉ !', `${this.sideNames[this.enemySide]} a levé son dôme !`, '#00F5D4', 1600);
-        return;
-      }
-
-      if (payload.t === 'REPAIR' && Array.isArray(payload.hps)) {
-        const eb = this.bases[this.enemySide];
-        payload.hps.forEach((hp, idx) => {
-          if (eb.buildings[idx] && !eb.buildings[idx].destroyed) eb.buildings[idx].hp = hp;
-        });
-        this._updateBuildingsHUD();
-        return;
-      }
-
-      if (payload.t === 'FLARE' && Array.isArray(payload.p)) {
-        this._spawnFlares(new THREE.Vector3(payload.p[0], payload.p[1], payload.p[2]), new THREE.Vector3(0, 1, 0));
+        this._showCallout('🛡️ BOUCLIER ENNEMI !', `${this.sideNames[this.enemySide]} protège sa base`, '#00F5D4', 1400);
         return;
       }
 
@@ -2194,7 +1887,8 @@
         const pos = new THREE.Vector3(payload.p[0], payload.p[1], payload.p[2]);
         if (this.enemyMissile) this.enemyMissile.active = false;
         this.enemyMissileMesh.visible = false;
-        this._spawnExplosion(pos, payload.nuke ? 7.5 : payload.big ? 4.4 : 2.1, payload.nuke ? 0xfacc15 : 0xff4655, Boolean(payload.nuke));
+        this._spawnExplosion(pos, payload.nuke ? 32 : payload.big ? 18 : 10, payload.nuke ? 0xfacc15 : 0xf97316, Boolean(payload.nuke));
+        this._spawnVoxelDebris(pos, 18, Boolean(payload.big));
         if (payload.big && this.audio) this.audio.playExplosion(payload.nuke ? 1.8 : 1.1);
         if (Array.isArray(payload.damaged) && payload.targetSide === this.mySide) {
           for (const d of payload.damaged) {
@@ -2203,7 +1897,7 @@
               b.hp = d.hp;
               if (b.hp <= 0 && !b.destroyed) {
                 this._markBuildingDestroyed(this.mySide, d.idx);
-                this._showCallout(`⚠️ ${b.name.toUpperCase()} DÉTRUIT !`, `${this.sideNames[this.enemySide]} a frappé votre base !`, '#FF4655', 2100);
+                this._showCallout(`⚠️ ${b.name.toUpperCase()} DÉTRUIT !`, `${this.sideNames[this.enemySide]} a touché ta base !`, '#FF4655', 1900);
               }
             }
           }
