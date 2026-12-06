@@ -86,8 +86,8 @@
       this.scene.fog = new THREE.FogExp2(0x060b19, 0.028);
 
       this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 240);
-      this.camera.position.set(0.0, 2.35, 6.75);
-      this.camera.lookAt(0, 1.25, -0.4);
+      this.camera.position.set(0.0, 2.38, 7.25);
+      this.camera.lookAt(0, 1.22, -0.4);
 
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -336,6 +336,28 @@
       }
     }
 
+    async prepareAsync(players = [], myId = null) {
+      const rest = (ms = 55) => new Promise((r) => setTimeout(() => requestAnimationFrame(r), ms));
+      this._ensureInit();
+      await rest(60);
+      if (this._onResize) this._onResize();
+      this.syncSquad(players, myId);
+      await rest(65);
+      if (this.renderer && this.scene && this.camera) {
+        try { this.renderer.compile(this.scene, this.camera); } catch {}
+        await rest(50);
+        // 2 silent GPU warm-up frames behind the opaque silk sweep curtain (ZERO reveal stutter!)
+        await new Promise((r) => requestAnimationFrame(() => {
+          if (this.renderer && this.scene && this.camera) this.renderer.render(this.scene, this.camera);
+          r();
+        }));
+        await new Promise((r) => requestAnimationFrame(() => {
+          if (this.renderer && this.scene && this.camera) this.renderer.render(this.scene, this.camera);
+          r();
+        }));
+      }
+    }
+
     setPaused(paused) {
       const next = Boolean(paused);
       if (!next) {
@@ -366,9 +388,9 @@
       }
 
       // Subtle living Fortnite lobby camera breathing
-      this.camera.position.x = Math.sin(t * 0.32) * 0.24;
-      this.camera.position.y = 2.35 + Math.sin(t * 0.45) * 0.08;
-      this.camera.lookAt(0, 1.24, -0.4);
+      this.camera.position.x = Math.sin(t * 0.32) * 0.22;
+      this.camera.position.y = 2.38 + Math.sin(t * 0.45) * 0.07;
+      this.camera.lookAt(0, 1.22, -0.4);
 
       this.slots.forEach((slot, idx) => {
         if (slot.pilotMesh) {

@@ -388,15 +388,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   border: 1px solid var(--line-strong);
   display: grid; place-items: center; overflow: hidden;
 }
+.avatar-stage canvas { position: relative; z-index: 1; display: block; }
 .avatar-stage-label {
-  position: absolute; top: 10px; left: 10px;
+  position: absolute; top: 10px; left: 10px; z-index: 3;
   padding: 3px 10px; border-radius: 6px;
   background: rgba(7, 10, 18, 0.85); border: 1px solid var(--line);
   font-family: var(--font-display); font-weight: 800; font-style: italic;
   font-size: 14px; letter-spacing: 0.05em; color: var(--lime);
+  pointer-events: none;
 }
 .avatar-stage-hint {
-  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 3;
   white-space: nowrap; font-size: 11px; color: var(--ink-dim); pointer-events: none;
 }
 .hangar-controls { display: flex; flex-direction: column; gap: 16px; }
@@ -1157,7 +1159,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .emote-pop-title { font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: 20px; line-height: 1; }
 .emote-pop-sender { font-size: 11px; font-weight: 700; }
 
-.toast-stack { position: fixed; bottom: 20px; right: 24px; z-index: 140; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast-stack { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 140; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .toast-item {
   padding: 11px 16px; border-radius: 10px; background: var(--panel-solid);
   border: 1px solid var(--line-strong); border-left: 4px solid var(--lime);
@@ -1214,7 +1216,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
    FORTNITE-STYLE 3D SQUAD LOBBY & 3D PILOT/ACCESSORIES CASIER (v11.0.0)
    ============================================================================ */
 .fn-lobby {
-  position: fixed; inset: 0; z-index: 16; overflow: hidden;
+  position: fixed; inset: 0; z-index: 22; overflow: hidden;
   pointer-events: auto;
 }
 .fn-lobby-3d {
@@ -1229,15 +1231,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 }
 
 .fn-topbar {
-  position: fixed; top: 14px; left: 20px; right: 20px; z-index: 10;
-  display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  pointer-events: none;
+  position: fixed; top: 14px; left: 20px; right: 20px; z-index: 30;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: nowrap; pointer-events: none;
 }
-.fn-topbar > * { pointer-events: auto; }
+.fn-topbar > * { pointer-events: auto; flex-shrink: 0; }
 .fn-code-pill {
   display: inline-flex; align-items: center; gap: 10px;
-  padding: 7px 12px 7px 16px; border-radius: 999px;
-  background: rgba(9, 14, 28, 0.82); backdrop-filter: blur(12px);
+  padding: 6px 10px 6px 14px; border-radius: 999px;
+  background: rgba(9, 14, 28, 0.84); backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 .fn-code-lbl { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; color: var(--ink-dim); }
@@ -1248,16 +1250,16 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .btn-xs { height: 28px; padding: 0 12px; font-size: 12px; border-radius: 999px; }
 
 .fn-nav-tabs {
-  display: flex; align-items: center; gap: 6px; padding: 5px;
-  border-radius: 999px; background: rgba(9, 14, 28, 0.80); backdrop-filter: blur(14px);
+  display: flex; align-items: center; gap: 5px; padding: 4px;
+  border-radius: 999px; background: rgba(9, 14, 28, 0.82); backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
 }
 .fn-nav-tab {
-  height: 38px; padding: 0 22px; border: none; border-radius: 999px; cursor: pointer;
-  background: transparent; color: var(--ink-soft);
+  height: 36px; padding: 0 18px; border: none; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--ink-soft); white-space: nowrap;
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 17px; letter-spacing: 0.06em; text-transform: uppercase;
+  font-size: 16px; letter-spacing: 0.06em; text-transform: uppercase;
   transition: background 0.18s ease, color 0.18s ease, transform 0.14s ease;
 }
 .fn-nav-tab:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
@@ -1267,9 +1269,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 }
 
 .fn-squad-bar {
-  position: fixed; top: 76px; left: 22px; z-index: 8;
+  position: fixed; top: 74px; left: 20px; z-index: 26;
   display: flex; flex-direction: column; gap: 6px; pointer-events: none;
-  max-width: 260px;
+  width: 248px; max-height: calc(100vh - 305px); overflow-y: auto;
 }
 .fn-squad-title {
   font-family: var(--font-mono); font-size: 10px; font-weight: 700;
@@ -1291,18 +1293,18 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   font-size: 16px; color: #ffffff; line-height: 1.05;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.fn-roster-sub { font-family: var(--font-mono); font-size: 10px; color: var(--ink-soft); }
+.fn-roster-sub { font-family: var(--font-mono); font-size: 10px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .fn-bottom-left {
-  position: fixed; bottom: 22px; left: 22px; z-index: 9;
-  display: flex; flex-direction: column; gap: 10px; max-width: 340px;
+  position: fixed; bottom: 18px; left: 20px; z-index: 26;
+  display: flex; flex-direction: column; gap: 8px; width: min(312px, calc(100vw - 320px));
 }
-.fn-emote-bar { display: flex; gap: 7px; flex-wrap: wrap; }
+.fn-emote-bar { display: flex; gap: 6px; flex-wrap: wrap; }
 .fn-emote-btn {
-  height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  height: 34px; padding: 0 12px; border-radius: 999px; cursor: pointer;
   background: rgba(11, 18, 34, 0.80); backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.16); color: #ffffff;
-  font-family: var(--font-body); font-size: 13px; font-weight: 700;
+  font-family: var(--font-body); font-size: 12.5px; font-weight: 700;
   transition: transform 0.14s ease, border-color 0.18s ease, background 0.18s ease;
 }
 .fn-emote-btn:hover {
@@ -1310,7 +1312,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   background: rgba(204, 255, 0, 0.14);
 }
 .fn-mode-card {
-  padding: 14px 18px; border-radius: 14px;
+  padding: 12px 16px; border-radius: 14px;
   background: rgba(9, 14, 28, 0.84); backdrop-filter: blur(14px);
   border: 1px solid rgba(56, 189, 248, 0.30);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
@@ -1318,23 +1320,23 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .fn-mode-kicker { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; color: var(--sky); }
 .fn-mode-name {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 26px; line-height: 1.05; text-transform: uppercase; color: #ffffff; margin: 3px 0;
+  font-size: 24px; line-height: 1.05; text-transform: uppercase; color: #ffffff; margin: 2px 0;
 }
-.fn-mode-rules { font-size: 12.5px; color: var(--ink-soft); margin-bottom: 10px; }
+.fn-mode-rules { font-size: 12px; color: var(--ink-soft); margin-bottom: 9px; }
 .fn-mode-change-btn {
-  width: 100%; height: 34px; border-radius: 9px; cursor: pointer;
+  width: 100%; height: 32px; border-radius: 9px; cursor: pointer;
   background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #ffffff; font-size: 12.5px; font-weight: 700;
+  color: #ffffff; font-size: 12px; font-weight: 700;
   transition: background 0.16s ease, border-color 0.16s ease;
 }
 .fn-mode-change-btn:hover { background: rgba(56, 189, 248, 0.20); border-color: var(--sky); }
 
 .fn-bottom-right {
-  position: fixed; bottom: 22px; right: 24px; z-index: 9;
+  position: fixed; bottom: 18px; right: 20px; z-index: 26;
   display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
 }
 .fn-play-btn {
-  min-width: 268px; padding: 14px 32px; border: none; border-radius: 14px; cursor: pointer;
+  min-width: 256px; padding: 14px 28px; border: none; border-radius: 14px; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: linear-gradient(135deg, #facc15 0%, #ccff00 100%);
   color: #091020;
@@ -1348,7 +1350,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .fn-play-sub { font-family: var(--font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.2em; opacity: 0.72; }
 .fn-play-main {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 32px; line-height: 1.02; letter-spacing: 0.04em;
+  font-size: 30px; line-height: 1.02; letter-spacing: 0.04em;
 }
 .fn-guest-wait {
   padding: 14px 24px; border-radius: 12px;
@@ -1358,9 +1360,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 }
 
 .fn-drawer {
-  position: fixed; inset: 0; z-index: 20;
+  position: fixed; inset: 0; z-index: 45;
   display: grid; place-items: center; padding: 24px;
-  background: rgba(4, 8, 18, 0.64); backdrop-filter: blur(8px);
+  background: rgba(4, 8, 18, 0.68); backdrop-filter: blur(8px);
 }
 .fn-drawer-card {
   width: min(860px, 94vw); max-height: 86vh; overflow-y: auto;
@@ -1419,12 +1421,16 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 }
 .casier-opt-ico { font-size: 16px; line-height: 1; flex-shrink: 0; }
 
+@media (max-width: 1120px) {
+  .fn-nav-tab { padding: 0 13px; font-size: 14.5px; }
+  .fn-code-val { font-size: 19px; }
+}
 @media (max-width: 960px) {
-  .fn-topbar { flex-wrap: wrap; gap: 8px; }
+  .fn-topbar { flex-wrap: wrap; gap: 8px; justify-content: center; }
   .fn-squad-bar { display: none; }
-  .fn-bottom-left { left: 12px; right: 12px; bottom: 96px; max-width: none; }
+  .fn-bottom-left { left: 12px; right: 12px; bottom: 108px; width: auto; max-width: none; }
   .fn-bottom-right { left: 12px; right: 12px; bottom: 14px; align-items: stretch; }
-  .fn-play-btn { width: 100%; }
+  .fn-play-btn { width: 100%; min-width: 0; }
   .casier-grid { grid-template-columns: 1fr !important; }
   .casier-stage { width: 100% !important; height: 240px !important; }
 }
@@ -1455,7 +1461,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       <button type="button" id="btn-open-hangar" class="nav-pill" title="Personnaliser votre profil et vaisseau 3D">
         <span id="nav-color-dot" class="nav-color-dot"></span>
         <span id="nav-player-name">Pilote</span>
-        <span class="nav-pill-tag">✦ Vaisseau</span>
+        <span class="nav-pill-tag">✦ Casier</span>
       </button>
       <button type="button" id="btn-open-settings" class="nav-pill" title="Réglages">⚙ Réglages</button>
       <button type="button" id="btn-leave-hud" class="nav-pill danger hidden">Quitter</button>
@@ -1669,7 +1675,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         <button type="button" id="lobby-tab-modes" class="fn-nav-tab">MODES &amp; RÈGLES</button>
       </nav>
 
-      <div class="fn-top-right">
+      <div class="fn-top-right" style="display:flex;gap:8px;align-items:center">
+        <button type="button" id="btn-lobby-settings" class="nav-pill" title="Réglages">⚙</button>
         <button type="button" id="btn-leave-lobby" class="nav-pill danger">Quitter</button>
       </div>
     </header>
@@ -7491,8 +7498,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.scene.fog = new THREE.FogExp2(0x060b19, 0.028);
 
       this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 240);
-      this.camera.position.set(0.0, 2.35, 6.75);
-      this.camera.lookAt(0, 1.25, -0.4);
+      this.camera.position.set(0.0, 2.38, 7.25);
+      this.camera.lookAt(0, 1.22, -0.4);
 
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -7741,6 +7748,28 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
     }
 
+    async prepareAsync(players = [], myId = null) {
+      const rest = (ms = 55) => new Promise((r) => setTimeout(() => requestAnimationFrame(r), ms));
+      this._ensureInit();
+      await rest(60);
+      if (this._onResize) this._onResize();
+      this.syncSquad(players, myId);
+      await rest(65);
+      if (this.renderer && this.scene && this.camera) {
+        try { this.renderer.compile(this.scene, this.camera); } catch {}
+        await rest(50);
+        // 2 silent GPU warm-up frames behind the opaque silk sweep curtain (ZERO reveal stutter!)
+        await new Promise((r) => requestAnimationFrame(() => {
+          if (this.renderer && this.scene && this.camera) this.renderer.render(this.scene, this.camera);
+          r();
+        }));
+        await new Promise((r) => requestAnimationFrame(() => {
+          if (this.renderer && this.scene && this.camera) this.renderer.render(this.scene, this.camera);
+          r();
+        }));
+      }
+    }
+
     setPaused(paused) {
       const next = Boolean(paused);
       if (!next) {
@@ -7771,9 +7800,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
 
       // Subtle living Fortnite lobby camera breathing
-      this.camera.position.x = Math.sin(t * 0.32) * 0.24;
-      this.camera.position.y = 2.35 + Math.sin(t * 0.45) * 0.08;
-      this.camera.lookAt(0, 1.24, -0.4);
+      this.camera.position.x = Math.sin(t * 0.32) * 0.22;
+      this.camera.position.y = 2.38 + Math.sin(t * 0.45) * 0.07;
+      this.camera.lookAt(0, 1.22, -0.4);
 
       this.slots.forEach((slot, idx) => {
         if (slot.pilotMesh) {
@@ -15305,12 +15334,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       // Settings popover
       const setPop = document.getElementById('settings-popover');
-      document.getElementById('btn-open-settings')?.addEventListener('click', (e) => {
+      const toggleSettingsPop = (e) => {
         e.stopPropagation();
         this.sound.playClick();
         this.settingsOpen = !this.settingsOpen;
         setPop.classList.toggle('hidden', !this.settingsOpen);
-      });
+      };
+      document.getElementById('btn-open-settings')?.addEventListener('click', toggleSettingsPop);
+      document.getElementById('btn-lobby-settings')?.addEventListener('click', toggleSettingsPop);
       document.addEventListener('click', (e) => {
         if (this.settingsOpen && setPop && !setPop.contains(e.target)) {
           this.settingsOpen = false;
@@ -15686,7 +15717,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const nextPhase = state.phase;
       this.lastPhase = nextPhase;
 
-      const applyScreens = () => {
+      const applyScreens = (deferLobbyStart = false) => {
         const show = (id, cond) => {
           const el = document.getElementById(id);
           if (el) el.classList.toggle('hidden', !cond);
@@ -15712,11 +15743,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         show('boss-border-pulse', nextPhase === 'PLAYING' && state.isBoss);
         show('btn-leave-hud', inMatch);
         show('btn-open-hangar', inMenu);
-        document.querySelector('.topbar')?.classList.toggle('hidden', inLobby);
+        document.querySelector('.top-bar')?.classList.toggle('hidden', inLobby);
         if (!inLobby) document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
 
         this._syncGlobeHomeFraming();
-        this._syncViewerPower();
+        if (deferLobbyStart) {
+          if (this.homeShipViewer) this.homeShipViewer.setPaused(true);
+          if (this.hangarViewer) this.hangarViewer.setPaused(true);
+          if (this.lobby3d) this.lobby3d.setPaused(true);
+        } else {
+          this._syncViewerPower();
+        }
         if (this.globe && this.globe.setPaused) {
           this.globe.setPaused(inGameOver || inLobby);
         }
@@ -15734,13 +15771,32 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       };
 
+      const enteringLobby = prevPhase !== nextPhase && nextPhase === 'LOBBY' && (prevPhase === 'MENU' || prevPhase === 'GAMEOVER');
       const shouldWipe =
         prevPhase !== nextPhase &&
-        ((prevPhase === 'MENU' && nextPhase === 'LOBBY') ||
-          ((prevPhase === 'LOBBY' || prevPhase === 'GAMEOVER' || prevPhase === 'PLAYING' || prevPhase === 'REVEAL') && nextPhase === 'MENU') ||
-          (prevPhase === 'GAMEOVER' && nextPhase === 'LOBBY'));
+        (prevPhase === 'LOBBY' || prevPhase === 'GAMEOVER' || prevPhase === 'PLAYING' || prevPhase === 'REVEAL') &&
+        nextPhase === 'MENU';
 
-      if (shouldWipe) {
+      if (enteringLobby && this.motion && this.motion.playVictoryLoaderSweep && this.lobby3d && this.lobby3d.prepareAsync) {
+        // Same silky continuous GPU-compositor sweep as Victory so Lobby 3D loads off-thread with ZERO stutter!
+        this.sound.playStinger(false);
+        this.motion.playVictoryLoaderSweep({
+          title: 'SALON 3D',
+          kicker: 'ESCOUADE ORBITALE',
+          variant: 'standard',
+          minHoldSec: 2.2,
+          maxWaitSec: 8.0,
+          onCovered: async () => {
+            applyScreens(true);
+            await this.lobby3d.prepareAsync(state.players, myId);
+          },
+          onBeforeExit: () => {
+            if (this.lastPhase === 'LOBBY' && !this.hangarOpen && !this.demoVictoryActive && this.lobby3d) {
+              this.lobby3d.setPaused(false);
+            }
+          }
+        });
+      } else if (shouldWipe) {
         this.playScreenWipe(applyScreens);
       } else {
         applyScreens();
@@ -16334,7 +16390,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '11.0.0';
+  const APP_VERSION = '11.0.1';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {

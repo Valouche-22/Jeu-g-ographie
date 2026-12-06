@@ -512,12 +512,14 @@
 
       // Settings popover
       const setPop = document.getElementById('settings-popover');
-      document.getElementById('btn-open-settings')?.addEventListener('click', (e) => {
+      const toggleSettingsPop = (e) => {
         e.stopPropagation();
         this.sound.playClick();
         this.settingsOpen = !this.settingsOpen;
         setPop.classList.toggle('hidden', !this.settingsOpen);
-      });
+      };
+      document.getElementById('btn-open-settings')?.addEventListener('click', toggleSettingsPop);
+      document.getElementById('btn-lobby-settings')?.addEventListener('click', toggleSettingsPop);
       document.addEventListener('click', (e) => {
         if (this.settingsOpen && setPop && !setPop.contains(e.target)) {
           this.settingsOpen = false;
@@ -893,7 +895,7 @@
       const nextPhase = state.phase;
       this.lastPhase = nextPhase;
 
-      const applyScreens = () => {
+      const applyScreens = (deferLobbyStart = false) => {
         const show = (id, cond) => {
           const el = document.getElementById(id);
           if (el) el.classList.toggle('hidden', !cond);
@@ -919,11 +921,17 @@
         show('boss-border-pulse', nextPhase === 'PLAYING' && state.isBoss);
         show('btn-leave-hud', inMatch);
         show('btn-open-hangar', inMenu);
-        document.querySelector('.topbar')?.classList.toggle('hidden', inLobby);
+        document.querySelector('.top-bar')?.classList.toggle('hidden', inLobby);
         if (!inLobby) document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
 
         this._syncGlobeHomeFraming();
-        this._syncViewerPower();
+        if (deferLobbyStart) {
+          if (this.homeShipViewer) this.homeShipViewer.setPaused(true);
+          if (this.hangarViewer) this.hangarViewer.setPaused(true);
+          if (this.lobby3d) this.lobby3d.setPaused(true);
+        } else {
+          this._syncViewerPower();
+        }
         if (this.globe && this.globe.setPaused) {
           this.globe.setPaused(inGameOver || inLobby);
         }
@@ -941,13 +949,32 @@
         }
       };
 
+      const enteringLobby = prevPhase !== nextPhase && nextPhase === 'LOBBY' && (prevPhase === 'MENU' || prevPhase === 'GAMEOVER');
       const shouldWipe =
         prevPhase !== nextPhase &&
-        ((prevPhase === 'MENU' && nextPhase === 'LOBBY') ||
-          ((prevPhase === 'LOBBY' || prevPhase === 'GAMEOVER' || prevPhase === 'PLAYING' || prevPhase === 'REVEAL') && nextPhase === 'MENU') ||
-          (prevPhase === 'GAMEOVER' && nextPhase === 'LOBBY'));
+        (prevPhase === 'LOBBY' || prevPhase === 'GAMEOVER' || prevPhase === 'PLAYING' || prevPhase === 'REVEAL') &&
+        nextPhase === 'MENU';
 
-      if (shouldWipe) {
+      if (enteringLobby && this.motion && this.motion.playVictoryLoaderSweep && this.lobby3d && this.lobby3d.prepareAsync) {
+        // Same silky continuous GPU-compositor sweep as Victory so Lobby 3D loads off-thread with ZERO stutter!
+        this.sound.playStinger(false);
+        this.motion.playVictoryLoaderSweep({
+          title: 'SALON 3D',
+          kicker: 'ESCOUADE ORBITALE',
+          variant: 'standard',
+          minHoldSec: 2.2,
+          maxWaitSec: 8.0,
+          onCovered: async () => {
+            applyScreens(true);
+            await this.lobby3d.prepareAsync(state.players, myId);
+          },
+          onBeforeExit: () => {
+            if (this.lastPhase === 'LOBBY' && !this.hangarOpen && !this.demoVictoryActive && this.lobby3d) {
+              this.lobby3d.setPaused(false);
+            }
+          }
+        });
+      } else if (shouldWipe) {
         this.playScreenWipe(applyScreens);
       } else {
         applyScreens();
