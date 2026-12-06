@@ -2728,3 +2728,356 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .valo-end-table {
   text-align: left;
 }
+
+
+/* ============================================================================
+   AUTHENTIC FULLSCREEN REAL-VALORANT 3D AGENT SELECT SCREEN (v13.0.0)
+   4-Zone Valorant Layout: Live 3D Stage + Giant Watermark + Top Countdown +
+   Left Squad Column + Right Agent Dossier + Bottom LOCK IN & 10-Agent Grid!
+   ============================================================================ */
+.valo-as-screen {
+  --ag-accent: #38bdf8;
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: #0b1220;
+  overflow: hidden;
+  user-select: none;
+}
+.valo-as-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+.valo-as-stage canvas { display: block; width: 100%; height: 100%; }
+
+.valo-as-watermark {
+  position: absolute;
+  left: 50%; top: 42%;
+  transform: translate(-50%, -50%) skewX(-8deg);
+  z-index: 2;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: clamp(110px, 19vw, 250px);
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.12);
+  text-shadow: 0 0 80px var(--ag-accent);
+  opacity: 0.48;
+  white-space: nowrap;
+}
+.valo-as-watermark.pop {
+  animation: vasWmPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes vasWmPop {
+  from { opacity: 0; transform: translate(-44%, -50%) skewX(-8deg) scale(1.14); }
+  to { opacity: 0.48; transform: translate(-50%, -50%) skewX(-8deg) scale(1); }
+}
+.valo-as-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(8, 13, 24, 0.80) 0%, rgba(8, 13, 24, 0.10) 28%, rgba(8, 13, 24, 0.08) 68%, rgba(8, 13, 24, 0.86) 100%),
+    linear-gradient(180deg, rgba(8, 13, 24, 0.72) 0%, transparent 20%, transparent 66%, rgba(8, 13, 24, 0.94) 100%);
+}
+
+/* Top Bar */
+.valo-as-top {
+  position: absolute;
+  top: 16px; left: 24px; right: 24px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.valo-as-map-kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #ff4655;
+}
+.valo-as-map-name {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 32px;
+  line-height: 1;
+  color: #ffffff;
+}
+.valo-as-clock-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.valo-as-timer {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 40px;
+  line-height: 0.95;
+  color: #ffffff;
+  letter-spacing: 0.06em;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+}
+
+/* Left Team Squad Column */
+.valo-as-left {
+  position: absolute;
+  top: 94px; left: 24px;
+  width: 246px;
+  z-index: 6;
+}
+.valo-as-sec-lbl {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+.valo-as-squad {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.vas-member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: rgba(15, 23, 38, 0.72);
+  backdrop-filter: blur(8px);
+  border-left: 3px solid var(--ag-col, #38bdf8);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.vas-member.is-me {
+  background: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+}
+.vas-member.locked { border-left-width: 4px; }
+.vas-m-ico {
+  width: 36px; height: 36px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+.vas-m-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+  color: #ffffff;
+  line-height: 1.1;
+}
+.vas-m-ag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ag-col, #7dd3fc);
+}
+.vas-m-ag span { color: #cbd5e1; }
+.vas-enemy-names {
+  font-size: 11.5px;
+  color: rgba(255, 130, 140, 0.85);
+  line-height: 1.45;
+}
+
+/* Right Agent Dossier & 4 Skills */
+.valo-as-right {
+  position: absolute;
+  top: 86px; right: 24px;
+  width: min(335px, 31vw);
+  z-index: 6;
+}
+.vas-role-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+.vas-origin { color: rgba(255, 255, 255, 0.5); font-size: 10px; }
+.vas-big-name {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 56px;
+  line-height: 0.96;
+  margin: 4px 0 8px;
+  color: #ffffff;
+  text-shadow: 0 6px 26px rgba(0, 0, 0, 0.65);
+}
+.vas-bio {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #cbd5e1;
+  margin: 0 0 12px;
+}
+.vas-skills-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.vas-skill-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: rgba(12, 19, 34, 0.76);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.vas-skill-row.ult {
+  border-color: rgba(255, 70, 85, 0.52);
+  background: rgba(255, 70, 85, 0.12);
+}
+.vas-sk-badge {
+  min-width: 30px;
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffffff;
+  text-align: center;
+}
+.vas-sk-ico { font-size: 19px; line-height: 1; }
+.vas-sk-title { font-size: 12.5px; font-weight: 800; color: #ffffff; }
+.vas-sk-desc { font-size: 11px; color: #94a3b8; line-height: 1.3; }
+
+/* Bottom Center: French Quote Subtitle + Angled LOCK IN + 10-Agent Portrait Grid */
+.valo-as-bottom {
+  position: absolute;
+  left: 50%; bottom: 16px;
+  transform: translateX(-50%);
+  width: min(860px, calc(100vw - 32px));
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.valo-as-quote {
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(9, 14, 26, 0.78);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 13px;
+  font-style: italic;
+  color: #f8fafc;
+  text-align: center;
+  max-width: 92%;
+}
+.valo-as-lock-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.valo-lock-btn {
+  min-width: 240px;
+  height: 46px;
+  padding: 0 30px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, #ff4655 0%, #e11d48 100%);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 22px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  box-shadow: 0 10px 30px rgba(255, 70, 85, 0.45);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.valo-lock-btn:hover:not(:disabled) { transform: scale(1.04); filter: brightness(1.12); }
+.valo-lock-btn.locked {
+  background: linear-gradient(135deg, #10b981 0%, #2dd4bf 100%);
+  color: #06131c;
+  box-shadow: 0 10px 30px rgba(45, 212, 191, 0.45);
+}
+.valo-replay-btn {
+  width: 44px; height: 44px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 38, 0.82);
+  color: #ffffff;
+  font-size: 18px;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+.valo-replay-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+.valo-as-grid {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 7px;
+  width: 100%;
+}
+.valo-as-grid.is-locked { opacity: 0.55; pointer-events: none; }
+.valo-as-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 76px;
+  border-radius: 6px;
+  cursor: pointer;
+  background: rgba(15, 23, 38, 0.84);
+  backdrop-filter: blur(8px);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.valo-as-tile:hover {
+  transform: translateY(-4px);
+  border-color: var(--ag-col, #38bdf8);
+  background: rgba(255, 255, 255, 0.11);
+}
+.valo-as-tile.active {
+  transform: translateY(-5px);
+  border-color: var(--ag-col, #38bdf8);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(15, 23, 38, 0.92));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 18px var(--ag-col, #38bdf8);
+}
+.vat-role {
+  position: absolute;
+  top: 4px; right: 5px;
+  font-size: 9px;
+  opacity: 0.72;
+}
+.vat-ico { font-size: 26px; line-height: 1; }
+.vat-name {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 13.5px;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+}
+
+@media (max-width: 1020px) {
+  .valo-as-left { display: none; }
+  .valo-as-right { width: 280px; }
+  .valo-as-grid { grid-template-columns: repeat(5, 1fr); }
+}
+@media (max-width: 720px) {
+  .valo-as-right { display: none; }
+}

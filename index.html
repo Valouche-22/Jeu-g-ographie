@@ -2739,6 +2739,359 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   text-align: left;
 }
 
+
+/* ============================================================================
+   AUTHENTIC FULLSCREEN REAL-VALORANT 3D AGENT SELECT SCREEN (v13.0.0)
+   4-Zone Valorant Layout: Live 3D Stage + Giant Watermark + Top Countdown +
+   Left Squad Column + Right Agent Dossier + Bottom LOCK IN & 10-Agent Grid!
+   ============================================================================ */
+.valo-as-screen {
+  --ag-accent: #38bdf8;
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: #0b1220;
+  overflow: hidden;
+  user-select: none;
+}
+.valo-as-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+.valo-as-stage canvas { display: block; width: 100%; height: 100%; }
+
+.valo-as-watermark {
+  position: absolute;
+  left: 50%; top: 42%;
+  transform: translate(-50%, -50%) skewX(-8deg);
+  z-index: 2;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: clamp(110px, 19vw, 250px);
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.12);
+  text-shadow: 0 0 80px var(--ag-accent);
+  opacity: 0.48;
+  white-space: nowrap;
+}
+.valo-as-watermark.pop {
+  animation: vasWmPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes vasWmPop {
+  from { opacity: 0; transform: translate(-44%, -50%) skewX(-8deg) scale(1.14); }
+  to { opacity: 0.48; transform: translate(-50%, -50%) skewX(-8deg) scale(1); }
+}
+.valo-as-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(8, 13, 24, 0.80) 0%, rgba(8, 13, 24, 0.10) 28%, rgba(8, 13, 24, 0.08) 68%, rgba(8, 13, 24, 0.86) 100%),
+    linear-gradient(180deg, rgba(8, 13, 24, 0.72) 0%, transparent 20%, transparent 66%, rgba(8, 13, 24, 0.94) 100%);
+}
+
+/* Top Bar */
+.valo-as-top {
+  position: absolute;
+  top: 16px; left: 24px; right: 24px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.valo-as-map-kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #ff4655;
+}
+.valo-as-map-name {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 32px;
+  line-height: 1;
+  color: #ffffff;
+}
+.valo-as-clock-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.valo-as-timer {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 40px;
+  line-height: 0.95;
+  color: #ffffff;
+  letter-spacing: 0.06em;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+}
+
+/* Left Team Squad Column */
+.valo-as-left {
+  position: absolute;
+  top: 94px; left: 24px;
+  width: 246px;
+  z-index: 6;
+}
+.valo-as-sec-lbl {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+.valo-as-squad {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.vas-member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: rgba(15, 23, 38, 0.72);
+  backdrop-filter: blur(8px);
+  border-left: 3px solid var(--ag-col, #38bdf8);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.vas-member.is-me {
+  background: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+}
+.vas-member.locked { border-left-width: 4px; }
+.vas-m-ico {
+  width: 36px; height: 36px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+.vas-m-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+  color: #ffffff;
+  line-height: 1.1;
+}
+.vas-m-ag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ag-col, #7dd3fc);
+}
+.vas-m-ag span { color: #cbd5e1; }
+.vas-enemy-names {
+  font-size: 11.5px;
+  color: rgba(255, 130, 140, 0.85);
+  line-height: 1.45;
+}
+
+/* Right Agent Dossier & 4 Skills */
+.valo-as-right {
+  position: absolute;
+  top: 86px; right: 24px;
+  width: min(335px, 31vw);
+  z-index: 6;
+}
+.vas-role-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+.vas-origin { color: rgba(255, 255, 255, 0.5); font-size: 10px; }
+.vas-big-name {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 56px;
+  line-height: 0.96;
+  margin: 4px 0 8px;
+  color: #ffffff;
+  text-shadow: 0 6px 26px rgba(0, 0, 0, 0.65);
+}
+.vas-bio {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #cbd5e1;
+  margin: 0 0 12px;
+}
+.vas-skills-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.vas-skill-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: rgba(12, 19, 34, 0.76);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.vas-skill-row.ult {
+  border-color: rgba(255, 70, 85, 0.52);
+  background: rgba(255, 70, 85, 0.12);
+}
+.vas-sk-badge {
+  min-width: 30px;
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffffff;
+  text-align: center;
+}
+.vas-sk-ico { font-size: 19px; line-height: 1; }
+.vas-sk-title { font-size: 12.5px; font-weight: 800; color: #ffffff; }
+.vas-sk-desc { font-size: 11px; color: #94a3b8; line-height: 1.3; }
+
+/* Bottom Center: French Quote Subtitle + Angled LOCK IN + 10-Agent Portrait Grid */
+.valo-as-bottom {
+  position: absolute;
+  left: 50%; bottom: 16px;
+  transform: translateX(-50%);
+  width: min(860px, calc(100vw - 32px));
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.valo-as-quote {
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(9, 14, 26, 0.78);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 13px;
+  font-style: italic;
+  color: #f8fafc;
+  text-align: center;
+  max-width: 92%;
+}
+.valo-as-lock-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.valo-lock-btn {
+  min-width: 240px;
+  height: 46px;
+  padding: 0 30px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, #ff4655 0%, #e11d48 100%);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 22px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  box-shadow: 0 10px 30px rgba(255, 70, 85, 0.45);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.valo-lock-btn:hover:not(:disabled) { transform: scale(1.04); filter: brightness(1.12); }
+.valo-lock-btn.locked {
+  background: linear-gradient(135deg, #10b981 0%, #2dd4bf 100%);
+  color: #06131c;
+  box-shadow: 0 10px 30px rgba(45, 212, 191, 0.45);
+}
+.valo-replay-btn {
+  width: 44px; height: 44px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 38, 0.82);
+  color: #ffffff;
+  font-size: 18px;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+.valo-replay-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+.valo-as-grid {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 7px;
+  width: 100%;
+}
+.valo-as-grid.is-locked { opacity: 0.55; pointer-events: none; }
+.valo-as-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 76px;
+  border-radius: 6px;
+  cursor: pointer;
+  background: rgba(15, 23, 38, 0.84);
+  backdrop-filter: blur(8px);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.valo-as-tile:hover {
+  transform: translateY(-4px);
+  border-color: var(--ag-col, #38bdf8);
+  background: rgba(255, 255, 255, 0.11);
+}
+.valo-as-tile.active {
+  transform: translateY(-5px);
+  border-color: var(--ag-col, #38bdf8);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(15, 23, 38, 0.92));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 18px var(--ag-col, #38bdf8);
+}
+.vat-role {
+  position: absolute;
+  top: 4px; right: 5px;
+  font-size: 9px;
+  opacity: 0.72;
+}
+.vat-ico { font-size: 26px; line-height: 1; }
+.vat-name {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 13.5px;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+}
+
+@media (max-width: 1020px) {
+  .valo-as-left { display: none; }
+  .valo-as-right { width: 280px; }
+  .valo-as-grid { grid-template-columns: repeat(5, 1fr); }
+}
+@media (max-width: 720px) {
+  .valo-as-right { display: none; }
+}
+
 </style>
 </head>
 <body>
@@ -9354,11 +9707,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     { id: 'heavy', name: 'Bouclier Lourd', ap: 50, cost: 1000 }
   ];
 
-  // 5 Iconic Playable Agents with Full 3D Tactical Abilities (C / Q / E / X)
+  // 10 Iconic Playable Agents with Full 3D Tactical Abilities (C / A(Q) / E / X),
+  // Unique 3D Showcase Entrance Animations & French TTS Voicelines!
   const AGENTS = [
     {
-      id: 'jett', name: 'JETT', role: 'DUELLISTE', color: '#38BDF8', icon: '💨',
+      id: 'jett', name: 'JETT', role: 'DUELLISTE', roleIcon: '⚡', color: '#38BDF8', accent2: '#E0F2FE', icon: '💨', origin: 'CORÉE DU SUD',
       desc: 'Mobilité extrême : Dash éclair, saut vertical, smokes rapides & Tempête de lames.',
+      voice: {
+        gender: 'f', pitch: 1.15, rate: 1.08,
+        selectLine: 'Regardez bien… c\'est moi qui mène la danse !',
+        lockLine: 'Cool ! On y va !'
+      },
       skills: {
         c: { id: 'cloudburst', name: 'Averse', icon: '☁️', max: 2, start: 2, cost: 200, desc: 'Lance une sphère de fumée rapide (7s).' },
         q: { id: 'updraft', name: 'Courant ascendant', icon: '⬆️', max: 2, start: 2, cost: 150, desc: 'Propulsion verticale pour grimper sur les caisses/Heaven.' },
@@ -9367,18 +9726,28 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
     },
     {
-      id: 'raze', name: 'RAZE', role: 'DUELLISTE', color: '#F97316', icon: '💣',
+      id: 'raze', name: 'RAZE', role: 'DUELLISTE', roleIcon: '⚡', color: '#F97316', accent2: '#FDE047', icon: '💣', origin: 'BRÉSIL',
       desc: 'Explosifs dévastateurs : Grenade à sous-munitions, Sacoche propulsive, Boum-Bot & Roquette.',
+      voice: {
+        gender: 'f', pitch: 1.10, rate: 1.12,
+        selectLine: 'Oui ! Je suis survoltée ! Qui veut goûter à mes explosifs ?',
+        lockLine: 'Faites place, ça va péter !'
+      },
       skills: {
         c: { id: 'boombot', name: 'Boum Bot', icon: '🤖', max: 1, start: 1, cost: 300, desc: 'Drone explosif qui fonce sur l\'ennemi et détone.' },
-        q: { id: 'satchel', name: 'Pack explosif', icon: '🧨', max: 2, start: 2, cost: 200, desc: 'Lance un C4 puis réappuie sur Q pour exploser & te propulser !' },
+        q: { id: 'satchel', name: 'Pack explosif', icon: '🧨', max: 2, start: 2, cost: 200, desc: 'Lance un C4 puis réappuie sur A/Q pour exploser & te propulser !' },
         e: { id: 'grenade', name: 'Grenade Gigogne', icon: '💣', max: 1, start: 1, cost: 0, desc: 'Grenade à fragmentation qui se divise en 4 sous-bombes !' },
         x: { id: 'rocket', name: 'Bouquet final', icon: '🚀', ultPts: 6, desc: 'Lance-roquettes à dégâts massifs de zone.' }
       }
     },
     {
-      id: 'omen', name: 'OMEN', role: 'CONTRÔLEUR', color: '#818CF8', icon: '🌑',
+      id: 'omen', name: 'OMEN', role: 'CONTRÔLEUR', roleIcon: '◉', color: '#818CF8', accent2: '#312E81', icon: '🌑', origin: 'INCONNUE',
       desc: 'Maître des ombres : Smokes géantes, Téléportation tactique & Flash Paranoïa.',
+      voice: {
+        gender: 'm', pitch: 0.56, rate: 0.86,
+        selectLine: 'Je suis le commencement… et la fin. Personne n\'échappe aux ombres.',
+        lockLine: 'Regardez-les courir.'
+      },
       skills: {
         c: { id: 'tp', name: 'Voie des ombres (TP)', icon: '🌀', max: 2, start: 2, cost: 100, desc: 'Téléportation rapide vers le point visé (jusqu\'à 18m).' },
         q: { id: 'paranoia', name: 'Paranoïa (Flash)', icon: '👁️', max: 1, start: 1, cost: 250, desc: 'Orbe d\'ombre qui aveugle les ennemis à travers les murs.' },
@@ -9387,8 +9756,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
     },
     {
-      id: 'phoenix', name: 'PHOENIX', role: 'DUELLISTE', color: '#F59E0B', icon: '🔥',
+      id: 'phoenix', name: 'PHOENIX', role: 'DUELLISTE', roleIcon: '⚡', color: '#F59E0B', accent2: '#EF4444', icon: '🔥', origin: 'ROYAUME-UNI',
       desc: 'Flamme immortelle : Flash courbe, Mur de feu, Molly soignante & Seconde vie.',
+      voice: {
+        gender: 'm', pitch: 0.96, rate: 1.05,
+        selectLine: 'Détendez-vous, je gère la situation. Le feu est prêt !',
+        lockLine: 'C\'est parti, montrez-moi ce que vous savez faire !'
+      },
       skills: {
         c: { id: 'firewall', name: 'Brasier (Mur feu)', icon: '🔥', max: 1, start: 1, cost: 150, desc: 'Mur de flammes qui bloque la vue, brûle les ennemis et te soigne.' },
         q: { id: 'flash', name: 'Balle courbe (Flash)', icon: '✨', max: 2, start: 2, cost: 250, desc: 'Flash solaire rapide qui aveugle les ennemis devant toi.' },
@@ -9397,13 +9771,93 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
     },
     {
-      id: 'sage', name: 'SAGE', role: 'SENTINELLE', color: '#2DD4BF', icon: '❄️',
+      id: 'sage', name: 'SAGE', role: 'SENTINELLE', roleIcon: '🛡️', color: '#2DD4BF', accent2: '#99F6E4', icon: '❄️', origin: 'CHINE',
       desc: 'Forteresse de jade : Mur de glace solide destructible, Orbe de lenteur & Soin.',
+      voice: {
+        gender: 'f', pitch: 0.98, rate: 0.94,
+        selectLine: 'Je suis à la fois le bouclier et l\'épée. Je protégerai notre équipe.',
+        lockLine: 'Ensemble, nous sommes inébranlables.'
+      },
       skills: {
         c: { id: 'icewall', name: 'Orbe barrière (Mur)', icon: '🧊', max: 1, start: 1, cost: 400, desc: 'Érige un vrai mur de glace 3D solide et destructible !' },
         q: { id: 'sloworb', name: 'Orbe de lenteur', icon: '❄️', max: 2, start: 2, cost: 200, desc: 'Zone glacée au sol qui ralentit fortement les ennemis.' },
         e: { id: 'heal', name: 'Orbe de soin', icon: '💚', max: 1, start: 1, cost: 0, desc: 'Régénère instantanément jusqu\'à 100 HP !' },
         x: { id: 'res', name: 'Résurrection', icon: '✨', ultPts: 6, desc: 'Restaure 100 HP + 50 Bouclier ou ranime un allié !' }
+      }
+    },
+    {
+      id: 'reyna', name: 'REYNA', role: 'DUELLISTE', roleIcon: '⚡', color: '#E879F9', accent2: '#A21CAF', icon: '👁️', origin: 'MEXIQUE',
+      desc: 'Impératrice des âmes : Œillade aveuglante, Dévoration de vie, Rebuffade spectrale & Furie.',
+      voice: {
+        gender: 'f', pitch: 0.88, rate: 0.96,
+        selectLine: 'Ils vont trembler en entendant mon nom. Personne ne m\'arrêtera.',
+        lockLine: 'Laissez-moi les dévorer.'
+      },
+      skills: {
+        c: { id: 'leer', name: 'Œillade (Leer)', icon: '👁️', max: 2, start: 2, cost: 250, desc: 'Projette un œil violet qui aveugle tous les ennemis devant toi !' },
+        q: { id: 'devour', name: 'Dévoration', icon: '💜', max: 2, start: 1, cost: 200, desc: 'Absorbe l\'énergie vitale : +55 HP instantanés (jusqu\'à 125 HP) !' },
+        e: { id: 'dismiss', name: 'Rebuffade', icon: '👻', max: 1, start: 1, cost: 0, desc: 'Propulsion spectrale rapide (+45% vitesse pendant 2s) pour esquiver.' },
+        x: { id: 'empress', name: 'Impératrice', icon: '👑', ultPts: 6, desc: 'Overdrive 12s : cadence de tir boostée + soin automatique sur chaque kill !' }
+      }
+    },
+    {
+      id: 'sova', name: 'SOVA', role: 'INITIATEUR', roleIcon: '🎯', color: '#60A5FA', accent2: '#1D4ED8', icon: '🏹', origin: 'RUSSIE',
+      desc: 'Chasseur infaillible : Flèche sonar à travers les murs, Flèche électrique & Fureur du Chasseur.',
+      voice: {
+        gender: 'm', pitch: 0.80, rate: 0.94,
+        selectLine: 'Où qu\'ils se cachent… je les trouverai toujours.',
+        lockLine: 'Je suis le chasseur !'
+      },
+      skills: {
+        c: { id: 'shockbolt', name: 'Flèche de choc', icon: '⚡', max: 2, start: 2, cost: 150, desc: 'Tire une flèche électrique qui explose à l\'impact en zone !' },
+        q: { id: 'recon', name: 'Flèche de reco', icon: '📡', max: 1, start: 1, cost: 200, desc: 'Sonar qui révèle les ennemis sur la minimap & à travers les murs (6s) !' },
+        e: { id: 'owlpulse', name: 'Drone Rapace', icon: '🦅', max: 1, start: 1, cost: 0, desc: 'Onde de reconnaissance longue portée qui marque les cibles devant toi.' },
+        x: { id: 'hunterfury', name: 'Fureur du chasseur', icon: '🏹', ultPts: 6, desc: 'Déclenche un rayon d\'énergie bleue géant qui traverse les murs !' }
+      }
+    },
+    {
+      id: 'chamber', name: 'CHAMBER', role: 'SENTINELLE', roleIcon: '🛡️', color: '#FBBF24', accent2: '#1E3A8A', icon: '🎩', origin: 'FRANCE',
+      desc: 'Tireur d\'élite français : Pistolet Chasseur de têtes, TP Rendez-vous & Sniper Doré.',
+      voice: {
+        gender: 'm', pitch: 0.90, rate: 0.96,
+        selectLine: 'Vous voulez jouer ? Alors jouons… avec élégance et précision.',
+        lockLine: 'Un travail d\'orfèvre, comme toujours.'
+      },
+      skills: {
+        c: { id: 'trademark', name: 'Marque déposée', icon: '⚜️', max: 1, start: 1, cost: 200, desc: 'Pose un piège doré au sol qui ralentit fortement la zone.' },
+        q: { id: 'headhunter', name: 'Chasseur de têtes', icon: '🔫', max: 3, start: 2, cost: 150, desc: 'Tir de pistolet doré ultra-précis sans recul (88 HS / 52 corps) !' },
+        e: { id: 'rendezvous', name: 'Rendez-vous (TP)', icon: '✨', max: 1, start: 1, cost: 0, desc: '1er appui : pose ton ancre dorée • 2e appui : téléportation instantanée !' },
+        x: { id: 'tourdeforce', name: 'Tour de force', icon: '👑', ultPts: 6, desc: 'Équipe gratuitement le Sniper Doré (255 HS / 150 corps) !' }
+      }
+    },
+    {
+      id: 'cypher', name: 'CYPHER', role: 'SENTINELLE', roleIcon: '🛡️', color: '#CBD5E1', accent2: '#38BDF8', icon: '🕵️', origin: 'MAROC',
+      desc: 'Réseau d\'espionnage : Cybercages tactiques, Fils pièges, Caméra & Vol neural global.',
+      voice: {
+        gender: 'm', pitch: 0.76, rate: 0.95,
+        selectLine: 'Rien ne m\'échappe… je sais exactement où ils sont.',
+        lockLine: 'Mes caméras voient tout.'
+      },
+      skills: {
+        c: { id: 'tripwire', name: 'Fil de détente', icon: '🕸️', max: 2, start: 2, cost: 200, desc: 'Déploie un piège électrique qui ralentit les intrus.' },
+        q: { id: 'cybercage', name: 'Cybercage', icon: '🔷', max: 2, start: 2, cost: 100, desc: 'Déploie une cage lumineuse qui bloque la vue et ralentit les ennemis.' },
+        e: { id: 'spycam', name: 'Caméra espionne', icon: '📷', max: 1, start: 1, cost: 0, desc: 'Scanne devant toi et révèle les ennemis cachés pendant 4s !' },
+        x: { id: 'neuraltheft', name: 'Vol neural', icon: '🧠', ultPts: 6, desc: 'Révèle TOUS les ennemis vivants sur toute la carte pendant 6s !' }
+      }
+    },
+    {
+      id: 'neon', name: 'NEON', role: 'DUELLISTE', roleIcon: '⚡', color: '#22D3EE', accent2: '#FACC15', icon: '⚡', origin: 'PHILIPPINES',
+      desc: 'Hyper-vitesse foudroyante : Sprint électrique, Double mur, Éclair relais & Laser Surcharge.',
+      voice: {
+        gender: 'f', pitch: 1.24, rate: 1.16,
+        selectLine: 'Écartez-vous du chemin ! Je suis bien trop rapide pour eux !',
+        lockLine: 'Allez, allez, allez ! On fonce !'
+      },
+      skills: {
+        c: { id: 'fastlane', name: 'Voie rapide', icon: '⚡', max: 1, start: 1, cost: 300, desc: 'Projette deux murs parallèles d\'énergie bleue pour foncer sur le site !' },
+        q: { id: 'relaybolt', name: 'Éclair relais', icon: '🌩️', max: 2, start: 2, cost: 200, desc: 'Éclair qui ralentit et électrocute une zone devant toi.' },
+        e: { id: 'highgear', name: 'Vitesse supérieure', icon: '🏃', max: 1, start: 1, cost: 0, desc: 'Hyper-sprint (+55% vitesse + glissade éclair pendant 4.5s) !' },
+        x: { id: 'overdrive', name: 'Surcharge', icon: '⚡', ultPts: 6, desc: 'Déchaîne un rayon électrique haute tension ultra-rapide !' }
       }
     }
   ];
@@ -10051,9 +10505,1029 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       o.connect(g); g.connect(ctx.destination);
       o.start(now); o.stop(now + 0.11);
     }
+
+    // Iconic Valorant Agent Select entrance sound stings per character!
+    playAgentEntrance(agentId = 'jett') {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      if (agentId === 'raze') {
+        this.playExplosion(12);
+      } else if (agentId === 'omen' || agentId === 'reyna') {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(agentId === 'omen' ? 88 : 132, now);
+        o.frequency.exponentialRampToValueAtTime(agentId === 'omen' ? 42 : 210, now + 0.55);
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now); o.stop(now + 0.6);
+      } else if (agentId === 'neon' || agentId === 'sova') {
+        [640, 960, 1480].forEach((f, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(f, now + i * 0.045);
+          o.frequency.exponentialRampToValueAtTime(f * 1.4, now + i * 0.045 + 0.14);
+          g.gain.setValueAtTime(0.10, now + i * 0.045);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.16);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(now + i * 0.045); o.stop(now + i * 0.045 + 0.18);
+        });
+      } else if (agentId === 'sage' || agentId === 'chamber' || agentId === 'cypher') {
+        const notes = agentId === 'chamber' ? [523, 659, 784, 1046] : agentId === 'sage' ? [587, 880, 1174] : [440, 554, 659];
+        notes.forEach((f, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(f, now + i * 0.065);
+          g.gain.setValueAtTime(0.14, now + i * 0.065);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.38);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(now + i * 0.065); o.stop(now + i * 0.065 + 0.40);
+        });
+      } else {
+        // Jett / Phoenix energetic whoosh + rising shimmer
+        const n = ctx.createBufferSource();
+        n.buffer = this._noise(ctx);
+        const f = ctx.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.setValueAtTime(agentId === 'phoenix' ? 420 : 900, now);
+        f.frequency.exponentialRampToValueAtTime(agentId === 'phoenix' ? 1800 : 2800, now + 0.28);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.22, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        n.connect(f); f.connect(g); g.connect(ctx.destination);
+        n.start(now); n.stop(now + 0.36);
+      }
+    }
+
+    playAgentLock() {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [261.6, 392.0, 523.25, 783.99].forEach((f, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, now + i * 0.045);
+        g.gain.setValueAtTime(0.20, now + i * 0.045);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.52);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + i * 0.045); o.stop(now + i * 0.045 + 0.55);
+      });
+    }
   }
 
-  global.TBValoAudio = { ValoAudio };
+  // ==========================================================================
+  // FRENCH SPEECH SYNTHESIS ENGINE (VALO VOICELINES ON AGENT SELECT & LOCK!)
+  // Automatically selects natural French neural voices (Denise / Henri / Google
+  // français / Amélie / Thomas) and tunes pitch & speed per Agent persona!
+  // ==========================================================================
+  class ValoVoice {
+    constructor(soundManager) {
+      this.sound = soundManager;
+      this._voices = [];
+      this._loadVoices();
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        try {
+          window.speechSynthesis.addEventListener('voiceschanged', () => this._loadVoices());
+        } catch {}
+      }
+    }
+
+    _loadVoices() {
+      if (typeof window === 'undefined' || !window.speechSynthesis) return;
+      try {
+        const list = window.speechSynthesis.getVoices() || [];
+        if (list.length) this._voices = list;
+      } catch {}
+    }
+
+    _pickFrenchVoice(gender = 'f') {
+      this._loadVoices();
+      const fr = this._voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('fr'));
+      if (!fr.length) return null;
+
+      const femaleHints = ['denise', 'vivienne', 'brigitte', 'celeste', 'coralie', 'eloise', 'josephine', 'hortense', 'julie', 'amelie', 'amélie', 'marie', 'audrey', 'celine', 'céline', 'google français', 'female'];
+      const maleHints = ['henri', 'remy', 'rémy', 'alain', 'claude', 'jerome', 'jérôme', 'maurice', 'yves', 'paul', 'thomas', 'nicolas', 'daniel', 'male'];
+      const hints = gender === 'm' ? maleHints : femaleHints;
+
+      // Prefer natural / online neural voices matching the agent's gender first!
+      const score = (v) => {
+        const nm = (v.name || '').toLowerCase();
+        let s = 0;
+        if (nm.includes('natural') || nm.includes('online') || nm.includes('neural') || nm.includes('google')) s += 20;
+        if (v.lang.toLowerCase() === 'fr-fr') s += 8;
+        if (hints.some((h) => nm.includes(h))) s += 15;
+        return s;
+      };
+      return [...fr].sort((a, b) => score(b) - score(a))[0];
+    }
+
+    speak(text, voiceCfg = {}) {
+      if (!text || (this.sound && this.sound.muted)) return;
+      if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+      try {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = 'fr-FR';
+        utt.pitch = voiceCfg.pitch != null ? voiceCfg.pitch : 1.0;
+        utt.rate = voiceCfg.rate != null ? voiceCfg.rate : 1.0;
+        utt.volume = 1.0;
+        const chosen = this._pickFrenchVoice(voiceCfg.gender || 'f');
+        if (chosen) utt.voice = chosen;
+        window.speechSynthesis.speak(utt);
+      } catch {}
+    }
+
+    stop() {
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+    }
+  }
+
+  global.TBValoAudio = { ValoAudio, ValoVoice };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>/* === src/engine/valo-agent-select3d.js === */
+// ============================================================================
+// TERRA BREAKER 3D v13.0 — VALORANT AUTHENTIC 3D AGENT SELECT SHOWCASE STAGE
+// Fullscreen live Three.js theatrical stage featuring 10 sculpted 3D Agents,
+// 10 unique choreographed entrance animations + elemental VFX + camera sweeps
+// + dramatic Lock-In finisher!
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function lerp(a, b, t) { return a + (b - a) * clamp(t, 0, 1); }
+  function easeOutCubic(t) { const x = 1 - clamp(t, 0, 1); return 1 - x * x * x; }
+  function easeOutBack(t) {
+    const x = clamp(t, 0, 1) - 1;
+    const c1 = 1.70158;
+    return 1 + (c1 + 1) * x * x * x + c1 * x * x;
+  }
+
+  class AgentSelectStage3D {
+    constructor(containerEl) {
+      this.container = containerEl;
+      this.running = false;
+      this._rafId = null;
+      this._lastTime = 0;
+
+      this.scene = null;
+      this.camera = null;
+      this.renderer = null;
+
+      this.agentGroup = null;
+      this.vfxGroup = null;
+      this.currentAgentId = 'jett';
+      this.animTime = 0;
+      this.lockedIn = false;
+      this.lockTime = 0;
+      this.camShake = 0;
+
+      // Dynamic lights & chamber refs
+      this.rimLight = null;
+      this.floorLight = null;
+      this.floorRing = null;
+      this.backBeams = [];
+      this.ambientMotes = [];
+      this.rig = null;
+      this.vfxItems = [];
+      this._onResize = null;
+    }
+
+    start(initialAgentId = 'jett') {
+      this.stop();
+      if (!this.container || typeof THREE === 'undefined') return;
+
+      this.running = true;
+      const w = this.container.clientWidth || window.innerWidth;
+      const h = this.container.clientHeight || window.innerHeight;
+
+      this.scene = new THREE.Scene();
+      this.scene.background = new THREE.Color(0x0b1220);
+      this.scene.fog = new THREE.FogExp2(0x0b1220, 0.045);
+
+      this.camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 100);
+      this.camera.position.set(0, 1.55, 5.4);
+      this.camera.lookAt(0, 1.25, 0);
+
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      this.renderer.setSize(w, h);
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.15;
+
+      this.container.innerHTML = '';
+      this.container.appendChild(this.renderer.domElement);
+
+      this._buildChamber();
+
+      this.agentGroup = new THREE.Group();
+      this.vfxGroup = new THREE.Group();
+      this.scene.add(this.agentGroup, this.vfxGroup);
+
+      this._onResize = () => {
+        if (!this.renderer || !this.camera || !this.container) return;
+        const nw = this.container.clientWidth || window.innerWidth;
+        const nh = this.container.clientHeight || window.innerHeight;
+        this.camera.aspect = nw / nh;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(nw, nh);
+      };
+      window.addEventListener('resize', this._onResize);
+
+      this.selectAgent(initialAgentId);
+      this._lastTime = performance.now();
+      this._tick();
+    }
+
+    stop() {
+      this.running = false;
+      if (this._rafId) { cancelAnimationFrame(this._rafId); this._rafId = null; }
+      if (this._onResize) { window.removeEventListener('resize', this._onResize); this._onResize = null; }
+      if (this.scene) {
+        this.scene.traverse((o) => {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) {
+            if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
+            else o.material.dispose();
+          }
+        });
+      }
+      if (this.renderer) {
+        try { this.renderer.dispose(); } catch {}
+        this.renderer = null;
+      }
+      if (this.container) this.container.innerHTML = '';
+      this.scene = null;
+      this.camera = null;
+      this.rig = null;
+      this.vfxItems = [];
+      this.ambientMotes = [];
+      this.backBeams = [];
+    }
+
+    // ========================================================================
+    // VALORANT TACTICAL STAGING CHAMBER (DARK SLATE, NEON RIM, WET FLOOR!)
+    // ========================================================================
+    _buildChamber() {
+      // Lighting
+      this.scene.add(new THREE.HemisphereLight(0x88b4e8, 0x101828, 0.72));
+      const key = new THREE.DirectionalLight(0xfff5e8, 1.35);
+      key.position.set(3.2, 5.8, 4.5);
+      key.castShadow = true;
+      key.shadow.mapSize.width = 1024;
+      key.shadow.mapSize.height = 1024;
+      this.scene.add(key);
+
+      // Iconic intense agent-colored rim backlight!
+      this.rimLight = new THREE.PointLight(0x38bdf8, 4.2, 16);
+      this.rimLight.position.set(-2.2, 2.8, -2.6);
+      this.scene.add(this.rimLight);
+
+      const rimRight = new THREE.PointLight(0x38bdf8, 2.2, 14);
+      rimRight.position.set(2.8, 1.9, -2.0);
+      this.rimRight = rimRight;
+      this.scene.add(rimRight);
+
+      this.floorLight = new THREE.PointLight(0x38bdf8, 2.4, 9);
+      this.floorLight.position.set(0, 0.45, 0.8);
+      this.scene.add(this.floorLight);
+
+      // Sleek Reflective Dark Slate Floor
+      const floor = new THREE.Mesh(
+        new THREE.CircleGeometry(18, 48),
+        new THREE.MeshStandardMaterial({ color: 0x0e1726, roughness: 0.24, metalness: 0.65 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      this.scene.add(floor);
+
+      // Glowing Valorant Geometric Floor Pedestal Rings
+      const ring1 = new THREE.Mesh(
+        new THREE.RingGeometry(1.18, 1.24, 48),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+      );
+      ring1.rotation.x = -Math.PI / 2;
+      ring1.position.y = 0.015;
+      this.floorRing = ring1;
+      this.scene.add(ring1);
+
+      const ring2 = new THREE.Mesh(
+        new THREE.RingGeometry(1.95, 1.98, 6),
+        new THREE.MeshBasicMaterial({ color: 0x94a3b8, side: THREE.DoubleSide, transparent: true, opacity: 0.26 })
+      );
+      ring2.rotation.x = -Math.PI / 2;
+      ring2.position.y = 0.012;
+      this.floorHex = ring2;
+      this.scene.add(ring2);
+
+      // Slanted Architectural Concrete Valorant Backdrop Pillars
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x162135, roughness: 0.62, metalness: 0.3 });
+      const pillarCoords = [[-4.8, -5.0, 0.14], [-2.4, -6.2, -0.06], [2.4, -6.2, 0.06], [4.8, -5.0, -0.14]];
+      for (const [px, pz, rz] of pillarCoords) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(1.1, 8.5, 0.9), pillarMat);
+        p.position.set(px, 4.0, pz);
+        p.rotation.z = rz;
+        this.scene.add(p);
+      }
+
+      // Vertical Volumetric Accent Light Beams
+      this.backBeams = [];
+      for (let i = -1; i <= 1; i++) {
+        const bm = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.18 + (i === 0 ? 0.45 : 0), 8.2),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: i === 0 ? 0.16 : 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+        );
+        bm.position.set(i * 2.1, 4.1, -4.6);
+        this.scene.add(bm);
+        this.backBeams.push(bm);
+      }
+
+      // Floating Ambient Radianite Sparks
+      this.ambientMotes = [];
+      const moteGeo = new THREE.OctahedronGeometry(0.032, 0);
+      for (let i = 0; i < 36; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending });
+        const m = new THREE.Mesh(moteGeo, mat);
+        m.position.set((Math.random() - 0.5) * 8, Math.random() * 4.5, -3 + Math.random() * 4.5);
+        this.scene.add(m);
+        this.ambientMotes.push({ mesh: m, mat, speed: 0.25 + Math.random() * 0.45, phase: Math.random() * 6.28 });
+      }
+    }
+
+    // ========================================================================
+    // SELECT AGENT & LAUNCH CHOREOGRAPHED 3D ENTRANCE ANIMATION!
+    // ========================================================================
+    selectAgent(agentId) {
+      if (!this.running || !this.scene) return;
+      this.currentAgentId = agentId || 'jett';
+      this.animTime = 0;
+      this.lockedIn = false;
+      this.lockTime = 0;
+      this.camShake = agentId === 'raze' ? 0.18 : agentId === 'neon' ? 0.12 : 0.06;
+
+      // Clear previous rig & VFX
+      while (this.agentGroup.children.length) this.agentGroup.remove(this.agentGroup.children[0]);
+      while (this.vfxGroup.children.length) this.vfxGroup.remove(this.vfxGroup.children[0]);
+      this.vfxItems = [];
+
+      const ag = (global.TBValoData && global.TBValoData.AGENTS.find((a) => a.id === this.currentAgentId)) || { color: '#38BDF8', accent2: '#E0F2FE' };
+      const colHex = new THREE.Color(ag.color);
+      const col2Hex = new THREE.Color(ag.accent2 || ag.color);
+
+      // Tint the entire Valorant chamber dynamically to the Agent's signature palette!
+      if (this.rimLight) this.rimLight.color.copy(colHex);
+      if (this.rimRight) this.rimRight.color.copy(col2Hex);
+      if (this.floorLight) this.floorLight.color.copy(colHex);
+      if (this.floorRing) this.floorRing.material.color.copy(colHex);
+      for (const b of this.backBeams) b.material.color.copy(colHex);
+      for (const am of this.ambientMotes) am.mat.color.copy(colHex);
+
+      // Build sculpted 3D Agent Rig + signature elemental VFX props!
+      this.rig = this._buildAgentRig(this.currentAgentId, colHex, col2Hex);
+      this.agentGroup.add(this.rig.root);
+      this._spawnEntranceVFX(this.currentAgentId, colHex, col2Hex);
+    }
+
+    triggerLockIn() {
+      if (!this.running) return;
+      this.lockedIn = true;
+      this.lockTime = 0;
+      this.camShake = 0.14;
+      const ag = (global.TBValoData && global.TBValoData.AGENTS.find((a) => a.id === this.currentAgentId)) || { color: '#38BDF8' };
+      const col = new THREE.Color(ag.color);
+
+      // Dramatic Expanding Golden/Agent Lock-In Floor Shockwave Ring!
+      const sw = new THREE.Mesh(
+        new THREE.RingGeometry(0.4, 0.72, 36),
+        new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending })
+      );
+      sw.rotation.x = -Math.PI / 2;
+      sw.position.y = 0.06;
+      this.vfxGroup.add(sw);
+      this.vfxItems.push({ kind: 'shockwave', mesh: sw, age: 0, maxAge: 0.9, maxScale: 6.5 });
+    }
+
+    // ========================================================================
+    // 10 SCULPTED ARTICULATED 3D AGENT RIGS (DISTINCT SILHOUETTES & PROPS!)
+    // ========================================================================
+    _buildAgentRig(id, col1, col2) {
+      const root = new THREE.Group();
+      const bodyPivot = new THREE.Group();
+      root.add(bodyPivot);
+
+      const skinTone = {
+        jett: 0xf4d2bc, raze: 0xb97a56, omen: 0x090b14, phoenix: 0x6b4226, sage: 0xf2d4be,
+        reyna: 0xc68b67, sova: 0xf0ccb2, chamber: 0xedc8ad, cypher: 0x0b1120, neon: 0xc9926c
+      }[id] || 0xf0ccb2;
+
+      const jacketHex = {
+        jett: 0xeaf4ff, raze: 0xf97316, omen: 0x1e2240, phoenix: 0xf1f5f9, sage: 0xf8fafc,
+        reyna: 0x2a1438, sova: 0x1e3a6d, chamber: 0x172554, cypher: 0xe2e8f0, neon: 0x1d4ed8
+      }[id] || 0x1e293b;
+
+      const pantsHex = {
+        jett: 0x1e293b, raze: 0x3f4e36, omen: 0x111322, phoenix: 0x1e2430, sage: 0x0f3d3e,
+        reyna: 0x180c24, sova: 0x111c33, chamber: 0x0f172a, cypher: 0x1e293b, neon: 0x0f172a
+      }[id] || 0x111827;
+
+      const matSkin = new THREE.MeshStandardMaterial({ color: skinTone, roughness: 0.55 });
+      const matJacket = new THREE.MeshStandardMaterial({ color: jacketHex, roughness: 0.42, metalness: 0.18 });
+      const matPants = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: 0.55, metalness: 0.12 });
+      const matAccent = new THREE.MeshStandardMaterial({ color: col1, emissive: col1, emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.45 });
+      const matGlow = new THREE.MeshBasicMaterial({ color: col1 });
+      const matGlow2 = new THREE.MeshBasicMaterial({ color: col2 });
+      const matDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.65 });
+      const matGold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.92, roughness: 0.18 });
+
+      // Legs
+      const legL = new THREE.Group(); legL.position.set(-0.15, 0.88, 0);
+      const legR = new THREE.Group(); legR.position.set(0.15, 0.88, 0);
+      const legGeo = new THREE.CylinderGeometry(0.095, 0.08, 0.86, 10);
+      const bootGeo = new THREE.BoxGeometry(0.16, 0.14, 0.28);
+      const lMesh = new THREE.Mesh(legGeo, matPants); lMesh.position.y = -0.43; lMesh.castShadow = true;
+      const lBoot = new THREE.Mesh(bootGeo, matDark); lBoot.position.set(0, -0.82, 0.04);
+      legL.add(lMesh, lBoot);
+      const rMesh = new THREE.Mesh(legGeo, matPants); rMesh.position.y = -0.43; rMesh.castShadow = true;
+      const rBoot = new THREE.Mesh(bootGeo, matDark); rBoot.position.set(0, -0.82, 0.04);
+      legR.add(rMesh, rBoot);
+      bodyPivot.add(legL, legR);
+
+      // Torso
+      const torso = new THREE.Group();
+      torso.position.set(0, 0.92, 0);
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.26), matJacket);
+      chest.position.y = 0.32; chest.castShadow = true;
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.09, 0.29), matDark);
+      belt.position.y = 0.04;
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.10, 0.28), matAccent);
+      trim.position.y = 0.52;
+      torso.add(chest, belt, trim);
+
+      // Flowing Trench Coat / Cape for Cypher, Sova, Sage, Omen!
+      let cape = null;
+      if (id === 'cypher' || id === 'sova' || id === 'sage' || id === 'omen') {
+        const capeMat = id === 'cypher' ? matJacket : id === 'sage' ? new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.45 }) : matDark;
+        cape = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.85, 0.08), capeMat);
+        cape.position.set(0, 0.06, -0.17);
+        cape.rotation.x = 0.12;
+        torso.add(cape);
+      }
+
+      // Head + Character Hair / Hat / Hood / Visor!
+      const head = new THREE.Group();
+      head.position.set(0, 0.78, 0);
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 14), matSkin);
+      skull.castShadow = true;
+      head.add(skull);
+
+      // Character-Specific Headgear & Facial Identity!
+      if (id === 'jett') {
+        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.195, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 }));
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }));
+        bun.position.set(0, 0.14, -0.15);
+        const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.045, 8, 18), matAccent);
+        scarf.rotation.x = Math.PI / 2; scarf.position.y = -0.13;
+        head.add(hair, bun, scarf);
+      } else if (id === 'raze') {
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.20, 0.12, 14), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
+        cap.position.y = 0.12;
+        const gog = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.09), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6 }));
+        gog.position.set(0, 0.10, 0.15);
+        head.add(cap, gog);
+      } else if (id === 'omen') {
+        const hood = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.42, 12), matJacket);
+        hood.position.set(0, 0.08, -0.02);
+        // 3 Iconic Glowing Omen Visor Slits!
+        for (let s = -1; s <= 1; s++) {
+          const slit = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.11, 0.04), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+          slit.position.set(s * 0.055, 0.01, 0.17);
+          head.add(slit);
+        }
+        head.add(hood);
+      } else if (id === 'phoenix') {
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0x18181b }));
+        top.position.y = 0.16;
+        const crownGlow = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 6, 14), matGlow);
+        crownGlow.rotation.x = Math.PI / 2; crownGlow.position.y = 0.23;
+        head.add(top, crownGlow);
+      } else if (id === 'sage') {
+        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), matDark);
+        const pony = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.45, 8), matDark);
+        pony.position.set(0, -0.04, -0.20); pony.rotation.x = 0.25;
+        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), matGlow);
+        gem.position.set(0, 0.15, 0.14);
+        head.add(hair, pony, gem);
+      } else if (id === 'reyna') {
+        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.195, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.68), new THREE.MeshStandardMaterial({ color: 0x3b0764 }));
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), matGlow); eyeL.position.set(-0.06, 0.03, 0.16);
+        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), matGlow); eyeR.position.set(0.06, 0.03, 0.16);
+        head.add(hair, eyeL, eyeR);
+      } else if (id === 'sova') {
+        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.195, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.5 }));
+        const bEye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        bEye.position.set(0.06, 0.03, 0.16);
+        head.add(hair, bEye);
+      } else if (id === 'chamber') {
+        const hair = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.32), new THREE.MeshStandardMaterial({ color: 0x3f2e21 }));
+        hair.position.y = 0.14;
+        const glasses = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.055, 0.06), matGold);
+        glasses.position.set(0, 0.03, 0.16);
+        const tie = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.30, 0.04), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+        tie.position.set(0, 0.36, 0.14);
+        torso.add(tie);
+        head.add(hair, glasses);
+      } else if (id === 'cypher') {
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.35, 0.03, 20), matJacket);
+        brim.position.y = 0.14;
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.16, 16), matJacket);
+        crown.position.y = 0.22;
+        const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.195, 0.04, 16), matDark);
+        hatBand.position.y = 0.16;
+        const maskVisor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.08), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        maskVisor.position.set(0, 0.03, 0.15);
+        head.add(brim, crown, hatBand, maskVisor);
+      } else if (id === 'neon') {
+        const puffL = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 10), matGlow); puffL.position.set(-0.15, 0.18, -0.02);
+        const puffR = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 10), matGlow); puffR.position.set(0.15, 0.18, -0.02);
+        const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 0.05), matGlow2); cheek.position.set(0, -0.02, 0.16);
+        head.add(puffL, puffR, cheek);
+      }
+      torso.add(head);
+
+      // Articulated Left & Right Arms + Hand Prop Anchors!
+      const armL = new THREE.Group(); armL.position.set(-0.31, 0.54, 0);
+      const armR = new THREE.Group(); armR.position.set(0.31, 0.54, 0);
+      const armGeo = new THREE.CylinderGeometry(0.068, 0.058, 0.58, 10);
+      const aLMesh = new THREE.Mesh(armGeo, matJacket); aLMesh.position.y = -0.26; aLMesh.castShadow = true;
+      const handL = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), matDark); handL.position.y = -0.56;
+      const propL = new THREE.Group(); propL.position.set(0, -0.56, 0.08);
+      armL.add(aLMesh, handL, propL);
+
+      const aRMesh = new THREE.Mesh(armGeo, matJacket); aRMesh.position.y = -0.26; aRMesh.castShadow = true;
+      const handR = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), matDark); handR.position.y = -0.56;
+      const propR = new THREE.Group(); propR.position.set(0, -0.56, 0.08);
+      armR.add(aRMesh, handR, propR);
+      torso.add(armL, armR);
+      bodyPivot.add(torso);
+
+      // Signature 3D Agent Props!
+      const heroProp = new THREE.Group();
+      torso.add(heroProp);
+
+      if (id === 'jett') {
+        // 5 Orbiting Glowing Cyan Blade Storm Kunai!
+        for (let i = 0; i < 5; i++) {
+          const k = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.36, 4), matGlow);
+          k.rotation.x = Math.PI / 2;
+          const ang = ((i - 2) / 2.2) * 1.1;
+          k.position.set(Math.sin(ang) * 0.78, 0.55 + Math.cos(ang) * 0.25, -0.1);
+          heroProp.add(k);
+        }
+      } else if (id === 'raze') {
+        // Showstopper Bazooka on Right Hand + Paint Grenade on Left Hand!
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 1.05, 12), new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.6, roughness: 0.3 }));
+        tube.rotation.x = Math.PI / 2;
+        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.20, 12), matDark);
+        tip.rotation.x = Math.PI / 2; tip.position.z = 0.52;
+        const glowTip = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), matGlow2); glowTip.position.z = 0.58;
+        propR.add(tube, tip, glowTip);
+        const gren = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf97316, emissiveIntensity: 0.5 }));
+        propL.add(gren);
+      } else if (id === 'omen') {
+        // Floating Dark Cover Shadow Sphere!
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), new THREE.MeshStandardMaterial({ color: 0x1e1b4b, emissive: 0x6366f1, emissiveIntensity: 0.85 }));
+        const orbRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.02, 8, 24), matGlow);
+        heroProp.position.set(0, 0.42, 0.58);
+        heroProp.add(orb, orbRing);
+      } else if (id === 'phoenix') {
+        // Blazing Solar Fireball hovering above Right Palm!
+        const fb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.18, 1), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+        const halo = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending }));
+        propR.add(fb, halo);
+      } else if (id === 'sage') {
+        // Radiant Floating Jade Radianite Orb + Orbiting Healing Ring!
+        const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.20, 1), new THREE.MeshPhysicalMaterial({ color: 0x5eead4, emissive: 0x14b8a6, emissiveIntensity: 0.75, clearcoat: 1 }));
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.018, 8, 24), matGlow);
+        heroProp.position.set(0, 0.48, 0.52);
+        heroProp.add(orb, halo);
+      } else if (id === 'reyna') {
+        // Floating Violet Eye of Leer!
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.20, 16, 12), new THREE.MeshBasicMaterial({ color: 0xe879f9 }));
+        const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.24), matDark);
+        const aura = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.025, 8, 24), matGlow);
+        heroProp.position.set(-0.36, 0.82, 0.35);
+        heroProp.add(eye, pupil, aura);
+      } else if (id === 'sova') {
+        // Sculpted Glowing Cyber-Bow + Blue Energy Arrow!
+        const bow = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.032, 8, 24, Math.PI * 1.15), matDark);
+        bow.rotation.z = -Math.PI * 0.57;
+        const string = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.92, 6), matGlow);
+        const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.95, 6), matGlow);
+        arrow.rotation.x = Math.PI / 2; arrow.position.z = 0.28;
+        propL.add(bow, string, arrow);
+      } else if (id === 'chamber') {
+        // Solid-Gold Tour de Force Sniper Rifle!
+        const rec = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.13, 0.75), matGold);
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.72, 10), matGold);
+        barrel.rotation.x = Math.PI / 2; barrel.position.z = 0.58;
+        const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.30, 10), matDark);
+        scope.rotation.x = Math.PI / 2; scope.position.set(0, 0.11, 0.05);
+        propR.add(rec, barrel, scope);
+        // Floating Golden TP Card in Left Hand!
+        const card = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.20, 0.015), matGold);
+        propL.add(card);
+      } else if (id === 'cypher') {
+        // Spinning Blue Cyber-Cage Hologram Ring in Left Hand!
+        const cage = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.024, 8, 20), matGlow2);
+        cage.rotation.x = Math.PI / 2;
+        propL.add(cage);
+      } else if (id === 'neon') {
+        // Crackling Electric Gauntlet Spheres on BOTH hands!
+        const eL = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 0), matGlow);
+        const eR = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 0), matGlow2);
+        propL.add(eL);
+        propR.add(eR);
+      }
+
+      return { root, bodyPivot, torso, head, armL, armR, legL, legR, propL, propR, heroProp, cape };
+    }
+
+    // ========================================================================
+    // ELEMENTAL 3D ENTRANCE VFX FOR ALL 10 AGENTS!
+    // ========================================================================
+    _spawnEntranceVFX(id, col1, col2) {
+      const addBurst = (count, hex, spread, speedY) => {
+        const geo = new THREE.OctahedronGeometry(0.065, 0);
+        for (let i = 0; i < count; i++) {
+          const mat = new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending });
+          const m = new THREE.Mesh(geo, mat);
+          const ang = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+          const r = 0.25 + Math.random() * 0.5;
+          m.position.set(Math.cos(ang) * r, 0.4 + Math.random() * 1.2, Math.sin(ang) * r);
+          this.vfxGroup.add(m);
+          this.vfxItems.push({
+            kind: 'spark', mesh: m, mat,
+            vx: Math.cos(ang) * spread * (0.6 + Math.random() * 0.7),
+            vy: speedY * (0.4 + Math.random() * 0.9),
+            vz: Math.sin(ang) * spread * (0.6 + Math.random() * 0.7),
+            age: 0, maxAge: 1.4 + Math.random() * 0.8
+          });
+        }
+      };
+
+      if (id === 'jett') {
+        // Spiraling Cyan Wind Ribbons!
+        for (let i = 0; i < 4; i++) {
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(0.9 + i * 0.25, 0.025, 6, 32, Math.PI * 1.4),
+            new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending })
+          );
+          ring.rotation.x = Math.PI / 2 + (i - 1.5) * 0.14;
+          ring.position.y = 0.35 + i * 0.52;
+          this.vfxGroup.add(ring);
+          this.vfxItems.push({ kind: 'spinRing', mesh: ring, speed: 6.5 - i * 0.8, rise: 0.35, age: 0, maxAge: 2.2 });
+        }
+        addBurst(28, col1, 2.2, 1.8);
+      } else if (id === 'raze') {
+        // Fiery C4 Explosion Sphere + Paint Sparks!
+        const blast = new THREE.Mesh(
+          new THREE.SphereGeometry(0.35, 16, 12),
+          new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
+        );
+        blast.position.set(0, 0.7, -0.3);
+        this.vfxGroup.add(blast);
+        this.vfxItems.push({ kind: 'shockwave', mesh: blast, age: 0, maxAge: 0.75, maxScale: 6.2 });
+        addBurst(24, 0xf97316, 3.2, 2.8);
+        addBurst(16, 0xfde047, 2.6, 2.2);
+        addBurst(12, 0x2dd4bf, 2.8, 2.4);
+      } else if (id === 'omen') {
+        // Towering Swirling Shadow Tendrils!
+        for (let i = 0; i < 7; i++) {
+          const ang = (i / 7) * Math.PI * 2;
+          const col = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.06, 0.22, 3.4, 8),
+            new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x312e81 : 0x6366f1, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending })
+          );
+          col.position.set(Math.cos(ang) * 1.15, 1.7, Math.sin(ang) * 1.15);
+          this.vfxGroup.add(col);
+          this.vfxItems.push({ kind: 'orbitPillar', mesh: col, ang, rad: 1.15, age: 0, maxAge: 2.6 });
+        }
+        addBurst(26, 0x818cf8, 1.6, 1.9);
+      } else if (id === 'phoenix') {
+        // Ring of Rising Golden-Orange Fire Pillars!
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          const flame = new THREE.Mesh(
+            new THREE.ConeGeometry(0.32, 2.6, 7),
+            new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xf97316 : 0xfacc15, transparent: true, opacity: 0.76, blending: THREE.AdditiveBlending })
+          );
+          flame.position.set(Math.cos(ang) * 1.35, 1.2, Math.sin(ang) * 1.35);
+          this.vfxGroup.add(flame);
+          this.vfxItems.push({ kind: 'flamePillar', mesh: flame, age: 0, maxAge: 2.1 });
+        }
+        addBurst(32, 0xfacc15, 2.2, 3.0);
+      } else if (id === 'sage') {
+        // 8 Bursting Translucent Jade Ice Crystal Spires!
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          const shard = new THREE.Mesh(
+            new THREE.ConeGeometry(0.20, 1.85, 5),
+            new THREE.MeshPhysicalMaterial({ color: 0x5eead4, emissive: 0x0d9488, emissiveIntensity: 0.55, clearcoat: 1, transparent: true, opacity: 0.86 })
+          );
+          shard.position.set(Math.cos(ang) * 1.35, -0.6, Math.sin(ang) * 1.35);
+          shard.rotation.z = -Math.cos(ang) * 0.25;
+          shard.rotation.x = Math.sin(ang) * 0.25;
+          this.vfxGroup.add(shard);
+          this.vfxItems.push({ kind: 'iceShard', mesh: shard, age: 0, maxAge: 99 });
+        }
+        addBurst(24, 0x5eead4, 1.5, 2.1);
+      } else if (id === 'reyna') {
+        // Spiraling Magenta Soul Flames + Empress Crown Ring!
+        for (let i = 0; i < 3; i++) {
+          const r = new THREE.Mesh(
+            new THREE.TorusGeometry(0.85 + i * 0.35, 0.03, 8, 28),
+            new THREE.MeshBasicMaterial({ color: i === 1 ? 0xe879f9 : 0xa21caf, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending })
+          );
+          r.rotation.x = Math.PI / 2;
+          r.position.y = 0.2 + i * 0.7;
+          this.vfxGroup.add(r);
+          this.vfxItems.push({ kind: 'spinRing', mesh: r, speed: (i % 2 === 0 ? 4.5 : -4.5), rise: 0.2, age: 0, maxAge: 2.4 });
+        }
+        addBurst(30, 0xe879f9, 2.0, 2.4);
+      } else if (id === 'sova') {
+        // Blazing Cyan Recon Sonar Pulse Waves!
+        for (let i = 0; i < 2; i++) {
+          const wave = new THREE.Mesh(
+            new THREE.RingGeometry(0.45, 0.65, 36),
+            new THREE.MeshBasicMaterial({ color: 0x60a5fa, side: THREE.DoubleSide, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })
+          );
+          wave.rotation.x = -Math.PI / 2;
+          wave.position.y = 0.08 + i * 0.12;
+          this.vfxGroup.add(wave);
+          this.vfxItems.push({ kind: 'shockwave', mesh: wave, age: -i * 0.35, maxAge: 1.5, maxScale: 9.0 });
+        }
+        addBurst(24, 0x60a5fa, 2.8, 1.4);
+      } else if (id === 'chamber') {
+        // Rotating Golden Geometric Teleport Portal Hex Rings!
+        for (let i = 0; i < 3; i++) {
+          const hex = new THREE.Mesh(
+            new THREE.RingGeometry(1.1 + i * 0.22, 1.18 + i * 0.22, 6),
+            new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
+          );
+          hex.rotation.x = -Math.PI / 2;
+          hex.position.y = 0.08 + i * 0.65;
+          this.vfxGroup.add(hex);
+          this.vfxItems.push({ kind: 'spinRing', mesh: hex, speed: (i % 2 === 0 ? 3.2 : -3.2), rise: 0.28, age: 0, maxAge: 2.2 });
+        }
+        addBurst(28, 0xfbbf24, 1.8, 2.0);
+      } else if (id === 'cypher') {
+        // Crisscrossing Holographic Laser Tripwire Beams + Blue Radar Grid!
+        for (let i = 0; i < 5; i++) {
+          const beam = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.012, 0.012, 5.2, 6),
+            new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x38bdf8 : 0xfacc15, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending })
+          );
+          beam.rotation.z = Math.PI / 2 + (i - 2) * 0.14;
+          beam.position.set(0, 0.45 + i * 0.48, -0.4);
+          this.vfxGroup.add(beam);
+          this.vfxItems.push({ kind: 'laserScan', mesh: beam, baseY: 0.45 + i * 0.48, age: 0, maxAge: 2.4 });
+        }
+        addBurst(20, 0x38bdf8, 1.9, 1.2);
+      } else if (id === 'neon') {
+        // Blinding Zigzag Cyan-Yellow Lightning Bolts!
+        for (let i = 0; i < 6; i++) {
+          const bolt = new THREE.Mesh(
+            new THREE.BoxGeometry(0.055, 2.4, 0.055),
+            new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x22d3ee : 0xfacc15, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending })
+          );
+          bolt.position.set((Math.random() - 0.5) * 2.2, 1.2, (Math.random() - 0.5) * 1.4);
+          bolt.rotation.z = (Math.random() - 0.5) * 0.9;
+          this.vfxGroup.add(bolt);
+          this.vfxItems.push({ kind: 'lightning', mesh: bolt, age: 0, maxAge: 1.5 });
+        }
+        addBurst(36, 0x22d3ee, 3.6, 2.0);
+        addBurst(16, 0xfacc15, 3.0, 2.5);
+      }
+    }
+
+    // ========================================================================
+    // 60 FPS CHOREOGRAPHY LOOP (UNIQUE ANIMATION PER AGENT + CINEMATIC CAMERA!)
+    // ========================================================================
+    _tick() {
+      if (!this.running) return;
+      this._rafId = requestAnimationFrame(() => this._tick());
+
+      const now = performance.now();
+      const dt = Math.min(0.05, Math.max(0.001, (now - this._lastTime) / 1000));
+      this._lastTime = now;
+      this.animTime += dt;
+      if (this.lockedIn) this.lockTime += dt;
+      if (this.camShake > 0) this.camShake = Math.max(0, this.camShake - dt * 0.45);
+
+      const t = this.animTime;
+      const e = easeOutCubic(t / 1.15);
+      const id = this.currentAgentId;
+
+      // Animate Chamber Floor & Ambient Sparks
+      if (this.floorHex) this.floorHex.rotation.z = t * 0.25;
+      if (this.floorLight) this.floorLight.intensity = 2.2 + Math.sin(t * 3.5) * 0.5 + (this.lockedIn ? 2.0 : 0);
+      for (const am of this.ambientMotes) {
+        am.mesh.position.y += am.speed * dt;
+        if (am.mesh.position.y > 4.6) am.mesh.position.y = 0.1;
+        am.mesh.rotation.y += dt * 1.4;
+      }
+
+      // Animate 10 Unique Choreographed Agent Entrances + Heroic Idle Poses!
+      if (this.rig) {
+        const { root, bodyPivot, torso, head, armL, armR, legL, legR, heroProp, cape } = this.rig;
+        const idleBreath = Math.sin(t * 2.4) * 0.025;
+        root.position.set(0, 0, 0);
+        root.rotation.set(0, 0, 0);
+        bodyPivot.position.set(0, idleBreath, 0);
+        bodyPivot.rotation.set(0, 0, 0);
+        torso.rotation.set(0, 0, 0);
+        head.rotation.set(0, Math.sin(t * 1.1) * 0.08, 0);
+        legL.rotation.set(0, 0, 0);
+        legR.rotation.set(0, 0, 0);
+        if (cape) cape.rotation.x = 0.12 + Math.sin(t * 3.2) * 0.08;
+
+        if (id === 'jett') {
+          // Aerial Wind-Dash Spin -> Heroic Touchdown -> 5 Kunai Fan Out!
+          const dashP = clamp(t / 0.85, 0, 1);
+          root.position.x = lerp(3.4, 0, easeOutCubic(dashP));
+          root.position.y = Math.sin(dashP * Math.PI) * 1.25;
+          bodyPivot.rotation.y = (1 - easeOutCubic(dashP)) * Math.PI * 2.2 - 0.18;
+          armL.rotation.set(-0.45, 0, 0.55 + Math.sin(t * 2.4) * 0.06);
+          armR.rotation.set(-0.75, 0, -0.45);
+          heroProp.rotation.z = Math.sin(t * 2.2) * 0.08;
+          heroProp.scale.setScalar(easeOutBack(clamp((t - 0.45) / 0.55, 0, 1)));
+        } else if (id === 'raze') {
+          // Blast-Pack Sky Drop -> Bounce Landing -> Bazooka Shoulder Hoist!
+          const dropP = clamp(t / 0.65, 0, 1);
+          root.position.y = lerp(3.8, 0, easeOutCubic(dropP));
+          root.position.z = lerp(-1.8, 0, easeOutCubic(dropP));
+          const bounce = t > 0.65 && t < 1.0 ? -Math.sin(((t - 0.65) / 0.35) * Math.PI) * 0.18 : 0;
+          bodyPivot.position.y += bounce;
+          bodyPivot.rotation.y = 0.22;
+          armR.rotation.set(-1.35 * easeOutBack(clamp((t - 0.35) / 0.55, 0, 1)), 0, -0.15);
+          armL.rotation.set(-0.75 + Math.sin(t * 5) * 0.15, 0, 0.35);
+        } else if (id === 'omen') {
+          // Shadow Materialize Hover -> Descent -> Conjure Void Orb!
+          const matP = clamp(t / 1.1, 0, 1);
+          root.scale.setScalar(lerp(0.25, 1.0, easeOutCubic(matP)));
+          bodyPivot.position.y = lerp(0.85, 0.08, easeOutCubic(matP)) + Math.sin(t * 2.0) * 0.05;
+          armL.rotation.set(-0.95 * e, 0.35, 0.4);
+          armR.rotation.set(-0.95 * e, -0.35, -0.4);
+          heroProp.rotation.y = t * 2.4;
+          heroProp.rotation.x = t * 1.3;
+          heroProp.scale.setScalar(easeOutBack(clamp((t - 0.5) / 0.6, 0, 1)));
+        } else if (id === 'phoenix') {
+          // Confident Strut Through Fire Pillars -> Finger Snap Fireball!
+          const walkP = clamp(t / 0.9, 0, 1);
+          root.position.z = lerp(-2.6, 0, easeOutCubic(walkP));
+          const stride = walkP < 1 ? Math.sin(t * 11) * 0.45 * (1 - walkP) : 0;
+          legL.rotation.x = stride; legR.rotation.x = -stride;
+          bodyPivot.rotation.y = -0.22;
+          armR.rotation.set(-1.25 * easeOutBack(clamp((t - 0.45) / 0.5, 0, 1)), 0, -0.25);
+          armL.rotation.set(-0.2, 0, 0.28);
+          this.rig.propR.scale.setScalar(0.85 + Math.sin(t * 9) * 0.18);
+        } else if (id === 'sage') {
+          // Serene Glide Forward -> Martial Arts Lotus Arms -> Levitating Jade Orb!
+          root.position.z = lerp(-2.0, 0, e);
+          bodyPivot.rotation.y = 0.12;
+          armL.rotation.set(-0.85 * e, 0.45 * e, 0.35);
+          armR.rotation.set(-0.85 * e, -0.45 * e, -0.35);
+          heroProp.position.y = 0.52 + Math.sin(t * 2.8) * 0.08;
+          heroProp.rotation.y = t * 1.8;
+          heroProp.scale.setScalar(easeOutBack(clamp((t - 0.35) / 0.65, 0, 1)));
+        } else if (id === 'reyna') {
+          // Menacing Step Out of Magenta Mist -> Empress Eye of Leer Rising!
+          root.position.z = lerp(-2.4, 0, e);
+          bodyPivot.rotation.y = 0.25;
+          head.rotation.z = -0.08;
+          armL.rotation.set(-1.35 * e, 0, 0.42);
+          armR.rotation.set(-0.25, 0, -0.22);
+          heroProp.position.y = 0.85 + Math.sin(t * 3.0) * 0.09;
+          heroProp.rotation.y = Math.sin(t * 1.5) * 0.45;
+          heroProp.scale.setScalar(easeOutBack(clamp((t - 0.3) / 0.6, 0, 1)));
+        } else if (id === 'sova') {
+          // Stride to Center -> Full Cyber-Bow Draw & Hold!
+          root.position.x = lerp(-2.2, 0, e);
+          bodyPivot.rotation.y = 0.52 * e;
+          armL.rotation.set(-1.35 * e, -0.25, 0.35);
+          armR.rotation.set(-1.25 * e, 0.65 * e, -0.15);
+          head.rotation.y = -0.42 * e;
+        } else if (id === 'chamber') {
+          // Step Out of Golden Hex Portal -> Materialize Golden Sniper!
+          const tpP = clamp(t / 0.75, 0, 1);
+          root.scale.setScalar(lerp(0.15, 1.0, easeOutCubic(tpP)));
+          bodyPivot.rotation.y = -0.24;
+          armR.rotation.set(-0.92 * easeOutBack(clamp((t - 0.4) / 0.55, 0, 1)), 0.15, -0.18);
+          armL.rotation.set(-0.68 * e, 0.25, 0.22);
+          this.rig.propR.scale.setScalar(easeOutBack(clamp((t - 0.45) / 0.45, 0, 1)));
+        } else if (id === 'cypher') {
+          // Emerge Through Surveillance Grid -> Iconic Fedora Hat Tip!
+          root.position.z = lerp(-1.8, 0, e);
+          bodyPivot.rotation.y = -0.16;
+          // Right hand smoothly tips his white fedora hat!
+          const tip = Math.sin(clamp((t - 0.35) / 1.1, 0, 1) * Math.PI);
+          armR.rotation.set(-1.85 * e - tip * 0.45, -0.35, -0.25);
+          armL.rotation.set(-0.55 * e, 0, 0.25);
+          this.rig.propL.rotation.y = t * 3.5;
+        } else if (id === 'neon') {
+          // Blinding Zigzag Lightning Dash -> Low Electric Power Slide -> Sprinter Ready!
+          const zipP = clamp(t / 0.72, 0, 1);
+          const zigzag = zipP < 0.75 ? Math.sin(zipP * Math.PI * 3.5) * 2.4 * (1 - zipP) : 0;
+          root.position.x = zigzag;
+          root.position.z = lerp(-3.6, 0, easeOutCubic(zipP));
+          const slide = zipP > 0.55 && zipP < 0.95 ? -0.32 * Math.sin(((zipP - 0.55) / 0.4) * Math.PI) : 0;
+          bodyPivot.position.y += slide;
+          torso.rotation.x = slide < -0.05 ? -0.35 : 0.08;
+          armL.rotation.set(-0.95, 0, 0.48 + Math.sin(t * 14) * 0.05);
+          armR.rotation.set(-1.10, 0, -0.48 - Math.sin(t * 14) * 0.05);
+        }
+
+        // Dramatic Lock-In Hero Surge!
+        if (this.lockedIn) {
+          const lp = easeOutCubic(clamp(this.lockTime / 0.45, 0, 1));
+          bodyPivot.rotation.y += lp * 0.14;
+          root.position.z += lp * 0.28;
+        }
+      }
+
+      // Animate Entrance VFX Particles & Elemental Props!
+      for (let i = this.vfxItems.length - 1; i >= 0; i--) {
+        const v = this.vfxItems[i];
+        v.age += dt;
+        if (v.age < 0) continue;
+        if (v.age >= v.maxAge) {
+          this.vfxGroup.remove(v.mesh);
+          this.vfxItems.splice(i, 1);
+          continue;
+        }
+        const p = v.age / v.maxAge;
+        if (v.kind === 'spark') {
+          v.mesh.position.x += v.vx * dt;
+          v.mesh.position.y += v.vy * dt;
+          v.mesh.position.z += v.vz * dt;
+          v.vy -= 2.2 * dt;
+          v.mesh.rotation.x += dt * 5;
+          v.mat.opacity = (1 - p) * 0.95;
+        } else if (v.kind === 'spinRing') {
+          v.mesh.rotation.z += v.speed * dt;
+          v.mesh.position.y += v.rise * dt;
+          v.mesh.material.opacity = (1 - p) * 0.8;
+        } else if (v.kind === 'shockwave') {
+          v.mesh.scale.setScalar(1 + easeOutCubic(p) * v.maxScale);
+          v.mesh.material.opacity = (1 - p) * 0.9;
+        } else if (v.kind === 'orbitPillar') {
+          const a = v.ang + v.age * 2.8;
+          v.mesh.position.x = Math.cos(a) * v.rad * (1 - p * 0.3);
+          v.mesh.position.z = Math.sin(a) * v.rad * (1 - p * 0.3);
+          v.mesh.material.opacity = Math.sin(p * Math.PI) * 0.65;
+        } else if (v.kind === 'flamePillar') {
+          v.mesh.scale.y = 0.4 + Math.sin(p * Math.PI) * 1.15;
+          v.mesh.material.opacity = Math.sin(p * Math.PI) * 0.78;
+        } else if (v.kind === 'iceShard') {
+          const rise = easeOutBack(clamp(v.age / 0.55, 0, 1));
+          v.mesh.position.y = lerp(-0.9, 0.85, rise);
+        } else if (v.kind === 'laserScan') {
+          v.mesh.position.y = v.baseY + Math.sin(v.age * 4.5) * 0.25;
+          v.mesh.material.opacity = (1 - p) * 0.75;
+        } else if (v.kind === 'lightning') {
+          v.mesh.visible = Math.floor(v.age * 24) % 2 === 0;
+          v.mesh.material.opacity = (1 - p) * 0.95;
+        }
+      }
+
+      // Dramatic Valorant Cinematic Camera Sweep + Subtle Breathing + Lock-In Push!
+      const camIn = easeOutCubic(clamp(t / 1.1, 0, 1));
+      const lockPush = this.lockedIn ? easeOutCubic(clamp(this.lockTime / 0.5, 0, 1)) * 0.75 : 0;
+      const sx = (Math.random() - 0.5) * this.camShake;
+      const sy = (Math.random() - 0.5) * this.camShake;
+      this.camera.position.set(
+        Math.sin(t * 0.45) * 0.28 + sx,
+        lerp(1.15, 1.48, camIn) + Math.cos(t * 0.55) * 0.05 + sy,
+        lerp(6.4, 4.55, camIn) - lockPush
+      );
+      this.camera.lookAt(0, 1.24, 0);
+
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
+
+  global.TBValoSelect3D = { AgentSelectStage3D };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -10085,6 +11559,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.container = containerEl;
       this.sound = soundManager;
       this.sfx = global.TBValoAudio ? new global.TBValoAudio.ValoAudio(soundManager) : null;
+      this.voice = global.TBValoAudio && global.TBValoAudio.ValoVoice ? new global.TBValoAudio.ValoVoice(soundManager) : null;
+      this.agentStage3d = null;
       this.running = false;
       this._rafId = null;
       this._lastTime = 0;
@@ -10168,6 +11644,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.activeSatchel = null;
       this.phoenixAnchor = null;
       this.phoenixUltTimer = 0;
+      this.chamberAnchor = null;
+      this.empressTimer = 0;
+      this.neonSprintTimer = 0;
+      this.revealTimer = 0;
       this.jettKnivesActive = false;
       this.jettKnivesCount = 0;
       this.tpCooldown = 0;
@@ -10245,6 +11725,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       clearTimeout(this._bannerTimeout);
       clearTimeout(this._killBannerTimeout);
       clearTimeout(this._dmgPopTimeout);
+      clearTimeout(this._lockStartTimeout);
+      if (this.agentStage3d) { this.agentStage3d.stop(); this.agentStage3d = null; }
+      if (this.voice) this.voice.stop();
       this._unbindInputs();
       try { if (document.pointerLockElement) document.exitPointerLock(); } catch {}
       if (this.scene) {
@@ -10400,22 +11883,46 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           Cliquez pour viser • <strong>ZQSD / WASD</strong> Bouger • <strong>[B]</strong> Boutique • <strong>[4 / E]</strong> Spike • <strong>[C / A(Q) / E / X]</strong> Sorts • <strong>[ECHAP]</strong> Menu
         </div>
 
-        <!-- Agent Select Overlay -->
-        <div id="valo-agent-overlay" class="valo-modal-overlay">
-          <div class="valo-agent-card">
-            <div class="valo-modal-kicker">MODE VALORANT • VÉLOCITÉ (1ER À 5 MANCHES) • ${esc(this.mapDef.name)}</div>
-            <div class="valo-agent-header-row">
-              <h2 class="valo-modal-title" style="margin-bottom:4px">CHOISISSEZ VOTRE AGENT</h2>
-              <div id="valo-side-pill" class="valo-side-pill atk">⚔️ ATTAQUANT (ATK)</div>
+        <!-- Authentic Fullscreen Valorant 3D Agent Select Overlay -->
+        <div id="valo-agent-overlay" class="valo-as-screen">
+          <div id="valo-as-stage" class="valo-as-stage"></div>
+          <div id="valo-as-watermark" class="valo-as-watermark">JETT</div>
+          <div class="valo-as-vignette"></div>
+
+          <!-- Top Tactical Header & Countdown -->
+          <header class="valo-as-top">
+            <div class="valo-as-map-box">
+              <div class="valo-as-map-kicker">MODE VÉLOCITÉ • 1ER À 5</div>
+              <div class="valo-as-map-name">${esc(this.mapDef.name)}</div>
             </div>
-            <div id="valo-teams-preview" class="valo-teams-preview"></div>
-            <div id="valo-agent-grid" class="valo-agent-grid"></div>
-            <div id="valo-agent-preview" class="valo-agent-preview"></div>
-            <div class="valo-agent-footer">
-              <button type="button" id="btn-valo-lock-agent" class="btn-lime">VERROUILLER L'AGENT &amp; JOUER ▶</button>
-              <button type="button" id="btn-valo-abort-select" class="nav-pill danger">Retour au salon</button>
+            <div class="valo-as-clock-wrap">
+              <div id="valo-side-pill" class="valo-side-pill atk">⚔️ ATTAQUE</div>
+              <div id="valo-as-timer" class="valo-as-timer">PRÊT</div>
             </div>
-          </div>
+            <button type="button" id="btn-valo-abort-select" class="nav-pill danger">← Salon</button>
+          </header>
+
+          <!-- Left Valorant Team Squad Column -->
+          <aside class="valo-as-left">
+            <div class="valo-as-sec-lbl">VOTRE ÉQUIPE</div>
+            <div id="valo-as-squad" class="valo-as-squad"></div>
+            <div id="valo-teams-preview" class="valo-as-enemy-strip"></div>
+          </aside>
+
+          <!-- Right Valorant Agent Dossier & 4 Skills -->
+          <aside id="valo-agent-preview" class="valo-as-right"></aside>
+
+          <!-- Center-Bottom French Voiceline Subtitle, LOCK IN Button & 10-Agent Portrait Grid -->
+          <footer class="valo-as-bottom">
+            <div id="valo-as-quote" class="valo-as-quote">« Regardez bien… c'est moi qui mène la danse ! »</div>
+            <div class="valo-as-lock-row">
+              <button type="button" id="btn-valo-lock-agent" class="valo-lock-btn">
+                <span>VERROUILLER</span>
+              </button>
+              <button type="button" id="btn-valo-replay-anim" class="valo-replay-btn" title="Rejouer l'animation 3D et la voix">🔊</button>
+            </div>
+            <div id="valo-agent-grid" class="valo-as-grid"></div>
+          </footer>
         </div>
 
         <!-- Valorant Tactical Buy Menu [B] -->
@@ -11271,104 +12778,183 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
 
     // ========================================================================
-    // SYNCED AGENT SELECT SCREEN
+    // AUTHENTIC REAL-VALORANT 3D AGENT SELECT + 10 ANIMATIONS + FRENCH VOICES!
     // ========================================================================
+    _renderAgentSelectSquad() {
+      const squadEl = document.getElementById('valo-as-squad');
+      const enemyEl = document.getElementById('valo-teams-preview');
+      const agents = global.TBValoData.AGENTS;
+      if (squadEl) {
+        const myTeam = Array.from(this.actors.values()).filter((a) => a.side === this.mySide);
+        squadEl.innerHTML = myTeam.map((a) => {
+          const ag = agents.find((x) => x.id === a.agentId) || agents[0];
+          const isLocked = a.isBot || this.lockedHumans.has(a.id);
+          return `<div class="vas-member ${a.id === this.myId ? 'is-me' : ''} ${isLocked ? 'locked' : ''}" style="--ag-col:${ag.color}">
+            <div class="vas-m-ico">${ag.icon}</div>
+            <div class="vas-m-info">
+              <div class="vas-m-name">${esc(a.name)}${a.id === this.myId ? ' (VOUS)' : ''}</div>
+              <div class="vas-m-ag">${ag.name} • <span>${isLocked ? 'VERROUILLÉ ✓' : 'SÉLECTION…'}</span></div>
+            </div>
+          </div>`;
+        }).join('');
+      }
+      if (enemyEl) {
+        const enemies = Array.from(this.actors.values()).filter((a) => a.side !== this.mySide);
+        enemyEl.innerHTML = `<div class="valo-as-sec-lbl" style="margin-top:10px">ADVERSAIRES (${enemies.length})</div>` +
+          `<div class="vas-enemy-names">${enemies.map((e) => esc(e.name)).join(' • ')}</div>`;
+      }
+    }
+
     _showAgentSelect() {
       this.phase = 'AGENT_SELECT';
-      this.phaseTimer = 15.0;
+      this.phaseTimer = 25.0;
       const ov = document.getElementById('valo-agent-overlay');
       const grid = document.getElementById('valo-agent-grid');
       const prev = document.getElementById('valo-agent-preview');
       const sidePill = document.getElementById('valo-side-pill');
-      const teamsEl = document.getElementById('valo-teams-preview');
+      const wmEl = document.getElementById('valo-as-watermark');
+      const quoteEl = document.getElementById('valo-as-quote');
       if (!ov || !grid) return;
 
       if (sidePill) {
         sidePill.className = `valo-side-pill ${this.mySide === 'ATK' ? 'atk' : 'def'}`;
-        sidePill.textContent = this.mySide === 'ATK'
-          ? '⚔️ VOUS COMMENCEZ EN ATTAQUE (ATK)'
-          : '🛡️ VOUS COMMENCEZ EN DÉFENSE (DEF)';
+        sidePill.textContent = this.mySide === 'ATK' ? '⚔️ ATTAQUE (ATK)' : '🛡️ DÉFENSE (DEF)';
       }
 
-      if (teamsEl) {
-        const atkNames = Array.from(this.actors.values()).filter((a) => a.side === 'ATK').map((a) => esc(a.name)).join(' • ');
-        const defNames = Array.from(this.actors.values()).filter((a) => a.side === 'DEF').map((a) => esc(a.name)).join(' • ');
-        teamsEl.innerHTML = `
-          <div class="vtp-team atk"><strong>ATK :</strong> ${atkNames}</div>
-          <div class="vtp-team def"><strong>DEF :</strong> ${defNames}</div>
-        `;
+      // Mount Dedicated Fullscreen 3D Valorant Agent Showcase Stage!
+      const stageEl = document.getElementById('valo-as-stage');
+      if (global.TBValoSelect3D && global.TBValoSelect3D.AgentSelectStage3D && stageEl) {
+        this.agentStage3d = new global.TBValoSelect3D.AgentSelectStage3D(stageEl);
+        this.agentStage3d.start('jett');
       }
 
       let chosen = 'jett';
-      const renderPreview = () => {
+      let isLockedLocal = false;
+
+      const showcaseAgent = (agentId, speakNow = true) => {
+        chosen = agentId;
         const ag = global.TBValoData.AGENTS.find((a) => a.id === chosen) || global.TBValoData.AGENTS[0];
-        grid.querySelectorAll('.valo-agent-tile').forEach((t) => t.classList.toggle('active', t.dataset.ag === chosen));
+        const me = this.actors.get(this.myId);
+        if (me) me.agentId = chosen;
+
+        ov.style.setProperty('--ag-accent', ag.color);
+        if (wmEl) {
+          wmEl.textContent = ag.name;
+          wmEl.classList.remove('pop');
+          void wmEl.offsetWidth;
+          wmEl.classList.add('pop');
+        }
+        if (quoteEl && ag.voice) {
+          quoteEl.textContent = `« ${ag.voice.selectLine} »`;
+        }
+
+        grid.querySelectorAll('.valo-as-tile').forEach((t) => t.classList.toggle('active', t.dataset.ag === chosen));
+        this._renderAgentSelectSquad();
+
         if (prev) {
           prev.innerHTML = `
-            <div class="valo-ag-head">
-              <span class="valo-ag-big-ico" style="border-color:${ag.color}">${ag.icon}</span>
-              <div>
-                <div class="valo-ag-role" style="color:${ag.color}">${ag.role}</div>
-                <div class="valo-ag-name">${ag.name}</div>
-                <div class="valo-ag-desc">${ag.desc}</div>
-              </div>
+            <div class="vas-role-row" style="color:${ag.color}">
+              <span>${ag.roleIcon || '⚡'} ${ag.role}</span>
+              <span class="vas-origin">${esc(ag.origin || '')}</span>
             </div>
-            <div class="valo-ag-skills">
+            <h2 class="vas-big-name">${ag.name}</h2>
+            <p class="vas-bio">${esc(ag.desc)}</p>
+            <div class="vas-skills-list">
               ${['c', 'q', 'e', 'x'].map((k) => {
                 const sk = ag.skills[k];
                 const keyLbl = k === 'q' ? 'A/Q' : k.toUpperCase();
-                return `<div class="valo-ag-skill">
-                  <div class="valo-sk-key">${keyLbl}</div>
-                  <div><strong>${sk.icon} ${sk.name}</strong><div class="valo-sk-d">${sk.desc}</div></div>
+                return `<div class="vas-skill-row ${k === 'x' ? 'ult' : ''}">
+                  <div class="vas-sk-badge">${keyLbl}</div>
+                  <div class="vas-sk-ico">${sk.icon}</div>
+                  <div class="vas-sk-body">
+                    <div class="vas-sk-title">${esc(sk.name)}</div>
+                    <div class="vas-sk-desc">${esc(sk.desc)}</div>
+                  </div>
                 </div>`;
               }).join('')}
             </div>
           `;
         }
+
+        // Launch Choreographed 3D Entrance Animation + Procedural Sound Sting + French TTS Voiceline!
+        if (this.agentStage3d) this.agentStage3d.selectAgent(chosen);
+        if (speakNow) {
+          if (this.sfx) this.sfx.playAgentEntrance(chosen);
+          if (this.voice && ag.voice) this.voice.speak(ag.voice.selectLine, ag.voice);
+        }
+        this._emitNet({ kind: 'AGENT_HOVER', agentId: chosen });
       };
 
       grid.innerHTML = global.TBValoData.AGENTS.map(
-        (ag) => `<button type="button" class="valo-agent-tile" data-ag="${ag.id}" style="--ag-col:${ag.color}">
-          <span class="valo-ag-ico">${ag.icon}</span>
-          <span class="valo-ag-lbl">${ag.name}</span>
-          <span class="valo-ag-r">${ag.role}</span>
+        (ag) => `<button type="button" class="valo-as-tile" data-ag="${ag.id}" style="--ag-col:${ag.color}">
+          <span class="vat-role">${ag.roleIcon || '⚡'}</span>
+          <span class="vat-ico">${ag.icon}</span>
+          <span class="vat-name">${ag.name}</span>
         </button>`
       ).join('');
-      grid.querySelectorAll('.valo-agent-tile').forEach((btn) => {
+
+      grid.querySelectorAll('.valo-as-tile').forEach((btn) => {
         btn.addEventListener('click', () => {
-          if (this.sound) this.sound.playClick();
-          chosen = btn.dataset.ag;
-          renderPreview();
+          if (isLockedLocal) return;
+          showcaseAgent(btn.dataset.ag, true);
         });
       });
-      renderPreview();
+
+      document.getElementById('btn-valo-replay-anim')?.addEventListener('click', () => {
+        showcaseAgent(chosen, true);
+      });
+
+      // Kick off Jett's dramatic entrance immediately!
+      showcaseAgent('jett', true);
 
       const lockBtn = document.getElementById('btn-valo-lock-agent');
       if (lockBtn) {
         lockBtn.disabled = false;
-        lockBtn.textContent = 'VERROUILLER L\'AGENT & JOUER ▶';
+        lockBtn.innerHTML = '<span>VERROUILLER</span>';
         lockBtn.addEventListener('click', () => {
+          if (isLockedLocal) return;
+          isLockedLocal = true;
+          const ag = global.TBValoData.AGENTS.find((a) => a.id === chosen) || global.TBValoData.AGENTS[0];
           const me = this.actors.get(this.myId);
           if (me) me.agentId = chosen;
           this.lockedHumans.add(this.myId);
+          this._renderAgentSelectSquad();
+          grid.classList.add('is-locked');
+
+          // Dramatic Lock-In 3D Surge + Chime + Second French Lock-In Voiceline!
+          if (this.agentStage3d) this.agentStage3d.triggerLockIn();
+          if (this.sfx) this.sfx.playAgentLock();
+          if (ag.voice) {
+            if (quoteEl) quoteEl.textContent = `« ${ag.voice.lockLine} »`;
+            if (this.voice) this.voice.speak(ag.voice.lockLine, ag.voice);
+          }
+
           this._emitNet({ kind: 'AGENT_LOCK', agentId: chosen });
+          lockBtn.disabled = true;
+          lockBtn.classList.add('locked');
 
           if (this.humanIds.length <= 1) {
-            ov.classList.add('hidden');
-            this._startRound(1);
-            this._requestPointerLock();
-          } else if (this.isHost) {
-            if (this.lockedHumans.size >= this.humanIds.length) {
+            lockBtn.innerHTML = `<span>✓ ${ag.name} VERROUILLÉ — DÉPLOIEMENT…</span>`;
+            this._lockStartTimeout = setTimeout(() => {
+              if (!this.running || this.phase !== 'AGENT_SELECT') return;
               ov.classList.add('hidden');
               this._startRound(1);
               this._requestPointerLock();
+            }, 1250);
+          } else if (this.isHost) {
+            if (this.lockedHumans.size >= this.humanIds.length) {
+              lockBtn.innerHTML = `<span>✓ TOUS PRÊTS — DÉPLOIEMENT…</span>`;
+              this._lockStartTimeout = setTimeout(() => {
+                if (!this.running || this.phase !== 'AGENT_SELECT') return;
+                ov.classList.add('hidden');
+                this._startRound(1);
+                this._requestPointerLock();
+              }, 1250);
             } else {
-              lockBtn.disabled = true;
-              lockBtn.textContent = `✓ AGENT VERROUILLÉ — En attente (${this.lockedHumans.size}/${this.humanIds.length})…`;
+              lockBtn.innerHTML = `<span>✓ VERROUILLÉ — EN ATTENTE (${this.lockedHumans.size}/${this.humanIds.length})…</span>`;
             }
           } else {
-            lockBtn.disabled = true;
-            lockBtn.textContent = '✓ AGENT VERROUILLÉ — Synchronisation avec l\'hôte…';
+            lockBtn.innerHTML = `<span>✓ ${ag.name} VERROUILLÉ — SYNCHRO…</span>`;
           }
         }, { once: true });
       }
@@ -11379,6 +12965,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     // ROUND LIFECYCLE (AUTHORITATIVE HOST + SYNCED CLIENTS!)
     // ========================================================================
     _startRound(num, remoteRoster = null, remoteSpikeCarrier = null) {
+      if (this.agentStage3d) { this.agentStage3d.stop(); this.agentStage3d = null; }
       document.getElementById('valo-agent-overlay')?.classList.add('hidden');
       document.getElementById('valo-end-overlay')?.classList.add('hidden');
       this.roundNum = num;
@@ -11388,6 +12975,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.activeSatchel = null;
       this.phoenixAnchor = null;
       this.phoenixUltTimer = 0;
+      this.chamberAnchor = null;
+      this.empressTimer = 0;
+      this.neonSprintTimer = 0;
+      this.revealTimer = 0;
       this.jettKnivesActive = false;
       this.jettKnivesCount = 0;
       this.adsActive = false;
@@ -12041,7 +13632,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         me.ammo[wId] = mag - take;
         if (me.ammo[wId] <= 0 && (me.reserve[wId] || 0) > 0) this._startReload();
 
-        this.fireCooldown = isBurstAlt ? 0.38 : 60 / w.rpm;
+        this.fireCooldown = (isBurstAlt ? 0.38 : 60 / w.rpm) * (this.empressTimer > 0 ? 0.72 : 1.0);
         const speed = Math.hypot(me.vx, me.vz);
         const moveSpread = speed > 3.2 ? 0.036 : speed > 1.2 ? 0.011 : 0;
         const jumpSpread = !me.onGround ? 0.072 : 0;
@@ -12298,6 +13889,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             this.jettKnivesCount = 5;
             this._refreshViewmodel('knife');
           }
+          if (this.empressTimer > 0 && attacker) {
+            attacker.hp = Math.min(125, attacker.hp + 50);
+            if (this.sfx) this.sfx.playAbility('heal');
+          }
         }
       }
       if (victim && victim.id === this.myId) {
@@ -12371,6 +13966,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       if (sk.id === 'satchel' && this.activeSatchel) {
         this._detonateSatchel();
+        return;
+      }
+      if (sk.id === 'rendezvous' && this.chamberAnchor) {
+        if (this.phase === 'BUY') return;
+        me.x = this.chamberAnchor.x; me.y = this.chamberAnchor.y; me.z = this.chamberAnchor.z;
+        this.chamberAnchor = null;
+        this._showBanner('CHAMBER', 'TÉLÉPORTATION RENDEZ-VOUS !', 1.3);
+        if (this.sfx) this.sfx.playAbility('tp');
+        this._updateHUD(true);
         return;
       }
 
@@ -12498,6 +14102,101 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           this._showBanner('SAGE ULTIME', '100 HP + 50 BOUCLIER !', 1.6);
         }
         if (this.sfx) this.sfx.playAbility('heal');
+      } else if (sk.id === 'leer') {
+        this._triggerFlashCone(me, 22, 0xe879f9);
+        this._emitNet({ kind: 'ABILITY', ab: 'flash', x: me.x, y: me.y, z: me.z, yaw: me.yaw, range: 22 });
+        if (this.sfx) this.sfx.playAbility('flash');
+      } else if (sk.id === 'devour') {
+        me.hp = Math.min(125, me.hp + 55);
+        this._emitNet({ kind: 'HEAL', hp: me.hp });
+        this._showBanner('REYNA DÉVORATION', `${Math.ceil(me.hp)} HP !`, 1.2);
+        if (this.sfx) this.sfx.playAbility('heal');
+      } else if (sk.id === 'dismiss') {
+        const dir = this._getMoveInputDir(me);
+        const dVec = dir.lengthSq() > 0.01 ? dir : flatFwd;
+        me.vx = dVec.x * 24; me.vz = dVec.z * 24;
+        this.neonSprintTimer = Math.max(this.neonSprintTimer, 2.0);
+        if (this.sfx) this.sfx.playAbility('tp');
+      } else if (sk.id === 'empress') {
+        this.empressTimer = 12.0;
+        me.hp = Math.min(125, me.hp + 40);
+        this._showBanner('REYNA ULTIME', 'IMPÉRATRICE ACTIVE (12s) !', 1.8);
+        if (this.sfx) this.sfx.playAbility('tp');
+      } else if (sk.id === 'shockbolt') {
+        this._spawnProjectile('raze_sub', me, eye.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(22), 0x60a5fa, 1.1);
+        if (this.sfx) this.sfx.playAbility('dash');
+      } else if (sk.id === 'recon' || sk.id === 'owlpulse' || sk.id === 'spycam' || sk.id === 'neuraltheft') {
+        const dur = sk.id === 'neuraltheft' ? 6.5 : sk.id === 'recon' ? 6.0 : 4.5;
+        this.revealTimer = Math.max(this.revealTimer, dur);
+        this._showBanner(sk.name.toUpperCase(), `ENNEMIS RÉVÉLÉS SUR LA MINIMAP (${dur.toFixed(0)}s) !`, 2.0);
+        if (this.sfx) this.sfx.playAbility('ice');
+      } else if (sk.id === 'hunterfury') {
+        const endPt = eye.clone().addScaledVector(fwd, 75);
+        this._spawnTracer(eye.clone().addScaledVector(fwd, 0.8), endPt, 0x38bdf8, true);
+        for (const act of this.actors.values()) {
+          if (!act.alive || act.side === me.side) continue;
+          const toA = new THREE.Vector3(act.x - eye.x, (act.y + 1.1) - eye.y, act.z - eye.z);
+          const proj = toA.dot(fwd);
+          if (proj > 0 && proj < 75) {
+            const perp = toA.clone().addScaledVector(fwd, -proj).length();
+            if (perp < 1.8) this._reportHit(me, act, 95, false, 'Fureur du chasseur');
+          }
+        }
+        this._showBanner('SOVA ULTIME', 'FUREUR DU CHASSEUR !', 1.5);
+        if (this.sfx) this.sfx.playExplosion(0);
+      } else if (sk.id === 'trademark' || sk.id === 'tripwire' || sk.id === 'relaybolt') {
+        const pt = this._raycastWallPoint(eye, fwd, 12.0);
+        const hex = sk.id === 'trademark' ? 0xfbbf24 : 0x38bdf8;
+        this._spawnZone('slow', me, pt.x, pt.z, 3.8, 0.20, 9.0, hex);
+        this._emitNet({ kind: 'ABILITY', ab: 'zone', zKind: 'slow', x: pt.x, z: pt.z, r: 3.8, h: 0.20, dur: 9.0, hex });
+        if (this.sfx) this.sfx.playAbility('ice');
+      } else if (sk.id === 'headhunter') {
+        this._fireHitscan(me, {
+          id: 'headhunter', name: 'Chasseur de têtes', dmgHead: 88, dmgBody: 52, dmgLeg: 40, range: 180, spread: 0.0005, pellets: 1, wideShot: 0.22
+        }, 0xfbbf24);
+        if (this.sfx) this.sfx.playGunshot('sheriff', 0);
+      } else if (sk.id === 'rendezvous') {
+        this.chamberAnchor = { x: me.x, y: me.y, z: me.z };
+        me.charges[slot] = 1;
+        this._spawnZone('slow', me, me.x, me.z, 1.4, 0.12, 16.0, 0xfbbf24);
+        this._showBanner('CHAMBER ANCRE', 'RÉAPPUYEZ SUR [E] POUR VOUS TÉLÉPORTER !', 1.8);
+        if (this.sfx) this.sfx.playAbility('tp');
+      } else if (sk.id === 'tourdeforce') {
+        me.primary = 'operator';
+        me.activeSlot = 1;
+        me.ammo.operator = 5;
+        me.reserve.operator = 10;
+        this._refreshViewmodel('operator');
+        this._showBanner('CHAMBER ULTIME', 'SNIPER DORÉ TOUR DE FORCE ÉQUIPÉ !', 2.0);
+        if (this.sfx) this.sfx.playAgentLock();
+      } else if (sk.id === 'cybercage') {
+        const pt = this._raycastWallPoint(eye, fwd, 11.0);
+        this._spawnSmoke(pt.x, 1.9, pt.z, 3.2, 9.0, 0x0ea5e9);
+        this._spawnZone('slow', me, pt.x, pt.z, 3.2, 0.2, 9.0, 0x38bdf8);
+        this._emitNet({ kind: 'ABILITY', ab: 'smoke', x: pt.x, y: 1.9, z: pt.z, r: 3.2, dur: 9.0, hex: 0x0ea5e9 });
+        if (this.sfx) this.sfx.playAbility('smoke');
+      } else if (sk.id === 'fastlane') {
+        const right = new THREE.Vector3(Math.cos(me.yaw), 0, -Math.sin(me.yaw));
+        for (let i = 1; i <= 4; i++) {
+          const bx = me.x + flatFwd.x * (i * 2.8), bz = me.z + flatFwd.z * (i * 2.8);
+          this._spawnSmoke(bx + right.x * 2.1, 1.8, bz + right.z * 2.1, 1.6, 7.5, 0x06b6d4);
+          this._spawnSmoke(bx - right.x * 2.1, 1.8, bz - right.z * 2.1, 1.6, 7.5, 0x06b6d4);
+        }
+        if (this.sfx) this.sfx.playAbility('dash');
+      } else if (sk.id === 'highgear') {
+        this.neonSprintTimer = 4.5;
+        const dir = this._getMoveInputDir(me);
+        const dVec = dir.lengthSq() > 0.01 ? dir : flatFwd;
+        me.vx = dVec.x * 22; me.vz = dVec.z * 22;
+        this._showBanner('NEON VITESSE SUPÉRIEURE', 'HYPER-SPRINT (+55%) !', 1.4);
+        if (this.sfx) this.sfx.playAbility('dash');
+      } else if (sk.id === 'overdrive') {
+        this.neonSprintTimer = Math.max(this.neonSprintTimer, 5.0);
+        this._fireHitscan(me, {
+          id: 'overdrive', name: 'Surcharge Neon', dmgHead: 95, dmgBody: 65, dmgLeg: 50, range: 130, spread: 0.001, pellets: 1, wideShot: 0.35
+        }, 0x22d3ee);
+        this._showBanner('NEON ULTIME', 'SURCHARGE ÉLECTRIQUE !', 1.4);
+        if (this.sfx) this.sfx.playAgentEntrance('neon');
       }
 
       this._updateHUD(true);
@@ -13429,6 +15128,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (this.fireCooldown > 0) this.fireCooldown -= dt;
       if (this.tpCooldown > 0) this.tpCooldown -= dt;
       if (this.phoenixUltTimer > 0) this.phoenixUltTimer -= dt;
+      if (this.empressTimer > 0) this.empressTimer -= dt;
+      if (this.neonSprintTimer > 0) this.neonSprintTimer -= dt;
+      if (this.revealTimer > 0) this.revealTimer -= dt;
       if (me.slowTimer > 0) me.slowTimer -= dt;
       if (me.blindTimer > 0) me.blindTimer -= dt;
 
@@ -13462,7 +15164,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         const walking = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
         me.crouching = this.keys.has('ControlLeft') || this.keys.has('ControlRight');
 
-        const baseSpd = (me.crouching ? 3.2 : walking ? 3.6 : 6.15) * (w.moveMult || 1.0) * (me.slowTimer > 0 ? 0.45 : 1.0);
+        const baseSpd = (me.crouching ? 3.2 : walking ? 3.6 : 6.15) * (w.moveMult || 1.0) * (me.slowTimer > 0 ? 0.45 : 1.0) * (this.neonSprintTimer > 0 ? 1.55 : 1.0);
         const inp = this._getMoveInputDir(me);
 
         const damp = Math.pow(0.0004, dt);
@@ -13884,8 +15586,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
       if (tmVal) {
         if (this.phase === 'AGENT_SELECT') {
-          tmVal.textContent = this.humanIds.length > 1 ? `0:${String(Math.ceil(this.phaseTimer)).padStart(2, '0')}` : 'PRÊT';
+          const tStr = this.humanIds.length > 1 ? String(Math.ceil(this.phaseTimer)) : 'PRÊT';
+          tmVal.textContent = tStr;
           tmVal.classList.remove('urgent');
+          const asTm = document.getElementById('valo-as-timer');
+          if (asTm) asTm.textContent = this.humanIds.length > 1 ? `${tStr}s` : 'CHOISISSEZ';
         } else if (this.phase === 'MATCH_END') {
           tmVal.textContent = 'FIN';
           tmVal.classList.remove('urgent');
@@ -14052,7 +15757,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         if (!a.alive) continue;
         const isMe = a.id === this.myId;
         const isAlly = a.side === this.mySide;
-        if (!isAlly && me && !this._hasClearLOS(me.x, me.y + 1.5, me.z, a.x, a.y + 1.4, a.z)) continue;
+        if (!isAlly && this.revealTimer <= 0 && me && !this._hasClearLOS(me.x, me.y + 1.5, me.z, a.x, a.y + 1.4, a.z)) continue;
         const px = toX(a.x), py = toY(a.z);
         if (isMe) {
           ctx.strokeStyle = 'rgba(204, 255, 0, 0.65)';
@@ -14112,12 +15817,19 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         return;
       }
 
+      if (msg.kind === 'AGENT_HOVER' && act) {
+        act.agentId = msg.agentId;
+        if (this.phase === 'AGENT_SELECT') this._renderAgentSelectSquad();
+        return;
+      }
+
       if (msg.kind === 'AGENT_LOCK' && act) {
         act.agentId = msg.agentId;
         if (act.mesh) this.scene.remove(act.mesh);
         act.mesh = this._buildActorMesh(act);
         act.mesh.position.set(act.x, act.y, act.z);
         this.lockedHumans.add(msg.fromId);
+        if (this.phase === 'AGENT_SELECT') this._renderAgentSelectSquad();
         if (this.isHost && this.phase === 'AGENT_SELECT' && this.lockedHumans.size >= this.humanIds.length) {
           this._startRound(1);
         }
@@ -23221,7 +24933,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '12.2.2';
+  const APP_VERSION = '13.0.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {

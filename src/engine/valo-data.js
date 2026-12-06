@@ -129,11 +129,17 @@
     { id: 'heavy', name: 'Bouclier Lourd', ap: 50, cost: 1000 }
   ];
 
-  // 5 Iconic Playable Agents with Full 3D Tactical Abilities (C / Q / E / X)
+  // 10 Iconic Playable Agents with Full 3D Tactical Abilities (C / A(Q) / E / X),
+  // Unique 3D Showcase Entrance Animations & French TTS Voicelines!
   const AGENTS = [
     {
-      id: 'jett', name: 'JETT', role: 'DUELLISTE', color: '#38BDF8', icon: '💨',
+      id: 'jett', name: 'JETT', role: 'DUELLISTE', roleIcon: '⚡', color: '#38BDF8', accent2: '#E0F2FE', icon: '💨', origin: 'CORÉE DU SUD',
       desc: 'Mobilité extrême : Dash éclair, saut vertical, smokes rapides & Tempête de lames.',
+      voice: {
+        gender: 'f', pitch: 1.15, rate: 1.08,
+        selectLine: 'Regardez bien… c\'est moi qui mène la danse !',
+        lockLine: 'Cool ! On y va !'
+      },
       skills: {
         c: { id: 'cloudburst', name: 'Averse', icon: '☁️', max: 2, start: 2, cost: 200, desc: 'Lance une sphère de fumée rapide (7s).' },
         q: { id: 'updraft', name: 'Courant ascendant', icon: '⬆️', max: 2, start: 2, cost: 150, desc: 'Propulsion verticale pour grimper sur les caisses/Heaven.' },
@@ -142,18 +148,28 @@
       }
     },
     {
-      id: 'raze', name: 'RAZE', role: 'DUELLISTE', color: '#F97316', icon: '💣',
+      id: 'raze', name: 'RAZE', role: 'DUELLISTE', roleIcon: '⚡', color: '#F97316', accent2: '#FDE047', icon: '💣', origin: 'BRÉSIL',
       desc: 'Explosifs dévastateurs : Grenade à sous-munitions, Sacoche propulsive, Boum-Bot & Roquette.',
+      voice: {
+        gender: 'f', pitch: 1.10, rate: 1.12,
+        selectLine: 'Oui ! Je suis survoltée ! Qui veut goûter à mes explosifs ?',
+        lockLine: 'Faites place, ça va péter !'
+      },
       skills: {
         c: { id: 'boombot', name: 'Boum Bot', icon: '🤖', max: 1, start: 1, cost: 300, desc: 'Drone explosif qui fonce sur l\'ennemi et détone.' },
-        q: { id: 'satchel', name: 'Pack explosif', icon: '🧨', max: 2, start: 2, cost: 200, desc: 'Lance un C4 puis réappuie sur Q pour exploser & te propulser !' },
+        q: { id: 'satchel', name: 'Pack explosif', icon: '🧨', max: 2, start: 2, cost: 200, desc: 'Lance un C4 puis réappuie sur A/Q pour exploser & te propulser !' },
         e: { id: 'grenade', name: 'Grenade Gigogne', icon: '💣', max: 1, start: 1, cost: 0, desc: 'Grenade à fragmentation qui se divise en 4 sous-bombes !' },
         x: { id: 'rocket', name: 'Bouquet final', icon: '🚀', ultPts: 6, desc: 'Lance-roquettes à dégâts massifs de zone.' }
       }
     },
     {
-      id: 'omen', name: 'OMEN', role: 'CONTRÔLEUR', color: '#818CF8', icon: '🌑',
+      id: 'omen', name: 'OMEN', role: 'CONTRÔLEUR', roleIcon: '◉', color: '#818CF8', accent2: '#312E81', icon: '🌑', origin: 'INCONNUE',
       desc: 'Maître des ombres : Smokes géantes, Téléportation tactique & Flash Paranoïa.',
+      voice: {
+        gender: 'm', pitch: 0.56, rate: 0.86,
+        selectLine: 'Je suis le commencement… et la fin. Personne n\'échappe aux ombres.',
+        lockLine: 'Regardez-les courir.'
+      },
       skills: {
         c: { id: 'tp', name: 'Voie des ombres (TP)', icon: '🌀', max: 2, start: 2, cost: 100, desc: 'Téléportation rapide vers le point visé (jusqu\'à 18m).' },
         q: { id: 'paranoia', name: 'Paranoïa (Flash)', icon: '👁️', max: 1, start: 1, cost: 250, desc: 'Orbe d\'ombre qui aveugle les ennemis à travers les murs.' },
@@ -162,8 +178,13 @@
       }
     },
     {
-      id: 'phoenix', name: 'PHOENIX', role: 'DUELLISTE', color: '#F59E0B', icon: '🔥',
+      id: 'phoenix', name: 'PHOENIX', role: 'DUELLISTE', roleIcon: '⚡', color: '#F59E0B', accent2: '#EF4444', icon: '🔥', origin: 'ROYAUME-UNI',
       desc: 'Flamme immortelle : Flash courbe, Mur de feu, Molly soignante & Seconde vie.',
+      voice: {
+        gender: 'm', pitch: 0.96, rate: 1.05,
+        selectLine: 'Détendez-vous, je gère la situation. Le feu est prêt !',
+        lockLine: 'C\'est parti, montrez-moi ce que vous savez faire !'
+      },
       skills: {
         c: { id: 'firewall', name: 'Brasier (Mur feu)', icon: '🔥', max: 1, start: 1, cost: 150, desc: 'Mur de flammes qui bloque la vue, brûle les ennemis et te soigne.' },
         q: { id: 'flash', name: 'Balle courbe (Flash)', icon: '✨', max: 2, start: 2, cost: 250, desc: 'Flash solaire rapide qui aveugle les ennemis devant toi.' },
@@ -172,13 +193,93 @@
       }
     },
     {
-      id: 'sage', name: 'SAGE', role: 'SENTINELLE', color: '#2DD4BF', icon: '❄️',
+      id: 'sage', name: 'SAGE', role: 'SENTINELLE', roleIcon: '🛡️', color: '#2DD4BF', accent2: '#99F6E4', icon: '❄️', origin: 'CHINE',
       desc: 'Forteresse de jade : Mur de glace solide destructible, Orbe de lenteur & Soin.',
+      voice: {
+        gender: 'f', pitch: 0.98, rate: 0.94,
+        selectLine: 'Je suis à la fois le bouclier et l\'épée. Je protégerai notre équipe.',
+        lockLine: 'Ensemble, nous sommes inébranlables.'
+      },
       skills: {
         c: { id: 'icewall', name: 'Orbe barrière (Mur)', icon: '🧊', max: 1, start: 1, cost: 400, desc: 'Érige un vrai mur de glace 3D solide et destructible !' },
         q: { id: 'sloworb', name: 'Orbe de lenteur', icon: '❄️', max: 2, start: 2, cost: 200, desc: 'Zone glacée au sol qui ralentit fortement les ennemis.' },
         e: { id: 'heal', name: 'Orbe de soin', icon: '💚', max: 1, start: 1, cost: 0, desc: 'Régénère instantanément jusqu\'à 100 HP !' },
         x: { id: 'res', name: 'Résurrection', icon: '✨', ultPts: 6, desc: 'Restaure 100 HP + 50 Bouclier ou ranime un allié !' }
+      }
+    },
+    {
+      id: 'reyna', name: 'REYNA', role: 'DUELLISTE', roleIcon: '⚡', color: '#E879F9', accent2: '#A21CAF', icon: '👁️', origin: 'MEXIQUE',
+      desc: 'Impératrice des âmes : Œillade aveuglante, Dévoration de vie, Rebuffade spectrale & Furie.',
+      voice: {
+        gender: 'f', pitch: 0.88, rate: 0.96,
+        selectLine: 'Ils vont trembler en entendant mon nom. Personne ne m\'arrêtera.',
+        lockLine: 'Laissez-moi les dévorer.'
+      },
+      skills: {
+        c: { id: 'leer', name: 'Œillade (Leer)', icon: '👁️', max: 2, start: 2, cost: 250, desc: 'Projette un œil violet qui aveugle tous les ennemis devant toi !' },
+        q: { id: 'devour', name: 'Dévoration', icon: '💜', max: 2, start: 1, cost: 200, desc: 'Absorbe l\'énergie vitale : +55 HP instantanés (jusqu\'à 125 HP) !' },
+        e: { id: 'dismiss', name: 'Rebuffade', icon: '👻', max: 1, start: 1, cost: 0, desc: 'Propulsion spectrale rapide (+45% vitesse pendant 2s) pour esquiver.' },
+        x: { id: 'empress', name: 'Impératrice', icon: '👑', ultPts: 6, desc: 'Overdrive 12s : cadence de tir boostée + soin automatique sur chaque kill !' }
+      }
+    },
+    {
+      id: 'sova', name: 'SOVA', role: 'INITIATEUR', roleIcon: '🎯', color: '#60A5FA', accent2: '#1D4ED8', icon: '🏹', origin: 'RUSSIE',
+      desc: 'Chasseur infaillible : Flèche sonar à travers les murs, Flèche électrique & Fureur du Chasseur.',
+      voice: {
+        gender: 'm', pitch: 0.80, rate: 0.94,
+        selectLine: 'Où qu\'ils se cachent… je les trouverai toujours.',
+        lockLine: 'Je suis le chasseur !'
+      },
+      skills: {
+        c: { id: 'shockbolt', name: 'Flèche de choc', icon: '⚡', max: 2, start: 2, cost: 150, desc: 'Tire une flèche électrique qui explose à l\'impact en zone !' },
+        q: { id: 'recon', name: 'Flèche de reco', icon: '📡', max: 1, start: 1, cost: 200, desc: 'Sonar qui révèle les ennemis sur la minimap & à travers les murs (6s) !' },
+        e: { id: 'owlpulse', name: 'Drone Rapace', icon: '🦅', max: 1, start: 1, cost: 0, desc: 'Onde de reconnaissance longue portée qui marque les cibles devant toi.' },
+        x: { id: 'hunterfury', name: 'Fureur du chasseur', icon: '🏹', ultPts: 6, desc: 'Déclenche un rayon d\'énergie bleue géant qui traverse les murs !' }
+      }
+    },
+    {
+      id: 'chamber', name: 'CHAMBER', role: 'SENTINELLE', roleIcon: '🛡️', color: '#FBBF24', accent2: '#1E3A8A', icon: '🎩', origin: 'FRANCE',
+      desc: 'Tireur d\'élite français : Pistolet Chasseur de têtes, TP Rendez-vous & Sniper Doré.',
+      voice: {
+        gender: 'm', pitch: 0.90, rate: 0.96,
+        selectLine: 'Vous voulez jouer ? Alors jouons… avec élégance et précision.',
+        lockLine: 'Un travail d\'orfèvre, comme toujours.'
+      },
+      skills: {
+        c: { id: 'trademark', name: 'Marque déposée', icon: '⚜️', max: 1, start: 1, cost: 200, desc: 'Pose un piège doré au sol qui ralentit fortement la zone.' },
+        q: { id: 'headhunter', name: 'Chasseur de têtes', icon: '🔫', max: 3, start: 2, cost: 150, desc: 'Tir de pistolet doré ultra-précis sans recul (88 HS / 52 corps) !' },
+        e: { id: 'rendezvous', name: 'Rendez-vous (TP)', icon: '✨', max: 1, start: 1, cost: 0, desc: '1er appui : pose ton ancre dorée • 2e appui : téléportation instantanée !' },
+        x: { id: 'tourdeforce', name: 'Tour de force', icon: '👑', ultPts: 6, desc: 'Équipe gratuitement le Sniper Doré (255 HS / 150 corps) !' }
+      }
+    },
+    {
+      id: 'cypher', name: 'CYPHER', role: 'SENTINELLE', roleIcon: '🛡️', color: '#CBD5E1', accent2: '#38BDF8', icon: '🕵️', origin: 'MAROC',
+      desc: 'Réseau d\'espionnage : Cybercages tactiques, Fils pièges, Caméra & Vol neural global.',
+      voice: {
+        gender: 'm', pitch: 0.76, rate: 0.95,
+        selectLine: 'Rien ne m\'échappe… je sais exactement où ils sont.',
+        lockLine: 'Mes caméras voient tout.'
+      },
+      skills: {
+        c: { id: 'tripwire', name: 'Fil de détente', icon: '🕸️', max: 2, start: 2, cost: 200, desc: 'Déploie un piège électrique qui ralentit les intrus.' },
+        q: { id: 'cybercage', name: 'Cybercage', icon: '🔷', max: 2, start: 2, cost: 100, desc: 'Déploie une cage lumineuse qui bloque la vue et ralentit les ennemis.' },
+        e: { id: 'spycam', name: 'Caméra espionne', icon: '📷', max: 1, start: 1, cost: 0, desc: 'Scanne devant toi et révèle les ennemis cachés pendant 4s !' },
+        x: { id: 'neuraltheft', name: 'Vol neural', icon: '🧠', ultPts: 6, desc: 'Révèle TOUS les ennemis vivants sur toute la carte pendant 6s !' }
+      }
+    },
+    {
+      id: 'neon', name: 'NEON', role: 'DUELLISTE', roleIcon: '⚡', color: '#22D3EE', accent2: '#FACC15', icon: '⚡', origin: 'PHILIPPINES',
+      desc: 'Hyper-vitesse foudroyante : Sprint électrique, Double mur, Éclair relais & Laser Surcharge.',
+      voice: {
+        gender: 'f', pitch: 1.24, rate: 1.16,
+        selectLine: 'Écartez-vous du chemin ! Je suis bien trop rapide pour eux !',
+        lockLine: 'Allez, allez, allez ! On fonce !'
+      },
+      skills: {
+        c: { id: 'fastlane', name: 'Voie rapide', icon: '⚡', max: 1, start: 1, cost: 300, desc: 'Projette deux murs parallèles d\'énergie bleue pour foncer sur le site !' },
+        q: { id: 'relaybolt', name: 'Éclair relais', icon: '🌩️', max: 2, start: 2, cost: 200, desc: 'Éclair qui ralentit et électrocute une zone devant toi.' },
+        e: { id: 'highgear', name: 'Vitesse supérieure', icon: '🏃', max: 1, start: 1, cost: 0, desc: 'Hyper-sprint (+55% vitesse + glissade éclair pendant 4.5s) !' },
+        x: { id: 'overdrive', name: 'Surcharge', icon: '⚡', ultPts: 6, desc: 'Déchaîne un rayon électrique haute tension ultra-rapide !' }
       }
     }
   ];

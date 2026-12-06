@@ -25,6 +25,8 @@
       this.container = containerEl;
       this.sound = soundManager;
       this.sfx = global.TBValoAudio ? new global.TBValoAudio.ValoAudio(soundManager) : null;
+      this.voice = global.TBValoAudio && global.TBValoAudio.ValoVoice ? new global.TBValoAudio.ValoVoice(soundManager) : null;
+      this.agentStage3d = null;
       this.running = false;
       this._rafId = null;
       this._lastTime = 0;
@@ -108,6 +110,10 @@
       this.activeSatchel = null;
       this.phoenixAnchor = null;
       this.phoenixUltTimer = 0;
+      this.chamberAnchor = null;
+      this.empressTimer = 0;
+      this.neonSprintTimer = 0;
+      this.revealTimer = 0;
       this.jettKnivesActive = false;
       this.jettKnivesCount = 0;
       this.tpCooldown = 0;
@@ -185,6 +191,9 @@
       clearTimeout(this._bannerTimeout);
       clearTimeout(this._killBannerTimeout);
       clearTimeout(this._dmgPopTimeout);
+      clearTimeout(this._lockStartTimeout);
+      if (this.agentStage3d) { this.agentStage3d.stop(); this.agentStage3d = null; }
+      if (this.voice) this.voice.stop();
       this._unbindInputs();
       try { if (document.pointerLockElement) document.exitPointerLock(); } catch {}
       if (this.scene) {
@@ -340,22 +349,46 @@
           Cliquez pour viser • <strong>ZQSD / WASD</strong> Bouger • <strong>[B]</strong> Boutique • <strong>[4 / E]</strong> Spike • <strong>[C / A(Q) / E / X]</strong> Sorts • <strong>[ECHAP]</strong> Menu
         </div>
 
-        <!-- Agent Select Overlay -->
-        <div id="valo-agent-overlay" class="valo-modal-overlay">
-          <div class="valo-agent-card">
-            <div class="valo-modal-kicker">MODE VALORANT • VÉLOCITÉ (1ER À 5 MANCHES) • ${esc(this.mapDef.name)}</div>
-            <div class="valo-agent-header-row">
-              <h2 class="valo-modal-title" style="margin-bottom:4px">CHOISISSEZ VOTRE AGENT</h2>
-              <div id="valo-side-pill" class="valo-side-pill atk">⚔️ ATTAQUANT (ATK)</div>
+        <!-- Authentic Fullscreen Valorant 3D Agent Select Overlay -->
+        <div id="valo-agent-overlay" class="valo-as-screen">
+          <div id="valo-as-stage" class="valo-as-stage"></div>
+          <div id="valo-as-watermark" class="valo-as-watermark">JETT</div>
+          <div class="valo-as-vignette"></div>
+
+          <!-- Top Tactical Header & Countdown -->
+          <header class="valo-as-top">
+            <div class="valo-as-map-box">
+              <div class="valo-as-map-kicker">MODE VÉLOCITÉ • 1ER À 5</div>
+              <div class="valo-as-map-name">${esc(this.mapDef.name)}</div>
             </div>
-            <div id="valo-teams-preview" class="valo-teams-preview"></div>
-            <div id="valo-agent-grid" class="valo-agent-grid"></div>
-            <div id="valo-agent-preview" class="valo-agent-preview"></div>
-            <div class="valo-agent-footer">
-              <button type="button" id="btn-valo-lock-agent" class="btn-lime">VERROUILLER L'AGENT &amp; JOUER ▶</button>
-              <button type="button" id="btn-valo-abort-select" class="nav-pill danger">Retour au salon</button>
+            <div class="valo-as-clock-wrap">
+              <div id="valo-side-pill" class="valo-side-pill atk">⚔️ ATTAQUE</div>
+              <div id="valo-as-timer" class="valo-as-timer">PRÊT</div>
             </div>
-          </div>
+            <button type="button" id="btn-valo-abort-select" class="nav-pill danger">← Salon</button>
+          </header>
+
+          <!-- Left Valorant Team Squad Column -->
+          <aside class="valo-as-left">
+            <div class="valo-as-sec-lbl">VOTRE ÉQUIPE</div>
+            <div id="valo-as-squad" class="valo-as-squad"></div>
+            <div id="valo-teams-preview" class="valo-as-enemy-strip"></div>
+          </aside>
+
+          <!-- Right Valorant Agent Dossier & 4 Skills -->
+          <aside id="valo-agent-preview" class="valo-as-right"></aside>
+
+          <!-- Center-Bottom French Voiceline Subtitle, LOCK IN Button & 10-Agent Portrait Grid -->
+          <footer class="valo-as-bottom">
+            <div id="valo-as-quote" class="valo-as-quote">« Regardez bien… c'est moi qui mène la danse ! »</div>
+            <div class="valo-as-lock-row">
+              <button type="button" id="btn-valo-lock-agent" class="valo-lock-btn">
+                <span>VERROUILLER</span>
+              </button>
+              <button type="button" id="btn-valo-replay-anim" class="valo-replay-btn" title="Rejouer l'animation 3D et la voix">🔊</button>
+            </div>
+            <div id="valo-agent-grid" class="valo-as-grid"></div>
+          </footer>
         </div>
 
         <!-- Valorant Tactical Buy Menu [B] -->
@@ -1211,104 +1244,183 @@
     }
 
     // ========================================================================
-    // SYNCED AGENT SELECT SCREEN
+    // AUTHENTIC REAL-VALORANT 3D AGENT SELECT + 10 ANIMATIONS + FRENCH VOICES!
     // ========================================================================
+    _renderAgentSelectSquad() {
+      const squadEl = document.getElementById('valo-as-squad');
+      const enemyEl = document.getElementById('valo-teams-preview');
+      const agents = global.TBValoData.AGENTS;
+      if (squadEl) {
+        const myTeam = Array.from(this.actors.values()).filter((a) => a.side === this.mySide);
+        squadEl.innerHTML = myTeam.map((a) => {
+          const ag = agents.find((x) => x.id === a.agentId) || agents[0];
+          const isLocked = a.isBot || this.lockedHumans.has(a.id);
+          return `<div class="vas-member ${a.id === this.myId ? 'is-me' : ''} ${isLocked ? 'locked' : ''}" style="--ag-col:${ag.color}">
+            <div class="vas-m-ico">${ag.icon}</div>
+            <div class="vas-m-info">
+              <div class="vas-m-name">${esc(a.name)}${a.id === this.myId ? ' (VOUS)' : ''}</div>
+              <div class="vas-m-ag">${ag.name} • <span>${isLocked ? 'VERROUILLÉ ✓' : 'SÉLECTION…'}</span></div>
+            </div>
+          </div>`;
+        }).join('');
+      }
+      if (enemyEl) {
+        const enemies = Array.from(this.actors.values()).filter((a) => a.side !== this.mySide);
+        enemyEl.innerHTML = `<div class="valo-as-sec-lbl" style="margin-top:10px">ADVERSAIRES (${enemies.length})</div>` +
+          `<div class="vas-enemy-names">${enemies.map((e) => esc(e.name)).join(' • ')}</div>`;
+      }
+    }
+
     _showAgentSelect() {
       this.phase = 'AGENT_SELECT';
-      this.phaseTimer = 15.0;
+      this.phaseTimer = 25.0;
       const ov = document.getElementById('valo-agent-overlay');
       const grid = document.getElementById('valo-agent-grid');
       const prev = document.getElementById('valo-agent-preview');
       const sidePill = document.getElementById('valo-side-pill');
-      const teamsEl = document.getElementById('valo-teams-preview');
+      const wmEl = document.getElementById('valo-as-watermark');
+      const quoteEl = document.getElementById('valo-as-quote');
       if (!ov || !grid) return;
 
       if (sidePill) {
         sidePill.className = `valo-side-pill ${this.mySide === 'ATK' ? 'atk' : 'def'}`;
-        sidePill.textContent = this.mySide === 'ATK'
-          ? '⚔️ VOUS COMMENCEZ EN ATTAQUE (ATK)'
-          : '🛡️ VOUS COMMENCEZ EN DÉFENSE (DEF)';
+        sidePill.textContent = this.mySide === 'ATK' ? '⚔️ ATTAQUE (ATK)' : '🛡️ DÉFENSE (DEF)';
       }
 
-      if (teamsEl) {
-        const atkNames = Array.from(this.actors.values()).filter((a) => a.side === 'ATK').map((a) => esc(a.name)).join(' • ');
-        const defNames = Array.from(this.actors.values()).filter((a) => a.side === 'DEF').map((a) => esc(a.name)).join(' • ');
-        teamsEl.innerHTML = `
-          <div class="vtp-team atk"><strong>ATK :</strong> ${atkNames}</div>
-          <div class="vtp-team def"><strong>DEF :</strong> ${defNames}</div>
-        `;
+      // Mount Dedicated Fullscreen 3D Valorant Agent Showcase Stage!
+      const stageEl = document.getElementById('valo-as-stage');
+      if (global.TBValoSelect3D && global.TBValoSelect3D.AgentSelectStage3D && stageEl) {
+        this.agentStage3d = new global.TBValoSelect3D.AgentSelectStage3D(stageEl);
+        this.agentStage3d.start('jett');
       }
 
       let chosen = 'jett';
-      const renderPreview = () => {
+      let isLockedLocal = false;
+
+      const showcaseAgent = (agentId, speakNow = true) => {
+        chosen = agentId;
         const ag = global.TBValoData.AGENTS.find((a) => a.id === chosen) || global.TBValoData.AGENTS[0];
-        grid.querySelectorAll('.valo-agent-tile').forEach((t) => t.classList.toggle('active', t.dataset.ag === chosen));
+        const me = this.actors.get(this.myId);
+        if (me) me.agentId = chosen;
+
+        ov.style.setProperty('--ag-accent', ag.color);
+        if (wmEl) {
+          wmEl.textContent = ag.name;
+          wmEl.classList.remove('pop');
+          void wmEl.offsetWidth;
+          wmEl.classList.add('pop');
+        }
+        if (quoteEl && ag.voice) {
+          quoteEl.textContent = `« ${ag.voice.selectLine} »`;
+        }
+
+        grid.querySelectorAll('.valo-as-tile').forEach((t) => t.classList.toggle('active', t.dataset.ag === chosen));
+        this._renderAgentSelectSquad();
+
         if (prev) {
           prev.innerHTML = `
-            <div class="valo-ag-head">
-              <span class="valo-ag-big-ico" style="border-color:${ag.color}">${ag.icon}</span>
-              <div>
-                <div class="valo-ag-role" style="color:${ag.color}">${ag.role}</div>
-                <div class="valo-ag-name">${ag.name}</div>
-                <div class="valo-ag-desc">${ag.desc}</div>
-              </div>
+            <div class="vas-role-row" style="color:${ag.color}">
+              <span>${ag.roleIcon || '⚡'} ${ag.role}</span>
+              <span class="vas-origin">${esc(ag.origin || '')}</span>
             </div>
-            <div class="valo-ag-skills">
+            <h2 class="vas-big-name">${ag.name}</h2>
+            <p class="vas-bio">${esc(ag.desc)}</p>
+            <div class="vas-skills-list">
               ${['c', 'q', 'e', 'x'].map((k) => {
                 const sk = ag.skills[k];
                 const keyLbl = k === 'q' ? 'A/Q' : k.toUpperCase();
-                return `<div class="valo-ag-skill">
-                  <div class="valo-sk-key">${keyLbl}</div>
-                  <div><strong>${sk.icon} ${sk.name}</strong><div class="valo-sk-d">${sk.desc}</div></div>
+                return `<div class="vas-skill-row ${k === 'x' ? 'ult' : ''}">
+                  <div class="vas-sk-badge">${keyLbl}</div>
+                  <div class="vas-sk-ico">${sk.icon}</div>
+                  <div class="vas-sk-body">
+                    <div class="vas-sk-title">${esc(sk.name)}</div>
+                    <div class="vas-sk-desc">${esc(sk.desc)}</div>
+                  </div>
                 </div>`;
               }).join('')}
             </div>
           `;
         }
+
+        // Launch Choreographed 3D Entrance Animation + Procedural Sound Sting + French TTS Voiceline!
+        if (this.agentStage3d) this.agentStage3d.selectAgent(chosen);
+        if (speakNow) {
+          if (this.sfx) this.sfx.playAgentEntrance(chosen);
+          if (this.voice && ag.voice) this.voice.speak(ag.voice.selectLine, ag.voice);
+        }
+        this._emitNet({ kind: 'AGENT_HOVER', agentId: chosen });
       };
 
       grid.innerHTML = global.TBValoData.AGENTS.map(
-        (ag) => `<button type="button" class="valo-agent-tile" data-ag="${ag.id}" style="--ag-col:${ag.color}">
-          <span class="valo-ag-ico">${ag.icon}</span>
-          <span class="valo-ag-lbl">${ag.name}</span>
-          <span class="valo-ag-r">${ag.role}</span>
+        (ag) => `<button type="button" class="valo-as-tile" data-ag="${ag.id}" style="--ag-col:${ag.color}">
+          <span class="vat-role">${ag.roleIcon || '⚡'}</span>
+          <span class="vat-ico">${ag.icon}</span>
+          <span class="vat-name">${ag.name}</span>
         </button>`
       ).join('');
-      grid.querySelectorAll('.valo-agent-tile').forEach((btn) => {
+
+      grid.querySelectorAll('.valo-as-tile').forEach((btn) => {
         btn.addEventListener('click', () => {
-          if (this.sound) this.sound.playClick();
-          chosen = btn.dataset.ag;
-          renderPreview();
+          if (isLockedLocal) return;
+          showcaseAgent(btn.dataset.ag, true);
         });
       });
-      renderPreview();
+
+      document.getElementById('btn-valo-replay-anim')?.addEventListener('click', () => {
+        showcaseAgent(chosen, true);
+      });
+
+      // Kick off Jett's dramatic entrance immediately!
+      showcaseAgent('jett', true);
 
       const lockBtn = document.getElementById('btn-valo-lock-agent');
       if (lockBtn) {
         lockBtn.disabled = false;
-        lockBtn.textContent = 'VERROUILLER L\'AGENT & JOUER ▶';
+        lockBtn.innerHTML = '<span>VERROUILLER</span>';
         lockBtn.addEventListener('click', () => {
+          if (isLockedLocal) return;
+          isLockedLocal = true;
+          const ag = global.TBValoData.AGENTS.find((a) => a.id === chosen) || global.TBValoData.AGENTS[0];
           const me = this.actors.get(this.myId);
           if (me) me.agentId = chosen;
           this.lockedHumans.add(this.myId);
+          this._renderAgentSelectSquad();
+          grid.classList.add('is-locked');
+
+          // Dramatic Lock-In 3D Surge + Chime + Second French Lock-In Voiceline!
+          if (this.agentStage3d) this.agentStage3d.triggerLockIn();
+          if (this.sfx) this.sfx.playAgentLock();
+          if (ag.voice) {
+            if (quoteEl) quoteEl.textContent = `« ${ag.voice.lockLine} »`;
+            if (this.voice) this.voice.speak(ag.voice.lockLine, ag.voice);
+          }
+
           this._emitNet({ kind: 'AGENT_LOCK', agentId: chosen });
+          lockBtn.disabled = true;
+          lockBtn.classList.add('locked');
 
           if (this.humanIds.length <= 1) {
-            ov.classList.add('hidden');
-            this._startRound(1);
-            this._requestPointerLock();
-          } else if (this.isHost) {
-            if (this.lockedHumans.size >= this.humanIds.length) {
+            lockBtn.innerHTML = `<span>✓ ${ag.name} VERROUILLÉ — DÉPLOIEMENT…</span>`;
+            this._lockStartTimeout = setTimeout(() => {
+              if (!this.running || this.phase !== 'AGENT_SELECT') return;
               ov.classList.add('hidden');
               this._startRound(1);
               this._requestPointerLock();
+            }, 1250);
+          } else if (this.isHost) {
+            if (this.lockedHumans.size >= this.humanIds.length) {
+              lockBtn.innerHTML = `<span>✓ TOUS PRÊTS — DÉPLOIEMENT…</span>`;
+              this._lockStartTimeout = setTimeout(() => {
+                if (!this.running || this.phase !== 'AGENT_SELECT') return;
+                ov.classList.add('hidden');
+                this._startRound(1);
+                this._requestPointerLock();
+              }, 1250);
             } else {
-              lockBtn.disabled = true;
-              lockBtn.textContent = `✓ AGENT VERROUILLÉ — En attente (${this.lockedHumans.size}/${this.humanIds.length})…`;
+              lockBtn.innerHTML = `<span>✓ VERROUILLÉ — EN ATTENTE (${this.lockedHumans.size}/${this.humanIds.length})…</span>`;
             }
           } else {
-            lockBtn.disabled = true;
-            lockBtn.textContent = '✓ AGENT VERROUILLÉ — Synchronisation avec l\'hôte…';
+            lockBtn.innerHTML = `<span>✓ ${ag.name} VERROUILLÉ — SYNCHRO…</span>`;
           }
         }, { once: true });
       }
@@ -1319,6 +1431,7 @@
     // ROUND LIFECYCLE (AUTHORITATIVE HOST + SYNCED CLIENTS!)
     // ========================================================================
     _startRound(num, remoteRoster = null, remoteSpikeCarrier = null) {
+      if (this.agentStage3d) { this.agentStage3d.stop(); this.agentStage3d = null; }
       document.getElementById('valo-agent-overlay')?.classList.add('hidden');
       document.getElementById('valo-end-overlay')?.classList.add('hidden');
       this.roundNum = num;
@@ -1328,6 +1441,10 @@
       this.activeSatchel = null;
       this.phoenixAnchor = null;
       this.phoenixUltTimer = 0;
+      this.chamberAnchor = null;
+      this.empressTimer = 0;
+      this.neonSprintTimer = 0;
+      this.revealTimer = 0;
       this.jettKnivesActive = false;
       this.jettKnivesCount = 0;
       this.adsActive = false;
@@ -1981,7 +2098,7 @@
         me.ammo[wId] = mag - take;
         if (me.ammo[wId] <= 0 && (me.reserve[wId] || 0) > 0) this._startReload();
 
-        this.fireCooldown = isBurstAlt ? 0.38 : 60 / w.rpm;
+        this.fireCooldown = (isBurstAlt ? 0.38 : 60 / w.rpm) * (this.empressTimer > 0 ? 0.72 : 1.0);
         const speed = Math.hypot(me.vx, me.vz);
         const moveSpread = speed > 3.2 ? 0.036 : speed > 1.2 ? 0.011 : 0;
         const jumpSpread = !me.onGround ? 0.072 : 0;
@@ -2238,6 +2355,10 @@
             this.jettKnivesCount = 5;
             this._refreshViewmodel('knife');
           }
+          if (this.empressTimer > 0 && attacker) {
+            attacker.hp = Math.min(125, attacker.hp + 50);
+            if (this.sfx) this.sfx.playAbility('heal');
+          }
         }
       }
       if (victim && victim.id === this.myId) {
@@ -2311,6 +2432,15 @@
 
       if (sk.id === 'satchel' && this.activeSatchel) {
         this._detonateSatchel();
+        return;
+      }
+      if (sk.id === 'rendezvous' && this.chamberAnchor) {
+        if (this.phase === 'BUY') return;
+        me.x = this.chamberAnchor.x; me.y = this.chamberAnchor.y; me.z = this.chamberAnchor.z;
+        this.chamberAnchor = null;
+        this._showBanner('CHAMBER', 'TÉLÉPORTATION RENDEZ-VOUS !', 1.3);
+        if (this.sfx) this.sfx.playAbility('tp');
+        this._updateHUD(true);
         return;
       }
 
@@ -2438,6 +2568,101 @@
           this._showBanner('SAGE ULTIME', '100 HP + 50 BOUCLIER !', 1.6);
         }
         if (this.sfx) this.sfx.playAbility('heal');
+      } else if (sk.id === 'leer') {
+        this._triggerFlashCone(me, 22, 0xe879f9);
+        this._emitNet({ kind: 'ABILITY', ab: 'flash', x: me.x, y: me.y, z: me.z, yaw: me.yaw, range: 22 });
+        if (this.sfx) this.sfx.playAbility('flash');
+      } else if (sk.id === 'devour') {
+        me.hp = Math.min(125, me.hp + 55);
+        this._emitNet({ kind: 'HEAL', hp: me.hp });
+        this._showBanner('REYNA DÉVORATION', `${Math.ceil(me.hp)} HP !`, 1.2);
+        if (this.sfx) this.sfx.playAbility('heal');
+      } else if (sk.id === 'dismiss') {
+        const dir = this._getMoveInputDir(me);
+        const dVec = dir.lengthSq() > 0.01 ? dir : flatFwd;
+        me.vx = dVec.x * 24; me.vz = dVec.z * 24;
+        this.neonSprintTimer = Math.max(this.neonSprintTimer, 2.0);
+        if (this.sfx) this.sfx.playAbility('tp');
+      } else if (sk.id === 'empress') {
+        this.empressTimer = 12.0;
+        me.hp = Math.min(125, me.hp + 40);
+        this._showBanner('REYNA ULTIME', 'IMPÉRATRICE ACTIVE (12s) !', 1.8);
+        if (this.sfx) this.sfx.playAbility('tp');
+      } else if (sk.id === 'shockbolt') {
+        this._spawnProjectile('raze_sub', me, eye.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(22), 0x60a5fa, 1.1);
+        if (this.sfx) this.sfx.playAbility('dash');
+      } else if (sk.id === 'recon' || sk.id === 'owlpulse' || sk.id === 'spycam' || sk.id === 'neuraltheft') {
+        const dur = sk.id === 'neuraltheft' ? 6.5 : sk.id === 'recon' ? 6.0 : 4.5;
+        this.revealTimer = Math.max(this.revealTimer, dur);
+        this._showBanner(sk.name.toUpperCase(), `ENNEMIS RÉVÉLÉS SUR LA MINIMAP (${dur.toFixed(0)}s) !`, 2.0);
+        if (this.sfx) this.sfx.playAbility('ice');
+      } else if (sk.id === 'hunterfury') {
+        const endPt = eye.clone().addScaledVector(fwd, 75);
+        this._spawnTracer(eye.clone().addScaledVector(fwd, 0.8), endPt, 0x38bdf8, true);
+        for (const act of this.actors.values()) {
+          if (!act.alive || act.side === me.side) continue;
+          const toA = new THREE.Vector3(act.x - eye.x, (act.y + 1.1) - eye.y, act.z - eye.z);
+          const proj = toA.dot(fwd);
+          if (proj > 0 && proj < 75) {
+            const perp = toA.clone().addScaledVector(fwd, -proj).length();
+            if (perp < 1.8) this._reportHit(me, act, 95, false, 'Fureur du chasseur');
+          }
+        }
+        this._showBanner('SOVA ULTIME', 'FUREUR DU CHASSEUR !', 1.5);
+        if (this.sfx) this.sfx.playExplosion(0);
+      } else if (sk.id === 'trademark' || sk.id === 'tripwire' || sk.id === 'relaybolt') {
+        const pt = this._raycastWallPoint(eye, fwd, 12.0);
+        const hex = sk.id === 'trademark' ? 0xfbbf24 : 0x38bdf8;
+        this._spawnZone('slow', me, pt.x, pt.z, 3.8, 0.20, 9.0, hex);
+        this._emitNet({ kind: 'ABILITY', ab: 'zone', zKind: 'slow', x: pt.x, z: pt.z, r: 3.8, h: 0.20, dur: 9.0, hex });
+        if (this.sfx) this.sfx.playAbility('ice');
+      } else if (sk.id === 'headhunter') {
+        this._fireHitscan(me, {
+          id: 'headhunter', name: 'Chasseur de têtes', dmgHead: 88, dmgBody: 52, dmgLeg: 40, range: 180, spread: 0.0005, pellets: 1, wideShot: 0.22
+        }, 0xfbbf24);
+        if (this.sfx) this.sfx.playGunshot('sheriff', 0);
+      } else if (sk.id === 'rendezvous') {
+        this.chamberAnchor = { x: me.x, y: me.y, z: me.z };
+        me.charges[slot] = 1;
+        this._spawnZone('slow', me, me.x, me.z, 1.4, 0.12, 16.0, 0xfbbf24);
+        this._showBanner('CHAMBER ANCRE', 'RÉAPPUYEZ SUR [E] POUR VOUS TÉLÉPORTER !', 1.8);
+        if (this.sfx) this.sfx.playAbility('tp');
+      } else if (sk.id === 'tourdeforce') {
+        me.primary = 'operator';
+        me.activeSlot = 1;
+        me.ammo.operator = 5;
+        me.reserve.operator = 10;
+        this._refreshViewmodel('operator');
+        this._showBanner('CHAMBER ULTIME', 'SNIPER DORÉ TOUR DE FORCE ÉQUIPÉ !', 2.0);
+        if (this.sfx) this.sfx.playAgentLock();
+      } else if (sk.id === 'cybercage') {
+        const pt = this._raycastWallPoint(eye, fwd, 11.0);
+        this._spawnSmoke(pt.x, 1.9, pt.z, 3.2, 9.0, 0x0ea5e9);
+        this._spawnZone('slow', me, pt.x, pt.z, 3.2, 0.2, 9.0, 0x38bdf8);
+        this._emitNet({ kind: 'ABILITY', ab: 'smoke', x: pt.x, y: 1.9, z: pt.z, r: 3.2, dur: 9.0, hex: 0x0ea5e9 });
+        if (this.sfx) this.sfx.playAbility('smoke');
+      } else if (sk.id === 'fastlane') {
+        const right = new THREE.Vector3(Math.cos(me.yaw), 0, -Math.sin(me.yaw));
+        for (let i = 1; i <= 4; i++) {
+          const bx = me.x + flatFwd.x * (i * 2.8), bz = me.z + flatFwd.z * (i * 2.8);
+          this._spawnSmoke(bx + right.x * 2.1, 1.8, bz + right.z * 2.1, 1.6, 7.5, 0x06b6d4);
+          this._spawnSmoke(bx - right.x * 2.1, 1.8, bz - right.z * 2.1, 1.6, 7.5, 0x06b6d4);
+        }
+        if (this.sfx) this.sfx.playAbility('dash');
+      } else if (sk.id === 'highgear') {
+        this.neonSprintTimer = 4.5;
+        const dir = this._getMoveInputDir(me);
+        const dVec = dir.lengthSq() > 0.01 ? dir : flatFwd;
+        me.vx = dVec.x * 22; me.vz = dVec.z * 22;
+        this._showBanner('NEON VITESSE SUPÉRIEURE', 'HYPER-SPRINT (+55%) !', 1.4);
+        if (this.sfx) this.sfx.playAbility('dash');
+      } else if (sk.id === 'overdrive') {
+        this.neonSprintTimer = Math.max(this.neonSprintTimer, 5.0);
+        this._fireHitscan(me, {
+          id: 'overdrive', name: 'Surcharge Neon', dmgHead: 95, dmgBody: 65, dmgLeg: 50, range: 130, spread: 0.001, pellets: 1, wideShot: 0.35
+        }, 0x22d3ee);
+        this._showBanner('NEON ULTIME', 'SURCHARGE ÉLECTRIQUE !', 1.4);
+        if (this.sfx) this.sfx.playAgentEntrance('neon');
       }
 
       this._updateHUD(true);
@@ -3369,6 +3594,9 @@
       if (this.fireCooldown > 0) this.fireCooldown -= dt;
       if (this.tpCooldown > 0) this.tpCooldown -= dt;
       if (this.phoenixUltTimer > 0) this.phoenixUltTimer -= dt;
+      if (this.empressTimer > 0) this.empressTimer -= dt;
+      if (this.neonSprintTimer > 0) this.neonSprintTimer -= dt;
+      if (this.revealTimer > 0) this.revealTimer -= dt;
       if (me.slowTimer > 0) me.slowTimer -= dt;
       if (me.blindTimer > 0) me.blindTimer -= dt;
 
@@ -3402,7 +3630,7 @@
         const walking = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
         me.crouching = this.keys.has('ControlLeft') || this.keys.has('ControlRight');
 
-        const baseSpd = (me.crouching ? 3.2 : walking ? 3.6 : 6.15) * (w.moveMult || 1.0) * (me.slowTimer > 0 ? 0.45 : 1.0);
+        const baseSpd = (me.crouching ? 3.2 : walking ? 3.6 : 6.15) * (w.moveMult || 1.0) * (me.slowTimer > 0 ? 0.45 : 1.0) * (this.neonSprintTimer > 0 ? 1.55 : 1.0);
         const inp = this._getMoveInputDir(me);
 
         const damp = Math.pow(0.0004, dt);
@@ -3824,8 +4052,11 @@
       }
       if (tmVal) {
         if (this.phase === 'AGENT_SELECT') {
-          tmVal.textContent = this.humanIds.length > 1 ? `0:${String(Math.ceil(this.phaseTimer)).padStart(2, '0')}` : 'PRÊT';
+          const tStr = this.humanIds.length > 1 ? String(Math.ceil(this.phaseTimer)) : 'PRÊT';
+          tmVal.textContent = tStr;
           tmVal.classList.remove('urgent');
+          const asTm = document.getElementById('valo-as-timer');
+          if (asTm) asTm.textContent = this.humanIds.length > 1 ? `${tStr}s` : 'CHOISISSEZ';
         } else if (this.phase === 'MATCH_END') {
           tmVal.textContent = 'FIN';
           tmVal.classList.remove('urgent');
@@ -3992,7 +4223,7 @@
         if (!a.alive) continue;
         const isMe = a.id === this.myId;
         const isAlly = a.side === this.mySide;
-        if (!isAlly && me && !this._hasClearLOS(me.x, me.y + 1.5, me.z, a.x, a.y + 1.4, a.z)) continue;
+        if (!isAlly && this.revealTimer <= 0 && me && !this._hasClearLOS(me.x, me.y + 1.5, me.z, a.x, a.y + 1.4, a.z)) continue;
         const px = toX(a.x), py = toY(a.z);
         if (isMe) {
           ctx.strokeStyle = 'rgba(204, 255, 0, 0.65)';
@@ -4052,12 +4283,19 @@
         return;
       }
 
+      if (msg.kind === 'AGENT_HOVER' && act) {
+        act.agentId = msg.agentId;
+        if (this.phase === 'AGENT_SELECT') this._renderAgentSelectSquad();
+        return;
+      }
+
       if (msg.kind === 'AGENT_LOCK' && act) {
         act.agentId = msg.agentId;
         if (act.mesh) this.scene.remove(act.mesh);
         act.mesh = this._buildActorMesh(act);
         act.mesh.position.set(act.x, act.y, act.z);
         this.lockedHumans.add(msg.fromId);
+        if (this.phase === 'AGENT_SELECT') this._renderAgentSelectSquad();
         if (this.isHost && this.phase === 'AGENT_SELECT' && this.lockedHumans.size >= this.humanIds.length) {
           this._startRound(1);
         }

@@ -244,7 +244,149 @@
       o.connect(g); g.connect(ctx.destination);
       o.start(now); o.stop(now + 0.11);
     }
+
+    // Iconic Valorant Agent Select entrance sound stings per character!
+    playAgentEntrance(agentId = 'jett') {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      if (agentId === 'raze') {
+        this.playExplosion(12);
+      } else if (agentId === 'omen' || agentId === 'reyna') {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(agentId === 'omen' ? 88 : 132, now);
+        o.frequency.exponentialRampToValueAtTime(agentId === 'omen' ? 42 : 210, now + 0.55);
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now); o.stop(now + 0.6);
+      } else if (agentId === 'neon' || agentId === 'sova') {
+        [640, 960, 1480].forEach((f, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(f, now + i * 0.045);
+          o.frequency.exponentialRampToValueAtTime(f * 1.4, now + i * 0.045 + 0.14);
+          g.gain.setValueAtTime(0.10, now + i * 0.045);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.16);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(now + i * 0.045); o.stop(now + i * 0.045 + 0.18);
+        });
+      } else if (agentId === 'sage' || agentId === 'chamber' || agentId === 'cypher') {
+        const notes = agentId === 'chamber' ? [523, 659, 784, 1046] : agentId === 'sage' ? [587, 880, 1174] : [440, 554, 659];
+        notes.forEach((f, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(f, now + i * 0.065);
+          g.gain.setValueAtTime(0.14, now + i * 0.065);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.38);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(now + i * 0.065); o.stop(now + i * 0.065 + 0.40);
+        });
+      } else {
+        // Jett / Phoenix energetic whoosh + rising shimmer
+        const n = ctx.createBufferSource();
+        n.buffer = this._noise(ctx);
+        const f = ctx.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.setValueAtTime(agentId === 'phoenix' ? 420 : 900, now);
+        f.frequency.exponentialRampToValueAtTime(agentId === 'phoenix' ? 1800 : 2800, now + 0.28);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.22, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        n.connect(f); f.connect(g); g.connect(ctx.destination);
+        n.start(now); n.stop(now + 0.36);
+      }
+    }
+
+    playAgentLock() {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [261.6, 392.0, 523.25, 783.99].forEach((f, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, now + i * 0.045);
+        g.gain.setValueAtTime(0.20, now + i * 0.045);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.52);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + i * 0.045); o.stop(now + i * 0.045 + 0.55);
+      });
+    }
   }
 
-  global.TBValoAudio = { ValoAudio };
+  // ==========================================================================
+  // FRENCH SPEECH SYNTHESIS ENGINE (VALO VOICELINES ON AGENT SELECT & LOCK!)
+  // Automatically selects natural French neural voices (Denise / Henri / Google
+  // français / Amélie / Thomas) and tunes pitch & speed per Agent persona!
+  // ==========================================================================
+  class ValoVoice {
+    constructor(soundManager) {
+      this.sound = soundManager;
+      this._voices = [];
+      this._loadVoices();
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        try {
+          window.speechSynthesis.addEventListener('voiceschanged', () => this._loadVoices());
+        } catch {}
+      }
+    }
+
+    _loadVoices() {
+      if (typeof window === 'undefined' || !window.speechSynthesis) return;
+      try {
+        const list = window.speechSynthesis.getVoices() || [];
+        if (list.length) this._voices = list;
+      } catch {}
+    }
+
+    _pickFrenchVoice(gender = 'f') {
+      this._loadVoices();
+      const fr = this._voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('fr'));
+      if (!fr.length) return null;
+
+      const femaleHints = ['denise', 'vivienne', 'brigitte', 'celeste', 'coralie', 'eloise', 'josephine', 'hortense', 'julie', 'amelie', 'amélie', 'marie', 'audrey', 'celine', 'céline', 'google français', 'female'];
+      const maleHints = ['henri', 'remy', 'rémy', 'alain', 'claude', 'jerome', 'jérôme', 'maurice', 'yves', 'paul', 'thomas', 'nicolas', 'daniel', 'male'];
+      const hints = gender === 'm' ? maleHints : femaleHints;
+
+      // Prefer natural / online neural voices matching the agent's gender first!
+      const score = (v) => {
+        const nm = (v.name || '').toLowerCase();
+        let s = 0;
+        if (nm.includes('natural') || nm.includes('online') || nm.includes('neural') || nm.includes('google')) s += 20;
+        if (v.lang.toLowerCase() === 'fr-fr') s += 8;
+        if (hints.some((h) => nm.includes(h))) s += 15;
+        return s;
+      };
+      return [...fr].sort((a, b) => score(b) - score(a))[0];
+    }
+
+    speak(text, voiceCfg = {}) {
+      if (!text || (this.sound && this.sound.muted)) return;
+      if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+      try {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = 'fr-FR';
+        utt.pitch = voiceCfg.pitch != null ? voiceCfg.pitch : 1.0;
+        utt.rate = voiceCfg.rate != null ? voiceCfg.rate : 1.0;
+        utt.volume = 1.0;
+        const chosen = this._pickFrenchVoice(voiceCfg.gender || 'f');
+        if (chosen) utt.voice = chosen;
+        window.speechSynthesis.speak(utt);
+      } catch {}
+    }
+
+    stop() {
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+    }
+  }
+
+  global.TBValoAudio = { ValoAudio, ValoVoice };
 })(typeof window !== 'undefined' ? window : globalThis);
