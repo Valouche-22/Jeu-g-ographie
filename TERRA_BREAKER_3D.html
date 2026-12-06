@@ -23057,6 +23057,66 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   const DROP_SEC = 15.30; // Exact Xenogenesis Drop #1 in epic-outro.mp3!
   const _planetCanvasCache = new Map();
 
+  // 7 Bespoke AAA Mode Cinema Directors (synced to Drop #1 @ 15.30s!)
+  const MODE_CINEMAS = {
+    grand_tour: {
+      id: 'grand_tour',
+      bgHex: 0x030612, fogHex: 0x030612, fogDensity: 0.00175,
+      rimHex: 0x38bdf8, keyHex: 0xe8c468, fillHex: 0x38bdf8,
+      primaryHex: 0xdcb858, secondaryHex: 0x3898c8,
+      fwA: '#E8C468', fwB: '#7DD3FC',
+      starCols: [0xc8dff2, 0x52a8dc, 0x8892dc, 0xe6d490]
+    },
+    chasse: {
+      id: 'chasse',
+      bgHex: 0x0d0904, fogHex: 0x120c05, fogDensity: 0.00165,
+      rimHex: 0xfacc15, keyHex: 0xf59e0b, fillHex: 0x10b981,
+      primaryHex: 0xfacc15, secondaryHex: 0x10b981,
+      fwA: '#FACC15', fwB: '#34D399',
+      starCols: [0xfef08a, 0xf59e0b, 0x34d399, 0xfffbeb]
+    },
+    survival: {
+      id: 'survival',
+      bgHex: 0x12040a, fogHex: 0x18050e, fogDensity: 0.0019,
+      rimHex: 0xf43f8e, keyHex: 0xf43f8e, fillHex: 0x34d399,
+      primaryHex: 0xf43f8e, secondaryHex: 0x34d399,
+      fwA: '#F43F8E', fwB: '#34D399',
+      starCols: [0xfda4af, 0xf43f8e, 0xfb923c, 0x6ee7b7]
+    },
+    duel: {
+      id: 'duel',
+      bgHex: 0x030916, fogHex: 0x040b1a, fogDensity: 0.0017,
+      rimHex: 0xccff00, keyHex: 0xccff00, fillHex: 0x38bdf8,
+      primaryHex: 0xccff00, secondaryHex: 0x38bdf8,
+      fwA: '#CCFF00', fwB: '#38BDF8',
+      starCols: [0xccff00, 0x38bdf8, 0xe0f2fe, 0x818cf8]
+    },
+    geophoto: {
+      id: 'geophoto',
+      bgHex: 0x070a16, fogHex: 0x0b0e1e, fogDensity: 0.00155,
+      rimHex: 0xff8a3d, keyHex: 0xfbbf24, fillHex: 0x60a5fa,
+      primaryHex: 0xff8a3d, secondaryHex: 0xfbbf24,
+      fwA: '#FF8A3D', fwB: '#FDE68A',
+      starCols: [0xfef3c7, 0xff8a3d, 0x93c5fd, 0xfcd34d]
+    },
+    blitz: {
+      id: 'blitz',
+      bgHex: 0x140404, fogHex: 0x1a0605, fogDensity: 0.00185,
+      rimHex: 0xff3b30, keyHex: 0xff6b1a, fillHex: 0xfacc15,
+      primaryHex: 0xff3b30, secondaryHex: 0xfacc15,
+      fwA: '#FF3B30', fwB: '#FACC15',
+      starCols: [0xffedd5, 0xf97316, 0xff3b30, 0xfef08a]
+    },
+    missile: {
+      id: 'missile',
+      bgHex: 0x76c4f8, fogHex: 0xa7dcfe, fogDensity: 0.0012,
+      rimHex: 0xff7a1a, keyHex: 0xfffbeb, fillHex: 0x38bdf8,
+      primaryHex: 0xff7a1a, secondaryHex: 0xccff00,
+      fwA: '#FF7A1A', fwB: '#FACC15',
+      starCols: [0xffffff, 0xfef08a, 0xff7a1a, 0x38bdf8]
+    }
+  };
+
   function makePlanetTexture(style) {
     if (_planetCanvasCache.has(style)) {
       const tex = new THREE.CanvasTexture(_planetCanvasCache.get(style));
@@ -23476,7 +23536,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       });
     }
 
-    async prepareAsync({ summary = [], winnerIds = [], sound = null, onLanded = null, onMusicEnded = null } = {}) {
+    async prepareAsync({ modeId = 'grand_tour', summary = [], winnerIds = [], sound = null, onLanded = null, onMusicEnded = null } = {}) {
       this.stop();
       if (!this.container || typeof THREE === 'undefined') {
         if (onLanded) onLanded();
@@ -23485,6 +23545,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       this._sessionToken = (this._sessionToken || 0) + 1;
       const myToken = this._sessionToken;
+
+      this.modeId = MODE_CINEMAS[modeId] ? modeId : 'grand_tour';
+      this.modeCfg = MODE_CINEMAS[this.modeId];
+      this.modeSetpieces = null;
+      this.missileCinema = null;
 
       this.running = true;
       this._prepared = false;
@@ -23558,20 +23623,26 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const w = this.container.clientWidth || window.innerWidth;
       const h = this.container.clientHeight || window.innerHeight;
 
+      const isMobVic = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
       this.scene = new THREE.Scene();
-      this.scene.fog = new THREE.FogExp2(0x030612, 0.00175);
+      if (this.modeId === 'missile') {
+        this.scene.background = new THREE.Color(this.modeCfg.bgHex);
+        this.scene.fog = new THREE.Fog(this.modeCfg.fogHex, 190, 560);
+      } else {
+        this.scene.fog = new THREE.FogExp2(this.modeCfg.fogHex, this.modeCfg.fogDensity);
+      }
 
       this.camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 680);
 
       this.renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isMobVic,
         alpha: false,
         powerPreference: 'high-performance'
       });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobVic ? 1.25 : 1.5));
       this.renderer.setSize(w, h);
-      this.renderer.setClearColor(0x030612, 1);
-      this.renderer.shadowMap.enabled = true;
+      this.renderer.setClearColor(this.modeCfg.bgHex, 1);
+      this.renderer.shadowMap.enabled = !isMobVic;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.shadowMap.autoUpdate = false;
       this.container.innerHTML = '';
@@ -23579,37 +23650,37 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       const rest = (ms = 65) => new Promise((r) => setTimeout(() => requestAnimationFrame(r), ms));
 
-      // Deep-Space Milky Way & Cosmic Dust Skybox Dome (follows camera seamlessly!)
+      // Deep-Space Milky Way Skybox Dome (Space modes only; Missile uses sunlit daylight sky!)
       this.skyDomeWrap =
-        global.TBAssets3D && global.TBAssets3D.createDeepSpaceSkyDome
+        this.modeId !== 'missile' && global.TBAssets3D && global.TBAssets3D.createDeepSpaceSkyDome
           ? global.TBAssets3D.createDeepSpaceSkyDome(520)
           : null;
       if (this.skyDomeWrap) this.scene.add(this.skyDomeWrap.mesh);
-      await rest(65);
+      await rest(55);
       if (!this.running || this._sessionToken !== myToken) return false;
 
-      // Balanced Cosmic Studio Reflections (natural metallic sheen, zero glare!)
+      // Balanced Studio Reflections
       this.envWrap =
         global.TBAssets3D && global.TBAssets3D.createStudioEnvMap
-          ? global.TBAssets3D.createStudioEnvMap(this.renderer, 'space')
+          ? global.TBAssets3D.createStudioEnvMap(this.renderer, this.modeId === 'missile' ? 'studio' : 'space')
           : null;
       if (this.envWrap) this.scene.environment = this.envWrap.envMap;
-      await rest(85);
+      await rest(70);
       if (!this.running || this._sessionToken !== myToken) return false;
 
       // Subtle, Cinema-Calibrated Bloom + Soft Highlight Roll-off (ZERO flashbang!)
       this.composerWrap =
-        global.TBAssets3D && global.TBAssets3D.createCinemaComposer
+        !isMobVic && global.TBAssets3D && global.TBAssets3D.createCinemaComposer
           ? global.TBAssets3D.createCinemaComposer(this.renderer, this.scene, this.camera, {
-              strength: 0.18,
+              strength: this.modeId === 'missile' ? 0.12 : 0.18,
               radius: 0.32,
               threshold: 0.88,
               aberration: 0.0003,
-              vignette: 0.20,
-              exposure: 0.96
+              vignette: this.modeId === 'missile' ? 0.12 : 0.20,
+              exposure: this.modeId === 'missile' ? 1.02 : 0.96
             })
           : null;
-      await rest(65);
+      await rest(55);
       if (!this.running || this._sessionToken !== myToken) return false;
 
       this._onResize = () => {
@@ -23629,30 +23700,39 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.winner = winner;
       this.runnersUp = summary.filter((s) => s.id !== winner.id).slice(0, 2);
 
+      // SPECIAL DAYLIGHT OPEN-WORLD 3D VALLEY FINALE FOR FRAPPE MISSILE 3D!
+      if (this.modeId === 'missile') {
+        await this._prepareMissileFinaleScene(myToken, rest, audioReadyPromise);
+        if (!this.running || this._sessionToken !== myToken) return false;
+        this._prepared = true;
+        return true;
+      }
+
       // Gentle spaced-out background build so CPU/GPU stay calm while CSS curtain glides at 60 FPS!
       this._setupLights();
       this._buildNebulaClouds();
       this._buildHyperspaceStars();
       this._buildHyperspaceTunnel();
       this._buildFlightPaths();
-      await rest(70);
+      await rest(65);
       if (!this.running || this._sessionToken !== myToken) return false;
 
       this._buildPlanets();
-      await rest(80);
+      await rest(70);
       if (!this.running || this._sessionToken !== myToken) return false;
 
       this._buildAsteroids();
       this._buildBoostGates();
-      await rest(70);
+      await rest(65);
       if (!this.running || this._sessionToken !== myToken) return false;
 
       this._buildShips();
-      await rest(70);
+      await rest(65);
       if (!this.running || this._sessionToken !== myToken) return false;
 
       this._buildPodiumArena();
-      await rest(80);
+      this._buildModeSetpieces(this.modeId);
+      await rest(70);
       if (!this.running || this._sessionToken !== myToken) return false;
 
       // Pre-position dynamic Shot 1A launch frame & pre-compile ALL GPU shaders!
@@ -23897,6 +23977,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         } catch {}
       }
       this.elapsed = DROP_SEC;
+      if (this.modeId === 'missile') {
+        this._triggerMissileDrop();
+        return;
+      }
       this._triggerDropTouchdown();
       if (this.crown3D) this.crown3D.position.set(0, 4.65, 0);
       if (this.camera && this.podiumCenter) {
@@ -23975,16 +24059,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       sun.position.set(34, 42, 26);
       this.scene.add(sun);
 
-      const rim = new THREE.DirectionalLight(0x38bdf8, 0.95);
+      const cfg = this.modeCfg || MODE_CINEMAS.grand_tour;
+      const rim = new THREE.DirectionalLight(cfg.rimHex, 1.05);
       rim.position.set(-36, 14, -30);
       this.scene.add(rim);
 
       this.shipLight = new THREE.PointLight(new THREE.Color(this.winner.color || '#38BDF8'), 1.5, 28);
       this.scene.add(this.shipLight);
 
-      this.podKey = new THREE.PointLight(0xe8c468, 1.85, 48);
+      this.podKey = new THREE.PointLight(cfg.keyHex, 1.95, 52);
       this.podKey.position.set(0, 14, -338);
-      this.podFill = new THREE.PointLight(0x38bdf8, 1.15, 42);
+      this.podFill = new THREE.PointLight(cfg.fillHex, 1.25, 44);
       this.podFill.position.set(0, 6, -326);
       this.scene.add(this.podKey, this.podFill);
 
@@ -24047,12 +24132,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const positions = new Float32Array(this.starCount * 6);
       const colors = new Float32Array(this.starCount * 6);
 
-      const palette = [
-        new THREE.Color(0xc8dff2),
-        new THREE.Color(0x52a8dc),
-        new THREE.Color(0x8892dc),
-        new THREE.Color(0xe6d490)
-      ];
+      const sc = (this.modeCfg && this.modeCfg.starCols) || [0xc8dff2, 0x52a8dc, 0x8892dc, 0xe6d490];
+      const palette = sc.map((hex) => new THREE.Color(hex));
 
       for (let i = 0; i < this.starCount; i++) {
         const angle = Math.random() * Math.PI * 2;
@@ -24501,13 +24582,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
 
       // 3 Subtle Tilted Orbital Stadium Arches framing the amphitheater background
+      const mPrim = (this.modeCfg && this.modeCfg.primaryHex) || 0xdcb858;
+      const mSec = (this.modeCfg && this.modeCfg.secondaryHex) || 0x3898c8;
       for (let i = 0; i < 3; i++) {
         const arch = new THREE.Mesh(
           new THREE.TorusGeometry(18.5 + i * 2.2, 0.14, 12, 84, Math.PI),
           new THREE.MeshBasicMaterial({
-            color: i === 1 ? 0xdcb858 : 0x3898c8,
+            color: i === 1 ? mPrim : mSec,
             transparent: true,
-            opacity: 0.30,
+            opacity: 0.32,
             blending: THREE.AdditiveBlending
           })
         );
@@ -24516,10 +24599,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         arena.add(arch);
       }
 
-      // Rotating Stadium Floor Rings (clean & restrained!)
+      // Rotating Stadium Floor Rings (mode-signature accents!)
       const ringConfigs = [
-        { r1: 9.8, r2: 10.1, col: 0x3898c8, op: 0.48, y: 0.03, speed: 0.34 },
-        { r1: 13.0, r2: 13.28, col: 0xdcb858, op: 0.42, y: 0.05, speed: -0.26 },
+        { r1: 9.8, r2: 10.1, col: mSec, op: 0.48, y: 0.03, speed: 0.34 },
+        { r1: 13.0, r2: 13.28, col: mPrim, op: 0.44, y: 0.05, speed: -0.26 },
         { r1: 6.5, r2: 6.7, col: 0xa8d5ee, op: 0.36, y: 0.04, speed: 0.50 }
       ];
       for (const rc of ringConfigs) {
@@ -24998,13 +25081,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       // Subtle, classy distant high-sky sparks far behind the stadium arches (flat Float32Array vels = ZERO Vector3 alloc!)
       const side = Math.random() < 0.5 ? -1 : 1;
       const group = new THREE.Group();
+      const zSign = this.modeId === 'missile' ? 1 : -1;
       group.position.set(
         this.podiumCenter.x + side * (9.5 + Math.random() * 11.0),
         this.podiumCenter.y + 9.2 + Math.random() * 5.0,
-        this.podiumCenter.z - 16.5 - Math.random() * 10.0
+        this.podiumCenter.z + zSign * (16.5 + Math.random() * 10.0)
       );
-      const colA = Math.random() < 0.55 ? '#E8C468' : this.winner.color || '#38BDF8';
-      const colB = Math.random() < 0.5 ? '#7DD3FC' : '#F3DC96';
+      const colA = Math.random() < 0.55 ? (this.modeCfg?.fwA || '#E8C468') : (this.winner.color || '#38BDF8');
+      const colB = Math.random() < 0.5 ? (this.modeCfg?.fwB || '#7DD3FC') : '#F3DC96';
 
       const pCount = 52;
       const pPos = new Float32Array(pCount * 3);
@@ -25093,6 +25177,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         if (!p.isPedestalBeam) p.mat.opacity = 0.11;
       }
 
+      this._triggerModeDropClimax();
+
       // Synchronized 5-volley high-sky stadium firework fan behind the arches!
       [0, 260, 520, 860, 1240].forEach((ms) => {
         if (ms === 0) this._spawnPodiumFireworkBurst();
@@ -25133,6 +25219,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       const t = this.elapsed;
       const bass = this._getLiveBassEnergy();
+
+      if (this.modeId === 'missile') {
+        this._tickMissileFinale(t, dt, bass);
+        return;
+      }
 
       // Podium Arena stays ALWAYS visible from t=0 so it emerges organically out of the cosmic mist (ZERO pop-in!).
       // Refresh podium shadow map gently every 3rd frame once approaching/on podium (ZERO shader recompile, 67% less GPU cost!)
@@ -25226,7 +25317,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         const dir2 = this._vDir2.copy(lookFar).sub(lookAhead).normalize();
         const turnX = dir2.x - dir1.x;
         let rollAngle = Math.max(-0.92, Math.min(0.92, -turnX * 5.8));
-        if (t > 6.1 && t < 7.55) {
+        if (this.modeId === 'blitz' && t > 5.0 && t < 11.4) {
+          // Blitz Hyper-Overdrive: Double 720-degree blistering barrel roll!
+          const rp = (t - 5.0) / 6.4;
+          rollAngle += rp * Math.PI * 4;
+        } else if (t > 6.1 && t < 7.55) {
           const rp = (t - 6.1) / 1.45;
           const easeRp = rp < 0.5 ? 2 * rp * rp : 1 - Math.pow(-2 * rp + 2, 2) / 2;
           rollAngle += easeRp * Math.PI * 2;
@@ -25333,15 +25428,22 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           updateVolumetricRibbon(wr.ribbon, tip, wRight, wOp);
         }
 
+        // Update Bespoke Mode-Specific 3D Setpieces during flight!
+        this._tickModeSetpieces(t, dt, u, shipPos, dir1, bass);
+
         // =====================================================================
-        // DYNAMIC 6-SHOT STAR WARS / IMAX MULTI-CAMERA CUTS (0 -> 15.30s)
+        // DYNAMIC 6-SHOT MULTI-CAMERA CUTS (BESPOKE PER GAME MODE!)
         // =====================================================================
         let shotId = 1;
         const camPosGoal = this._vCamGoal;
         const lookGoal = this._vLookGoal;
         let targetFov = 48;
 
-        if (t < 4.5) {
+        const modeCam = this._applyModeCamera(t, shipPos, bass, camPosGoal, lookGoal);
+        if (modeCam) {
+          shotId = modeCam.shotId;
+          targetFov = modeCam.fov;
+        } else if (t < 4.5) {
           // SHOT 1 (0.00 -> 4.50s): Continuous IMAX Low-to-High Sweeping Crane Launch!
           // Starts tight behind the glowing thrusters, arcs majestically UP & over the port wing
           // as the hero blasts through Boost Gate #1 alongside the rival, then dives seamlessly into Hyperspace!
@@ -25542,6 +25644,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           this._nextFireworkAt = postT + 3.2 + Math.random() * 1.4;
           this._spawnPodiumFireworkBurst();
         }
+
+        // Continue animating mode-specific podium setpieces (shattered diamond shards, solar eclipse, camera iris, flame columns!)
+        this._tickModeSetpieces(t, dt, 1.0, this.podiumLandPos, this._vDir1.set(0, 0, -1), bass);
       }
 
       // Update Expanding Mach Sonic-Boom Rings (shared geometry — ZERO mid-flight dispose/alloc!)
@@ -25682,9 +25787,818 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.renderer.render(this.scene, this.camera);
       }
     }
+
+    // =========================================================================
+    // BESPOKE 3D SETPIECES, CAMERAS & DROP CLIMAXES FOR ALL 7 GAME MODES!
+    // =========================================================================
+    _buildModeSetpieces(modeId) {
+      if (!modeId || modeId === 'grand_tour' || modeId === 'missile') return;
+      const MatClass = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
+      const sp = {
+        modeId,
+        gates: [],
+        monuments: [],
+        shards: [],
+        flames: [],
+        eclipseGroup: null,
+        stormRing: null,
+        siphonShield: null,
+        diamondVault: null,
+        cameraIris: null
+      };
+
+      if (modeId === 'chasse') {
+        // 🧭 CHASSE AU TRÉSOR: 7 Thermal Compass Astrolabe Gates (Blue -> Amber -> Emerald Gold)
+        // + 12 Floating Crystal Gem Monoliths + Colossal Shattering Diamond Vault above #1!
+        const thermalHex = [0x38bdf8, 0x38bdf8, 0xf59e0b, 0xf59e0b, 0xfacc15, 0x10b981, 0x34d399];
+        const goldMat = new MatClass({ color: 0xfacc15, emissive: 0x92400e, emissiveIntensity: 0.28, metalness: 0.9, roughness: 0.2 });
+        for (let i = 0; i < 7; i++) {
+          const u = 0.08 + i * 0.13;
+          const pos = this.flightCurve.getPoint(u);
+          const next = this.flightCurve.getPoint(Math.min(1, u + 0.02));
+          const g = new THREE.Group();
+          g.position.copy(pos);
+          g.lookAt(next);
+          const outer = new THREE.Mesh(new THREE.TorusGeometry(6.2, 0.24, 12, 48), goldMat);
+          const runeMat = new THREE.MeshBasicMaterial({ color: thermalHex[i], transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending });
+          const inner = new THREE.Mesh(new THREE.TorusGeometry(4.9, 0.14, 10, 6), runeMat);
+          const needle = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), runeMat);
+          needle.position.set(0, 6.2, 0);
+          g.add(outer, inner, needle);
+          this.scene.add(g);
+          sp.gates.push({ group: g, outer, inner, mat: runeMat, u, triggered: false, col: thermalHex[i] });
+        }
+        // Floating Emerald & Gold Crystal Monoliths flanking the treasure corridor
+        for (let i = 0; i < 12; i++) {
+          const u = 0.1 + (i / 12) * 0.82;
+          const pt = this.flightCurve.getPoint(u);
+          const side = i % 2 === 0 ? -1 : 1;
+          const gem = new THREE.Mesh(
+            new THREE.OctahedronGeometry(2.4 + (i % 3) * 1.1, 0),
+            new MatClass({ color: i % 2 === 0 ? 0x10b981 : 0xfacc15, emissive: i % 2 === 0 ? 0x059669 : 0xb45309, emissiveIntensity: 0.42, metalness: 0.5, roughness: 0.15, flatShading: true })
+          );
+          gem.scale.set(0.7, 1.85, 0.7);
+          gem.position.set(pt.x + side * (11 + (i % 4) * 3.5), pt.y + ((i % 3) - 1) * 4.2, pt.z);
+          this.scene.add(gem);
+          sp.monuments.push({ mesh: gem, spinY: 0.9 + (i % 3) * 0.35, spinX: 0.3 });
+        }
+        // Giant Faceted Diamond Vault above #1 Pedestal (SHATTERS on Drop #1!)
+        const vault = new THREE.Mesh(
+          new THREE.OctahedronGeometry(3.8, 0),
+          new MatClass({ color: 0x6ee7b7, emissive: 0x10b981, emissiveIntensity: 0.55, metalness: 0.35, roughness: 0.08, transparent: true, opacity: 0.78, flatShading: true })
+        );
+        vault.position.set(0, 5.2, 0);
+        this.podiumArena.add(vault);
+        sp.diamondVault = vault;
+      } else if (modeId === 'survival') {
+        // 💀 SURVIE BATTLE ROYALE: Colossal Solar Eclipse + Chasing Crimson Solar Storm Wall + Emerald Siphon Hex-Shield!
+        const ecGroup = new THREE.Group();
+        ecGroup.position.set(0, 14, -395);
+        const blackCore = new THREE.Mesh(new THREE.SphereGeometry(22, 40, 28), new THREE.MeshBasicMaterial({ color: 0x050206 }));
+        const corona = new THREE.Mesh(
+          new THREE.TorusGeometry(23.5, 2.2, 16, 72),
+          new THREE.MeshBasicMaterial({ color: 0xf43f8e, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending })
+        );
+        const coronaOuter = new THREE.Mesh(
+          new THREE.TorusGeometry(28.5, 1.0, 12, 72),
+          new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending })
+        );
+        ecGroup.add(blackCore, corona, coronaOuter);
+        this.scene.add(ecGroup);
+        sp.eclipseGroup = { group: ecGroup, corona, coronaOuter };
+
+        const stormMat = new THREE.MeshBasicMaterial({ color: 0xf43f8e, transparent: true, opacity: 0.65, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+        const stormRing = new THREE.Mesh(new THREE.TorusGeometry(19, 1.4, 14, 64), stormMat);
+        this.scene.add(stormRing);
+        sp.stormRing = { mesh: stormRing, mat: stormMat };
+
+        const shieldMat = new THREE.MeshBasicMaterial({ color: 0x34d399, wireframe: true, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending });
+        const shield = new THREE.Mesh(new THREE.IcosahedronGeometry(2.15, 1), shieldMat);
+        this.winnerShipPivot.add(shield);
+        sp.siphonShield = { mesh: shield, mat: shieldMat };
+      } else if (modeId === 'duel') {
+        // ⚡ DUEL ESPORT: 12 Towering Neon Volt-Lime & Cyan Cyber-Stadium Arches + EMP Pylons!
+        for (let i = 0; i < 12; i++) {
+          const u = 0.06 + (i / 12) * 0.88;
+          const pt = this.flightCurve.getPoint(u);
+          const nxt = this.flightCurve.getPoint(Math.min(1, u + 0.02));
+          const g = new THREE.Group();
+          g.position.copy(pt);
+          g.lookAt(nxt);
+          const col = i % 2 === 0 ? 0xccff00 : 0x38bdf8;
+          const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending });
+          const arch = new THREE.Mesh(new THREE.TorusGeometry(9.2, 0.22, 10, 48), mat);
+          const barL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 16, 0.35), mat); barL.position.set(-9.2, 0, 0);
+          const barR = new THREE.Mesh(new THREE.BoxGeometry(0.35, 16, 0.35), mat); barR.position.set(9.2, 0, 0);
+          g.add(arch, barL, barR);
+          this.scene.add(g);
+          sp.gates.push({ group: g, outer: arch, inner: barL, mat, u, triggered: false, col });
+        }
+      } else if (modeId === 'geophoto') {
+        // 📸 EXPLORATEUR PHOTO: 7 Giant Golden Camera Viewfinder Frames [  ] + 3D Pyramid, Eiffel Spire & Colosseum!
+        const frameMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending });
+        for (let i = 0; i < 7; i++) {
+          const u = 0.08 + i * 0.13;
+          const pt = this.flightCurve.getPoint(u);
+          const nxt = this.flightCurve.getPoint(Math.min(1, u + 0.02));
+          const g = new THREE.Group();
+          g.position.copy(pt);
+          g.lookAt(nxt);
+          const m = frameMat.clone();
+          const W = 11.5, H = 7.4;
+          const corners = [
+            [-W * 0.5, H * 0.5, 1, -1], [W * 0.5, H * 0.5, -1, -1],
+            [-W * 0.5, -H * 0.5, 1, 1], [W * 0.5, -H * 0.5, -1, 1]
+          ];
+          for (const [cx, cy, sx, sy] of corners) {
+            const hBar = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.24, 0.24), m);
+            hBar.position.set(cx + sx * 1.2, cy, 0);
+            const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.24), m);
+            vBar.position.set(cx, cy + sy * 1.0, 0);
+            g.add(hBar, vBar);
+          }
+          this.scene.add(g);
+          sp.gates.push({ group: g, outer: g, inner: null, mat: m, u, triggered: false, col: 0xff8a3d });
+        }
+
+        // Monument 1: Luminous Golden Great Pyramid (left of u=0.35)
+        const goldStone = new MatClass({ color: 0xf59e0b, emissive: 0x92400e, emissiveIntensity: 0.3, metalness: 0.55, roughness: 0.35, flatShading: true });
+        const pyr = new THREE.Mesh(new THREE.ConeGeometry(16, 22, 4), goldStone);
+        pyr.position.set(-28, -2, -118); pyr.rotation.y = Math.PI / 4;
+        this.scene.add(pyr);
+        sp.monuments.push({ mesh: pyr, spinY: 0.18, spinX: 0 });
+
+        // Monument 2: 3D Eiffel Lattice Spire (right of u=0.60)
+        const eiffel = new THREE.Group();
+        const ironMat = new MatClass({ color: 0xff8a3d, emissive: 0x9a3412, emissiveIntensity: 0.35, wireframe: true });
+        const baseE = new THREE.Mesh(new THREE.ConeGeometry(9.5, 28, 4, 4), ironMat);
+        baseE.position.y = 14; eiffel.add(baseE);
+        const topE = new THREE.Mesh(new THREE.ConeGeometry(2.4, 14, 4, 2), ironMat);
+        topE.position.y = 33; eiffel.add(topE);
+        eiffel.position.set(27, -14, -208);
+        this.scene.add(eiffel);
+        sp.monuments.push({ mesh: eiffel, spinY: 0.24, spinX: 0 });
+
+        // Monument 3: Glowing Colosseum Ring (left of u=0.80)
+        const coloss = new THREE.Mesh(
+          new THREE.CylinderGeometry(13, 13.5, 8.5, 24, 2, true),
+          new MatClass({ color: 0xfde68a, emissive: 0xd97706, emissiveIntensity: 0.28, wireframe: true, side: THREE.DoubleSide })
+        );
+        coloss.position.set(-26, 2, -276); coloss.rotation.x = 0.25;
+        this.scene.add(coloss);
+        sp.monuments.push({ mesh: coloss, spinY: -0.22, spinX: 0 });
+
+        // 3D Camera Aperture Iris framing Podium on Drop #1
+        const irisGroup = new THREE.Group();
+        irisGroup.position.set(0, 5.2, -9.5);
+        const blades = [];
+        for (let b = 0; b < 8; b++) {
+          const ang = (b / 8) * Math.PI * 2;
+          const bl = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.1, 0.25), new THREE.MeshBasicMaterial({ color: 0xff8a3d, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending }));
+          bl.position.set(Math.cos(ang) * 7.5, Math.sin(ang) * 7.5, 0);
+          bl.rotation.z = ang + Math.PI / 2 + 0.35;
+          irisGroup.add(bl);
+          blades.push({ mesh: bl, ang });
+        }
+        this.podiumArena.add(irisGroup);
+        sp.cameraIris = { group: irisGroup, blades };
+      } else if (modeId === 'blitz') {
+        // 🔥 BLITZ SURCHARGE: 10 Blazing Nitro Overdrive Rings + 6 Erupting Podium Flame Columns!
+        for (let i = 0; i < 10; i++) {
+          const u = 0.06 + i * 0.092;
+          const pt = this.flightCurve.getPoint(u);
+          const nxt = this.flightCurve.getPoint(Math.min(1, u + 0.02));
+          const g = new THREE.Group();
+          g.position.copy(pt);
+          g.lookAt(nxt);
+          const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff3b30 : 0xfacc15, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending });
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(5.4, 0.26, 10, 36), mat);
+          g.add(ring);
+          this.scene.add(g);
+          sp.gates.push({ group: g, outer: ring, inner: null, mat, u, triggered: false, col: 0xff3b30 });
+        }
+        // 6 Volcanic Overdrive Flame Pillars around the Podium!
+        for (let f = 0; f < 6; f++) {
+          const a = -Math.PI * (0.12 + (f / 5) * 0.76);
+          const fm = new THREE.MeshBasicMaterial({ color: f % 2 === 0 ? 0xff3b30 : 0xf97316, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6, 14, 10, 1, true), fm);
+          cone.position.set(Math.cos(a) * 11.5, 7, Math.sin(a) * 11.5);
+          this.podiumArena.add(cone);
+          sp.flames.push({ mesh: cone, mat: fm, phase: f * 1.1 });
+        }
+      }
+
+      this.modeSetpieces = sp;
+    }
+
+    _tickModeSetpieces(t, dt, u, shipPos, dir1, bass) {
+      const sp = this.modeSetpieces;
+      if (!sp) return;
+
+      for (const m of sp.monuments) {
+        m.mesh.rotation.y += dt * m.spinY;
+        if (m.spinX) m.mesh.rotation.x += dt * m.spinX;
+      }
+
+      for (const g of sp.gates) {
+        if (g.outer && sp.modeId !== 'geophoto') g.outer.rotation.z += dt * (g.triggered ? 3.5 : 0.9);
+        if (g.inner && sp.modeId === 'chasse') g.inner.rotation.z -= dt * 1.6;
+        if (!g.triggered && u >= g.u && t < DROP_SEC) {
+          g.triggered = true;
+          this.shakeMag = Math.max(this.shakeMag, sp.modeId === 'blitz' ? 0.24 : 0.14);
+          if (sp.modeId === 'geophoto') {
+            this._triggerFlash(0.14, 0.18); // Crisp DSLR shutter-snap flash!
+          } else {
+            this._spawnSonicBoomRing(g.group.position, dir1, '#' + g.col.toString(16).padStart(6, '0'));
+          }
+        }
+        if (g.triggered && t < DROP_SEC) {
+          g.group.scale.lerp(this._vScaleBoost, Math.min(1, dt * 6));
+          g.mat.opacity = Math.max(0.08, g.mat.opacity - dt * 1.1);
+        }
+      }
+
+      if (sp.diamondVault && sp.diamondVault.visible) {
+        sp.diamondVault.rotation.y += dt * 1.4;
+        sp.diamondVault.position.y = 5.2 + Math.sin(t * 2.6) * 0.45;
+      }
+
+      for (let i = sp.shards.length - 1; i >= 0; i--) {
+        const sh = sp.shards[i];
+        sh.age += dt;
+        sh.vel.y -= 6.5 * dt;
+        sh.mesh.position.addScaledVector(sh.vel, dt);
+        sh.mesh.rotation.x += dt * 4.5;
+        sh.mesh.rotation.y += dt * 3.8;
+        sh.mesh.material.opacity = Math.max(0, 1 - sh.age / 2.6);
+        if (sh.age >= 2.6) { this.podiumArena.remove(sh.mesh); sp.shards.splice(i, 1); }
+      }
+
+      if (sp.eclipseGroup) {
+        sp.eclipseGroup.corona.rotation.z += dt * 0.45;
+        sp.eclipseGroup.coronaOuter.rotation.z -= dt * 0.3;
+        sp.eclipseGroup.corona.scale.setScalar(1 + bass * 0.08);
+      }
+
+      if (sp.stormRing) {
+        if (t < DROP_SEC) {
+          sp.stormRing.mesh.position.set(shipPos.x, shipPos.y, shipPos.z + 18 - (t / DROP_SEC) * 8);
+          sp.stormRing.mesh.rotation.z += dt * 1.2;
+          const shrink = Math.max(0.45, 1.35 - (t / DROP_SEC) * 0.85);
+          sp.stormRing.mesh.scale.setScalar(shrink);
+        } else {
+          sp.stormRing.mesh.scale.addScalar(dt * 12);
+          sp.stormRing.mat.opacity = Math.max(0, sp.stormRing.mat.opacity - dt * 0.9);
+        }
+      }
+
+      if (sp.siphonShield) {
+        sp.siphonShield.mesh.rotation.y += dt * 1.5;
+        sp.siphonShield.mesh.rotation.x += dt * 0.8;
+        sp.siphonShield.mat.opacity = t < DROP_SEC ? 0.32 + Math.sin(t * 6) * 0.14 : Math.max(0, 0.55 - (t - DROP_SEC) * 0.6);
+      }
+
+      if (sp.cameraIris) {
+        sp.cameraIris.group.rotation.z += dt * 0.35;
+        const spread = t >= DROP_SEC ? 10.6 + bass * 1.2 : 6.4;
+        for (const bl of sp.cameraIris.blades) {
+          const cur = Math.hypot(bl.mesh.position.x, bl.mesh.position.y);
+          const next = cur + (spread - cur) * Math.min(1, dt * 3.5);
+          bl.mesh.position.set(Math.cos(bl.ang) * next, Math.sin(bl.ang) * next, 0);
+        }
+      }
+
+      if (sp.flames.length && t >= DROP_SEC) {
+        for (const fl of sp.flames) {
+          fl.mat.opacity = 0.48 + Math.sin(t * 9 + fl.phase) * 0.18 + bass * 0.25;
+          fl.mesh.scale.set(1 + bass * 0.25, 0.85 + Math.sin(t * 7 + fl.phase) * 0.35 + bass * 0.4, 1 + bass * 0.25);
+        }
+      }
+    }
+
+    _triggerModeDropClimax() {
+      const sp = this.modeSetpieces;
+      if (!sp) return;
+
+      if (sp.modeId === 'chasse' && sp.diamondVault) {
+        // SHATTER GIANT DIAMOND VAULT INTO 24 GLOWING EMERALD & GOLD CRYSTAL SHARDS!
+        sp.diamondVault.visible = false;
+        this._spawnExplosion(new THREE.Vector3(this.podiumCenter.x, 5.2, this.podiumCenter.z), '#FACC15', '#34D399', 1.4, true);
+        const shardGeo = new THREE.OctahedronGeometry(0.55, 0);
+        for (let i = 0; i < 24; i++) {
+          const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x34d399 : 0xfacc15, transparent: true, opacity: 0.95 });
+          const m = new THREE.Mesh(shardGeo, mat);
+          m.position.set(0, 5.2, 0);
+          this.podiumArena.add(m);
+          const ang = (i / 24) * Math.PI * 2;
+          const spd = 5 + Math.random() * 8;
+          sp.shards.push({ mesh: m, vel: new THREE.Vector3(Math.cos(ang) * spd, 4 + Math.random() * 8, Math.sin(ang) * spd), age: 0 });
+        }
+      } else if (sp.modeId === 'survival') {
+        this._spawnExplosion(new THREE.Vector3(this.podiumCenter.x, 4.0, this.podiumCenter.z), '#34D399', '#F43F8E', 1.5, true);
+      } else if (sp.modeId === 'duel') {
+        this._spawnSonicBoomRing(this.podiumLandPos, new THREE.Vector3(0, 1, 0), '#CCFF00');
+        this._spawnSonicBoomRing(this.podiumLandPos, new THREE.Vector3(0, 1, 0), '#38BDF8');
+      } else if (sp.modeId === 'blitz') {
+        this._spawnExplosion(new THREE.Vector3(this.podiumCenter.x, 3.6, this.podiumCenter.z), '#FF3B30', '#FACC15', 1.6, true);
+      }
+    }
+
+    _applyModeCamera(t, shipPos, bass, camPosGoal, lookGoal) {
+      if (this.modeId === 'grand_tour') return null; // Keep exact original Grand Tour choreography!
+
+      if (this.modeId === 'chasse') {
+        if (t < 5.0) {
+          const p = t / 5.0;
+          const a = p * Math.PI * 2.2; // Golden corkscrew spiral around ship!
+          camPosGoal.set(shipPos.x + Math.cos(a) * 6.5, shipPos.y + 2.2 + Math.sin(a) * 1.8, shipPos.z + 7.2);
+          lookGoal.set(shipPos.x, shipPos.y, shipPos.z - 12);
+          return { shotId: 10, fov: 50 + p * 16 };
+        }
+        if (t < 11.5) {
+          const p = (t - 5.0) / 6.5;
+          camPosGoal.set(shipPos.x - 5.5 + p * 11, shipPos.y - 1.2 + Math.sin(p * Math.PI) * 2.5, shipPos.z + 8.5);
+          lookGoal.set(shipPos.x, shipPos.y + 0.6, shipPos.z - 16);
+          return { shotId: 11, fov: 68 };
+        }
+        const p = (t - 11.5) / (DROP_SEC - 11.5);
+        camPosGoal.set(Math.sin(p * Math.PI) * 7, 2.8 + p * 3.0, this.podiumCenter.z + 13.5);
+        lookGoal.set(0, 4.2, this.podiumCenter.z);
+        return { shotId: 12, fov: 50 - p * 5 };
+      }
+
+      if (this.modeId === 'survival') {
+        if (t < 5.5) {
+          // Dramatic low rear-chase looking past the chasing crimson Solar Storm!
+          const p = t / 5.5;
+          camPosGoal.set(shipPos.x + Math.sin(p * 4) * 2.2, shipPos.y + 0.9, shipPos.z + 10.5);
+          lookGoal.set(shipPos.x, shipPos.y + 0.3, shipPos.z - 14);
+          return { shotId: 20, fov: 64 + bass * 8 };
+        }
+        if (t < 12.2) {
+          const p = (t - 5.5) / 6.7;
+          camPosGoal.set(shipPos.x + 6.5 * Math.cos(p * Math.PI), shipPos.y + 3.2 - p * 2.0, shipPos.z - 6.8);
+          lookGoal.set(shipPos.x, shipPos.y, shipPos.z + 6);
+          return { shotId: 21, fov: 66 };
+        }
+        const p = (t - 12.2) / (DROP_SEC - 12.2);
+        camPosGoal.set(shipPos.x * (1 - p), 2.4 + p * 2.5, shipPos.z - 8.5 + p * 23);
+        lookGoal.set(0, 3.2, this.podiumCenter.z);
+        return { shotId: 22, fov: 56 - p * 10 };
+      }
+
+      if (this.modeId === 'duel') {
+        if (t < 6.0) {
+          // Low-floor F1 Esport broadcast tracking right beside the neon stadium rails!
+          const p = t / 6.0;
+          camPosGoal.set(shipPos.x - 4.8 + p * 9.6, shipPos.y - 1.0, shipPos.z + 6.2);
+          lookGoal.set(shipPos.x, shipPos.y + 0.5, shipPos.z - 18);
+          return { shotId: 30, fov: 72 };
+        }
+        if (t < 12.6) {
+          const p = (t - 6.0) / 6.6;
+          camPosGoal.set(shipPos.x + Math.sin(p * Math.PI * 2) * 5.8, shipPos.y + 2.8, shipPos.z + 5.0);
+          lookGoal.set(shipPos.x, shipPos.y, shipPos.z - 16);
+          return { shotId: 31, fov: 78 + bass * 6 };
+        }
+        const p = (t - 12.6) / (DROP_SEC - 12.6);
+        camPosGoal.set(6.5 * (1 - p), 4.0 + p * 1.2, this.podiumCenter.z + 12.0 + p * 2.8);
+        lookGoal.set(0, 2.5, this.podiumCenter.z);
+        return { shotId: 32, fov: 50 - p * 5 };
+      }
+
+      if (this.modeId === 'geophoto') {
+        // Anamorphic gallery dolly-glide framing each golden viewfinder gate & floating monument!
+        if (t < 7.5) {
+          const p = t / 7.5;
+          camPosGoal.set(shipPos.x + Math.sin(p * Math.PI) * 3.2, shipPos.y + 1.2, shipPos.z + 8.8);
+          lookGoal.set(shipPos.x, shipPos.y + 0.2, shipPos.z - 22);
+          return { shotId: 40, fov: 44 + p * 8 };
+        }
+        if (t < 13.0) {
+          const p = (t - 7.5) / 5.5;
+          camPosGoal.set(shipPos.x - 7.5 + p * 15, shipPos.y + 2.2, shipPos.z + 9.2);
+          lookGoal.set(shipPos.x, shipPos.y + 0.4, shipPos.z - 14);
+          return { shotId: 41, fov: 52 };
+        }
+        const p = (t - 13.0) / (DROP_SEC - 13.0);
+        camPosGoal.set(0, 3.8 + p * 0.9, this.podiumCenter.z + 10.2 + p * 4.4);
+        lookGoal.set(0, 2.4, this.podiumCenter.z);
+        return { shotId: 42, fov: 46 };
+      }
+
+      if (this.modeId === 'blitz') {
+        // Extreme Nitro Mach-10 100-deg FOV Overdrive + Whip-Pan!
+        if (t < 4.8) {
+          const p = t / 4.8;
+          camPosGoal.set(shipPos.x + (1 - p) * 5.2, shipPos.y + 0.6 + p * 1.0, shipPos.z + 5.2);
+          lookGoal.set(shipPos.x, shipPos.y, shipPos.z - 24);
+          return { shotId: 50, fov: 58 + p * 38 };
+        }
+        if (t < 13.2) {
+          const p = (t - 4.8) / 8.4;
+          camPosGoal.set(shipPos.x + Math.cos(p * Math.PI * 3) * 3.8, shipPos.y + 1.5, shipPos.z + 6.4);
+          lookGoal.set(shipPos.x, shipPos.y, shipPos.z - 26);
+          return { shotId: 51, fov: 96 + bass * 8 };
+        }
+        const p = (t - 13.2) / (DROP_SEC - 13.2);
+        camPosGoal.set(-5.8 * (1 - p), 2.8 + p * 1.8, this.podiumCenter.z + 11.0 + p * 3.6);
+        lookGoal.set(0, 2.5, this.podiumCenter.z);
+        return { shotId: 52, fov: 74 - p * 28 };
+      }
+
+      return null;
+    }
+
+    // =========================================================================
+    // BESPOKE DAYLIGHT 3D OPEN-WORLD VALLEY & STUNT MISSILE FINALE (mode='missile')
+    // 0->15.30s: Chunky Orange-Fin Missile pulls Appel/Contre-Appel Drift under the
+    // Grand River Bridge -> Nose Dive into Enemy Red HQ -> DROP #1 VOXEL DETONATION
+    // -> Sunlit Courtyard Podium with Dancing 3D Pilot + .glb Trophy + Missile!
+    // =========================================================================
+    async _prepareMissileFinaleScene(myToken, rest, audioReadyPromise) {
+      const mc = {
+        clouds: [],
+        blades: [],
+        trailCubes: [],
+        debris: [],
+        hqGroup: null,
+        missileGroup: null,
+        podiumGroup: null,
+        fireball: null,
+        fireRing: null,
+        path: null,
+        hqPos: new THREE.Vector3(0, 12, 225)
+      };
+
+      // Bright Sunlit Daylight Hemisphere + Sun Light + Glowing Sun Disc
+      this.scene.add(new THREE.HemisphereLight(0xffffff, 0x3b6024, 0.96));
+      const sun = new THREE.DirectionalLight(0xfffbeb, 1.38);
+      sun.position.set(160, 260, 120);
+      this.scene.add(sun);
+      const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(22, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff8dc }));
+      sunOrb.position.set(220, 250, 320);
+      this.scene.add(sunOrb);
+
+      // Sculpted Vertex-Colored Sunlit Valley Terrain (640 x 760)
+      const isMob = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
+      const segs = isMob ? 56 : 76;
+      const geo = new THREE.PlaneGeometry(620, 740, segs, segs);
+      geo.rotateX(-Math.PI / 2);
+      const pa = geo.attributes.position;
+      const cols = new Float32Array(pa.count * 3);
+      for (let i = 0; i < pa.count; i++) {
+        const x = pa.getX(i), z = pa.getZ(i);
+        const side = Math.max(0, Math.abs(x) - 62);
+        let h = 4.2 + Math.sin(x * 0.022) * Math.cos(z * 0.02) * 3.8 + Math.pow(side / 76, 1.72) * 38;
+        const rDist = Math.abs(z - Math.sin(x * 0.015) * 18);
+        if (rDist < 28) { const rf = 1 - rDist / 28; h = h * (1 - rf * rf) + (-0.5) * (rf * rf); }
+        const hqDist = Math.hypot(x, z - 225);
+        if (hqDist < 70) { const bf = Math.min(1, (70 - hqDist) / 28); h = h * (1 - bf) + 6.0 * bf; }
+        pa.setY(i, h);
+        const c = h < 2.8 ? [0.78, 0.71, 0.50] : h > 28 ? [0.48, 0.51, 0.54] : h > 13 ? [0.27, 0.64, 0.25] : [0.20, 0.58, 0.24];
+        cols[i * 3] = c[0]; cols[i * 3 + 1] = c[1]; cols[i * 3 + 2] = c[2];
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      geo.computeVertexNormals();
+      this.scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true })));
+
+      // Sparkling Blue River
+      const water = new THREE.Mesh(
+        new THREE.PlaneGeometry(620, 740),
+        new THREE.MeshStandardMaterial({ color: 0x2284d4, roughness: 0.22, metalness: 0.35, transparent: true, opacity: 0.88 })
+      );
+      water.rotation.x = -Math.PI / 2; water.position.y = 2.0;
+      this.scene.add(water);
+      await rest(50);
+      if (!this.running || this._sessionToken !== myToken) return;
+
+      // Grand Stone & Steel Arch Bridge across z = 0 (Missile threads right underneath!)
+      const brMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.72 });
+      const stMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.55, metalness: 0.4 });
+      for (const [px, pz] of [[-18, -24], [18, -24], [-18, 24], [18, 24]]) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(5.5, 25, 5.5), brMat);
+        p.position.set(px, 12.5, pz); this.scene.add(p);
+      }
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(44, 4.4, 72), stMat);
+      deck.position.set(0, 25, 0); this.scene.add(deck);
+      for (const ax of [-19, 19]) {
+        const archP = new THREE.Mesh(new THREE.BoxGeometry(3.4, 24, 3.4), stMat);
+        archP.position.set(ax, 38, 0); this.scene.add(archP);
+      }
+      const cross = new THREE.Mesh(new THREE.BoxGeometry(44, 3.0, 3.4), stMat);
+      cross.position.set(0, 49, 0); this.scene.add(cross);
+
+      // Sunlit Red-Roof Countryside Houses, Pine Trees & Spinning Windmills!
+      const wallM = new THREE.MeshStandardMaterial({ color: 0xf1ebe0, roughness: 0.78 });
+      const roofM = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.65 });
+      const treeM = new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.85, flatShading: true });
+      for (const [hx, hz] of [[-46, -90], [48, -65], [-52, 72], [50, 96], [-48, 152], [52, 148]]) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(16, 12, 16), wallM); b.position.set(hx, 10, hz); this.scene.add(b);
+        const r = new THREE.Mesh(new THREE.ConeGeometry(13, 8, 4), roofM); r.rotation.y = Math.PI / 4; r.position.set(hx, 20, hz); this.scene.add(r);
+      }
+      for (const [tx, tz] of [[-62, -145], [58, -135], [-66, -24], [64, 28], [-64, 118], [66, 132], [-72, 195], [70, 202]]) {
+        const c = new THREE.Mesh(new THREE.ConeGeometry(6.8, 19, 6), treeM); c.position.set(tx, 14, tz); this.scene.add(c);
+      }
+      for (const [wx, wz] of [[-78, 36], [78, -38]]) {
+        const tw = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.8, 34, 8), wallM);
+        tw.position.set(wx, 24, wz); this.scene.add(tw);
+        const hub = new THREE.Group(); hub.position.set(wx, 40, wz + 2);
+        const bMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+        hub.add(new THREE.Mesh(new THREE.BoxGeometry(32, 2, 0.9), bMat), new THREE.Mesh(new THREE.BoxGeometry(2, 32, 0.9), bMat));
+        this.scene.add(hub);
+        mc.blades.push(hub);
+      }
+
+      // Puffy Daylight Clouds
+      const clMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88 });
+      for (let i = 0; i < 14; i++) {
+        const cg = new THREE.Group();
+        cg.add(new THREE.Mesh(new THREE.BoxGeometry(34 + (i % 3) * 12, 6.5, 18), clMat));
+        cg.position.set((i - 7) * 58, 92 + (i % 4) * 14, -180 + i * 38);
+        this.scene.add(cg);
+        mc.clouds.push(cg);
+      }
+
+      // Enemy Red HQ Town Hall Target at z = +225 (obliterated on Drop #1!)
+      const hqGroup = new THREE.Group();
+      hqGroup.position.set(0, 6.0, 225);
+      const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.25, roughness: 0.55 });
+      const hall = new THREE.Mesh(new THREE.BoxGeometry(24, 16, 20), wallM); hall.position.y = 8; hqGroup.add(hall);
+      const hRoof = new THREE.Mesh(new THREE.ConeGeometry(18, 10, 4), redMat); hRoof.rotation.y = Math.PI / 4; hRoof.position.y = 21; hqGroup.add(hRoof);
+      const clock = new THREE.Mesh(new THREE.BoxGeometry(7.5, 14, 7.5), wallM); clock.position.y = 25; hqGroup.add(clock);
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(5.8, 9, 4), redMat); spire.rotation.y = Math.PI / 4; spire.position.y = 36.5; hqGroup.add(spire);
+      this.scene.add(hqGroup);
+      mc.hqGroup = hqGroup;
+
+      // Chunky Stylized Orange-Fin 3D Hero Missile!
+      const missile = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.05, 6.0, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.3 }));
+      body.rotation.x = Math.PI / 2; missile.add(body);
+      const stripe = new THREE.Mesh(new THREE.CylinderGeometry(1.04, 1.04, 1.4, 12), new THREE.MeshStandardMaterial({ color: 0x84cc16 }));
+      stripe.rotation.x = Math.PI / 2; stripe.position.z = 0.9; missile.add(stripe);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(1.0, 12, 10), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.5 }));
+      nose.scale.set(1, 1, 1.75); nose.position.z = 3.0; missile.add(nose);
+      const finMat = new THREE.MeshStandardMaterial({ color: 0xff6b1a, emissive: 0xff6b1a, emissiveIntensity: 0.32 });
+      const fH = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.38, 2.0), finMat); fH.position.z = -2.1; missile.add(fH);
+      const fV = new THREE.Mesh(new THREE.BoxGeometry(0.38, 4.4, 2.0), finMat); fV.position.z = -2.1; missile.add(fV);
+      this.scene.add(missile);
+      mc.missileGroup = missile;
+
+      // Voxel Exhaust Fire Cubes Pool
+      const cGeo = new THREE.BoxGeometry(1.4, 1.4, 1.4);
+      for (let i = 0; i < 34; i++) {
+        const cm = new THREE.Mesh(cGeo, new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? 0xfef08a : i % 3 === 1 ? 0xf97316 : 0xef4444, transparent: true, opacity: 0.9 }));
+        this.scene.add(cm);
+        mc.trailCubes.push(cm);
+      }
+
+      // Colossal Drop #1 Fireball + Shockwave Ring
+      mc.fireball = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0 }));
+      mc.fireball.position.set(0, 14, 225);
+      mc.fireRing = new THREE.Mesh(new THREE.RingGeometry(1.5, 3.8, 40), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0, side: THREE.DoubleSide }));
+      mc.fireRing.rotation.x = -Math.PI / 2; mc.fireRing.position.set(0, 7.2, 225);
+      this.scene.add(mc.fireball, mc.fireRing);
+
+      // Sunlit Victory Courtyard Podium at z = +225 (unveiled on Drop #1 after HQ detonates!)
+      const pod = new THREE.Group();
+      pod.position.set(0, 6.2, 225);
+      const plaza = new THREE.Mesh(new THREE.CylinderGeometry(14, 15.5, 0.9, 24), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.72, metalness: 0.3 }));
+      plaza.position.y = 0.45; pod.add(plaza);
+      const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(14.2, 0.28, 10, 48), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2 }));
+      goldTrim.rotation.x = Math.PI / 2; goldTrim.position.y = 0.95; pod.add(goldTrim);
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.1, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.3 }));
+      ped.position.y = 1.8; pod.add(ped);
+      // Hero Missile Monument standing upright beside Winner!
+      const monu = missile.clone();
+      monu.scale.setScalar(0.85);
+      monu.rotation.set(-Math.PI / 2, 0, 0);
+      monu.position.set(-4.8, 3.6, -1.5);
+      pod.add(monu);
+      // Winner's Custom 3D Pilot Dancing on the Sunlit Podium!
+      this.winnerPilot3D = null;
+      if (global.TBPilots) {
+        this.winnerPilot3D = global.TBPilots.buildPilotMesh(this.winner, { seated: false, scale: 1.45 });
+        this.winnerPilot3D.position.set(0, 2.95, 0.2);
+        global.TBPilots.triggerPilotEmote(this.winnerPilot3D, 'dance', 180);
+        pod.add(this.winnerPilot3D);
+      }
+      // Golden .glb Championship Trophy hovering above Winner!
+      this.crown3D = buildGoldenCrown3D();
+      this.crown3D.position.set(0, 8.2, 0);
+      pod.add(this.crown3D);
+      pod.visible = false;
+      this.scene.add(pod);
+      mc.podiumGroup = pod;
+      this.podiumCenter = new THREE.Vector3(0, 6.2, 225);
+
+      // Dramatic Appel -> Contre-Appel Stunt Flight Path through the Valley & UNDER the Bridge!
+      mc.path = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 24, -220),
+        new THREE.Vector3(-42, 21, -135), // Hard APPEL left!
+        new THREE.Vector3(24, 15, -55),   // Sharp CONTRE-APPEL right!
+        new THREE.Vector3(0, 12.5, 0),    // Thread right UNDER the river arch bridge!
+        new THREE.Vector3(38, 22, 82),    // Wide bank around village cottages
+        new THREE.Vector3(-18, 26, 154),  // Counter-steer climb & lock-on!
+        new THREE.Vector3(0, 16, 216),    // Bullet-time 9m from HQ!
+        new THREE.Vector3(0, 14, 224.5)   // DROP #1 DIRECT IMPACT!
+      ]);
+
+      this.missileCinema = mc;
+      this.camera.position.set(0, 30, -242);
+      this.camera.lookAt(0, 22, -180);
+      await rest(60);
+      try { this.renderer.compile(this.scene, this.camera); } catch {}
+      await audioReadyPromise;
+      this._prepareAudioGraph();
+    }
+
+    _triggerMissileDrop() {
+      if (this.landedFired || !this.missileCinema) return;
+      this.landedFired = true;
+      this.dropAge = 0;
+      const mc = this.missileCinema;
+      this._triggerFlash(0.24, 0.48);
+      if (mc.missileGroup) mc.missileGroup.visible = false;
+      if (mc.hqGroup) mc.hqGroup.visible = false;
+      mc.trailCubes.forEach((c) => { c.visible = false; });
+      if (mc.podiumGroup) mc.podiumGroup.visible = true;
+      if (this.winnerPilot3D && global.TBPilots) global.TBPilots.triggerPilotEmote(this.winnerPilot3D, 'dance', 180);
+      if (this.sound && this.sound.playSpaceExplosion) this.sound.playSpaceExplosion();
+
+      // Spawn 38 flying Voxel Explosion Debris cubes!
+      const dGeo = new THREE.BoxGeometry(2.2, 2.2, 2.2);
+      const dCols = [0xf97316, 0xfacc15, 0xef4444, 0xf1ebe0, 0x475569];
+      for (let i = 0; i < 38; i++) {
+        const dm = new THREE.Mesh(dGeo, new THREE.MeshBasicMaterial({ color: dCols[i % dCols.length] }));
+        dm.position.set(0, 14, 225);
+        this.scene.add(dm);
+        mc.debris.push({
+          mesh: dm,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 85, 22 + Math.random() * 52, (Math.random() - 0.5) * 85),
+          age: 0
+        });
+      }
+
+      setTimeout(() => {
+        if (this.running && this.onLanded) this.onLanded();
+      }, 220);
+    }
+
+    _tickMissileFinale(t, dt, bass) {
+      const mc = this.missileCinema;
+      if (!mc) return;
+
+      for (const cl of mc.clouds) { cl.position.x += dt * 4.5; if (cl.position.x > 360) cl.position.x = -360; }
+      for (const bl of mc.blades) bl.rotation.z += dt * 1.1;
+
+      if (t < DROP_SEC) {
+        let u;
+        if (t < 14.45) u = 0.965 * (t / 14.45);
+        else u = 0.965 + 0.035 * ((t - 14.45) / (DROP_SEC - 14.45)); // Dramatic 0.85s Bullet-Time freeze before impact!
+
+        const pos = mc.path.getPointAt(Math.min(1, u));
+        const ahead = mc.path.getPointAt(Math.min(1, u + 0.025));
+        const ahead2 = mc.path.getPointAt(Math.min(1, u + 0.06));
+        const dir = ahead.clone().sub(pos).normalize();
+        const nextDir = ahead2.clone().sub(ahead).normalize();
+        const turnCross = dir.x * nextDir.z - dir.z * nextDir.x;
+
+        mc.missileGroup.visible = true;
+        mc.missileGroup.position.copy(pos);
+        mc.missileGroup.lookAt(ahead);
+        mc.missileGroup.rotateY(turnCross * 1.55); // Visible lateral drift!
+        mc.missileGroup.rotateZ(-turnCross * 4.2);
+
+        for (let i = 0; i < mc.trailCubes.length; i++) {
+          const tu = Math.max(0, u - (i + 1) * 0.0055);
+          const tp = mc.path.getPointAt(tu);
+          mc.trailCubes[i].visible = u > 0.015;
+          mc.trailCubes[i].position.set(tp.x + Math.sin(i * 2.1 + t * 18) * 0.7, tp.y + Math.cos(i * 1.9 + t * 18) * 0.6, tp.z);
+          mc.trailCubes[i].scale.setScalar(Math.max(0.3, 1.45 - i * 0.032));
+        }
+
+        // 5-Shot Daylight Stunt Missile Multi-Camera Cuts!
+        let shotId = 1, fov = 64;
+        const cg = this._vCamGoal;
+        const lg = this._vLookGoal;
+        if (t < 5.5) {
+          // Shot 1: Low-altitude GTA chase cam showing massive Appel -> Contre-Appel drift!
+          shotId = 1; fov = 66;
+          cg.copy(pos).addScaledVector(dir, -18).add(new THREE.Vector3(0, 5.2, 0));
+          lg.copy(ahead).addScaledVector(dir, 18);
+        } else if (t < 9.8) {
+          // Shot 2: Dramatic side-tracking Bridge Fly-Under Stunt Cam!
+          shotId = 2; fov = 56;
+          cg.set(pos.x + 22, pos.y + 4.5, pos.z + 6);
+          lg.copy(pos).addScaledVector(dir, 8);
+        } else if (t < 14.45) {
+          // Shot 3: High-speed front-quarter dive lock-on straight toward Enemy Red HQ!
+          shotId = 3; fov = 74 + bass * 6;
+          cg.copy(pos).addScaledVector(dir, -14).add(new THREE.Vector3(Math.sin(t * 2) * 3.5, 4.5, 0));
+          lg.copy(mc.hqPos);
+        } else {
+          // Shot 4: Bullet-time side close-up 6m from the Red HQ!
+          shotId = 4; fov = 46;
+          const p = (t - 14.45) / (DROP_SEC - 14.45);
+          cg.set(-16 + p * 8, 17, 214 + p * 6);
+          lg.set(0, 14, 225);
+        }
+        if (shotId !== this._lastShot) {
+          this._lastShot = shotId;
+          this.camera.position.copy(cg);
+          this.camera.fov = fov;
+        } else {
+          this.camera.position.lerp(cg, Math.min(1, dt * 7.5));
+          this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 6);
+        }
+        this.camera.updateProjectionMatrix();
+        this.camera.lookAt(lg);
+      } else {
+        if (!this.landedFired) this._triggerMissileDrop();
+        const postT = Math.max(0, t - DROP_SEC);
+        this.dropAge = (this.dropAge || 0) + dt;
+
+        // Expanding Colossal Fireball + Shockwave Ring (0 -> 1.8s after Drop #1)
+        if (this.dropAge < 1.9) {
+          const ep = this.dropAge / 1.9;
+          const ease = 1 - Math.pow(1 - ep, 3);
+          mc.fireball.scale.setScalar(2 + ease * 34);
+          mc.fireball.material.opacity = Math.max(0, (1 - ep) * 0.92);
+          mc.fireRing.scale.setScalar(1 + ease * 18);
+          mc.fireRing.material.opacity = Math.max(0, (1 - ep) * 0.85);
+        } else {
+          mc.fireball.material.opacity = 0;
+          mc.fireRing.material.opacity = 0;
+        }
+
+        // Flying Voxel Debris gravity + bounce!
+        for (let i = mc.debris.length - 1; i >= 0; i--) {
+          const d = mc.debris[i];
+          d.age += dt;
+          d.vel.y -= 54 * dt;
+          d.mesh.position.addScaledVector(d.vel, dt);
+          if (d.mesh.position.y < 7.2) { d.mesh.position.y = 7.2; d.vel.y *= -0.32; }
+          d.mesh.rotation.x += dt * 5; d.mesh.rotation.y += dt * 4;
+          if (d.age > 3.2) { this.scene.remove(d.mesh); mc.debris.splice(i, 1); }
+        }
+
+        if (this.winnerPilot3D && global.TBPilots) global.TBPilots.animatePilot(this.winnerPilot3D, t);
+        if (this.crown3D) {
+          this.crown3D.position.y = 7.4 + Math.sin(postT * 2.4) * 0.25;
+          this.crown3D.rotation.y += dt * 0.9;
+        }
+
+        // Heroic Sunlit Courtyard 360° Front Orbit Camera!
+        const ang = Math.sin(postT * 0.38) * 0.62;
+        const goalX = Math.sin(ang) * 19.5;
+        const goalZ = 225 - Math.cos(ang) * 19.5;
+        const goalY = 12.2 + Math.sin(postT * 0.55) * 1.1;
+        this.camera.fov += (48 + bass * 2 - this.camera.fov) * Math.min(1, dt * 4);
+        this.camera.updateProjectionMatrix();
+        this.camera.position.lerp(this._vCamGoal.set(goalX, goalY, goalZ), Math.min(1, dt * 3.2));
+        this.camera.lookAt(0, 10.6, 225);
+
+        if (postT >= this._nextFireworkAt) {
+          this._nextFireworkAt = postT + 2.8 + Math.random() * 1.2;
+          this._spawnPodiumFireworkBurst();
+        }
+      }
+
+      // Tick celebratory sky fireworks cleanly in daylight Missile finale!
+      for (let i = this.explosions.length - 1; i >= 0; i--) {
+        const ex = this.explosions[i];
+        ex.age += dt;
+        const p = ex.age / ex.maxAge;
+        if (p >= 1) {
+          this.scene.remove(ex.group);
+          ex.group.traverse((ch) => {
+            if (ch.geometry && !(ch.geometry.userData && ch.geometry.userData.sharedCached)) ch.geometry.dispose();
+            if (ch.material) ch.material.dispose();
+          });
+          this.explosions.splice(i, 1);
+        } else if (ex.flatVels) {
+          const arr = ex.sparks.geometry.attributes.position.array;
+          const fv = ex.flatVels;
+          const drag = Math.pow(0.42, dt);
+          const gDt = 2.2 * dt;
+          for (let k = 0; k < ex.pCount; k++) {
+            const b = k * 3;
+            fv[b + 1] -= gDt;
+            arr[b] += fv[b] * dt; arr[b + 1] += fv[b + 1] * dt; arr[b + 2] += fv[b + 2] * dt;
+            fv[b] *= drag; fv[b + 1] *= drag; fv[b + 2] *= drag;
+          }
+          ex.sparks.geometry.attributes.position.needsUpdate = true;
+          ex.pMat.opacity = 0.85 * (1 - p);
+        }
+      }
+
+      if (this.composerWrap) this.composerWrap.render();
+      else this.renderer.render(this.scene, this.camera);
+    }
   }
 
-  global.TBVictory3D = { VictoryCinematicEngine };
+  global.TBVictory3D = { MODE_CINEMAS, VictoryCinematicEngine };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -26069,6 +26983,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
     stop() {
       this.running = false;
+      clearTimeout(this._victoryCinemaTimer);
+      clearTimeout(this._coTimer);
       if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
       window.removeEventListener('keydown', this._onKeyDown);
       window.removeEventListener('keyup', this._onKeyUp);
@@ -27530,6 +28446,25 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         if (this.audio) this.audio.updateEngine(0, false, false, false);
         if (this.sound && this.sound.playVictory && playerWon) this.sound.playVictory();
 
+        this._showCallout(
+          playerWon ? '🏆 VILLAGE ENNEMI RASÉ !' : '💥 TON VILLAGE EST DÉTRUIT',
+          playerWon ? `${this.sideNames[this.mySide]} remporte le 1v1 !` : `${this.sideNames[this.enemySide]} remporte le 1v1`,
+          playerWon ? '#CCFF00' : '#FF4655',
+          1650
+        );
+
+        // Transition smoothly into the bespoke Daylight 3D Valley & Stunt Missile Victory Cinema!
+        if (this.opts && this.opts.onMatchEnd) {
+          const resultSnap = this._buildResult();
+          clearTimeout(this._victoryCinemaTimer);
+          this._victoryCinemaTimer = setTimeout(() => {
+            if (this.running && this.opts && this.opts.onMatchEnd) {
+              this.opts.onMatchEnd(resultSnap, false, true);
+            }
+          }, 1550);
+          return;
+        }
+
         const ov = this.container.querySelector('#msl-end-overlay');
         const titleEl = this.container.querySelector('#msl-end-title');
         const subEl = this.container.querySelector('#msl-end-sub');
@@ -27550,7 +28485,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
     _buildResult() {
       const enDestroyed = this.bases[this.enemySide].buildings.filter((b) => b.destroyed).length;
-      return { playerWon: this.winnerSide === this.mySide, destroyedCount: enDestroyed, launches: this.myLaunches, ringsHit: 0 };
+      const myDestroyed = this.bases[this.mySide].buildings.filter((b) => b.destroyed).length;
+      return {
+        playerWon: this.winnerSide === this.mySide,
+        destroyedCount: enDestroyed,
+        enemyDestroyedCount: myDestroyed,
+        hits: this.myHits,
+        launches: this.myLaunches,
+        ringsHit: 0
+      };
     }
 
     _sendNet(payload) {
@@ -32769,7 +33712,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.net.sendToHost({ type: 'MISSILE_NET', payload });
     }
 
-    finishMissileMatch(result, rematch = false) {
+    finishMissileMatch(result, rematch = false, showCinema = false) {
       if (result) {
         const prevInfo = getRankInfo(this.profile.xp);
         const gain = 130 + (result.destroyedCount || 0) * 55 + (result.ringsHit || 0) * 15 + (result.playerWon ? 240 : 50);
@@ -32781,10 +33724,47 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           this.ui.showToast(`★ NIVEAU ${nextInfo.level} ATTEINT ! (Frappe Missile 3D • +${gain} XP)`, 'success');
         } else {
           this.ui.showToast(
-            `${result.playerWon ? '🏆 Base ennemie rasée !' : '💥 Fin de Frappe Missile 3D'} • +${gain} XP`,
+            `${result.playerWon ? '🏆 Village ennemi rasé !' : '💥 Fin de Frappe Missile 3D'} • +${gain} XP`,
             result.playerWon ? 'success' : 'info'
           );
         }
+      }
+      if (showCinema && result) {
+        const me = this.state.players.find((p) => p.id === this.net.myId) || this._makePlayerObj(this.net.myId, this.profile, true);
+        const other = this.state.players.find((p) => p.id !== this.net.myId) || {
+          id: 'ai_missile',
+          name: 'IA MISSILES',
+          color: '#EF4444',
+          avatar: 'valkyrie',
+          pilot: 'cyborg',
+          hat: 'helmet',
+          glasses: 'visor',
+          back: 'jetpack'
+        };
+        const myRow = {
+          id: me.id, name: me.name, color: me.color, avatar: me.avatar,
+          pilot: me.pilot, hat: me.hat, glasses: me.glasses, back: me.back,
+          destroyedCount: result.destroyedCount || 0,
+          hits: result.hits || 0,
+          launches: result.launches || 0,
+          score: (result.destroyedCount || 0) * 1000
+        };
+        const otherRow = {
+          id: other.id, name: other.name, color: other.color, avatar: other.avatar,
+          pilot: other.pilot, hat: other.hat, glasses: other.glasses, back: other.back,
+          destroyedCount: result.enemyDestroyedCount || 0,
+          hits: result.enemyDestroyedCount || 0,
+          launches: Math.max(result.enemyDestroyedCount || 0, 1),
+          score: (result.enemyDestroyedCount || 0) * 1000
+        };
+        const winnerRow = result.playerWon ? myRow : otherRow;
+        const loserRow = result.playerWon ? otherRow : myRow;
+        this.state.phase = 'GAMEOVER';
+        this.state.winnerIds = [winnerRow.id];
+        this.state.matchSummary = [winnerRow, loserRow];
+        this._syncSocialPresence();
+        this.ui.onGameOver(this.state, this.net.myId);
+        return;
       }
       if (rematch && this.isRoomLeader()) {
         this.startMatch();
@@ -37073,9 +38053,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         players: state.players || [],
         myId,
         onNetOut: (payload) => this.game && this.game.sendMissileNet(payload),
-        onMatchEnd: (res, rematch) => {
+        onMatchEnd: (res, rematch, showCinema) => {
           if (this.missileEngine) this.missileEngine.stop();
-          if (this.game) this.game.finishMissileMatch(res, rematch);
+          if (this.game) this.game.finishMissileMatch(res, rematch, showCinema);
         },
         onQuit: () => {
           if (this.missileEngine) this.missileEngine.stop();
@@ -37716,7 +38696,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       document.getElementById('go-kicker').textContent = state.isDaily
         ? `📅 DÉFI DU JOUR MONDIAL • ${state.dailyDateKey || ''}`
-        : `${modeObj.name} • ${state.roundNum} MANCHES`;
+        : ruleType === 'missile'
+          ? `🚀 ${modeObj.name} • 1V1 MONDE OUVERT`
+          : `${modeObj.name} • ${state.roundNum} MANCHES`;
       document.getElementById('go-winner').textContent = state.isDaily
         ? `DÉFI TERMINÉ !`
         : winners.length === 1
@@ -37744,6 +38726,20 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       document.getElementById('go-table').innerHTML = summary
         .map((s, idx) => {
+          if (ruleType === 'missile') {
+            return `
+              <div class="go-row" style="--g-color:${escHtml(s.color)}">
+                <div class="go-rank">#${idx + 1}</div>
+                <div>
+                  <div style="font-family:var(--font-display);font-weight:900;font-style:italic;font-size:22px;text-transform:uppercase">${escHtml(s.name)}</div>
+                  <div class="go-stat-lbl">${s.id === myId ? 'Vous' : 'Adversaire'}</div>
+                </div>
+                <div><div class="go-stat-lbl">Cibles rasées</div><div class="go-stat-val" style="color:#7dd3fc">${s.destroyedCount ?? 0}/5</div></div>
+                <div><div class="go-stat-lbl">Impacts</div><div class="go-stat-val">${s.hits ?? 0}</div></div>
+                <div><div class="go-stat-lbl">Missiles</div><div class="go-stat-val">${s.launches ?? 0}</div></div>
+                <div><div class="go-stat-lbl">Résultat</div><div class="go-stat-val">${idx === 0 ? '🏆 VAINQUEUR' : '💥 DÉFAITE'}</div></div>
+              </div>`;
+          }
           const mainLbl = ruleType === 'survival' ? 'HP' : ruleType === 'duel' ? 'Manches' : 'Score';
           const mainVal =
             ruleType === 'survival'
@@ -37809,7 +38805,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         });
       };
 
+      const modeId = state.settings.mode || 'grand_tour';
       const victoryOpts = {
+        modeId,
         summary,
         winnerIds: state.winnerIds || [],
         sound: this.sound,
@@ -37822,6 +38820,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           }
         }
       };
+
+      const STINGER_BY_MODE = {
+        grand_tour: { kicker: 'GRAND TOUR MONDIAL', title: 'RÉSULTATS' },
+        chasse:     { kicker: 'CHASSE AU TRÉSOR 3D', title: 'TRÉSOR TROUVÉ' },
+        survival:   { kicker: 'SURVIE BATTLE ROYALE', title: 'DERNIER SURVIVANT' },
+        duel:       { kicker: 'DUEL ESPORT', title: 'CHAMPION DU DUEL' },
+        geophoto:   { kicker: 'EXPLORATEUR PHOTO', title: 'ŒIL DE LYNX' },
+        blitz:      { kicker: 'BLITZ SURCHARGE', title: 'OVERDRIVE TOTAL' },
+        missile:    { kicker: 'FRAPPE MISSILE 3D', title: 'VILLAGE RASÉ' }
+      };
+      const stMeta = STINGER_BY_MODE[modeId] || STINGER_BY_MODE.grand_tour;
 
       // Fade out background music cleanly when the Victory Cinematic launches!
       if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(500);
@@ -37837,8 +38846,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (this.motion && this.motion.playVictoryLoaderSweep && this.victory3d && this.victory3d.prepareAsync) {
         this.sound.playStinger(true);
         this.motion.playVictoryLoaderSweep({
-          title: 'RÉSULTATS',
-          kicker: 'FIN DE PARTIE',
+          title: stMeta.title,
+          kicker: stMeta.kicker,
           variant: 'special',
           minHoldSec: 2.8,
           maxWaitSec: 12.0,
@@ -38378,7 +39387,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '23.0.0';
+  const APP_VERSION = '23.1.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {

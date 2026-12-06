@@ -1459,9 +1459,9 @@
         players: state.players || [],
         myId,
         onNetOut: (payload) => this.game && this.game.sendMissileNet(payload),
-        onMatchEnd: (res, rematch) => {
+        onMatchEnd: (res, rematch, showCinema) => {
           if (this.missileEngine) this.missileEngine.stop();
-          if (this.game) this.game.finishMissileMatch(res, rematch);
+          if (this.game) this.game.finishMissileMatch(res, rematch, showCinema);
         },
         onQuit: () => {
           if (this.missileEngine) this.missileEngine.stop();
@@ -2102,7 +2102,9 @@
 
       document.getElementById('go-kicker').textContent = state.isDaily
         ? `📅 DÉFI DU JOUR MONDIAL • ${state.dailyDateKey || ''}`
-        : `${modeObj.name} • ${state.roundNum} MANCHES`;
+        : ruleType === 'missile'
+          ? `🚀 ${modeObj.name} • 1V1 MONDE OUVERT`
+          : `${modeObj.name} • ${state.roundNum} MANCHES`;
       document.getElementById('go-winner').textContent = state.isDaily
         ? `DÉFI TERMINÉ !`
         : winners.length === 1
@@ -2130,6 +2132,20 @@
 
       document.getElementById('go-table').innerHTML = summary
         .map((s, idx) => {
+          if (ruleType === 'missile') {
+            return `
+              <div class="go-row" style="--g-color:${escHtml(s.color)}">
+                <div class="go-rank">#${idx + 1}</div>
+                <div>
+                  <div style="font-family:var(--font-display);font-weight:900;font-style:italic;font-size:22px;text-transform:uppercase">${escHtml(s.name)}</div>
+                  <div class="go-stat-lbl">${s.id === myId ? 'Vous' : 'Adversaire'}</div>
+                </div>
+                <div><div class="go-stat-lbl">Cibles rasées</div><div class="go-stat-val" style="color:#7dd3fc">${s.destroyedCount ?? 0}/5</div></div>
+                <div><div class="go-stat-lbl">Impacts</div><div class="go-stat-val">${s.hits ?? 0}</div></div>
+                <div><div class="go-stat-lbl">Missiles</div><div class="go-stat-val">${s.launches ?? 0}</div></div>
+                <div><div class="go-stat-lbl">Résultat</div><div class="go-stat-val">${idx === 0 ? '🏆 VAINQUEUR' : '💥 DÉFAITE'}</div></div>
+              </div>`;
+          }
           const mainLbl = ruleType === 'survival' ? 'HP' : ruleType === 'duel' ? 'Manches' : 'Score';
           const mainVal =
             ruleType === 'survival'
@@ -2195,7 +2211,9 @@
         });
       };
 
+      const modeId = state.settings.mode || 'grand_tour';
       const victoryOpts = {
+        modeId,
         summary,
         winnerIds: state.winnerIds || [],
         sound: this.sound,
@@ -2208,6 +2226,17 @@
           }
         }
       };
+
+      const STINGER_BY_MODE = {
+        grand_tour: { kicker: 'GRAND TOUR MONDIAL', title: 'RÉSULTATS' },
+        chasse:     { kicker: 'CHASSE AU TRÉSOR 3D', title: 'TRÉSOR TROUVÉ' },
+        survival:   { kicker: 'SURVIE BATTLE ROYALE', title: 'DERNIER SURVIVANT' },
+        duel:       { kicker: 'DUEL ESPORT', title: 'CHAMPION DU DUEL' },
+        geophoto:   { kicker: 'EXPLORATEUR PHOTO', title: 'ŒIL DE LYNX' },
+        blitz:      { kicker: 'BLITZ SURCHARGE', title: 'OVERDRIVE TOTAL' },
+        missile:    { kicker: 'FRAPPE MISSILE 3D', title: 'VILLAGE RASÉ' }
+      };
+      const stMeta = STINGER_BY_MODE[modeId] || STINGER_BY_MODE.grand_tour;
 
       // Fade out background music cleanly when the Victory Cinematic launches!
       if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(500);
@@ -2223,8 +2252,8 @@
       if (this.motion && this.motion.playVictoryLoaderSweep && this.victory3d && this.victory3d.prepareAsync) {
         this.sound.playStinger(true);
         this.motion.playVictoryLoaderSweep({
-          title: 'RÉSULTATS',
-          kicker: 'FIN DE PARTIE',
+          title: stMeta.title,
+          kicker: stMeta.kicker,
           variant: 'special',
           minHoldSec: 2.8,
           maxWaitSec: 12.0,

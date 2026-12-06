@@ -1002,7 +1002,7 @@
       this.net.sendToHost({ type: 'MISSILE_NET', payload });
     }
 
-    finishMissileMatch(result, rematch = false) {
+    finishMissileMatch(result, rematch = false, showCinema = false) {
       if (result) {
         const prevInfo = getRankInfo(this.profile.xp);
         const gain = 130 + (result.destroyedCount || 0) * 55 + (result.ringsHit || 0) * 15 + (result.playerWon ? 240 : 50);
@@ -1014,10 +1014,47 @@
           this.ui.showToast(`★ NIVEAU ${nextInfo.level} ATTEINT ! (Frappe Missile 3D • +${gain} XP)`, 'success');
         } else {
           this.ui.showToast(
-            `${result.playerWon ? '🏆 Base ennemie rasée !' : '💥 Fin de Frappe Missile 3D'} • +${gain} XP`,
+            `${result.playerWon ? '🏆 Village ennemi rasé !' : '💥 Fin de Frappe Missile 3D'} • +${gain} XP`,
             result.playerWon ? 'success' : 'info'
           );
         }
+      }
+      if (showCinema && result) {
+        const me = this.state.players.find((p) => p.id === this.net.myId) || this._makePlayerObj(this.net.myId, this.profile, true);
+        const other = this.state.players.find((p) => p.id !== this.net.myId) || {
+          id: 'ai_missile',
+          name: 'IA MISSILES',
+          color: '#EF4444',
+          avatar: 'valkyrie',
+          pilot: 'cyborg',
+          hat: 'helmet',
+          glasses: 'visor',
+          back: 'jetpack'
+        };
+        const myRow = {
+          id: me.id, name: me.name, color: me.color, avatar: me.avatar,
+          pilot: me.pilot, hat: me.hat, glasses: me.glasses, back: me.back,
+          destroyedCount: result.destroyedCount || 0,
+          hits: result.hits || 0,
+          launches: result.launches || 0,
+          score: (result.destroyedCount || 0) * 1000
+        };
+        const otherRow = {
+          id: other.id, name: other.name, color: other.color, avatar: other.avatar,
+          pilot: other.pilot, hat: other.hat, glasses: other.glasses, back: other.back,
+          destroyedCount: result.enemyDestroyedCount || 0,
+          hits: result.enemyDestroyedCount || 0,
+          launches: Math.max(result.enemyDestroyedCount || 0, 1),
+          score: (result.enemyDestroyedCount || 0) * 1000
+        };
+        const winnerRow = result.playerWon ? myRow : otherRow;
+        const loserRow = result.playerWon ? otherRow : myRow;
+        this.state.phase = 'GAMEOVER';
+        this.state.winnerIds = [winnerRow.id];
+        this.state.matchSummary = [winnerRow, loserRow];
+        this._syncSocialPresence();
+        this.ui.onGameOver(this.state, this.net.myId);
+        return;
       }
       if (rematch && this.isRoomLeader()) {
         this.startMatch();

@@ -378,6 +378,8 @@
 
     stop() {
       this.running = false;
+      clearTimeout(this._victoryCinemaTimer);
+      clearTimeout(this._coTimer);
       if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
       window.removeEventListener('keydown', this._onKeyDown);
       window.removeEventListener('keyup', this._onKeyUp);
@@ -1839,6 +1841,25 @@
         if (this.audio) this.audio.updateEngine(0, false, false, false);
         if (this.sound && this.sound.playVictory && playerWon) this.sound.playVictory();
 
+        this._showCallout(
+          playerWon ? '🏆 VILLAGE ENNEMI RASÉ !' : '💥 TON VILLAGE EST DÉTRUIT',
+          playerWon ? `${this.sideNames[this.mySide]} remporte le 1v1 !` : `${this.sideNames[this.enemySide]} remporte le 1v1`,
+          playerWon ? '#CCFF00' : '#FF4655',
+          1650
+        );
+
+        // Transition smoothly into the bespoke Daylight 3D Valley & Stunt Missile Victory Cinema!
+        if (this.opts && this.opts.onMatchEnd) {
+          const resultSnap = this._buildResult();
+          clearTimeout(this._victoryCinemaTimer);
+          this._victoryCinemaTimer = setTimeout(() => {
+            if (this.running && this.opts && this.opts.onMatchEnd) {
+              this.opts.onMatchEnd(resultSnap, false, true);
+            }
+          }, 1550);
+          return;
+        }
+
         const ov = this.container.querySelector('#msl-end-overlay');
         const titleEl = this.container.querySelector('#msl-end-title');
         const subEl = this.container.querySelector('#msl-end-sub');
@@ -1859,7 +1880,15 @@
 
     _buildResult() {
       const enDestroyed = this.bases[this.enemySide].buildings.filter((b) => b.destroyed).length;
-      return { playerWon: this.winnerSide === this.mySide, destroyedCount: enDestroyed, launches: this.myLaunches, ringsHit: 0 };
+      const myDestroyed = this.bases[this.mySide].buildings.filter((b) => b.destroyed).length;
+      return {
+        playerWon: this.winnerSide === this.mySide,
+        destroyedCount: enDestroyed,
+        enemyDestroyedCount: myDestroyed,
+        hits: this.myHits,
+        launches: this.myLaunches,
+        ringsHit: 0
+      };
     }
 
     _sendNet(payload) {
