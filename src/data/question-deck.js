@@ -48,7 +48,7 @@
       alsoInPopular: true,
       name: 'LEAGUE OF LEGENDS • 3D',
       tag: 'MOBA 3D • 1V1→5V5',
-      shortDesc: 'MOBA 3D sur la Faille : 6 Champions (Yasuo, Lux, Jinx, Ahri, Garen, Zed), 24 sorts A/Z/E/R, Flash/Soin, vagues de sbires, tourelles, boutique Hextech & Nexus !',
+      shortDesc: 'Partie Rapide 3D sur la Faille (3 voies + Dragon + Baron) : ZIGGS, Yasuo, Lux, Jinx, Ahri, Garen, Zed, 28 sorts A/Z/E/R & 22 objets Hextech !',
       accent: '#C89B3C',
       ruleType: 'lol',
       defaultDuration: 15

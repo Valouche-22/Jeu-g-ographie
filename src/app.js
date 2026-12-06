@@ -1,149 +1,130 @@
 // ============================================================================
-// TERRA BREAKER 3D v12.2 — Application Bootstrapper & Live Orbital Maintenance
+// TERRA BREAKER 3D v16.0 — Application Bootstrapper & Quantum Forge Maintenance
 // ============================================================================
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '15.0.0';
+  const APP_VERSION = '16.0.0';
   const STATUS_URL = './status.json';
 
+  // Brand-new Maintenance Canvas from ZERO:
+  // 3D Perspective Hex-Warp Tunnel + Cursor Ripples + Click-to-Shatter Energy Orbs Mini-Game!
   function startMaintenanceCanvas(canvas) {
     if (!canvas || canvas._running) return;
     canvas._running = true;
     const ctx = canvas.getContext('2d');
     let W = window.innerWidth, H = window.innerHeight;
-    const resize = () => {
-      W = canvas.width = window.innerWidth;
-      H = canvas.height = window.innerHeight;
-    };
+    const resize = () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; };
     resize();
     window.addEventListener('resize', resize);
 
-    const stars = Array.from({ length: 210 }, () => ({
-      x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 2.0, a: Math.random() * 6.28, sp: 1 + Math.random() * 2
+    let orbScore = 0;
+    const scoreEl = document.getElementById('qf-orb-score');
+    const palette = ['#f59e0b', '#ec4899', '#38bdf8', '#a855f7'];
+    const orbs = Array.from({ length: 14 }, (_, i) => ({
+      x: Math.random() * W, y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 1.4, vy: (Math.random() - 0.5) * 1.4,
+      r: 14 + Math.random() * 14, col: palette[i % palette.length], ph: Math.random() * 6.28
     }));
-    const motes = Array.from({ length: 38 }, () => ({
-      x: Math.random(), y: Math.random(), vy: 0.00025 + Math.random() * 0.00055, r: 1.4 + Math.random() * 2.6, col: Math.random() < 0.5 ? 'rgba(56,189,248,' : 'rgba(204,255,0,'
-    }));
-    const meteors = [];
-    let lastMeteor = 0;
+    const bursts = [];
+    const ripples = [];
 
-    // 3D Holographic Earth Globe Lattice
-    const pts = [];
-    for (let lat = -72; lat <= 72; lat += 12) {
-      for (let lon = 0; lon < 360; lon += 12) {
-        const p = ((90 - lat) * Math.PI) / 180;
-        const t = (lon * Math.PI) / 180;
-        pts.push({ x: Math.sin(p) * Math.cos(t), y: Math.cos(p), z: Math.sin(p) * Math.sin(t) });
+    const onClick = (e) => {
+      if (!canvas._running) return;
+      const mx = e.clientX, my = e.clientY;
+      ripples.push({ x: mx, y: my, r: 8, a: 0.85 });
+      for (const o of orbs) {
+        if (Math.hypot(o.x - mx, o.y - my) <= o.r + 16) {
+          orbScore += 10;
+          if (scoreEl) scoreEl.textContent = String(orbScore);
+          for (let k = 0; k < 14; k++) {
+            const ang = (k / 14) * Math.PI * 2 + Math.random() * 0.3;
+            const sp = 2.5 + Math.random() * 4.5;
+            bursts.push({ x: o.x, y: o.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: 3 + Math.random() * 3, col: o.col, life: 1 });
+          }
+          // Respawn orb at edge
+          o.x = Math.random() < 0.5 ? 24 : W - 24;
+          o.y = Math.random() * H;
+          break;
+        }
       }
-    }
+    };
+    window.addEventListener('pointerdown', onClick);
+
+    const drawHex = (cx, cy, rad, rot, stroke, lw) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    };
 
     const frame = (now) => {
-      if (!canvas._running) return;
+      if (!canvas._running) { window.removeEventListener('pointerdown', onClick); return; }
       requestAnimationFrame(frame);
-      const t = now * 0.00048;
+      const t = now * 0.001;
+      const cx = W * 0.5, cy = H * 0.5;
 
-      // Deep Cosmic Backdrop + Volumetric Drifting Aurora Nebulae
-      ctx.fillStyle = '#040711';
+      // Deep Obsidian-Violet Forge Gradient
+      const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, Math.max(W, H) * 0.78);
+      bg.addColorStop(0, '#1a1030');
+      bg.addColorStop(0.5, '#0b0a1a');
+      bg.addColorStop(1, '#04050c');
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      const cx = W * 0.5, cy = H * 0.5, R = Math.min(W, H) * 0.40;
-      const aur1 = ctx.createRadialGradient(
-        cx + Math.cos(t * 0.9) * W * 0.22, cy + Math.sin(t * 0.7) * H * 0.16, R * 0.1,
-        cx, cy, R * 2.1
-      );
-      aur1.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
-      aur1.addColorStop(0.45, 'rgba(45, 212, 191, 0.10)');
-      aur1.addColorStop(1, 'rgba(4, 7, 17, 0)');
-      ctx.fillStyle = aur1;
-      ctx.fillRect(0, 0, W, H);
-
-      const aur2 = ctx.createRadialGradient(
-        cx - Math.sin(t * 0.8) * W * 0.24, cy - Math.cos(t * 0.6) * H * 0.18, R * 0.1,
-        cx, cy, R * 1.9
-      );
-      aur2.addColorStop(0, 'rgba(255, 70, 85, 0.16)');
-      aur2.addColorStop(0.5, 'rgba(204, 255, 0, 0.06)');
-      aur2.addColorStop(1, 'rgba(4, 7, 17, 0)');
-      ctx.fillStyle = aur2;
-      ctx.fillRect(0, 0, W, H);
-
-      // Twinkling Starfield
-      for (const s of stars) {
-        const al = 0.22 + 0.58 * (0.5 + 0.5 * Math.sin(t * 2.4 * s.sp + s.a));
-        ctx.fillStyle = 'rgba(226, 240, 255,' + al + ')';
-        ctx.fillRect(s.x * W, s.y * H, s.r, s.r);
+      // Infinite 3D Perspective Hexagonal Warp Tunnel
+      const layers = 14;
+      for (let i = 0; i < layers; i++) {
+        const z = ((i / layers) + (t * 0.24)) % 1;
+        const rad = 36 + Math.pow(z, 2.1) * Math.max(W, H) * 0.78;
+        const al = Math.sin(z * Math.PI) * 0.34;
+        const col = i % 3 === 0 ? `rgba(245,158,11,${al})` : i % 3 === 1 ? `rgba(236,72,153,${al})` : `rgba(56,189,248,${al})`;
+        drawHex(cx, cy, rad, t * 0.22 + z * 0.8, col, 1.2 + z * 1.8);
       }
 
-      // Shooting Stars
-      if (now - lastMeteor > 2600 + Math.random() * 2200) {
-        lastMeteor = now;
-        meteors.push({ x: Math.random() * W * 0.9, y: Math.random() * H * 0.35, vx: 9 + Math.random() * 5, vy: 4 + Math.random() * 3, life: 1 });
-      }
-      for (let i = meteors.length - 1; i >= 0; i--) {
-        const m = meteors[i];
-        m.x += m.vx; m.y += m.vy; m.life -= 0.025;
-        if (m.life <= 0) { meteors.splice(i, 1); continue; }
-        const g = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 11, m.y - m.vy * 11);
-        g.addColorStop(0, 'rgba(255, 255, 255,' + m.life + ')');
-        g.addColorStop(0.4, 'rgba(56, 189, 248,' + m.life * 0.65 + ')');
-        g.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.strokeStyle = g; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - m.vx * 11, m.y - m.vy * 11); ctx.stroke();
+      // Click Ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 5.5; rp.a -= 0.032;
+        if (rp.a <= 0) { ripples.splice(i, 1); continue; }
+        ctx.strokeStyle = `rgba(245,158,11,${rp.a})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
       }
 
-      // 3D Rotating Holographic Globe Lattice
-      const cosY = Math.cos(t), sinY = Math.sin(t);
-      const cosX = Math.cos(0.30), sinX = Math.sin(0.30);
-      for (const p of pts) {
-        const x1 = p.x * cosY - p.z * sinY;
-        const z1 = p.x * sinY + p.z * cosY;
-        const y2 = p.y * cosX - z1 * sinX;
-        const z2 = p.y * sinX + z1 * cosX;
-        if (z2 < -0.22) continue;
-        const depth = (z2 + 1) * 0.5;
-        ctx.fillStyle = z2 > 0.52 ? 'rgba(204,255,0,' + (depth * 0.72) + ')' : 'rgba(56,189,248,' + (depth * 0.48) + ')';
-        ctx.beginPath();
-        ctx.arc(cx + x1 * R, cy + y2 * R, 1.0 + depth * 1.7, 0, Math.PI * 2);
-        ctx.fill();
+      // Interactive Floating Energy Orbs (Click to Shatter!)
+      for (const o of orbs) {
+        o.x += o.vx; o.y += o.vy;
+        if (o.x < 16 || o.x > W - 16) o.vx *= -1;
+        if (o.y < 16 || o.y > H - 16) o.vy *= -1;
+        const pulse = o.r + Math.sin(t * 4 + o.ph) * 2.5;
+        const gr = ctx.createRadialGradient(o.x, o.y, 2, o.x, o.y, pulse * 1.9);
+        gr.addColorStop(0, '#ffffff');
+        gr.addColorStop(0.35, o.col);
+        gr.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gr;
+        ctx.beginPath(); ctx.arc(o.x, o.y, pulse * 1.9, 0, Math.PI * 2); ctx.fill();
       }
 
-      // Triple Orbital Satellite Rings + Orbiting Glowing Beacons
-      const ringSpecs = [
-        { tilt: -0.32 + Math.sin(t) * 0.05, rMult: 1.24, speed: 1.6, col: 'rgba(204,255,0,0.48)', dot: '#ccff00' },
-        { tilt: 0.38 - Math.cos(t * 0.9) * 0.05, rMult: 1.40, speed: -1.25, col: 'rgba(56,189,248,0.46)', dot: '#38bdf8' },
-        { tilt: 0.08 + Math.sin(t * 1.3) * 0.04, rMult: 1.56, speed: 0.9, col: 'rgba(255,70,85,0.40)', dot: '#ff4655' }
-      ];
-      for (const rs of ringSpecs) {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(rs.tilt);
-        ctx.scale(1, 0.30);
-        const rad = R * rs.rMult;
-        const a0 = t * rs.speed;
-        ctx.strokeStyle = rs.col;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(0, 0, rad, a0, a0 + Math.PI * 1.38);
-        ctx.stroke();
-        const bx = Math.cos(a0 + Math.PI * 1.38) * rad;
-        const by = Math.sin(a0 + Math.PI * 1.38) * rad;
-        ctx.fillStyle = rs.dot;
-        ctx.beginPath();
-        ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // Gently Rising Luminous Ambience Motes
-      for (const m of motes) {
-        m.y -= m.vy;
-        if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
-        const al = 0.16 + 0.24 * Math.sin(t * 4 + m.x * 10);
-        ctx.fillStyle = m.col + al + ')';
-        ctx.beginPath();
-        ctx.arc(m.x * W, m.y * H, m.r, 0, Math.PI * 2);
-        ctx.fill();
+      // Shatter Particles
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.x += b.vx; b.y += b.vy; b.vx *= 0.96; b.vy *= 0.96; b.life -= 0.03;
+        if (b.life <= 0) { bursts.splice(i, 1); continue; }
+        ctx.globalAlpha = b.life;
+        ctx.fillStyle = b.col;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
       }
     };
     requestAnimationFrame(frame);
@@ -153,44 +134,46 @@
     if (!location.hostname || !location.hostname.includes('github.io')) return;
     let inMaint = false;
     let localStartMs = 0;
-    let localDurMs = 80000;
+    let localDurMs = 90000;
     let maintProgTimer = null;
     const overlay = document.getElementById('live-maintenance-overlay');
     const canvas = document.getElementById('live-maint-canvas');
-    const metaEl = document.getElementById('live-maint-prog-meta');
     const pctEl = document.getElementById('live-maint-pct');
-    const barEl = document.getElementById('live-maint-bar');
+    const etaEl = document.getElementById('qf-eta-lbl');
+    const verEl = document.getElementById('qf-ver-tag');
+    const ringEl = document.getElementById('qf-ring-arc');
     const fillEl = document.getElementById('live-maint-fill');
     const stageEl = document.getElementById('live-maint-stage');
+    const stepEls = Array.from(document.querySelectorAll('#qf-steps .qf-step'));
+    const CIRC = 2 * Math.PI * 58;
 
-    const updateMaintProgress = (forceComplete = false) => {
-      if (forceComplete) {
-        if (barEl) barEl.classList.remove('indeterminate');
-        if (metaEl) metaEl.classList.remove('hidden');
-        if (pctEl) pctEl.textContent = '100%';
-        if (fillEl) fillEl.style.width = '100%';
-        if (stageEl) stageEl.textContent = 'Mise à jour prête ! Reconnexion en cours…';
-        return;
+    const setStep = (idx) => {
+      stepEls.forEach((el, i) => {
+        el.classList.toggle('done', i < idx);
+        el.classList.toggle('active', i === idx);
+      });
+    };
+
+    const updateMaintProgress = (forceComplete = false, customMsg = '') => {
+      const pct = forceComplete ? 100 : Math.min(99, Math.max(0, Math.floor(((Date.now() - localStartMs) / Math.max(1000, localDurMs)) * 100)));
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (fillEl) fillEl.style.width = `${pct}%`;
+      if (ringEl) {
+        ringEl.style.strokeDasharray = String(CIRC);
+        ringEl.style.strokeDashoffset = String(CIRC * (1 - pct / 100));
       }
-      const elapsedMs = Math.max(0, Date.now() - localStartMs);
-      const rawPct = Math.floor((elapsedMs / Math.max(1000, localDurMs)) * 100);
-      if (rawPct < 100) {
-        const pct = Math.max(0, rawPct);
-        if (barEl) barEl.classList.remove('indeterminate');
-        if (metaEl) metaEl.classList.remove('hidden');
-        if (pctEl) pctEl.textContent = `${pct}%`;
-        if (fillEl) fillEl.style.width = `${pct}%`;
-        if (stageEl) {
-          stageEl.textContent =
-            pct < 25 ? 'Initialisation du déploiement orbital…' :
-            pct < 55 ? 'Synchronisation des cartes & modèles 3D…' :
-            pct < 82 ? 'Optimisation du moteur & de l\'audio…' :
-            'Finalisation et vérification des serveurs…';
+      if (etaEl) {
+        if (forceComplete) etaEl.textContent = 'PRÊT ✓';
+        else {
+          const rem = Math.max(0, Math.ceil((localDurMs - (Date.now() - localStartMs)) / 1000));
+          const m = Math.floor(rem / 60), s = rem % 60;
+          etaEl.textContent = rem > 0 ? `~${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : 'FINALISATION';
         }
-      } else {
-        if (metaEl) metaEl.classList.add('hidden');
-        if (barEl) barEl.classList.add('indeterminate');
-        if (stageEl) stageEl.textContent = 'Finalisation imminente, reconnexion automatique…';
+      }
+      setStep(forceComplete ? 4 : pct < 25 ? 0 : pct < 55 ? 1 : pct < 85 ? 2 : 3);
+      if (stageEl) {
+        if (forceComplete) stageEl.textContent = 'Mise à jour prête ! Reconnexion automatique…';
+        else if (customMsg) stageEl.textContent = customMsg;
       }
     };
 
@@ -202,24 +185,18 @@
         if (!data) return;
 
         if (data.maintenance === true) {
+          if (verEl && data.version) verEl.textContent = `MISE À JOUR v${data.version}`;
           if (!inMaint && overlay) {
             inMaint = true;
             localStartMs = Date.now();
-            const estMs = Math.max(15, Number(data.estimatedSec) || 80) * 1000;
-            if (data.expectedEndAt && Number.isFinite(Number(data.expectedEndAt))) {
-              localDurMs = Math.max(15000, Number(data.expectedEndAt) - localStartMs);
-            } else if (data.startedAt && Number.isFinite(Number(data.startedAt))) {
-              localDurMs = Math.max(15000, Number(data.startedAt) + estMs - localStartMs);
-            } else {
-              localDurMs = estMs;
-            }
+            localDurMs = Math.max(15, Number(data.estimatedSec) || 90) * 1000;
             overlay.classList.remove('hidden');
             startMaintenanceCanvas(canvas);
-            updateMaintProgress(false);
+            updateMaintProgress(false, data.message || '');
             clearInterval(maintProgTimer);
-            maintProgTimer = setInterval(() => updateMaintProgress(false), 250);
+            maintProgTimer = setInterval(() => updateMaintProgress(false, data.message || ''), 250);
           } else {
-            updateMaintProgress(false);
+            updateMaintProgress(false, data.message || '');
           }
         } else if (data.maintenance === false) {
           clearInterval(maintProgTimer);
@@ -235,7 +212,7 @@
               try { sessionStorage.setItem(reloadKey, '1'); } catch {}
               setTimeout(() => {
                 location.replace(location.pathname + '?v=' + encodeURIComponent(targetVer));
-              }, inMaint ? 320 : 0);
+              }, inMaint ? 350 : 0);
               return;
             }
             if (inMaint && overlay) {
@@ -249,7 +226,7 @@
     };
 
     checkStatus();
-    setInterval(checkStatus, 4500);
+    setInterval(checkStatus, 4000);
   }
 
   function bootTerraBreaker() {
