@@ -583,11 +583,50 @@
     return selected;
   }
 
+  /**
+   * Compute initial great-circle bearing in degrees (0 = North, 90 = East, 180 = South, 270 = West).
+   */
+  function computeBearing(lat1, lon1, lat2, lon2) {
+    const f1 = lat1 * DEG2RAD;
+    const f2 = lat2 * DEG2RAD;
+    const dl = (lon2 - lon1) * DEG2RAD;
+    const y = Math.sin(dl) * Math.cos(f2);
+    const x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
+    return ((Math.atan2(y, x) * RAD2DEG) + 360) % 360;
+  }
+
+  function bearingToCompass(deg) {
+    const dirs = [
+      { arrow: '↑', label: 'NORD', short: 'N' },
+      { arrow: '↗', label: 'NORD-EST', short: 'NE' },
+      { arrow: '→', label: 'EST', short: 'E' },
+      { arrow: '↘', label: 'SUD-EST', short: 'SE' },
+      { arrow: '↓', label: 'SUD', short: 'S' },
+      { arrow: '↙', label: 'SUD-OUEST', short: 'SO' },
+      { arrow: '←', label: 'OUEST', short: 'O' },
+      { arrow: '↖', label: 'NORD-OUEST', short: 'NO' }
+    ];
+    const idx = Math.round(((deg % 360) / 45)) % 8;
+    return dirs[idx];
+  }
+
+  function getThermalInfo(distKm, inside = false) {
+    if (inside || distKm <= 140) return { label: 'TRÉSOR TROUVÉ !', icon: '🏆', color: '#CCFF00', temp: 100, found: true };
+    if (distKm <= 650) return { label: 'BRÛLANT !', icon: '🌋', color: '#FF3B30', temp: 90, found: false };
+    if (distKm <= 1650) return { label: 'CHAUD', icon: '🔥', color: '#FF8A3D', temp: 72, found: false };
+    if (distKm <= 3500) return { label: 'TIÈDE', icon: '🌤️', color: '#FACC15', temp: 48, found: false };
+    if (distKm <= 6400) return { label: 'FROID', icon: '❄️', color: '#38BDF8', temp: 24, found: false };
+    return { label: 'GLACIAL', icon: '🧊', color: '#818CF8', temp: 8, found: false };
+  }
+
   global.TBGeo = {
     EARTH_RADIUS_KM,
     latLonToVec3,
     vec3ToLatLon,
     haversineKm,
+    computeBearing,
+    bearingToCompass,
+    getThermalInfo,
     decodeTopoJSON,
     isPointInCountry,
     findCountryAt,

@@ -1082,91 +1082,135 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 /* ============================================================================
    UTILITY OVERLAYS (Maintenance, EMP, Lightbox, Toasts, Emotes, Approval)
    ============================================================================ */
-.maint-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
+.live-maint-overlay {
+  position: fixed; inset: 0; z-index: 9999;
   pointer-events: auto;
-  background: #090e1a;
-  display: grid;
-  place-items: center;
-  padding: 24px;
+  background: radial-gradient(circle at 50% 45%, #0c1730 0%, #040710 75%);
+  display: grid; place-items: center; overflow: hidden;
 }
-.maint-card {
-  width: min(440px, 94vw);
-  padding: 34px 30px;
-  border-radius: 14px;
-  background: #101726;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-  text-align: center;
+.live-maint-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.live-maint-vignette {
+  position: fixed; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(circle at center, transparent 32%, rgba(3, 6, 14, 0.78) 100%);
 }
-.maint-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(56, 189, 248, 0.10);
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  color: #93c5fd;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-.maint-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #38bdf8;
-  animation: maintDotPulse 1.4s ease-in-out infinite;
-}
-@keyframes maintDotPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.8); }
-}
-.maint-title {
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  color: #f8fafc;
-  margin: 16px 0 8px;
-}
-.maint-text {
-  font-size: 14px;
-  line-height: 1.5;
-  color: #94a3b8;
-  margin: 0 0 22px;
-}
-.maint-bar-wrap {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.maint-bar {
-  flex: 1;
-  height: 7px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.08);
+.live-maint-card {
+  position: relative; z-index: 2;
+  width: min(530px, calc(100vw - 30px));
+  padding: 40px 36px 34px; text-align: center;
+  background: linear-gradient(155deg, rgba(12, 20, 38, 0.84), rgba(6, 10, 22, 0.92));
+  backdrop-filter: blur(22px) saturate(135%);
+  border: 1px solid rgba(148, 210, 255, 0.22);
+  border-radius: 22px;
+  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.72), 0 0 60px rgba(56, 189, 248, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   overflow: hidden;
+  animation: lmCardFloat 5.5s ease-in-out infinite;
 }
-.maint-bar-fill {
-  height: 100%;
-  width: 0%;
-  border-radius: 99px;
-  background: #38bdf8;
-  transition: width 0.3s ease;
+@keyframes lmCardFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
 }
-.maint-pct {
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #cbd5e1;
-  min-width: 38px;
-  text-align: right;
+@keyframes lmSpin {
+  to { transform: rotate(360deg); }
+}
+.lm-card-aura {
+  position: absolute; inset: -120px; pointer-events: none; z-index: -1;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(56, 189, 248, 0.16) 70deg, transparent 140deg, rgba(204, 255, 0, 0.14) 220deg, transparent 290deg, rgba(255, 70, 85, 0.14) 340deg, transparent 360deg);
+  animation: lmSpin 14s linear infinite;
+}
+.lm-corners span {
+  position: absolute; width: 14px; height: 14px; pointer-events: none;
+  border-color: rgba(204, 255, 0, 0.65); border-style: solid; border-width: 0;
+}
+.lm-corners span:nth-child(1) { top: 12px; left: 12px; border-top-width: 2px; border-left-width: 2px; border-radius: 3px 0 0 0; }
+.lm-corners span:nth-child(2) { top: 12px; right: 12px; border-top-width: 2px; border-right-width: 2px; border-radius: 0 3px 0 0; }
+.lm-corners span:nth-child(3) { bottom: 12px; left: 12px; border-bottom-width: 2px; border-left-width: 2px; border-radius: 0 0 0 3px; }
+.lm-corners span:nth-child(4) { bottom: 12px; right: 12px; border-bottom-width: 2px; border-right-width: 2px; border-radius: 0 0 3px 0; }
+
+.live-maint-pill {
+  display: inline-flex; align-items: center; gap: 9px; padding: 6px 16px; border-radius: 999px;
+  background: rgba(204, 255, 0, 0.08);
+  border: 1px solid rgba(204, 255, 0, 0.42);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: var(--lime);
+  box-shadow: 0 0 20px rgba(204, 255, 0, 0.12);
+}
+.live-maint-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--lime);
+  box-shadow: 0 0 10px var(--lime); animation: maintPulse 1.3s ease infinite;
+}
+@keyframes maintPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.75); } }
+.live-maint-title {
+  font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: 52px; line-height: 1.02;
+  margin: 14px 0 8px; letter-spacing: 0.04em;
+  background: linear-gradient(110deg, #ffffff 15%, #bae6fd 45%, #ffffff 65%, #e2e8f0 90%);
+  background-size: 220% auto;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: lmTitleShimmer 4.5s linear infinite;
+}
+.live-maint-title span {
+  background: linear-gradient(135deg, #ff4655, #ff8a3d);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+@keyframes lmTitleShimmer { to { background-position: 220% center; } }
+.live-maint-text { font-size: 15px; color: #cbd5e1; min-height: 22px; transition: opacity 0.25s ease; }
+
+.live-maint-prog-meta {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin: 22px 0 9px; padding: 0 2px;
+}
+.lm-prog-lbl {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.18em; color: #7dd3fc;
+}
+.live-maint-pct {
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 32px; line-height: 1; color: var(--lime);
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 18px rgba(204, 255, 0, 0.45);
 }
+.live-maint-bar {
+  position: relative; height: 11px; border-radius: 99px; margin: 0 0 18px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.live-maint-bar.indeterminate { margin-top: 24px; }
+.live-maint-fill {
+  position: relative; height: 100%; width: 0%; border-radius: 99px;
+  background: linear-gradient(90deg, #38bdf8 0%, #2dd4bf 52%, var(--lime) 100%);
+  box-shadow: 0 0 18px rgba(204, 255, 0, 0.55);
+  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.live-maint-fill::after {
+  content: ''; position: absolute; inset: 0; width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: maintSlide 1.5s ease-in-out infinite;
+}
+.lm-fill-flare {
+  position: absolute; right: -2px; top: 50%; transform: translateY(-50%);
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #ffffff; box-shadow: 0 0 14px #ffffff, 0 0 22px var(--lime);
+}
+.live-maint-bar.indeterminate .live-maint-fill {
+  width: 38% !important; transition: none;
+  animation: maintIndet 1.45s ease-in-out infinite;
+}
+.live-maint-bar.indeterminate .live-maint-fill::after,
+.live-maint-bar.indeterminate .lm-fill-flare { display: none; }
+@keyframes maintSlide { 0% { transform: translateX(-120%); } 100% { transform: translateX(320%); } }
+@keyframes maintIndet { 0% { transform: translateX(-110%); } 100% { transform: translateX(310%); } }
+
+.live-maint-foot {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.live-maint-sub { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em; color: rgba(203, 213, 225, 0.72); }
+.lm-wave-dots { display: inline-flex; gap: 4px; }
+.lm-wave-dots i {
+  width: 5px; height: 5px; border-radius: 50%; background: var(--sky);
+  animation: lmDotWave 1.2s ease-in-out infinite;
+}
+.lm-wave-dots i:nth-child(2) { animation-delay: 0.2s; background: #2dd4bf; }
+.lm-wave-dots i:nth-child(3) { animation-delay: 0.4s; background: var(--lime); }
+@keyframes lmDotWave { 0%, 100% { transform: translateY(0); opacity: 0.4; } 50% { transform: translateY(-4px); opacity: 1; } }
 
 .emp-overlay {
   position: fixed; inset: 0; z-index: 95; display: grid; place-items: center;
@@ -3532,6 +3576,402 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   pointer-events: none;
 }
 
+/* ============================================================================
+   TERRA BREAKER 3D v18.0 — WORLD TOUR EDITION (DAILY, PASSPORT, 6 MODES, HUNT)
+   ============================================================================ */
+.home-feature-row {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+.feature-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  text-align: left;
+  cursor: pointer;
+  background: rgba(12, 20, 38, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.feature-tile:hover {
+  transform: translateY(-2px);
+}
+.feature-tile-daily {
+  background: linear-gradient(145deg, rgba(255, 184, 0, 0.16), rgba(12, 20, 38, 0.86));
+  border-color: rgba(255, 184, 0, 0.36);
+}
+.feature-tile-daily:hover {
+  border-color: rgba(255, 184, 0, 0.78);
+  box-shadow: 0 10px 28px rgba(255, 184, 0, 0.18);
+}
+.feature-tile-passport {
+  background: linear-gradient(145deg, rgba(0, 229, 160, 0.14), rgba(12, 20, 38, 0.86));
+  border-color: rgba(0, 229, 160, 0.32);
+}
+.feature-tile-passport:hover {
+  border-color: rgba(0, 229, 160, 0.75);
+  box-shadow: 0 10px 28px rgba(0, 229, 160, 0.16);
+}
+.ft-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ft-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #fde68a;
+}
+.feature-tile-passport .ft-badge { color: #5eead4; }
+.ft-date {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+}
+.ft-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 19px;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+.ft-sub {
+  font-size: 11.5px;
+  color: rgba(226, 232, 240, 0.78);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ft-prog-track {
+  margin-top: 5px;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.ft-prog-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #00e5a0, #38bdf8);
+  transition: width 0.35s ease;
+}
+
+/* WORLD PASSPORT 197-COUNTRY ATLAS MODAL */
+.passport-modal {
+  width: min(920px, calc(100vw - 28px));
+  max-height: calc(100vh - 36px);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 26px;
+  border-radius: 20px;
+  background: linear-gradient(155deg, rgba(13, 21, 40, 0.96), rgba(7, 11, 22, 0.98));
+  border: 1px solid rgba(0, 229, 160, 0.28);
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.8), 0 0 50px rgba(0, 229, 160, 0.12);
+  overflow: hidden;
+}
+.passport-stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.pp-stat {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  text-align: center;
+}
+.pp-stat-val {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 26px;
+  color: #5eead4;
+  line-height: 1.05;
+}
+.pp-stat-lbl {
+  font-size: 11px;
+  color: var(--ink-dim);
+  letter-spacing: 0.04em;
+}
+.passport-prog-wrap { margin-bottom: 14px; }
+.passport-prog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.passport-prog-pct {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--lime);
+}
+.passport-prog-track {
+  height: 9px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+.passport-prog-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #00e5a0, #38bdf8, var(--lime));
+  transition: width 0.35s ease;
+}
+.passport-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.pp-tab {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.pp-tab span {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  opacity: 0.72;
+  margin-left: 4px;
+}
+.pp-tab.active, .pp-tab:hover {
+  background: rgba(0, 229, 160, 0.16);
+  border-color: rgba(0, 229, 160, 0.6);
+  color: #ffffff;
+}
+.passport-grid {
+  flex: 1;
+  min-height: 220px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+  padding-right: 4px;
+}
+.pp-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+.pp-card.unlocked {
+  background: linear-gradient(135deg, rgba(0, 229, 160, 0.12), rgba(15, 23, 42, 0.78));
+  border-color: rgba(0, 229, 160, 0.36);
+}
+.pp-card.locked {
+  opacity: 0.52;
+}
+.pp-flag {
+  width: 34px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+}
+.pp-flag-locked {
+  width: 34px;
+  height: 24px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.38);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.pp-card-info { min-width: 0; flex: 1; }
+.pp-card-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-card-sub {
+  font-size: 10.5px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-card-sub strong { color: var(--lime); }
+.pp-stamp {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 229, 160, 0.2);
+  color: #34d399;
+  font-size: 11px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+/* 6-MODE VISUAL CARD DECK IN 3D SALON */
+.fn-drawer-v18 {
+  width: min(920px, calc(100vw - 28px)) !important;
+}
+.modes-grid-6 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 11px;
+}
+.mode-card-v18 {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 15px;
+  border-radius: 14px;
+  text-align: left;
+  background: linear-gradient(155deg, rgba(16, 26, 48, 0.9), rgba(9, 14, 28, 0.95));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 3px solid var(--mode-accent, #38bdf8);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.mode-card-v18:hover:not(.disabled) {
+  transform: translateY(-2px);
+  border-color: var(--mode-accent, #38bdf8);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 22px color-mix(in srgb, var(--mode-accent, #38bdf8) 22%, transparent);
+}
+.mode-card-v18.active {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--mode-accent, #38bdf8) 20%, #0f172a), rgba(9, 14, 28, 0.96));
+  border-color: var(--mode-accent, #38bdf8);
+  box-shadow: 0 0 0 1px var(--mode-accent, #38bdf8), 0 12px 32px color-mix(in srgb, var(--mode-accent, #38bdf8) 28%, transparent);
+}
+.mc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+.mc-ico { font-size: 22px; line-height: 1; }
+.mc-tag {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mode-accent, #38bdf8) 18%, transparent);
+  color: var(--mode-accent, #7dd3fc);
+  border: 1px solid color-mix(in srgb, var(--mode-accent, #38bdf8) 45%, transparent);
+}
+
+/* LIVE THERMAL TREASURE HUNT PROBE BAR IN HUD */
+.hunt-probe-bar {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(7, 12, 24, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+.hunt-probes-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.hunt-slot {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #64748b;
+}
+.hunt-slot.used {
+  color: #ffffff;
+  border-color: var(--h-col, #38bdf8);
+  background: color-mix(in srgb, var(--h-col, #38bdf8) 24%, rgba(10, 16, 30, 0.9));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--h-col, #38bdf8) 32%, transparent);
+}
+.hunt-last-reading {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+/* REVEAL MODE TAGS, SIPHON HEAL & DAILY GAME OVER STRIP */
+.reveal-php.heal {
+  color: #34d399;
+  font-weight: 800;
+}
+.reveal-special-tag {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(204, 255, 0, 0.14);
+  border: 1px solid rgba(204, 255, 0, 0.36);
+  color: var(--lime);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.go-daily-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255, 184, 0, 0.16), rgba(56, 189, 248, 0.12));
+  border: 1px solid rgba(255, 184, 0, 0.42);
+}
+.gds-emojis { font-size: 22px; letter-spacing: 4px; }
+.gds-meta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+@media (max-width: 960px) {
+  .modes-grid-6 { grid-template-columns: repeat(2, 1fr); }
+  .passport-stats-row { grid-template-columns: repeat(2, 1fr); }
+  .home-feature-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .modes-grid-6 { grid-template-columns: 1fr; }
+}
+
 </style>
 </head>
 <body>
@@ -3555,6 +3995,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       TERRA <span>BREAKER</span>
     </div>
     <div class="top-actions">
+      <button type="button" id="btn-open-passport-top" class="nav-pill" title="Ouvrir votre Passeport Mondial (197 pays)">
+        <span>🛂 Passeport</span>
+        <span id="nav-passport-count" class="nav-pill-tag">0/197</span>
+      </button>
       <button type="button" id="btn-open-hangar" class="nav-pill" title="Personnaliser votre profil et vaisseau 3D">
         <span id="nav-color-dot" class="nav-color-dot"></span>
         <span id="nav-player-name">Pilote</span>
@@ -3573,6 +4017,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         <button type="button" class="chip-btn active" data-theme="tactical">Carto Pro</button>
         <button type="button" class="chip-btn" data-theme="daylight">Atlas Clair</button>
         <button type="button" class="chip-btn" data-theme="obsidian">Nuit</button>
+        <button type="button" class="chip-btn" data-theme="cyber">Holo Néon</button>
       </div>
     </div>
     <div class="set-group">
@@ -3590,7 +4035,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       <input type="range" id="slider-music-vol" class="music-slider" min="0" max="100" step="1" value="30" />
     </div>
     <div class="set-group set-shortcuts">
-      Raccourcis : <strong>Q/W/E/R</strong> Pouvoirs • <strong>1–8</strong> Emotes • <strong>Espace</strong> Suivant
+      Raccourcis : <strong>Q/W/E/R/T</strong> Pouvoirs • <strong>1–8</strong> Emotes • <strong>Espace</strong> Suivant
     </div>
   </aside>
 
@@ -3600,9 +4045,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   <main id="screen-menu" class="screen-layer home-stage">
     <div class="home-panel">
       <div class="home-hero anim-stagger">
-        <div class="home-kicker">ARÈNE GÉOGRAPHIQUE 3D</div>
+        <div class="home-kicker">ARÈNE GÉOGRAPHIQUE 3D • 6 MODES EXPÉDITION</div>
         <h1 class="home-title">TERRA <span>BREAKER</span></h1>
-        <p class="home-sub">Localisez le monde sur un globe 3D sans noms de pays — en solo ou jusqu'à 5 joueurs en direct.</p>
+        <p class="home-sub">Explorez un globe 3D sans noms de pays : Grand Tour en vol 3D, Chasse au Trésor thermique, Duel Esport, Survie, Photo &amp; Blitz.</p>
       </div>
 
       <!-- IMMEDIATE 1-CLICK PROFILE & 3D SHIP CARD (IMPOSSIBLE TO MISS!) -->
@@ -3642,6 +4087,27 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           <span>Rejoindre un salon (code ou direct)</span>
           <span id="home-rooms-badge" class="rooms-count-pill hidden">0 ouvert</span>
         </button>
+
+        <!-- NEW v18.0 FEATURE CARDS: DAILY WORLD CHALLENGE & 197-COUNTRY PASSPORT -->
+        <div class="home-feature-row">
+          <button type="button" id="btn-daily-challenge" class="feature-tile feature-tile-daily">
+            <div class="ft-top">
+              <span class="ft-badge">📅 DÉFI DU JOUR</span>
+              <span id="daily-date-lbl" class="ft-date">AUJOURD'HUI</span>
+            </div>
+            <div class="ft-title">5 Manches Mondiales</div>
+            <div id="daily-best-badge" class="ft-sub">Même tirage pour tous • Jouer →</div>
+          </button>
+
+          <button type="button" id="btn-open-passport" class="feature-tile feature-tile-passport">
+            <div class="ft-top">
+              <span class="ft-badge">🛂 PASSEPORT</span>
+              <span id="home-passport-count" class="ft-date">0/197</span>
+            </div>
+            <div class="ft-title">Atlas Collection</div>
+            <div class="ft-prog-track"><div id="home-passport-fill" class="ft-prog-fill" style="width:0%"></div></div>
+          </button>
+        </div>
       </div>
     </div>
   </main>
@@ -3756,6 +4222,29 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     </div>
   </div>
 
+  <!-- NEW v18.0 : PASSEPORT MONDIAL (197-COUNTRY INTERACTIVE ATLAS MODAL) -->
+  <div id="passport-modal-backdrop" class="modal-backdrop hidden">
+    <div id="passport-modal-card" class="passport-modal">
+      <div class="sheet-head" style="margin-bottom:14px">
+        <div>
+          <h2 class="sheet-title">🛂 Passeport Mondial</h2>
+          <div class="sheet-subtitle">Tamponnez les 197 pays du globe en les localisant avec précision (&lt; 350 km)</div>
+        </div>
+        <button type="button" id="btn-close-passport" class="nav-pill">Fermer ✕</button>
+      </div>
+      <div id="passport-stats-row" class="passport-stats-row"></div>
+      <div class="passport-prog-wrap">
+        <div class="passport-prog-head">
+          <span class="set-label" style="margin:0">EXPLORATION PLANÉTAIRE</span>
+          <span id="passport-progress-lbl" class="passport-prog-pct">0 / 197 pays (0%)</span>
+        </div>
+        <div class="passport-prog-track"><div id="passport-progress-fill" class="passport-prog-fill" style="width:0%"></div></div>
+      </div>
+      <div id="passport-tabs" class="passport-tabs"></div>
+      <div id="passport-grid" class="passport-grid"></div>
+    </div>
+  </div>
+
   <!-- SCREEN 2 : FORTNITE-STYLE 3D SQUAD LOBBY -->
   <section id="screen-lobby" class="screen-layer fn-lobby hidden">
     <!-- Fullscreen Live 3D Orbital Squad Stage -->
@@ -3773,7 +4262,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       <nav class="fn-nav-tabs">
         <button type="button" id="lobby-tab-play" class="fn-nav-tab active">JOUER</button>
         <button type="button" id="btn-lobby-hangar" class="fn-nav-tab">CASIER</button>
-        <button type="button" id="lobby-tab-modes" class="fn-nav-tab">MODES &amp; RÈGLES</button>
+        <button type="button" id="lobby-tab-modes" class="fn-nav-tab">6 MODES &amp; RÈGLES</button>
+        <button type="button" id="btn-lobby-passport" class="fn-nav-tab">PASSEPORT</button>
       </nav>
 
       <div class="fn-top-right" style="display:flex;gap:8px;align-items:center">
@@ -3821,19 +4311,19 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       </div>
     </div>
 
-    <!-- Slide-Over Floating Drawer for 12 Game Modes & Rules (keeps 3D stage clean!) -->
+    <!-- Slide-Over Floating Drawer for 6 Core Game Modes & Rules -->
     <div id="lobby-modes-drawer" class="fn-drawer hidden">
-      <div class="fn-drawer-card">
-        <div class="sheet-head" style="margin-bottom:12px">
+      <div class="fn-drawer-card fn-drawer-v18">
+        <div class="sheet-head" style="margin-bottom:14px">
           <div>
-            <h3 class="sheet-title" style="font-size:28px">Modes de jeu &amp; Règles</h3>
-            <div class="sheet-subtitle">Choisissez parmi les 12 modes de géographie et ajustez les règles du salon</div>
+            <h3 class="sheet-title" style="font-size:28px">6 Modes de Géographie 3D</h3>
+            <div class="sheet-subtitle">Six façons totalement différentes d'explorer et dominer le globe 3D</div>
           </div>
           <button type="button" id="btn-close-modes-drawer" class="nav-pill">Fermer ✕</button>
         </div>
-        <div id="lobby-mode-tabs" class="mode-tabs"></div>
-        <div id="lobby-modes-grid" class="modes-grid"></div>
-        <div id="lobby-settings-grid" class="rules-bar" style="margin-top:14px"></div>
+        <div id="lobby-mode-tabs" class="mode-tabs hidden"></div>
+        <div id="lobby-modes-grid" class="modes-grid modes-grid-6"></div>
+        <div id="lobby-settings-grid" class="rules-bar" style="margin-top:16px"></div>
       </div>
     </div>
   </section>
@@ -3863,6 +4353,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           </div>
         </div>
         <div id="q-hint-box" class="q-hint hidden"></div>
+        <div id="hunt-probe-bar" class="hunt-probe-bar hidden">
+          <div id="hunt-probes-slots" class="hunt-probes-slots"></div>
+          <div id="hunt-last-reading" class="hunt-last-reading">Cliquez sur le globe pour lancer votre sonde thermique #1/5</div>
+        </div>
         <div id="waiting-lock-banner" class="q-locked-pill hidden"></div>
       </div>
     </div>
@@ -3874,6 +4368,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         <button type="button" class="dock-btn" data-powerup="allin" title="All-In ×2 [W]">⚡ ×2 <span class="pu-cnt">×2</span></button>
         <button type="button" class="dock-btn" data-powerup="cryo" title="+5 secondes [E]">❄️ +5s <span class="pu-cnt">×2</span></button>
         <button type="button" class="dock-btn" data-powerup="emp" title="EMP adverse [R]">👾 EMP <span class="pu-cnt">×2</span></button>
+        <button type="button" class="dock-btn" data-powerup="compass" title="Compas Orbital 3D [T]">🧭 Compas <span class="pu-cnt">×2</span></button>
       </div>
       <div class="dock-sep"></div>
       <button type="button" id="btn-reset-cam" class="dock-btn" title="Recentrer le globe">🌐</button>
@@ -3914,8 +4409,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
     <div id="go-bottom-dock" class="gameover-card hidden">
       <div class="go-top-beam"></div>
+      <div id="go-daily-strip" class="go-daily-strip hidden"></div>
       <div id="go-table" class="go-table anim-stagger"></div>
       <div class="go-actions anim-stagger">
+        <button type="button" id="btn-share-daily" class="btn-lime hidden">📋 Partager mon Défi du Jour</button>
         <button type="button" id="btn-go-rematch" class="btn-primary hidden">Rejouer</button>
         <button type="button" id="btn-go-lobby" class="btn-lime btn-go-alt">Retourner au salon</button>
         <button type="button" id="btn-go-leave" class="btn-outline">Quitter (Menu principal)</button>
@@ -4004,15 +4501,33 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     </div>
   </div>
 
-  <!-- Live Automatic Maintenance Overlay (Épuré & Classique) -->
-  <div id="live-maintenance-overlay" class="maint-overlay hidden">
-    <div class="maint-card">
-      <div class="maint-badge"><span class="maint-dot"></span><span>Maintenance en cours</span></div>
-      <h1 class="maint-title">TERRA BREAKER 3D</h1>
-      <p id="live-maint-stage" class="maint-text">Le jeu est momentanément indisponible pour maintenance. Reconnexion automatique dès la fin.</p>
-      <div class="maint-bar-wrap">
-        <div id="live-maint-bar" class="maint-bar"><div id="live-maint-fill" class="maint-bar-fill"></div></div>
-        <span id="live-maint-pct" class="maint-pct">0%</span>
+  <!-- Live Automatic Maintenance Overlay (Original Orbital Console — Sans logo) -->
+  <div id="live-maintenance-overlay" class="live-maint-overlay hidden">
+    <canvas id="live-maint-canvas" class="live-maint-canvas"></canvas>
+    <div class="live-maint-vignette"></div>
+    <div class="live-maint-card">
+      <div class="lm-card-aura"></div>
+      <div class="lm-corners" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+      <div class="live-maint-pill">
+        <span class="live-maint-dot"></span>
+        <span>MISE À JOUR ORBITALE</span>
+      </div>
+
+      <h1 class="live-maint-title">TERRA BREAKER <span>3D</span></h1>
+      <p id="live-maint-stage" class="live-maint-text">Déploiement d'une mise à jour en cours, veuillez patienter…</p>
+
+      <div id="live-maint-prog-meta" class="live-maint-prog-meta">
+        <span class="lm-prog-lbl">PROGRESSION</span>
+        <span id="live-maint-pct" class="live-maint-pct">0%</span>
+      </div>
+      <div id="live-maint-bar" class="live-maint-bar">
+        <div id="live-maint-fill" class="live-maint-fill"><span class="lm-fill-flare"></span></div>
+      </div>
+
+      <div class="live-maint-foot">
+        <span class="live-maint-sub">RECONNEXION AUTOMATIQUE DÈS LA FIN</span>
+        <span class="lm-wave-dots" aria-hidden="true"><i></i><i></i><i></i></span>
       </div>
     </div>
   </div>
@@ -4631,11 +5146,50 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     return selected;
   }
 
+  /**
+   * Compute initial great-circle bearing in degrees (0 = North, 90 = East, 180 = South, 270 = West).
+   */
+  function computeBearing(lat1, lon1, lat2, lon2) {
+    const f1 = lat1 * DEG2RAD;
+    const f2 = lat2 * DEG2RAD;
+    const dl = (lon2 - lon1) * DEG2RAD;
+    const y = Math.sin(dl) * Math.cos(f2);
+    const x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
+    return ((Math.atan2(y, x) * RAD2DEG) + 360) % 360;
+  }
+
+  function bearingToCompass(deg) {
+    const dirs = [
+      { arrow: '↑', label: 'NORD', short: 'N' },
+      { arrow: '↗', label: 'NORD-EST', short: 'NE' },
+      { arrow: '→', label: 'EST', short: 'E' },
+      { arrow: '↘', label: 'SUD-EST', short: 'SE' },
+      { arrow: '↓', label: 'SUD', short: 'S' },
+      { arrow: '↙', label: 'SUD-OUEST', short: 'SO' },
+      { arrow: '←', label: 'OUEST', short: 'O' },
+      { arrow: '↖', label: 'NORD-OUEST', short: 'NO' }
+    ];
+    const idx = Math.round(((deg % 360) / 45)) % 8;
+    return dirs[idx];
+  }
+
+  function getThermalInfo(distKm, inside = false) {
+    if (inside || distKm <= 140) return { label: 'TRÉSOR TROUVÉ !', icon: '🏆', color: '#CCFF00', temp: 100, found: true };
+    if (distKm <= 650) return { label: 'BRÛLANT !', icon: '🌋', color: '#FF3B30', temp: 90, found: false };
+    if (distKm <= 1650) return { label: 'CHAUD', icon: '🔥', color: '#FF8A3D', temp: 72, found: false };
+    if (distKm <= 3500) return { label: 'TIÈDE', icon: '🌤️', color: '#FACC15', temp: 48, found: false };
+    if (distKm <= 6400) return { label: 'FROID', icon: '❄️', color: '#38BDF8', temp: 24, found: false };
+    return { label: 'GLACIAL', icon: '🧊', color: '#818CF8', temp: 8, found: false };
+  }
+
   global.TBGeo = {
     EARTH_RADIUS_KM,
     latLonToVec3,
     vec3ToLatLon,
     haversineKm,
+    computeBearing,
+    bearingToCompass,
+    getThermalInfo,
     decodeTopoJSON,
     isPointInCountry,
     findCountryAt,
@@ -6206,20 +6760,18 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 </script>
 <script>/* === src/data/question-deck.js === */
 // ============================================================================
-// TERRA BREAKER 3D v3 — 12 Curated Esport Game Modes + Region/Difficulty Filters
-// Over 1,250 unique non-repeating challenges.
+// TERRA BREAKER 3D v18.0 — 6 ICONIC GEOGRAPHY GAME MODES + FLIGHT ROUTES +
+// DAILY SEEDED WORLD CHALLENGE + FULL 1,400+ NON-REPEATING CHALLENGE CATALOG!
+// (Valorant & LoL spinoff configs preserved behind ENABLE_SPINOFF_MODES = false)
 // ============================================================================
 (function (global) {
   'use strict';
 
-  // Toggle to re-enable Valorant / League of Legends spinoff modes later (all code kept intact!)
   const ENABLE_SPINOFF_MODES = false;
 
   const ALL_MODE_CATEGORIES = [
-    { id: 'popular', label: '★ Populaires' },
-    { id: 'tactical', label: '🎯 Valorant & LoL' },
-    { id: 'themed', label: '🌍 Thématiques' },
-    { id: 'competitive', label: '⚡ Compétitif' }
+    { id: 'all', label: '🌍 Les 6 Modes Principaux' },
+    { id: 'tactical', label: '🎯 Valorant & LoL' }
   ];
   const MODE_CATEGORIES = ENABLE_SPINOFF_MODES
     ? ALL_MODE_CATEGORIES
@@ -6242,15 +6794,82 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     { id: 'HARD', label: 'Expert' }
   ];
 
+  // THE 6 RADICALLY DIFFERENT CORE GEOGRAPHY MODES OF TERRA BREAKER 3D v18.0!
   const ALL_GAME_MODES = [
-    // --- POPULAIRES ---
+    {
+      id: 'grand_tour',
+      category: 'all',
+      icon: '✈️',
+      name: 'GRAND TOUR MONDIAL',
+      tag: 'ROUTE 3D • MIX ULTIME',
+      shortDesc: 'Reliez le monde sur le globe 3D avec une route aérienne dorée persistante ! Pays, drapeaux HD, photos, capitales, énigmes & vols longue distance.',
+      accent: '#38BDF8',
+      ruleType: 'tour',
+      defaultDuration: 15
+    },
+    {
+      id: 'chasse',
+      category: 'all',
+      icon: '🧭',
+      name: 'CHASSE AU TRÉSOR 3D',
+      tag: '5 SONDES • CHAUD/FROID',
+      shortDesc: 'Traquez un lieu secret grâce à 5 sondes radar ! Chaque clic révèle la température (🧊→🔥→🌋), la distance et la boussole directionnelle 3D.',
+      accent: '#FACC15',
+      ruleType: 'hunt',
+      defaultDuration: 24
+    },
+    {
+      id: 'survival',
+      category: 'all',
+      icon: '💀',
+      name: 'SURVIE BATTLE ROYALE',
+      tag: '6 000 HP • SIPHON',
+      shortDesc: 'Démarrez à 6 000 HP. L\'erreur inflige des dégâts amplifiés par la Zone Solaire… mais un tir Plein Centre vous soigne de +400 HP !',
+      accent: '#F43F8E',
+      ruleType: 'survival',
+      defaultDuration: 15
+    },
+    {
+      id: 'duel',
+      category: 'all',
+      icon: '⚡',
+      name: 'DUEL ESPORT',
+      tag: 'TOURNOI • COMPAS & EMP',
+      shortDesc: 'Format tournoi manches gagnantes (premier à 5). Le plus précis gagne la manche. Utilisez vos 5 pouvoirs tactiques dont le Compas Orbital !',
+      accent: '#CCFF00',
+      ruleType: 'duel',
+      defaultDuration: 14
+    },
+    {
+      id: 'geophoto',
+      category: 'all',
+      icon: '📸',
+      name: 'EXPLORATEUR PHOTO',
+      tag: '100 % VISUEL • HD',
+      shortDesc: 'Aucun nom affiché ! Reconnaissez monuments mythiques, merveilles naturelles, silhouettes et drapeaux HD uniquement à l\'œil nu (+500 pts Œil de Lynx).',
+      accent: '#FF8A3D',
+      ruleType: 'photo',
+      defaultDuration: 16
+    },
+    {
+      id: 'blitz',
+      category: 'all',
+      icon: '🔥',
+      name: 'BLITZ SURCHARGE',
+      tag: '8 SEC • OVERDRIVE ×4',
+      shortDesc: 'Adrénaline pure : 8 secondes par défi, multiplicateur Overdrive jusqu\'à ×4 en série, et +2s de surcharge bonus sur la manche suivante à chaque Bullseye !',
+      accent: '#FF3B30',
+      ruleType: 'blitz',
+      defaultDuration: 8
+    },
+    // Preserved spinoff modes (hidden when ENABLE_SPINOFF_MODES = false)
     {
       id: 'valorant',
       category: 'tactical',
-      alsoInPopular: true,
+      icon: '🎯',
       name: 'VALORANT • VÉLOCITÉ',
       tag: 'FPS 3D • 1V1→5V5',
-      shortDesc: 'FPS tactique 3D (style Ascent) : pose du Spike, boutique 16 armes Valorant, 5 agents (Jett, Raze, Omen, Phoenix, Sage) & 2 maps méditerranéennes !',
+      shortDesc: 'FPS tactique 3D (style Ascent) : pose du Spike, 16 armes, 10 agents & 2 maps.',
       accent: '#FF4655',
       ruleType: 'valorant',
       defaultDuration: 15
@@ -6258,138 +6877,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     {
       id: 'lol',
       category: 'tactical',
-      alsoInPopular: true,
+      icon: '⚔️',
       name: 'LEAGUE OF LEGENDS • 3D',
       tag: 'MOBA 3D • 1V1→5V5',
-      shortDesc: 'Partie Rapide 3D sur la Faille (3 voies + Dragon + Baron) : ZIGGS, Yasuo, Lux, Jinx, Ahri, Garen, Zed, 28 sorts A/Z/E/R & 22 objets Hextech !',
+      shortDesc: 'Partie Rapide 3D sur la Faille (3 voies + Dragon + Baron + Ziggs).',
       accent: '#C89B3C',
       ruleType: 'lol',
       defaultDuration: 15
-    },
-    {
-      id: 'chaos',
-      category: 'popular',
-      name: 'CHAOS TOTAL',
-      tag: 'RECOMMANDÉ',
-      shortDesc: 'Mix équilibré de tous les formats : pays, drapeaux HD, photos, capitales, silhouettes et énigmes.',
-      accent: '#FF462A',
-      ruleType: 'score',
-      defaultDuration: 15
-    },
-    {
-      id: 'survival',
-      category: 'popular',
-      name: 'SURVIE BATTLE ROYALE',
-      tag: 'HP • KO',
-      shortDesc: 'Démarrez à 6 000 HP. L\'écart de distance inflige des dégâts directs multipliés par la Zone jusqu\'au KO.',
-      accent: '#F43F8E',
-      ruleType: 'survival',
-      defaultDuration: 15
-    },
-    {
-      id: 'duel',
-      category: 'popular',
-      name: 'DUEL ESPORT',
-      tag: 'MANCHES GAGNANTES',
-      shortDesc: 'Format tournoi : le plus précis gagne 1 manche. Premier à 5 victoires remporte le trophée !',
-      accent: '#CCFF00',
-      ruleType: 'duel',
-      defaultDuration: 14
-    },
-    {
-      id: 'classic',
-      category: 'popular',
-      name: 'CLASSIC PAYS',
-      tag: 'PURISTE',
-      shortDesc: 'Localisez les 197 pays le plus vite possible. Tout le territoire compte, distance exacte à la frontière.',
-      accent: '#38BDF8',
-      ruleType: 'score',
-      defaultDuration: 13
-    },
-
-    // --- THÉMATIQUES ---
-    {
-      id: 'monuments',
-      category: 'themed',
-      name: 'MONUMENTS & MERVEILLES',
-      tag: 'PHOTOS HD',
-      shortDesc: 'Tour du monde en vraies photos : monuments mythiques et merveilles naturelles à situer au km près.',
-      accent: '#FFB800',
-      ruleType: 'score',
-      defaultDuration: 16
-    },
-    {
-      id: 'geoguessr',
-      category: 'themed',
-      name: 'PHOTO MYSTÈRE PURE',
-      tag: '100 % VISUEL',
-      shortDesc: 'Aucun nom affiché ! Reconnaissez le lieu uniquement grâce à la photographie et pointez le globe.',
-      accent: '#FF6B2B',
-      ruleType: 'score',
-      defaultDuration: 16
-    },
-    {
-      id: 'flags',
-      category: 'themed',
-      name: 'DRAPEAUX FLASH',
-      tag: '197 DRAPEAUX HD',
-      shortDesc: 'Reconnaissez les drapeaux haute définition (zéro emoji cassé) et cliquez sur le pays correspondant.',
-      accent: '#38BDF8',
-      ruleType: 'score',
-      defaultDuration: 13
-    },
-    {
-      id: 'capitals',
-      category: 'themed',
-      name: 'CAPITALES EXPRESS',
-      tag: 'PRÉCISION',
-      shortDesc: 'Pointez la capitale exacte au kilomètre près ! Bonus précision sous 50 km.',
-      accent: '#00E5A0',
-      ruleType: 'score',
-      defaultDuration: 14
-    },
-
-    // --- COMPÉTITIF ---
-    {
-      id: 'sniper',
-      category: 'competitive',
-      name: 'SNIPER ZÉRO ERREUR',
-      tag: 'SEUIL 250 KM',
-      shortDesc: 'Tolérance zéro : seuls les tirs dans le pays ou à moins de 250 km rapportent des points !',
-      accent: '#FF462A',
-      ruleType: 'score',
-      sniperStrict: true,
-      defaultDuration: 15
-    },
-    {
-      id: 'culture',
-      category: 'competitive',
-      name: 'CULTURE & ÉNIGMES',
-      tag: '178 ÉNIGMES',
-      shortDesc: 'Gastronomie, records mondiaux, monnaies, langues, faune, histoire et anecdotes géographiques.',
-      accent: '#B967FF',
-      ruleType: 'score',
-      defaultDuration: 17
-    },
-    {
-      id: 'silhouettes',
-      category: 'competitive',
-      name: 'SILHOUETTES & VOISINS',
-      tag: 'DÉDUCTION RADAR',
-      shortDesc: 'Identifiez les pays par leur silhouette vectorielle 50m ou par déduction de leurs pays frontaliers.',
-      accent: '#CCFF00',
-      ruleType: 'score',
-      defaultDuration: 15
-    },
-    {
-      id: 'blitz',
-      category: 'competitive',
-      name: 'BLITZ EXTRÊME',
-      tag: '8 SEC • EXPERT',
-      shortDesc: 'Chrono ultra-court et défis difficiles prioritaires. Réflexes purs et multiplicateurs massifs.',
-      accent: '#FF462A',
-      ruleType: 'score',
-      defaultDuration: 8
     }
   ];
 
@@ -6399,6 +6893,29 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     3: { label: 'DIFFICILE', mult: '×1.85', color: '#FF6B2B' },
     4: { label: 'EXPERT', mult: '×2.5', color: '#F43F8E' }
   };
+
+  // Seeded PRNG (Mulberry32) for deterministic Daily World Challenge!
+  function seededRng(seedStr) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < seedStr.length; i++) {
+      h ^= seedStr.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return function () {
+      h += 0x6D2B79F5;
+      let t = Math.imul(h ^ (h >>> 15), 1 | h);
+      t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function getTodayKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
 
   class QuestionDeck {
     constructor(worldMap) {
@@ -6414,6 +6931,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const countries = global.TBCountries.LIST;
       const byId = global.TBCountries.BY_ID;
 
+      // 1) Countries
       for (const c of countries) {
         items.push({
           uid: `country:${c.id}`,
@@ -6432,30 +6950,33 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         });
       }
 
+      // 2) HD Flags
       for (const c of countries) {
         items.push({
           uid: `flag:${c.id}`,
           type: 'FLAG',
-          typeLabel: 'DRAPEAU FLASH',
+          typeLabel: 'DRAPEAU HD',
           targetType: 'country',
           countryId: c.id,
           region: c.region,
           iso2: c.iso2,
           flagUrl: global.TBCountries.getFlagUrl(c.iso2, 320),
           answerTitle: c.name,
-          answerSub: `Capitale : ${c.capital} • ${c.region}`,
+          answerSub: `Drapeau officiel • Capitale : ${c.capital}`,
           promptTitle: 'QUEL EST CE PAYS ?',
-          promptSub: 'Identifiez le drapeau et cliquez sur le territoire',
+          promptSub: 'Identifiez ce drapeau et pointez-le sur le globe 3D',
           diff: Math.min(4, c.diff + (c.diff === 1 ? 0 : 1)),
           hint: `Région : ${c.region} • Commence par « ${c.name[0]} »`
         });
       }
 
+      // 3) Capitals
       for (const c of countries) {
+        if (c.capLat == null || c.capLon == null || !c.capital) continue;
         items.push({
           uid: `capital:${c.id}`,
           type: 'CAPITAL',
-          typeLabel: 'CAPITALE EXPRESS',
+          typeLabel: 'CAPITALE',
           targetType: 'point',
           countryId: c.id,
           region: c.region,
@@ -6464,56 +6985,50 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           lon: c.capLon,
           answerTitle: `${c.capital} (${c.name})`,
           answerSub: `Capitale • ${c.region}`,
-          promptTitle: c.capital,
-          promptSub: 'Pointez la capitale le plus précisément possible',
-          diff: c.diff,
+          promptTitle: c.capital.toUpperCase(),
+          promptSub: c.diff <= 2 ? `Capitale — ${c.region}` : 'Pointez cette capitale au km près',
+          diff: Math.min(4, c.diff + (c.diff <= 2 ? 0 : 1)),
           hint: `Pays : ${c.name} (${c.region})`
         });
       }
 
+      // 4) Silhouettes, Neighbors & NEW FLIGHT_ROUTE Spatial Challenges!
       for (const c of countries) {
-        const geom = this.worldMap ? this.worldMap.get(c.id) : null;
-        if (!geom || geom.totalArea < 0.35) continue;
-        const rotDeg = c.diff >= 3 ? (parseInt(c.id, 10) % 2 === 0 ? 22 : -22) : 0;
-        items.push({
-          uid: `silhouette:${c.id}`,
-          type: 'SILHOUETTE',
-          typeLabel: 'SILHOUETTE RADAR',
-          targetType: 'country',
-          countryId: c.id,
-          region: c.region,
-          iso2: c.iso2,
-          rotDeg,
-          answerTitle: c.name,
-          answerSub: `Capitale : ${c.capital} • ${c.region}`,
-          promptTitle: 'IDENTIFIEZ CE TERRITOIRE',
-          promptSub: rotDeg !== 0 ? 'Scan radar (légèrement incliné)' : 'Orientation plein Nord',
-          diff: Math.min(4, c.diff + 1),
-          hint: `Région : ${c.region} • Capitale : ${c.capital}`
-        });
-      }
+        const geom = this.worldMap.get(c.id);
+        if (!geom || !geom.polygons || geom.polygons.length === 0) continue;
 
-      if (this.worldMap) {
-        for (const c of countries) {
-          const geom = this.worldMap.get(c.id);
-          if (!geom) continue;
-          const validNeighbors = geom.neighbors.map((nid) => byId.get(nid)).filter(Boolean);
-          if (validNeighbors.length < 2) continue;
-          const sortedN = [...validNeighbors].sort((a, b) => a.diff - b.diff).slice(0, 5);
+        if (geom.areaScore > 2.2) {
           items.push({
-            uid: `neighbors:${c.id}`,
-            type: 'NEIGHBORS',
-            typeLabel: 'VOISINS MYSTÈRES',
+            uid: `sil:${c.id}`,
+            type: 'SILHOUETTE',
+            typeLabel: 'SILHOUETTE RADAR',
             targetType: 'country',
             countryId: c.id,
             region: c.region,
             iso2: c.iso2,
-            neighbors: sortedN.map((n) => ({
-              id: n.id,
-              name: n.name,
-              iso2: n.iso2,
-              flagUrl: global.TBCountries.getFlagUrl(n.iso2, 160)
-            })),
+            rotDeg: c.diff >= 3 ? [0, 90, 180, 270][Math.floor(Math.random() * 4)] : 0,
+            answerTitle: c.name,
+            answerSub: `Territoire • ${c.region}`,
+            promptTitle: 'SILHOUETTE MYSTÈRE',
+            promptSub: 'Reconnaissez la forme de ce pays sur le globe',
+            diff: Math.min(4, Math.max(2, c.diff)),
+            hint: `Région : ${c.region} • Capitale : ${c.capital}`
+          });
+        }
+
+        const validNeighbors = Array.from(geom.neighbors || [])
+          .map((nid) => byId.get(nid))
+          .filter(Boolean);
+        if (validNeighbors.length >= 2) {
+          items.push({
+            uid: `neighbors:${c.id}`,
+            type: 'NEIGHBORS',
+            typeLabel: 'DÉDUCTION FRONTIÈRES',
+            targetType: 'country',
+            countryId: c.id,
+            region: c.region,
+            iso2: c.iso2,
+            neighbors: validNeighbors.slice(0, 6).map((n) => ({ name: n.name, iso2: n.iso2 })),
             answerTitle: c.name,
             answerSub: `${validNeighbors.length} frontières terrestres • ${c.region}`,
             promptTitle: 'TROUVEZ LE PAYS CENTRAL',
@@ -6522,8 +7037,39 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             hint: `Région : ${c.region} • Capitale : ${c.capital}`
           });
         }
+
+        // NEW v18.0 FLIGHT_ROUTE Challenge: Spatial Bearing + Distance Flight Deduction!
+        if (validNeighbors.length >= 1 && c.diff <= 2 && c.capLat != null && c.capLon != null) {
+          const hub = validNeighbors[0];
+          if (hub && hub.capLat != null && hub.capLon != null && global.TBGeo.computeBearing) {
+            const km = Math.round(global.TBGeo.haversineKm(hub.capLat, hub.capLon, c.capLat, c.capLon) / 50) * 50;
+            const brg = global.TBGeo.computeBearing(hub.capLat, hub.capLon, c.capLat, c.capLon);
+            const comp = global.TBGeo.bearingToCompass(brg);
+            if (km >= 150) {
+              items.push({
+                uid: `flight:${c.id}`,
+                type: 'FLIGHT_ROUTE',
+                typeLabel: '✈️ PLAN DE VOL',
+                targetType: 'country',
+                countryId: c.id,
+                region: c.region,
+                iso2: c.iso2,
+                fromLat: hub.capLat,
+                fromLon: hub.capLon,
+                fromName: hub.capital,
+                answerTitle: c.name,
+                answerSub: `Vol ${hub.capital} → ${c.capital} (${km} km ${comp.arrow} ${comp.label})`,
+                promptTitle: `DÉPART : ${hub.capital.toUpperCase()} (${hub.name})`,
+                promptSub: `Volez ${km.toLocaleString('fr-FR')} km cap ${comp.arrow} ${comp.label} vers ce pays frontalier !`,
+                diff: Math.min(4, Math.max(2, c.diff + 1)),
+                hint: `Voisin de ${hub.name} • Capitale : ${c.capital}`
+              });
+            }
+          }
+        }
       }
 
+      // 5) Monuments & Mystery Photos
       const monuments = global.TBMonuments || [];
       for (const m of monuments) {
         const c = byId.get(m.countryId);
@@ -6567,6 +7113,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         });
       }
 
+      // 6) Cultural & Geographic Enigmas
       const enigmas = global.TBEnigmas || [];
       for (const e of enigmas) {
         const c = byId.get(e.countryId);
@@ -6597,23 +7144,49 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       return this.catalog.length;
     }
 
+    // Deterministic 5-round Daily World Challenge (identical worldwide for a given date!)
+    drawDailyChallenge(dateKey = getTodayKey()) {
+      const rng = seededRng('TB3D_DAILY_' + dateKey);
+      const buckets = [
+        ['COUNTRY', 'CAPITAL'],
+        ['FLAG'],
+        ['PHOTO_MYSTERE', 'MONUMENT', 'WONDER'],
+        ['ENIGMA', 'FLIGHT_ROUTE'],
+        ['SILHOUETTE', 'NEIGHBORS', 'PHOTO_MYSTERE']
+      ];
+      const usedC = new Set();
+      const picks = [];
+      for (const types of buckets) {
+        const pool = this.catalog.filter((q) => types.includes(q.type) && q.diff <= 3 && (!q.countryId || !usedC.has(q.countryId)));
+        const src = pool.length ? pool : this.catalog;
+        const pick = src[Math.floor(rng() * src.length)];
+        if (pick.countryId) usedC.add(pick.countryId);
+        picks.push({ ...pick, isDaily: true, dailyDate: dateKey });
+      }
+      return picks;
+    }
+
     drawNext(modeId, roundNum, regionFilter = 'ALL', diffFilter = 'ALL') {
       let allowedTypes;
-      if (modeId === 'classic') allowedTypes = ['COUNTRY'];
-      else if (modeId === 'flags') allowedTypes = ['FLAG'];
-      else if (modeId === 'capitals') allowedTypes = ['CAPITAL'];
-      else if (modeId === 'monuments') allowedTypes = ['MONUMENT', 'WONDER'];
-      else if (modeId === 'geoguessr') allowedTypes = ['PHOTO_MYSTERE'];
-      else if (modeId === 'culture') allowedTypes = ['ENIGMA'];
-      else if (modeId === 'silhouettes') allowedTypes = ['SILHOUETTE', 'NEIGHBORS'];
-      else if (modeId === 'sniper') allowedTypes = ['COUNTRY', 'CAPITAL', 'MONUMENT', 'WONDER'];
-      else allowedTypes = ['COUNTRY', 'FLAG', 'CAPITAL', 'MONUMENT', 'WONDER', 'PHOTO_MYSTERE', 'SILHOUETTE', 'NEIGHBORS', 'ENIGMA'];
+      if (modeId === 'geophoto') {
+        allowedTypes = ['PHOTO_MYSTERE', 'MONUMENT', 'WONDER', 'FLAG', 'SILHOUETTE'];
+      } else if (modeId === 'chasse') {
+        // Treasure Hunt: hidden countries, wonders, enigmas & capitals to track via 5 thermal probes!
+        allowedTypes = ['ENIGMA', 'PHOTO_MYSTERE', 'FLAG', 'SILHOUETTE', 'NEIGHBORS', 'FLIGHT_ROUTE'];
+      } else if (modeId === 'blitz') {
+        allowedTypes = ['COUNTRY', 'FLAG', 'CAPITAL', 'SILHOUETTE', 'MONUMENT'];
+      } else if (modeId === 'classic') {
+        allowedTypes = ['COUNTRY'];
+      } else {
+        // grand_tour, survival, duel: full ultra-varied catalog including new FLIGHT_ROUTE!
+        allowedTypes = ['COUNTRY', 'FLAG', 'CAPITAL', 'MONUMENT', 'WONDER', 'PHOTO_MYSTERE', 'SILHOUETTE', 'NEIGHBORS', 'ENIGMA', 'FLIGHT_ROUTE'];
+      }
 
       let preferredType = allowedTypes[0];
       if (allowedTypes.length > 1) {
         const weights = {
-          COUNTRY: 16, FLAG: 14, CAPITAL: 12, MONUMENT: 13, WONDER: 11,
-          PHOTO_MYSTERE: 13, SILHOUETTE: 10, NEIGHBORS: 10, ENIGMA: 16
+          COUNTRY: 15, FLAG: 14, CAPITAL: 12, MONUMENT: 13, WONDER: 11,
+          PHOTO_MYSTERE: 14, SILHOUETTE: 10, NEIGHBORS: 10, ENIGMA: 16, FLIGHT_ROUTE: 14
         };
         const lastType = this.recentTypes[this.recentTypes.length - 1];
         const prevType = this.recentTypes[this.recentTypes.length - 2];
@@ -6637,7 +7210,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           if (!ignoreDiff) {
             if (diffFilter === 'EASY' && q.diff > 2) return false;
             else if (diffFilter === 'HARD' && q.diff < 3) return false;
-            else if (isBlitz && q.diff < 2) return false;
+            else if (isBlitz && q.diff > 3) return false;
             else if (diffFilter === 'ALL' && !isBlitz && roundNum <= 2 && q.diff >= 4) return false;
           }
           return true;
@@ -6681,6 +7254,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     DIFF_FILTERS,
     GAME_MODES,
     DIFF_LABELS,
+    getTodayKey,
     QuestionDeck
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -22745,6 +23319,22 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       atmoIntensity: 0.45,
       bgHex: 0x05070c,
       specularHex: 0x1d2738
+    },
+    cyber: {
+      name: 'HOLO NÉON',
+      oceanTop: '#0B1026',
+      oceanMid: '#050716',
+      gridColor: 'rgba(56, 189, 248, 0.14)',
+      equatorColor: 'rgba(244, 63, 142, 0.42)',
+      shelfGlow: 'rgba(56, 189, 248, 0.35)',
+      landFill: '#1A2444',
+      landInnerShade: '#121933',
+      borderStroke: 'rgba(56, 189, 248, 0.65)',
+      coastStroke: 'rgba(204, 255, 0, 0.88)',
+      atmoColor: [0.22, 0.78, 1.0],
+      atmoIntensity: 0.68,
+      bgHex: 0x040611,
+      specularHex: 0x1e3a8a
     }
   };
 
@@ -22815,6 +23405,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.radarGroup = new THREE.Group();
       this.hoverGroup = new THREE.Group();
       this.previewGroup = new THREE.Group();
+      this.tourGroup = new THREE.Group();
+      this.huntGroup = new THREE.Group();
       this.particles = [];
       this.shockwaves = [];
       this.orbitalBeams = []; // fading laser strike beams from space!
@@ -22891,6 +23483,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.scene.add(this.radarGroup);
       this.scene.add(this.hoverGroup);
       this.scene.add(this.previewGroup);
+      this.scene.add(this.tourGroup);
+      this.scene.add(this.huntGroup);
 
       this._onResize = () => {
         const nw = this.container.clientWidth || window.innerWidth;
@@ -23748,11 +24342,89 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this._clearGroup(this.radarGroup);
     }
 
+    // GRAND TOUR MONDIAL: Persistent 3D Golden Flight Path Arcs across the Globe!
+    addTourArc(fromLat, fromLon, toLat, toLon) {
+      if (fromLat == null || toLat == null) return;
+      const pts = global.TBGeo.sampleGeodesicArc(fromLat, fromLon, toLat, toLon, 44, GLOBE_RADIUS, 0.24);
+      const vecs = pts.map((p) => new THREE.Vector3(p.x, p.y, p.z));
+      const curve = new THREE.CatmullRomCurve3(vecs);
+      const tube = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 36, 0.011, 6, false),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.86 })
+      );
+      const dst = global.TBGeo.latLonToVec3(toLat, toLon, GLOBE_RADIUS + 0.025);
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.036, 12, 10),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      dot.position.set(dst.x, dst.y, dst.z);
+      this.tourGroup.add(tube, dot);
+    }
+
+    clearTourArcs() {
+      this._clearGroup(this.tourGroup);
+    }
+
+    // CHASSE AU TRÉSOR 3D: Thermal Hot/Cold Probe Beacon + Shockwave + Screen Tag!
+    addHuntProbe(lat, lon, colorHex, label, sub) {
+      const col = new THREE.Color(colorHex || '#38BDF8');
+      const surf = global.TBGeo.latLonToVec3(lat, lon, GLOBE_RADIUS + 0.012);
+      const tip = global.TBGeo.latLonToVec3(lat, lon, GLOBE_RADIUS + 0.15);
+      const sVec = new THREE.Vector3(surf.x, surf.y, surf.z);
+      const tVec = new THREE.Vector3(tip.x, tip.y, tip.z);
+
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.008, 0.016, 0.14, 8),
+        new THREE.MeshBasicMaterial({ color: col })
+      );
+      stem.position.copy(sVec).lerp(tVec, 0.5);
+      stem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tVec.clone().sub(sVec).normalize());
+
+      const head = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.038, 0),
+        new THREE.MeshBasicMaterial({ color: col })
+      );
+      head.position.copy(tVec);
+
+      this.huntGroup.add(stem, head);
+      this._spawnSurfaceShockwave(lat, lon, colorHex || '#38BDF8', 0.95, 3.2);
+      this._addScreenPin(lat, lon, GLOBE_RADIUS + 0.17, { name: label, sub, color: colorHex, bullseye: false, isTarget: false });
+    }
+
+    clearHuntProbes() {
+      this._clearGroup(this.huntGroup);
+    }
+
+    // ORBITAL COMPASS POWERUP: Glowing 3D Directional Arc sweeping toward the Target Hemisphere!
+    showCompassHint(targetLat, targetLon) {
+      const camDir = this.camera.position.clone().normalize();
+      const camLL = global.TBGeo.vec3ToLatLon(camDir.x, camDir.y, camDir.z);
+      const pts = global.TBGeo.sampleGeodesicArc(camLL.lat, camLL.lon, targetLat, targetLon, 28, GLOBE_RADIUS, 0.22);
+      // Only show the first 55% of the arc so it points direction without revealing exact spot!
+      const partial = pts.slice(0, 16).map((p) => new THREE.Vector3(p.x, p.y, p.z));
+      if (partial.length < 3) return;
+      const curve = new THREE.CatmullRomCurve3(partial);
+      const tube = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 24, 0.014, 8, false),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 })
+      );
+      const endPt = partial[partial.length - 1];
+      const prevPt = partial[partial.length - 2];
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.045, 0.11, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      cone.position.copy(endPt);
+      cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), endPt.clone().sub(prevPt).normalize());
+      this.radarGroup.add(tube, cone);
+    }
+
     clearRoundVisuals() {
       this.isRevealMode = false;
       this._clearGroup(this.revealGroup);
       this.clearPreviewPin();
       this.clearRadarZone();
+      this.clearHuntProbes();
       this.animatedArcs = [];
       this.holoPulseMeshes = [];
       this.highlightCtx.clearRect(0, 0, this.highlightCanvas.width, this.highlightCanvas.height);
@@ -25050,14 +25722,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 </script>
 <script>/* === src/engine/game.js === */
 // ============================================================================
-// TERRA BREAKER 3D v3 — Authoritative Synchronized Match Controller
-// Supports Score Race, Survival HP Battle Royale, Esport Duel (BO5/BO7/BO9),
-// Sniper Zero-Error mode, Region/Difficulty filters, and choreographed timing!
+// TERRA BREAKER 3D v18.0 — WORLD TOUR EDITION Match Controller
+// 6 Core Distinct Geography Modes: Grand Tour 3D, Chasse au Trésor (5 sondes),
+// Survie Battle Royale (+Siphon), Duel Esport (5 pouvoirs), Explorateur Photo,
+// Blitz Surcharge (+2s Bullseye), + Défi du Jour Mondial & Passeport 197 Pays!
 // ============================================================================
 (function (global) {
   'use strict';
 
   const PROFILE_STORAGE_KEY = 'tb3d_profile_v4';
+  const PASSPORT_STORAGE_KEY = 'tb3d_passport_v1';
+  const DAILY_STORAGE_KEY = 'tb3d_daily_v1';
 
   const EMOTES = [
     { id: 'gg', label: 'GG', sub: 'Bien joué', accent: '#CCFF00', icon: '★' },
@@ -25110,6 +25785,45 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     try { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(p)); } catch {}
   }
 
+  function loadPassport() {
+    const fallback = { stamped: {}, totalBullseyes: 0, totalRounds: 0, bestStreak: 0 };
+    try {
+      const raw = localStorage.getItem(PASSPORT_STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return {
+        stamped: parsed && typeof parsed.stamped === 'object' && parsed.stamped ? parsed.stamped : {},
+        totalBullseyes: Number(parsed?.totalBullseyes) || 0,
+        totalRounds: Number(parsed?.totalRounds) || 0,
+        bestStreak: Number(parsed?.bestStreak) || 0
+      };
+    } catch {
+      return fallback;
+    }
+  }
+
+  function savePassport(pp) {
+    try { localStorage.setItem(PASSPORT_STORAGE_KEY, JSON.stringify(pp)); } catch {}
+  }
+
+  function loadDailyStore() {
+    try {
+      const raw = localStorage.getItem(DAILY_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveDailyStore(store) {
+    try { localStorage.setItem(DAILY_STORAGE_KEY, JSON.stringify(store)); } catch {}
+  }
+
+  function resolveModeObj(modeId) {
+    const list = (global.TBDeck && global.TBDeck.GAME_MODES) || [];
+    return list.find((m) => m.id === modeId) || list[0] || { id: 'grand_tour', name: 'GRAND TOUR MONDIAL', ruleType: 'tour', defaultDuration: 15 };
+  }
+
   class GameController {
     constructor({ worldMap, deck, globe, sound, ui }) {
       this.worldMap = worldMap;
@@ -25119,6 +25833,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.ui = ui;
 
       this.profile = loadProfile();
+      this.passport = loadPassport();
+      this._dailyQueue = null;
+      this._dailyEmojis = [];
+      this._lastTourPt = null;
+      this._blitzBonusSec = 0;
       this.net = new global.TBNetwork.NetworkEngine({
         onNetStatus: (st, txt) => this.ui.setNetStatus(st, txt),
         onRoomsUpdated: (rooms) => this.ui.renderDiscoveredRooms(rooms),
@@ -25147,8 +25866,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         code: null,
         hostId: null,
         phase: 'MENU',
+        isDaily: false,
+        dailyDateKey: null,
+        dailyTotalRounds: 5,
+        dailyReport: null,
         settings: {
-          mode: 'chaos',
+          mode: 'grand_tour',
           region: 'ALL',
           difficulty: 'ALL',
           targetScore: 10000,
@@ -25186,9 +25909,97 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         allInUsed: false,
         radarUsed: false,
         empUsed: false,
+        compassUsed: false,
+        huntProbes: [],
+        bestHuntProbe: null,
         hintShown: false,
         lastTickSec: -1
       };
+    }
+
+    getPassport() {
+      return this.passport;
+    }
+
+    getDailyRecord(dateKey) {
+      const key = dateKey || (global.TBDeck && global.TBDeck.getTodayKey ? global.TBDeck.getTodayKey() : new Date().toISOString().slice(0, 10));
+      const store = loadDailyStore();
+      return store[key] || null;
+    }
+
+    _saveDailyResult(dateKey, score, emojis) {
+      const store = loadDailyStore();
+      const prev = store[dateKey];
+      const isNewBest = !prev || score > prev.score;
+      const bestScore = isNewBest ? score : prev.score;
+      store[dateKey] = {
+        score: bestScore,
+        lastScore: score,
+        emojis: isNewBest ? emojis : (prev.emojis || emojis),
+        playedAt: Date.now()
+      };
+      saveDailyStore(store);
+      return { dateKey, score, bestScore, isNewBest, emojis };
+    }
+
+    _recordPassportProgress(q, myRes) {
+      if (!myRes || myRes.timedOut) return null;
+      this.passport.totalRounds = (this.passport.totalRounds || 0) + 1;
+      if (myRes.bullseye) this.passport.totalBullseyes = (this.passport.totalBullseyes || 0) + 1;
+      const me = this.state.players.find((p) => p.id === this.net.myId);
+      if (me && me.streak > (this.passport.bestStreak || 0)) {
+        this.passport.bestStreak = me.streak;
+      }
+
+      let newlyStamped = null;
+      const cid = q && q.countryId;
+      if (cid && (myRes.inside || myRes.distKm <= 350)) {
+        const existing = this.passport.stamped[cid];
+        const roundedKm = Math.round(myRes.distKm || 0);
+        if (!existing) {
+          this.passport.stamped[cid] = { count: 1, bestKm: roundedKm, firstAt: Date.now() };
+          const cObj = global.TBCountries && global.TBCountries.BY_ID ? global.TBCountries.BY_ID.get(cid) : null;
+          newlyStamped = {
+            countryId: cid,
+            name: cObj ? cObj.name : (q.answerTitle || 'Pays'),
+            total: Object.keys(this.passport.stamped).length
+          };
+        } else {
+          existing.count = (existing.count || 1) + 1;
+          if (roundedKm < (existing.bestKm ?? 9999)) existing.bestKm = roundedKm;
+        }
+      }
+      savePassport(this.passport);
+      if (this.ui && this.ui.updatePassportBadge) this.ui.updatePassportBadge(this.passport);
+      return newlyStamped;
+    }
+
+    startDailyChallenge() {
+      this.ensureValidName();
+      this.sound.playClick();
+      this._clearTimers();
+      this.net.startSolo();
+
+      const dateKey = global.TBDeck.getTodayKey ? global.TBDeck.getTodayKey() : new Date().toISOString().slice(0, 10);
+      const dailyList = this.deck.drawDailyChallenge ? this.deck.drawDailyChallenge(dateKey) : [];
+
+      this.state = this._createEmptyState();
+      this.state.code = 'DAILY';
+      this.state.hostId = this.net.myId;
+      this.state.phase = 'LOBBY';
+      this.state.isDaily = true;
+      this.state.dailyDateKey = dateKey;
+      this.state.dailyTotalRounds = dailyList.length || 5;
+      this.state.settings.mode = 'grand_tour';
+      this.state.settings.maxPlayers = 1;
+      this.state.settings.roundDuration = 15;
+      this.state.settings.powerups = false;
+      this.state.settings.bossRounds = false;
+      this.state.players = [this._makePlayerObj(this.net.myId, this.profile, true)];
+
+      this._dailyQueue = dailyList;
+      this._dailyEmojis = [];
+      this.startMatch();
     }
 
     start() {
@@ -25254,6 +26065,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.net.leaveRoom(true);
       this.state = this._createEmptyState();
       this.globe.clearRoundVisuals();
+      if (this.globe.clearTourArcs) this.globe.clearTourArcs();
+      this._lastTourPt = null;
+      this._dailyQueue = null;
+      this._dailyEmojis = [];
+      this._blitzBonusSec = 0;
       this.globe.syncPlayers([]);
       this.globe.setInteractive(false);
       this.globe.setAutoSpin(true);
@@ -25270,6 +26086,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this._clearTimers();
       this.state = this._createEmptyState();
       this.globe.clearRoundVisuals();
+      if (this.globe.clearTourArcs) this.globe.clearTourArcs();
+      this._lastTourPt = null;
       this.globe.syncPlayers([]);
       this.globe.setInteractive(false);
       this.globe.setAutoSpin(true);
@@ -25320,7 +26138,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         streak: 0,
         hasGuessed: false,
         readyForNext: false,
-        powerups: { radar: 2, allin: 2, cryo: 2, emp: 2 }
+        powerups: { radar: 2, allin: 2, cryo: 2, emp: 2, compass: 2 }
       };
     }
 
@@ -25376,6 +26194,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this._clearTimers();
 
       this._matchStats.clear();
+      this._lastTourPt = null;
+      this._blitzBonusSec = 0;
+      if (!this.state.isDaily) {
+        this._dailyQueue = null;
+        this._dailyEmojis = [];
+      }
+      if (this.globe.clearTourArcs) this.globe.clearTourArcs();
       for (const p of this.state.players) {
         p.score = 0;
         p.roundWins = 0;
@@ -25389,7 +26214,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           radar: 2,
           allin: 2,
           cryo: 2,
-          emp: this.state.players.length > 1 ? 2 : 0
+          emp: this.state.players.length > 1 ? 2 : 0,
+          compass: 2
         };
         this._matchStats.set(p.id, {
           bullseyes: 0,
@@ -25470,6 +26296,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     returnToLobbyInRoom() {
       this._clearTimers();
       this.globe.clearRoundVisuals();
+      if (this.globe.clearTourArcs) this.globe.clearTourArcs();
+      this._lastTourPt = null;
+      this._blitzBonusSec = 0;
+      this.state.isDaily = false;
+      this.state.dailyReport = null;
+      this._dailyQueue = null;
+      this._dailyEmojis = [];
       this.globe.setInteractive(false);
       this.globe.setAutoSpin(true);
       this.globe.setBossVisuals(false);
@@ -25547,20 +26380,37 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this._clearTimers();
 
       this.state.roundNum += 1;
-      const modeId = this.state.settings.mode;
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === modeId) || global.TBDeck.GAME_MODES[0];
+      const modeObj = resolveModeObj(this.state.settings.mode);
+      const modeId = modeObj.id;
       const isSurvival = modeObj.ruleType === 'survival';
       const isDuel = modeObj.ruleType === 'duel';
+      const isBlitz = modeObj.ruleType === 'blitz';
+      const isHunt = modeObj.ruleType === 'hunt';
 
-      this.state.isBoss = Boolean(!isDuel && this.state.settings.bossRounds && this.state.roundNum % 4 === 0);
-      this.state.zoneMult = isSurvival ? Number((1 + (this.state.roundNum - 1) * 0.25).toFixed(2)) : 1.0;
-      this.state.roundDurationSec = modeId === 'blitz' ? 8 : this.state.settings.roundDuration;
-      this.state.question = this.deck.drawNext(
-        modeId,
-        this.state.roundNum,
-        this.state.settings.region,
-        this.state.settings.difficulty
-      );
+      this.state.isBoss = Boolean(!this.state.isDaily && !isDuel && !isHunt && this.state.settings.bossRounds && this.state.roundNum % 4 === 0);
+      this.state.zoneMult = isSurvival ? Number(Math.min(2.8, 1 + (this.state.roundNum - 1) * 0.25).toFixed(2)) : 1.0;
+
+      if (this.state.isDaily) {
+        this.state.roundDurationSec = 15;
+      } else if (isBlitz) {
+        this.state.roundDurationSec = 8 + Math.min(4, this._blitzBonusSec || 0);
+        this._blitzBonusSec = 0;
+      } else if (isHunt) {
+        this.state.roundDurationSec = Math.max(18, this.state.settings.roundDuration || 24);
+      } else {
+        this.state.roundDurationSec = this.state.settings.roundDuration || modeObj.defaultDuration || 15;
+      }
+
+      if (this.state.isDaily && Array.isArray(this._dailyQueue) && this._dailyQueue[this.state.roundNum - 1]) {
+        this.state.question = this._dailyQueue[this.state.roundNum - 1];
+      } else {
+        this.state.question = this.deck.drawNext(
+          modeId,
+          this.state.roundNum,
+          this.state.settings.region,
+          this.state.settings.difficulty
+        );
+      }
       this.state.revealResults = null;
       this.state.roundWinnerName = null;
       this.state.phase = 'PLAYING';
@@ -25630,7 +26480,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           lon: msg.lon,
           timeTakenSec: Math.max(0.15, Number(msg.timeTakenSec) || this.state.roundDurationSec),
           allInActive: Boolean(msg.allInActive),
-          cryoActive: Boolean(msg.cryoActive)
+          cryoActive: Boolean(msg.cryoActive),
+          probeCount: Number(msg.probeCount) || 1,
+          huntFound: Boolean(msg.huntFound)
         });
         p.hasGuessed = true;
 
@@ -25755,9 +26607,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       const q = this.state.question;
       const countryGeom = q.countryId ? this.worldMap.get(q.countryId) : null;
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode) || global.TBDeck.GAME_MODES[0];
+      const modeObj = resolveModeObj(this.state.settings.mode);
       const isSurvival = modeObj.ruleType === 'survival';
       const isDuel = modeObj.ruleType === 'duel';
+      const isHunt = modeObj.ruleType === 'hunt';
+      const isPhoto = modeObj.ruleType === 'photo';
+      const isBlitz = modeObj.ruleType === 'blitz';
       const isSniper = Boolean(modeObj.sniperStrict);
       const results = [];
 
@@ -25812,12 +26667,39 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           scoreRes = { ...scoreRes, points: 0, geoRatio: 0, bullseye: false, allInWon: false };
         }
 
+        // MODE-SPECIFIC SIGNATURE BONUSES (v18.0 — 6 DISTINCT MODES!)
+        let specialTag = null;
+        if (isHunt) {
+          const found = Boolean(g.huntFound || geoEval.inside || geoEval.distKm <= 180);
+          const probes = Math.max(1, Math.min(5, Number(g.probeCount) || 1));
+          if (found) {
+            const probeBonus = [0, 1400, 1000, 700, 420, 200][probes] || 200;
+            scoreRes = { ...scoreRes, points: scoreRes.points + probeBonus, bullseye: true };
+            specialTag = `💎 Trésor en ${probes} sonde${probes > 1 ? 's' : ''} (+${probeBonus})`;
+          }
+        } else if (isPhoto && (geoEval.inside || geoEval.distKm <= 150)) {
+          scoreRes = { ...scoreRes, points: scoreRes.points + 500 };
+          specialTag = '🦅 Œil de Lynx (+500)';
+        } else if (isBlitz && scoreRes.points > 0) {
+          const blitzMult = Math.min(2.5, 1 + p.streak * 0.2);
+          if (blitzMult > 1.05) {
+            scoreRes = { ...scoreRes, points: Math.round(scoreRes.points * blitzMult) };
+            specialTag = `🔥 Surcharge ×${blitzMult.toFixed(1)}`;
+          }
+          if (scoreRes.bullseye) {
+            this._blitzBonusSec = Math.min(4, (this._blitzBonusSec || 0) + 2);
+            specialTag = (specialTag ? specialTag + ' • ' : '') + '⏱️ +2s manche suiv.';
+          }
+        }
+
         let bonusCharge = null;
         if (scoreRes.geoRatio >= 0.45) {
           p.streak += 1;
           if (p.streak > st.maxStreak) st.maxStreak = p.streak;
           if (this.state.settings.powerups && p.streak % 3 === 0) {
-            const keys = this.state.players.length > 1 ? ['radar', 'allin', 'cryo', 'emp'] : ['radar', 'allin', 'cryo'];
+            const keys = this.state.players.length > 1
+              ? ['radar', 'allin', 'cryo', 'emp', 'compass']
+              : ['radar', 'allin', 'cryo', 'compass'];
             bonusCharge = keys[Math.floor(Math.random() * keys.length)];
             p.powerups[bonusCharge] = (p.powerups[bonusCharge] || 0) + 1;
           }
@@ -25849,6 +26731,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           lightning: scoreRes.lightning,
           allInWon: scoreRes.allInWon,
           allInActive: g.allInActive,
+          specialTag,
+          probeCount: isHunt ? g.probeCount : null,
           points: scoreRes.points,
           hpDelta: 0,
           wonRound: false,
@@ -25883,16 +26767,42 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       }
 
-      // SURVIVAL BATTLE ROYALE HP DAMAGE
+      // SURVIVAL BATTLE ROYALE HP DAMAGE + PRECISION SIPHON (+400 HP on Bullseye!)
       const eliminatedNames = [];
       if (isSurvival && results.length > 0) {
         if (results.length > 1) {
           const topPts = Math.max(...results.map((r) => r.points));
           for (const r of results) {
             const dmg = Math.round(Math.max(0, topPts - r.points) * 0.72 * this.state.zoneMult);
-            r.hpDelta = -dmg;
             const p = this.state.players.find((x) => x.id === r.playerId);
             if (p) {
+              if (r.bullseye && dmg === 0) {
+                const heal = Math.min(400, Math.max(0, p.maxHp - p.hp));
+                p.hp += heal;
+                r.hpDelta = heal;
+                if (heal > 0) r.specialTag = `💚 Siphon +${heal} HP`;
+              } else {
+                r.hpDelta = -dmg;
+                p.hp = Math.max(0, p.hp - dmg);
+                if (p.hp <= 0) {
+                  p.alive = false;
+                  eliminatedNames.push(p.name);
+                }
+              }
+            }
+          }
+        } else {
+          const r = results[0];
+          const p = this.state.players.find((x) => x.id === r.playerId);
+          if (p) {
+            if (r.bullseye) {
+              const heal = Math.min(400, Math.max(0, p.maxHp - p.hp));
+              p.hp += heal;
+              r.hpDelta = heal;
+              if (heal > 0) r.specialTag = `💚 Siphon +${heal} HP`;
+            } else {
+              const dmg = Math.min(2500, Math.round(r.distKm * 0.85 * this.state.zoneMult));
+              r.hpDelta = -dmg;
               p.hp = Math.max(0, p.hp - dmg);
               if (p.hp <= 0) {
                 p.alive = false;
@@ -25900,19 +26810,22 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
               }
             }
           }
-        } else {
-          const r = results[0];
-          const dmg = r.bullseye ? 0 : Math.min(2500, Math.round(r.distKm * 0.85 * this.state.zoneMult));
-          r.hpDelta = -dmg;
-          const p = this.state.players.find((x) => x.id === r.playerId);
-          if (p) {
-            p.hp = Math.max(0, p.hp - dmg);
-            if (p.hp <= 0) {
-              p.alive = false;
-              eliminatedNames.push(p.name);
-            }
-          }
         }
+      }
+
+      // Daily Challenge emoji strip tracking (🟩/🟨/🟧/🟥)
+      if (this.state.isDaily) {
+        const meRes = results.find((r) => r.playerId === this.net.myId);
+        const em = !meRes || meRes.timedOut
+          ? '🟥'
+          : meRes.bullseye || meRes.distKm <= 120
+            ? '🟩'
+            : meRes.distKm <= 650
+              ? '🟨'
+              : meRes.distKm <= 2000
+                ? '🟧'
+                : '🟥';
+        this._dailyEmojis.push(em);
       }
 
       this.state.phase = 'REVEAL';
@@ -25941,13 +26854,18 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (!this.isHost()) return;
       this._clearTimers();
 
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode) || global.TBDeck.GAME_MODES[0];
+      const modeObj = resolveModeObj(this.state.settings.mode);
       const ruleType = modeObj.ruleType;
 
       let gameOver = false;
       let winners = [];
 
-      if (ruleType === 'survival') {
+      if (this.state.isDaily) {
+        if (this.state.roundNum >= (this.state.dailyTotalRounds || 5)) {
+          gameOver = true;
+          winners = [this.state.players[0].id];
+        }
+      } else if (ruleType === 'survival') {
         const alive = this.state.players.filter((p) => p.alive);
         if (this.state.players.length > 1) {
           if (alive.length <= 1) {
@@ -26008,12 +26926,24 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           );
 
         this.state.matchSummary = summary;
+        let dailyReport = null;
+        if (this.state.isDaily) {
+          const myRow = summary.find((s) => s.id === this.net.myId);
+          dailyReport = this._saveDailyResult(
+            this.state.dailyDateKey,
+            myRow ? myRow.score : 0,
+            this._dailyEmojis.join('')
+          );
+          this.state.dailyReport = dailyReport;
+        }
         const payload = {
           type: 'GAME_OVER',
           winnerIds: winners,
           summary,
           roundNum: this.state.roundNum,
-          players: this.state.players
+          players: this.state.players,
+          isDaily: Boolean(this.state.isDaily),
+          dailyReport
         };
         this.net.broadcastFromHost(payload);
         this._clientHandleMessage(payload);
@@ -26133,14 +27063,26 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           } else {
             this.globe.resetOverview();
           }
+          // For ✈️ FLIGHT_ROUTE challenges, drop the live glowing departure hub pin on the 3D Earth!
+          if (msg.question && msg.question.type === 'FLIGHT_ROUTE' && msg.question.fromLat != null && this.globe.addHuntProbe) {
+            this.globe.addHuntProbe(
+              msg.question.fromLat,
+              msg.question.fromLon,
+              '#38BDF8',
+              '✈️ DÉPART',
+              msg.question.fromName || 'Origine'
+            );
+          }
           this.ui.onRoundStart(this.state, this.net.myId);
         };
 
-        const stingerTitle = msg.isMatchPoint
-          ? 'BALLE DE MATCH'
-          : msg.isBoss
-            ? 'MANCHE BOSS ×2'
-            : `MANCHE ${String(msg.roundNum).padStart(2, '0')}`;
+        const stingerTitle = this.state.isDaily
+          ? `DÉFI DU JOUR ${String(msg.roundNum).padStart(2, '0')}/${String(this.state.dailyTotalRounds || 5).padStart(2, '0')}`
+          : msg.isMatchPoint
+            ? 'BALLE DE MATCH'
+            : msg.isBoss
+              ? 'MANCHE BOSS ×2'
+              : `MANCHE ${String(msg.roundNum).padStart(2, '0')}`;
 
         this.sound.playStinger(msg.isBoss || msg.isMatchPoint);
         const handledByStinger =
@@ -26235,10 +27177,35 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.globe.syncPlayers(this.state.players);
 
         const myRes = msg.results.find((r) => r.playerId === this.net.myId);
+
+        // Stamp World Passport on accurate guess!
+        const stampInfo = this._recordPassportProgress(msg.question, myRes);
+
+        // Persistent 3D Golden Flight Path Arcs in GRAND TOUR mode & Défi du Jour!
+        const modeObj = resolveModeObj(this.state.settings.mode);
+        if ((modeObj.ruleType === 'tour' || this.state.isDaily) && this.globe.addTourArc) {
+          const q = msg.question;
+          let tLat = q.lat, tLon = q.lon;
+          if (tLat == null || tLon == null) {
+            const cInfo = global.TBCountries && global.TBCountries.BY_ID.get(q.countryId);
+            const geom = this.worldMap.get(q.countryId);
+            tLat = cInfo ? cInfo.capLat : geom ? geom.center.lat : 0;
+            tLon = cInfo ? cInfo.capLon : geom ? geom.center.lon : 0;
+          }
+          if (this._lastTourPt) {
+            this.globe.addTourArc(this._lastTourPt.lat, this._lastTourPt.lon, tLat, tLon);
+          }
+          this._lastTourPt = { lat: tLat, lon: tLon };
+        }
+
         const applyRevealVisuals = () => {
           if (this.state.phase !== 'REVEAL') return;
           this.globe.renderReveal({ question: msg.question, results: msg.results });
           this.ui.onRoundReveal(this.state, this.net.myId, msg.revealDurationSec || 7.5);
+          if (stampInfo) {
+            const totalC = (global.TBCountries && global.TBCountries.LIST ? global.TBCountries.LIST.length : 197);
+            this.ui.showToast(`🛂 Passeport : ${stampInfo.name} tamponné (${stampInfo.total}/${totalC}) !`, 'success');
+          }
           if (myRes) {
             if (myRes.bullseye) this.sound.playReveal('bullseye');
             else if (myRes.points > 0) this.sound.playReveal('good');
@@ -26275,6 +27242,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.state.players = msg.players.map((p) => ({ ...p, inLobby: false, lobbyReady: false }));
         this.state.winnerIds = msg.winnerIds;
         this.state.matchSummary = msg.summary;
+        if (msg.dailyReport) this.state.dailyReport = msg.dailyReport;
         this.globe.setInteractive(false);
         this.globe.setBossVisuals(false);
         this.globe.setAutoSpin(true);
@@ -26308,9 +27276,76 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const me = this.state.players.find((p) => p.id === this.net.myId);
       if (me && !me.alive) return;
 
-      this.localRoundState.submitted = true;
+      const modeObj = resolveModeObj(this.state.settings.mode);
       const timeTakenSec = Math.max(0.15, (performance.now() - this.localRoundState.roundStartLocalMs) / 1000);
 
+      // 🧭 MODE CHASSE AU TRÉSOR 3D — 5 sondes thermiques chaud/froid + boussole en direct !
+      if (modeObj.ruleType === 'hunt' && !this.state.isDaily) {
+        const q = this.state.question;
+        const countryGeom = q.countryId ? this.worldMap.get(q.countryId) : null;
+        const geoEval =
+          q.targetType === 'point' && q.lat != null && q.lon != null
+            ? global.TBGeo.evaluatePointGuess(lat, lon, q.lat, q.lon)
+            : global.TBGeo.evaluateCountryGuess(lat, lon, countryGeom, q.lat, q.lon);
+        const tLat = geoEval.nearestLat != null ? geoEval.nearestLat : (q.lat ?? 0);
+        const tLon = geoEval.nearestLon != null ? geoEval.nearestLon : (q.lon ?? 0);
+        const bearing = global.TBGeo.computeBearing(lat, lon, tLat, tLon);
+        const compass = global.TBGeo.bearingToCompass(bearing);
+        const thermal = global.TBGeo.getThermalInfo(geoEval.distKm, geoEval.inside);
+
+        const num = this.localRoundState.huntProbes.length + 1;
+        const probe = { num, lat, lon, distKm: geoEval.distKm, inside: geoEval.inside, compass, thermal, timeTakenSec };
+        this.localRoundState.huntProbes.push(probe);
+
+        if (
+          !this.localRoundState.bestHuntProbe ||
+          (probe.inside && !this.localRoundState.bestHuntProbe.inside) ||
+          probe.distKm < this.localRoundState.bestHuntProbe.distKm
+        ) {
+          this.localRoundState.bestHuntProbe = probe;
+        }
+
+        if (this.globe.addHuntProbe) {
+          this.globe.addHuntProbe(
+            lat,
+            lon,
+            thermal.color,
+            `${thermal.icon} #${num}`,
+            thermal.found ? 'TROUVÉ !' : `${Math.round(geoEval.distKm).toLocaleString('fr-FR')} km ${compass.arrow}`
+          );
+        }
+        if (this.ui && this.ui.updateHuntHUD) {
+          this.ui.updateHuntHUD(this.localRoundState.huntProbes, 5);
+        }
+
+        if (thermal.found || num >= 5) {
+          const finalProbe = thermal.found ? probe : this.localRoundState.bestHuntProbe;
+          this.localRoundState.submitted = true;
+          this.sound.playLockIn();
+          this.globe.setInteractive(false);
+          this.globe.showOwnLockedPin(finalProbe.lat, finalProbe.lon, me ? me.color : '#CCFF00');
+          this.ui.showWaitingLockBanner(timeTakenSec);
+          this.net.sendToHost({
+            type: 'SUBMIT_GUESS',
+            lat: finalProbe.lat,
+            lon: finalProbe.lon,
+            timeTakenSec,
+            allInActive: this.localRoundState.allInUsed,
+            cryoActive: this.localRoundState.cryoUsed,
+            probeCount: num,
+            huntFound: thermal.found
+          });
+        } else {
+          this.sound.playTick(thermal.temp >= 0.72);
+          this.ui.showSubtleNotice(
+            `Sonde #${num}/5 : ${thermal.icon} ${thermal.label} • ${Math.round(geoEval.distKm).toLocaleString('fr-FR')} km • Cap ${compass.arrow} ${compass.short}`,
+            thermal.color
+          );
+        }
+        return;
+      }
+
+      this.localRoundState.submitted = true;
       this.sound.playLockIn();
       this.globe.setInteractive(false);
       this.globe.showOwnLockedPin(lat, lon, me ? me.color : '#CCFF00');
@@ -26363,6 +27398,20 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       } else if (kind === 'emp' && !this.localRoundState.empUsed && this.state.players.length > 1) {
         this.localRoundState.empUsed = true;
         this.net.sendToHost({ type: 'USE_POWERUP', kind: 'emp' });
+      } else if (kind === 'compass' && !this.localRoundState.compassUsed) {
+        this.localRoundState.compassUsed = true;
+        this.sound.playPowerup('radar');
+        const q = this.state.question;
+        let tLat = q.lat, tLon = q.lon;
+        if (tLat == null || tLon == null) {
+          const cInfo = global.TBCountries.BY_ID.get(q.countryId);
+          const geom = this.worldMap.get(q.countryId);
+          tLat = cInfo ? cInfo.capLat : geom ? geom.center.lat : 0;
+          tLon = cInfo ? cInfo.capLon : geom ? geom.center.lon : 0;
+        }
+        if (this.globe.showCompassHint) this.globe.showCompassHint(tLat, tLon);
+        this.ui.showSubtleNotice('🧭 Compas Orbital : faisceau directionnel déployé', '#00F5D4');
+        this.net.sendToHost({ type: 'USE_POWERUP', kind: 'compass' });
       }
       this.ui.updatePowerupsUI(this.state, this.net.myId, this.localRoundState);
     }
@@ -26398,6 +27447,23 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         if (!this.localRoundState.submitted && ceilSec <= 4 && ceilSec > 0 && ceilSec !== this.localRoundState.lastTickSec) {
           this.localRoundState.lastTickSec = ceilSec;
           this.sound.playTick(ceilSec <= 2);
+        }
+
+        // Auto-submit best Hunt probe right before timer expires so exploration is rewarded!
+        if (!this.localRoundState.submitted && remain <= 0.12 && this.localRoundState.bestHuntProbe) {
+          const bp = this.localRoundState.bestHuntProbe;
+          this.localRoundState.submitted = true;
+          this.globe.setInteractive(false);
+          this.net.sendToHost({
+            type: 'SUBMIT_GUESS',
+            lat: bp.lat,
+            lon: bp.lon,
+            timeTakenSec: this.localRoundState.durationSec,
+            allInActive: this.localRoundState.allInUsed,
+            cryoActive: this.localRoundState.cryoUsed,
+            probeCount: this.localRoundState.huntProbes.length,
+            huntFound: Boolean(bp.thermal && bp.thermal.found)
+          });
         }
 
         this.ui.updateRoundTimer(remain, pct, this.localRoundState.cryoUsed);
@@ -27316,9 +28382,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.homeShipViewer = null;
       this.hangarViewer = null;
       this._vsViewers = [];
-      this.activeModeTab = 'popular';
+      this.activeModeTab = 'all';
       this.inJoinView = false;
       this.hangarOpen = false;
+      this.passportOpen = false;
+      this.passportRegion = 'ALL';
       this.lastPhase = 'MENU';
       this.emoteDrawerOpen = false;
       this.settingsOpen = false;
@@ -27376,6 +28444,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this._bindDOMEvents();
       this._bindHotkeys();
       this._syncSettingsUI();
+      this._syncDailyCard();
+      this.updatePassportBadge(game.getPassport ? game.getPassport() : null);
       this._syncGlobeHomeFraming(true);
 
       // Gentle entrance for Home panel
@@ -27385,8 +28455,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
 
     _syncViewerPower() {
-      const onHome = this.lastPhase === 'MENU' && !this.inJoinView && !this.hangarOpen && !this.demoVictoryActive;
-      const inLobby3D = this.lastPhase === 'LOBBY' && !this.hangarOpen && !this.demoVictoryActive;
+      const onHome = this.lastPhase === 'MENU' && !this.inJoinView && !this.hangarOpen && !this.passportOpen && !this.demoVictoryActive;
+      const inLobby3D = this.lastPhase === 'LOBBY' && !this.hangarOpen && !this.passportOpen && !this.demoVictoryActive;
       if (this.homeShipViewer) this.homeShipViewer.setPaused(!onHome);
       if (this.hangarViewer) this.hangarViewer.setPaused(!this.hangarOpen || this.demoVictoryActive);
       if (this.lobby3d) this.lobby3d.setPaused(!inLobby3D);
@@ -27731,6 +28801,153 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this._syncViewerPower();
     }
 
+    // =========================================================================
+    // NEW v18.0 : DAILY CHALLENGE CARD & 197-COUNTRY WORLD PASSPORT MODAL
+    // =========================================================================
+    _syncDailyCard() {
+      const dateLbl = document.getElementById('daily-date-lbl');
+      const bestEl = document.getElementById('daily-best-badge');
+      if (!this.game) return;
+      const key = global.TBDeck && global.TBDeck.getTodayKey ? global.TBDeck.getTodayKey() : new Date().toISOString().slice(0, 10);
+      if (dateLbl) {
+        try {
+          const d = new Date(key + 'T12:00:00');
+          dateLbl.textContent = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).toUpperCase();
+        } catch {
+          dateLbl.textContent = key;
+        }
+      }
+      if (bestEl && this.game.getDailyRecord) {
+        const rec = this.game.getDailyRecord(key);
+        if (rec && rec.score != null) {
+          bestEl.textContent = `Record : ${Number(rec.score).toLocaleString('fr-FR')} pts ${rec.emojis || ''} • Rejouer →`;
+        } else {
+          bestEl.textContent = 'Même tirage mondial pour tous • Jouer →';
+        }
+      }
+    }
+
+    updatePassportBadge(passport) {
+      const pp = passport || (this.game && this.game.getPassport ? this.game.getPassport() : { stamped: {} });
+      const total = (global.TBCountries && global.TBCountries.LIST ? global.TBCountries.LIST.length : 197);
+      const count = Object.keys(pp.stamped || {}).length;
+      const pct = Math.min(100, Math.round((count / Math.max(1, total)) * 100));
+
+      const navCnt = document.getElementById('nav-passport-count');
+      const homeCnt = document.getElementById('home-passport-count');
+      const homeFill = document.getElementById('home-passport-fill');
+      if (navCnt) navCnt.textContent = `${count}/${total}`;
+      if (homeCnt) homeCnt.textContent = `${count}/${total}`;
+      if (homeFill) homeFill.style.width = `${pct}%`;
+    }
+
+    _openPassport() {
+      const modal = document.getElementById('passport-modal-backdrop');
+      if (!modal) return;
+      this.sound.playClick();
+      this.passportOpen = true;
+      modal.classList.remove('hidden');
+      this._renderPassportModal();
+      this._syncViewerPower();
+      if (this.motion) this.motion.animateModalIn(document.getElementById('passport-modal-card'));
+    }
+
+    _closePassport() {
+      const modal = document.getElementById('passport-modal-backdrop');
+      if (!modal || !this.passportOpen) return;
+      this.sound.playClick();
+      this.passportOpen = false;
+      modal.classList.add('hidden');
+      this._syncViewerPower();
+    }
+
+    _renderPassportModal() {
+      if (!global.TBCountries || !this.game) return;
+      const pp = this.game.getPassport ? this.game.getPassport() : { stamped: {} };
+      const stamped = pp.stamped || {};
+      const allCountries = global.TBCountries.LIST || [];
+      const total = allCountries.length;
+      const stampedCount = Object.keys(stamped).length;
+      const pct = Math.min(100, Math.round((stampedCount / Math.max(1, total)) * 100));
+
+      const statsRow = document.getElementById('passport-stats-row');
+      if (statsRow) {
+        statsRow.innerHTML = `
+          <div class="pp-stat"><span class="pp-stat-val">${stampedCount}</span><span class="pp-stat-lbl">Pays tamponnés</span></div>
+          <div class="pp-stat"><span class="pp-stat-val">${pp.totalBullseyes || 0}</span><span class="pp-stat-lbl">Bullseyes 🎯</span></div>
+          <div class="pp-stat"><span class="pp-stat-val">🔥 ×${pp.bestStreak || 0}</span><span class="pp-stat-lbl">Meilleure série</span></div>
+          <div class="pp-stat"><span class="pp-stat-val">${pp.totalRounds || 0}</span><span class="pp-stat-lbl">Manches jouées</span></div>`;
+      }
+
+      const progLbl = document.getElementById('passport-progress-lbl');
+      const progFill = document.getElementById('passport-progress-fill');
+      if (progLbl) progLbl.textContent = `${stampedCount} / ${total} pays (${pct}%)`;
+      if (progFill) progFill.style.width = `${pct}%`;
+
+      const regions = [
+        { id: 'ALL', label: '🌍 Monde' },
+        { id: 'Europe', label: '🇪🇺 Europe' },
+        { id: 'Asie', label: '🌏 Asie' },
+        { id: 'Afrique', label: '🌍 Afrique' },
+        { id: 'Amériques', label: '🌎 Amériques' },
+        { id: 'Océanie', label: '🏝️ Océanie' }
+      ];
+      const tabsEl = document.getElementById('passport-tabs');
+      if (tabsEl) {
+        tabsEl.innerHTML = regions
+          .map((reg) => {
+            const sub = reg.id === 'ALL' ? allCountries : allCountries.filter((c) => c.region === reg.id);
+            const got = sub.filter((c) => stamped[c.id]).length;
+            return `<button type="button" class="pp-tab ${this.passportRegion === reg.id ? 'active' : ''}" data-pp-reg="${reg.id}">${reg.label} <span>${got}/${sub.length}</span></button>`;
+          })
+          .join('');
+        tabsEl.querySelectorAll('[data-pp-reg]').forEach((b) => {
+          b.addEventListener('click', () => {
+            this.sound.playClick();
+            this.passportRegion = b.dataset.ppReg;
+            this._renderPassportModal();
+          });
+        });
+      }
+
+      const gridEl = document.getElementById('passport-grid');
+      if (gridEl) {
+        const list = (this.passportRegion === 'ALL' ? allCountries : allCountries.filter((c) => c.region === this.passportRegion))
+          .slice()
+          .sort((a, b) => {
+            const sa = stamped[a.id] ? 1 : 0;
+            const sb = stamped[b.id] ? 1 : 0;
+            if (sa !== sb) return sb - sa;
+            return a.name.localeCompare(b.name, 'fr');
+          });
+        gridEl.innerHTML = list
+          .map((c) => {
+            const st = stamped[c.id];
+            if (st) {
+              const bestTxt = st.bestKm === 0 ? '🎯 0 km' : `${st.bestKm} km`;
+              return `
+                <div class="pp-card unlocked">
+                  <img class="pp-flag" src="${escHtml(global.TBCountries.getFlagUrl(c.iso2, 80))}" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                  <div class="pp-card-info">
+                    <div class="pp-card-name">${escHtml(c.name)}</div>
+                    <div class="pp-card-sub">${escHtml(c.capital)} • <strong>${bestTxt}</strong></div>
+                  </div>
+                  <span class="pp-stamp">✓</span>
+                </div>`;
+            }
+            return `
+              <div class="pp-card locked">
+                <div class="pp-flag-locked">?</div>
+                <div class="pp-card-info">
+                  <div class="pp-card-name">${escHtml(c.name)}</div>
+                  <div class="pp-card-sub">${escHtml(c.region)} • Non tamponné</div>
+                </div>
+              </div>`;
+          })
+          .join('');
+      }
+    }
+
     _renderEmoteDrawer() {
       const drawer = document.getElementById('emote-drawer');
       if (!drawer) return;
@@ -27785,6 +29002,26 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       document.getElementById('btn-save-hangar')?.addEventListener('click', () => this._closeHangar());
       document.getElementById('hangar-modal-backdrop')?.addEventListener('click', (e) => {
         if (e.target && e.target.id === 'hangar-modal-backdrop') this._closeHangar();
+      });
+
+      // World Passport Modal & Daily Challenge Launch
+      document.getElementById('btn-open-passport')?.addEventListener('click', () => this._openPassport());
+      document.getElementById('btn-open-passport-top')?.addEventListener('click', () => this._openPassport());
+      document.getElementById('btn-lobby-passport')?.addEventListener('click', () => this._openPassport());
+      document.getElementById('btn-close-passport')?.addEventListener('click', () => this._closePassport());
+      document.getElementById('passport-modal-backdrop')?.addEventListener('click', (e) => {
+        if (e.target && e.target.id === 'passport-modal-backdrop') this._closePassport();
+      });
+      document.getElementById('btn-daily-challenge')?.addEventListener('click', () => {
+        if (this.game && this.game.startDailyChallenge) this.game.startDailyChallenge();
+      });
+      document.getElementById('btn-share-daily')?.addEventListener('click', () => {
+        const rep = this.game?.state?.dailyReport;
+        if (!rep) return;
+        const txt = `🌍 TERRA BREAKER 3D — Défi du Jour (${rep.dateKey})\n${rep.emojis}\nScore : ${Number(rep.score || 0).toLocaleString('fr-FR')} pts\nhttps://valouche-22.github.io/Jeu-g-ographie/`;
+        copyTextSafe(txt);
+        this.sound.playClick();
+        this.showToast('📋 Résultat du Défi du Jour copié ! Partagez-le à vos amis.', 'success');
       });
 
       // Two-way live Pseudo input sync (Home Card <-> Hangar Modal)
@@ -27970,6 +29207,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       document.getElementById('btn-go-rematch')?.addEventListener('click', () => {
         if (this.demoVictoryActive) { this.launchDemoVictory(); return; }
+        if (this.game?.state?.isDaily) { this.game.startDailyChallenge(); return; }
         this.game.startMatch();
       });
       document.getElementById('btn-go-lobby')?.addEventListener('click', () => {
@@ -28011,6 +29249,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           else if (k === 'w' || k === 'z') this.game.activatePowerup('allin');
           else if (k === 'e') this.game.activatePowerup('cryo');
           else if (k === 'r') this.game.activatePowerup('emp');
+          else if (k === 't') this.game.activatePowerup('compass');
         }
         if (this.game.state.phase === 'REVEAL' && k === ' ') {
           e.preventDefault();
@@ -28026,6 +29265,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           if (this.demoVictoryActive) { this.closeDemoVictory(); return; }
           document.getElementById('photo-lightbox')?.classList.add('hidden');
           this._closeHangar();
+          this._closePassport();
           document.getElementById('settings-popover')?.classList.add('hidden');
           this.settingsOpen = false;
         }
@@ -28045,7 +29285,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         phase: 'GAMEOVER',
         hostId: 'demo_p1',
         roundNum: 8,
-        settings: { mode: 'chaos' },
+        settings: { mode: 'grand_tour' },
         winnerIds: ['demo_p1'],
         matchSummary: [
           {
@@ -28247,7 +29487,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         show('boss-border-pulse', nextPhase === 'PLAYING' && state.isBoss);
         show('btn-leave-hud', inMatch);
         show('btn-open-hangar', inMenu);
+        show('btn-open-passport-top', inMenu);
         document.querySelector('.top-bar')?.classList.toggle('hidden', inLobby || inValo || inLol);
+        if (inMenu) {
+          this._syncDailyCard();
+          this.updatePassportBadge(this.game && this.game.getPassport ? this.game.getPassport() : null);
+        }
         if (!inLobby) document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
         if (inValo || inLol) this._closeHangar();
 
@@ -28410,30 +29655,35 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       // Update floating Fortnite "Mode Actuel" summary card
       const modeNameEl = document.getElementById('lobby-cur-mode-name');
       const modeRulesEl = document.getElementById('lobby-cur-mode-rules');
-      if (modeNameEl && currentModeObj) modeNameEl.textContent = currentModeObj.name;
-      if (modeRulesEl && currentModeObj) {
-        if (currentModeObj.ruleType === 'lol') {
+      const activeMode = currentModeObj || global.TBDeck.GAME_MODES[0];
+      if (modeNameEl && activeMode) modeNameEl.textContent = `${activeMode.icon || '🌍'} ${activeMode.name}`;
+      if (modeRulesEl && activeMode) {
+        if (activeMode.ruleType === 'lol') {
           const sz = state.settings.valoTeamSize || 3;
           modeRulesEl.textContent = `Faille Mid-Lane • ${sz}v${sz} • Nexus à détruire`;
-        } else if (currentModeObj.ruleType === 'valorant') {
+        } else if (activeMode.ruleType === 'valorant') {
           const mapLbl = state.settings.valoMap === 'solaris' ? 'SOLARIS (Portails)' : 'VENEZIA (Style Ascent)';
           const sz = state.settings.valoTeamSize || 3;
           const diffLbl = state.settings.valoBotDiff === 'radiant' ? 'Radiant' : state.settings.valoBotDiff === 'pro' ? 'Pro' : 'Normal';
           modeRulesEl.textContent = `${mapLbl} • ${sz}v${sz} Vélocité • Bots ${diffLbl}`;
         } else {
-          const goalLbl =
-            currentModeObj.ruleType === 'survival'
-              ? `${state.settings.startHp} HP`
-              : currentModeObj.ruleType === 'duel'
-                ? `Premier à ${state.settings.roundsToWin} manches`
-                : `${(state.settings.targetScore || 10000).toLocaleString('fr-FR')} pts`;
           const regLbl = (global.TBDeck.REGION_FILTERS.find((r) => r.id === state.settings.region) || { label: 'Monde' }).label;
-          modeRulesEl.textContent = `${goalLbl} • ${state.settings.roundDuration || 15}s • ${regLbl}`;
+          if (activeMode.ruleType === 'hunt') {
+            modeRulesEl.textContent = `5 sondes chaud/froid • ${Math.max(18, state.settings.roundDuration || 24)}s • ${regLbl}`;
+          } else if (activeMode.ruleType === 'blitz') {
+            modeRulesEl.textContent = `8s (+2s/Bullseye) • Surcharge ×2.5 • ${regLbl}`;
+          } else if (activeMode.ruleType === 'survival') {
+            modeRulesEl.textContent = `${state.settings.startHp} HP (+400 Siphon) • ${state.settings.roundDuration || 15}s • ${regLbl}`;
+          } else if (activeMode.ruleType === 'duel') {
+            modeRulesEl.textContent = `Premier à ${state.settings.roundsToWin} manches • 5 pouvoirs • ${regLbl}`;
+          } else {
+            modeRulesEl.textContent = `${(state.settings.targetScore || 10000).toLocaleString('fr-FR')} pts • ${state.settings.roundDuration || 15}s • ${regLbl}`;
+          }
         }
       }
       const changeModeBtn = document.getElementById('btn-open-modes-drawer');
       if (changeModeBtn) {
-        changeModeBtn.textContent = isHost ? '⚙ Changer le mode / règles' : '👁 Voir le mode & les règles';
+        changeModeBtn.textContent = isHost ? '⚙ Changer de mode (6 modes)' : '👁 Voir le mode & les règles';
       }
 
       // Sync the live 3D Fortnite Squad Stage with all players' pilots, accessories & ships!
@@ -28441,27 +29691,21 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.lobby3d.syncSquad(state.players, myId);
       }
 
+      // v18.0: Direct 6-Card Visual Mode Deck (zero hidden tabs!)
       const tabsEl = document.getElementById('lobby-mode-tabs');
-      tabsEl.innerHTML = global.TBDeck.MODE_CATEGORIES.map(
-        (cat) => `<button type="button" class="mode-tab ${this.activeModeTab === cat.id ? 'active' : ''}" data-cat="${cat.id}">${escHtml(cat.label)}</button>`
-      ).join('');
-      tabsEl.querySelectorAll('[data-cat]').forEach((b) => {
-        b.addEventListener('click', () => {
-          this.sound.playClick();
-          this.activeModeTab = b.dataset.cat;
-          this._renderLobby(state, myId);
-        });
-      });
+      if (tabsEl) tabsEl.classList.add('hidden');
 
       const modesEl = document.getElementById('lobby-modes-grid');
-      const visibleModes = global.TBDeck.GAME_MODES.filter(
-        (m) => m.category === this.activeModeTab || (this.activeModeTab === 'popular' && m.alsoInPopular)
-      );
+      const visibleModes = global.TBDeck.GAME_MODES;
       modesEl.innerHTML = visibleModes
         .map(
           (m) => `
-          <button type="button" class="mode-card ${m.id === 'valorant' ? 'mode-card-valo' : ''} ${state.settings.mode === m.id ? 'active' : ''} ${!isHost ? 'disabled' : ''}" data-mode="${m.id}">
-            <div class="mode-name">${escHtml(m.name)} ${m.id === 'valorant' ? '<span class="mode-valo-tag">FPS 3D</span>' : m.id === 'lol' ? '<span class="mode-lol-tag">MOBA 3D</span>' : ''}</div>
+          <button type="button" class="mode-card mode-card-v18 ${state.settings.mode === m.id ? 'active' : ''} ${!isHost ? 'disabled' : ''}" data-mode="${m.id}" style="--mode-accent:${escHtml(m.accent || '#38BDF8')}">
+            <div class="mc-top">
+              <span class="mc-ico">${m.icon || '🌍'}</span>
+              <span class="mc-tag">${escHtml(m.tag || 'GÉO 3D')}</span>
+            </div>
+            <div class="mode-name">${escHtml(m.name)}</div>
             <div class="mode-desc">${escHtml(m.shortDesc)}</div>
           </button>`
         )
@@ -28549,7 +29793,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           <div>
             <span class="set-label">Chrono</span>
             <select class="clean-select" data-sel-num="roundDuration" ${dis}>
-              ${[8, 12, 15, 20].map((v) => `<option value="${v}" ${state.settings.roundDuration === v ? 'selected' : ''}>${v} secondes</option>`).join('')}
+              ${[8, 12, 15, 20, 24].map((v) => `<option value="${v}" ${state.settings.roundDuration === v ? 'selected' : ''}>${v} secondes</option>`).join('')}
             </select>
           </div>
           <div>
@@ -28649,16 +29893,28 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       document.getElementById('btn-collapse-q').textContent = 'Masquer';
 
       const bossTxt = state.isBoss ? ' • <b>BOSS ×2</b>' : '';
-      document.getElementById('q-meta').innerHTML = `MANCHE ${String(state.roundNum).padStart(2, '0')} • ${escHtml(q.typeLabel)}${bossTxt}`;
+      const roundBadge = state.isDaily
+        ? `📅 DÉFI DU JOUR ${String(state.roundNum).padStart(2, '0')}/${String(state.dailyTotalRounds || 5).padStart(2, '0')}`
+        : `MANCHE ${String(state.roundNum).padStart(2, '0')}`;
+      document.getElementById('q-meta').innerHTML = `${roundBadge} • ${escHtml(q.typeLabel)}${bossTxt}`;
 
       const titleEl = document.getElementById('q-title');
       titleEl.textContent = q.promptTitle;
-      titleEl.classList.toggle('is-riddle', q.type === 'ENIGMA' || q.promptTitle.length > 32);
+      titleEl.classList.toggle('is-riddle', q.type === 'ENIGMA' || q.type === 'FLIGHT_ROUTE' || q.promptTitle.length > 32);
       document.getElementById('q-sub').textContent = q.promptSub || '';
       document.getElementById('q-timer-num').textContent = state.roundDurationSec.toFixed(1);
       document.getElementById('q-timer-fill').style.width = '100%';
       document.getElementById('q-hint-box').classList.add('hidden');
       document.getElementById('waiting-lock-banner').classList.add('hidden');
+
+      // Show Live Thermal Probe Bar in Chasse au Trésor 3D mode!
+      const activeModeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode) || global.TBDeck.GAME_MODES[0];
+      const huntBar = document.getElementById('hunt-probe-bar');
+      if (huntBar) {
+        const showHunt = activeModeObj.ruleType === 'hunt' && !state.isDaily;
+        huntBar.classList.toggle('hidden', !showHunt);
+        if (showHunt) this.updateHuntHUD([], 5);
+      }
 
       const mediaSlot = document.getElementById('q-media-slot');
       const neighSlot = document.getElementById('q-neighbors-slot');
@@ -28706,6 +29962,37 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.updatePowerupsUI(state, myId, this.game.localRoundState);
     }
 
+    updateHuntHUD(probes = [], maxProbes = 5) {
+      const slotsEl = document.getElementById('hunt-probes-slots');
+      const readEl = document.getElementById('hunt-last-reading');
+      if (slotsEl) {
+        const html = [];
+        for (let i = 0; i < maxProbes; i++) {
+          const pr = probes[i];
+          if (pr) {
+            html.push(
+              `<span class="hunt-slot used" style="--h-col:${escHtml(pr.thermal.color)}" title="${Math.round(pr.distKm)} km ${pr.compass.arrow}">${pr.thermal.icon} ${Math.round(pr.distKm)}km ${pr.compass.arrow}</span>`
+            );
+          } else {
+            html.push(`<span class="hunt-slot empty">SONDE #${i + 1}</span>`);
+          }
+        }
+        slotsEl.innerHTML = html.join('');
+      }
+      if (readEl) {
+        if (!probes.length) {
+          readEl.style.color = '#94a3b8';
+          readEl.textContent = `🧭 Cliquez sur le globe pour déployer votre sonde thermique #1/${maxProbes}`;
+        } else {
+          const last = probes[probes.length - 1];
+          readEl.style.color = last.thermal.color;
+          readEl.textContent = last.thermal.found
+            ? `💎 TRÉSOR LOCALISÉ EN ${probes.length} SONDE${probes.length > 1 ? 'S' : ''} !`
+            : `${last.thermal.icon} ${last.thermal.label} • ${Math.round(last.distKm).toLocaleString('fr-FR')} km • Cap ${last.compass.arrow} ${last.compass.label} (${maxProbes - probes.length} sonde${maxProbes - probes.length > 1 ? 's' : ''} restante${maxProbes - probes.length > 1 ? 's' : ''})`;
+        }
+      }
+    }
+
     revealProgressiveHint(question) {
       if (!question || !question.hint) return;
       const box = document.getElementById('q-hint-box');
@@ -28749,12 +30036,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         radar: { used: localRound.radarUsed, avail: me?.powerups?.radar || 0 },
         allin: { used: localRound.allInUsed, avail: me?.powerups?.allin || 0 },
         cryo: { used: localRound.cryoUsed, avail: me?.powerups?.cryo || 0 },
-        emp: { used: localRound.empUsed, avail: state.players.length > 1 ? me?.powerups?.emp || 0 : 0 }
+        emp: { used: localRound.empUsed, avail: state.players.length > 1 ? me?.powerups?.emp || 0 : 0 },
+        compass: { used: localRound.compassUsed, avail: me?.powerups?.compass || 0 }
       };
 
       bar.querySelectorAll('[data-powerup]').forEach((btn) => {
         const k = btn.dataset.powerup;
         const info = map[k];
+        if (!info) return;
         btn.disabled = !canUse || info.used || info.avail <= 0;
         btn.classList.toggle('active', info.used);
         const cnt = btn.querySelector('.pu-cnt');
@@ -28766,6 +30055,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.onStateUpdate(state, myId);
       document.getElementById('question-card')?.classList.add('is-hidden-up');
       document.getElementById('bottom-dock')?.classList.add('is-hidden');
+      document.getElementById('hunt-probe-bar')?.classList.add('hidden');
 
       const q = state.question;
       const panel = document.getElementById('reveal-panel');
@@ -28793,15 +30083,22 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             : r.bullseye
               ? '🎯 Bullseye (0 km)'
               : `${Math.round(r.distKm).toLocaleString('fr-FR')} km`;
+          const hpHtml = isSurvival && r.hpDelta < 0
+            ? `<div class="reveal-php">${r.hpDelta} HP</div>`
+            : isSurvival && r.hpDelta > 0
+              ? `<div class="reveal-php heal">+${r.hpDelta} HP</div>`
+              : '';
+          const tagHtml = r.specialTag ? `<div class="reveal-special-tag">${escHtml(r.specialTag)}</div>` : '';
           return `
             <div class="reveal-row" style="--r-color:${escHtml(r.color)}">
               <div>
                 <div class="reveal-pname">${escHtml(r.name)} ${r.wonRound && isDuel ? '<span style="color:var(--lime);font-size:12px">★ +1</span>' : ''}</div>
                 <div class="reveal-pdist">${distStr} • ${r.timeTakenSec.toFixed(1)}s</div>
+                ${tagHtml}
               </div>
               <div>
                 <div class="reveal-ppts" id="rollup-pts-${i}">+0</div>
-                ${isSurvival && r.hpDelta < 0 ? `<div class="reveal-php">${r.hpDelta} HP</div>` : ''}
+                ${hpHtml}
               </div>
             </div>`;
         })
@@ -28839,13 +30136,33 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode) || global.TBDeck.GAME_MODES[0];
       const ruleType = modeObj.ruleType;
 
-      document.getElementById('go-kicker').textContent = `${modeObj.name} • ${state.roundNum} MANCHES`;
-      document.getElementById('go-winner').textContent =
-        winners.length === 1
+      document.getElementById('go-kicker').textContent = state.isDaily
+        ? `📅 DÉFI DU JOUR MONDIAL • ${state.dailyDateKey || ''}`
+        : `${modeObj.name} • ${state.roundNum} MANCHES`;
+      document.getElementById('go-winner').textContent = state.isDaily
+        ? `DÉFI TERMINÉ !`
+        : winners.length === 1
           ? `VICTOIRE DE ${winners[0].name}`
           : winners.length > 1
             ? `ÉGALITÉ : ${winners.map((w) => w.name).join(' & ')}`
             : 'FIN DE PARTIE';
+
+      const dailyStrip = document.getElementById('go-daily-strip');
+      const shareDailyBtn = document.getElementById('btn-share-daily');
+      if (state.isDaily && state.dailyReport) {
+        const rep = state.dailyReport;
+        if (dailyStrip) {
+          dailyStrip.classList.remove('hidden');
+          dailyStrip.innerHTML = `
+            <span class="gds-emojis">${escHtml(rep.emojis || '')}</span>
+            <span class="gds-meta">${rep.isNewBest ? '🏆 NOUVEAU RECORD DU JOUR !' : `Record du jour : ${Number(rep.bestScore || 0).toLocaleString('fr-FR')} pts`}</span>`;
+        }
+        shareDailyBtn?.classList.remove('hidden');
+        this._syncDailyCard();
+      } else {
+        dailyStrip?.classList.add('hidden');
+        shareDailyBtn?.classList.add('hidden');
+      }
 
       document.getElementById('go-table').innerHTML = summary
         .map((s, idx) => {
@@ -28871,18 +30188,22 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         })
         .join('');
 
-      // Clean 2-button End-of-Game flow: NEVER relaunch immediately -> Return to Salon (for everyone!) or Leave to Main Menu!
-      document.getElementById('btn-go-rematch').classList.add('hidden');
+      // End-of-Game button visibility: Daily gets Share + Replay + Menu; Standard gets Return to Salon + Menu!
+      const rematchBtn = document.getElementById('btn-go-rematch');
+      if (rematchBtn) {
+        rematchBtn.classList.toggle('hidden', !state.isDaily);
+        if (state.isDaily) rematchBtn.textContent = 'Rejouer le Défi';
+      }
       const goLobbyBtn = document.getElementById('btn-go-lobby');
       if (goLobbyBtn) {
-        goLobbyBtn.classList.remove('hidden');
+        goLobbyBtn.classList.toggle('hidden', Boolean(state.isDaily));
         goLobbyBtn.textContent = this.demoVictoryActive ? 'Fermer la démo' : 'Retourner au salon';
       }
       const goLeaveBtn = document.getElementById('btn-go-leave');
       if (goLeaveBtn) {
         goLeaveBtn.textContent = this.demoVictoryActive ? 'Retour au menu' : 'Quitter (Menu principal)';
       }
-      document.getElementById('go-guest-note').classList.toggle('hidden', isHost || this.demoVictoryActive);
+      document.getElementById('go-guest-note').classList.toggle('hidden', isHost || this.demoVictoryActive || Boolean(state.isDaily));
 
       const goScreen = document.getElementById('screen-gameover');
       const topBanner = document.getElementById('go-top-banner');
@@ -29048,31 +30369,198 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 </script>
 <script>/* === src/app.js === */
 // ============================================================================
-// TERRA BREAKER 3D v17.0 — Application Bootstrapper & Simple Maintenance Watcher
+// TERRA BREAKER 3D v18.0 — Application Bootstrapper & Live Orbital Maintenance
 // ============================================================================
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '17.1.0';
+  const APP_VERSION = '18.0.0';
   const STATUS_URL = './status.json';
+
+  function startMaintenanceCanvas(canvas) {
+    if (!canvas || canvas._running) return;
+    canvas._running = true;
+    const ctx = canvas.getContext('2d');
+    let W = window.innerWidth, H = window.innerHeight;
+    const resize = () => {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const stars = Array.from({ length: 210 }, () => ({
+      x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 2.0, a: Math.random() * 6.28, sp: 1 + Math.random() * 2
+    }));
+    const motes = Array.from({ length: 38 }, () => ({
+      x: Math.random(), y: Math.random(), vy: 0.00025 + Math.random() * 0.00055, r: 1.4 + Math.random() * 2.6, col: Math.random() < 0.5 ? 'rgba(56,189,248,' : 'rgba(204,255,0,'
+    }));
+    const meteors = [];
+    let lastMeteor = 0;
+
+    // 3D Holographic Earth Globe Lattice
+    const pts = [];
+    for (let lat = -72; lat <= 72; lat += 12) {
+      for (let lon = 0; lon < 360; lon += 12) {
+        const p = ((90 - lat) * Math.PI) / 180;
+        const t = (lon * Math.PI) / 180;
+        pts.push({ x: Math.sin(p) * Math.cos(t), y: Math.cos(p), z: Math.sin(p) * Math.sin(t) });
+      }
+    }
+
+    const frame = (now) => {
+      if (!canvas._running) return;
+      requestAnimationFrame(frame);
+      const t = now * 0.00048;
+
+      // Deep Cosmic Backdrop + Volumetric Drifting Aurora Nebulae
+      ctx.fillStyle = '#040711';
+      ctx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.5, cy = H * 0.5, R = Math.min(W, H) * 0.40;
+      const aur1 = ctx.createRadialGradient(
+        cx + Math.cos(t * 0.9) * W * 0.22, cy + Math.sin(t * 0.7) * H * 0.16, R * 0.1,
+        cx, cy, R * 2.1
+      );
+      aur1.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+      aur1.addColorStop(0.45, 'rgba(45, 212, 191, 0.10)');
+      aur1.addColorStop(1, 'rgba(4, 7, 17, 0)');
+      ctx.fillStyle = aur1;
+      ctx.fillRect(0, 0, W, H);
+
+      const aur2 = ctx.createRadialGradient(
+        cx - Math.sin(t * 0.8) * W * 0.24, cy - Math.cos(t * 0.6) * H * 0.18, R * 0.1,
+        cx, cy, R * 1.9
+      );
+      aur2.addColorStop(0, 'rgba(255, 70, 85, 0.16)');
+      aur2.addColorStop(0.5, 'rgba(204, 255, 0, 0.06)');
+      aur2.addColorStop(1, 'rgba(4, 7, 17, 0)');
+      ctx.fillStyle = aur2;
+      ctx.fillRect(0, 0, W, H);
+
+      // Twinkling Starfield
+      for (const s of stars) {
+        const al = 0.22 + 0.58 * (0.5 + 0.5 * Math.sin(t * 2.4 * s.sp + s.a));
+        ctx.fillStyle = 'rgba(226, 240, 255,' + al + ')';
+        ctx.fillRect(s.x * W, s.y * H, s.r, s.r);
+      }
+
+      // Shooting Stars
+      if (now - lastMeteor > 2600 + Math.random() * 2200) {
+        lastMeteor = now;
+        meteors.push({ x: Math.random() * W * 0.9, y: Math.random() * H * 0.35, vx: 9 + Math.random() * 5, vy: 4 + Math.random() * 3, life: 1 });
+      }
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.x += m.vx; m.y += m.vy; m.life -= 0.025;
+        if (m.life <= 0) { meteors.splice(i, 1); continue; }
+        const g = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 11, m.y - m.vy * 11);
+        g.addColorStop(0, 'rgba(255, 255, 255,' + m.life + ')');
+        g.addColorStop(0.4, 'rgba(56, 189, 248,' + m.life * 0.65 + ')');
+        g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.strokeStyle = g; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - m.vx * 11, m.y - m.vy * 11); ctx.stroke();
+      }
+
+      // 3D Rotating Holographic Globe Lattice
+      const cosY = Math.cos(t), sinY = Math.sin(t);
+      const cosX = Math.cos(0.30), sinX = Math.sin(0.30);
+      for (const p of pts) {
+        const x1 = p.x * cosY - p.z * sinY;
+        const z1 = p.x * sinY + p.z * cosY;
+        const y2 = p.y * cosX - z1 * sinX;
+        const z2 = p.y * sinX + z1 * cosX;
+        if (z2 < -0.22) continue;
+        const depth = (z2 + 1) * 0.5;
+        ctx.fillStyle = z2 > 0.52 ? 'rgba(204,255,0,' + (depth * 0.72) + ')' : 'rgba(56,189,248,' + (depth * 0.48) + ')';
+        ctx.beginPath();
+        ctx.arc(cx + x1 * R, cy + y2 * R, 1.0 + depth * 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Triple Orbital Satellite Rings + Orbiting Glowing Beacons
+      const ringSpecs = [
+        { tilt: -0.32 + Math.sin(t) * 0.05, rMult: 1.24, speed: 1.6, col: 'rgba(204,255,0,0.48)', dot: '#ccff00' },
+        { tilt: 0.38 - Math.cos(t * 0.9) * 0.05, rMult: 1.40, speed: -1.25, col: 'rgba(56,189,248,0.46)', dot: '#38bdf8' },
+        { tilt: 0.08 + Math.sin(t * 1.3) * 0.04, rMult: 1.56, speed: 0.9, col: 'rgba(255,70,85,0.40)', dot: '#ff4655' }
+      ];
+      for (const rs of ringSpecs) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rs.tilt);
+        ctx.scale(1, 0.30);
+        const rad = R * rs.rMult;
+        const a0 = t * rs.speed;
+        ctx.strokeStyle = rs.col;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, rad, a0, a0 + Math.PI * 1.38);
+        ctx.stroke();
+        const bx = Math.cos(a0 + Math.PI * 1.38) * rad;
+        const by = Math.sin(a0 + Math.PI * 1.38) * rad;
+        ctx.fillStyle = rs.dot;
+        ctx.beginPath();
+        ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Gently Rising Luminous Ambience Motes
+      for (const m of motes) {
+        m.y -= m.vy;
+        if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
+        const al = 0.16 + 0.24 * Math.sin(t * 4 + m.x * 10);
+        ctx.fillStyle = m.col + al + ')';
+        ctx.beginPath();
+        ctx.arc(m.x * W, m.y * H, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    requestAnimationFrame(frame);
+  }
 
   function startLiveMaintenanceWatcher() {
     if (!location.hostname || !location.hostname.includes('github.io')) return;
     let inMaint = false;
     let localStartMs = 0;
-    let localDurMs = 90000;
+    let localDurMs = 80000;
     let maintProgTimer = null;
     const overlay = document.getElementById('live-maintenance-overlay');
+    const canvas = document.getElementById('live-maint-canvas');
+    const metaEl = document.getElementById('live-maint-prog-meta');
     const pctEl = document.getElementById('live-maint-pct');
+    const barEl = document.getElementById('live-maint-bar');
     const fillEl = document.getElementById('live-maint-fill');
     const stageEl = document.getElementById('live-maint-stage');
 
     const updateMaintProgress = (forceComplete = false) => {
-      const pct = forceComplete ? 100 : Math.min(99, Math.max(0, Math.floor(((Date.now() - localStartMs) / Math.max(1000, localDurMs)) * 100)));
-      if (pctEl) pctEl.textContent = `${pct}%`;
-      if (fillEl) fillEl.style.width = `${pct}%`;
-      if (stageEl && forceComplete) {
-        stageEl.textContent = 'Maintenance terminée. Reconnexion en cours…';
+      if (forceComplete) {
+        if (barEl) barEl.classList.remove('indeterminate');
+        if (metaEl) metaEl.classList.remove('hidden');
+        if (pctEl) pctEl.textContent = '100%';
+        if (fillEl) fillEl.style.width = '100%';
+        if (stageEl) stageEl.textContent = 'Mise à jour prête ! Reconnexion en cours…';
+        return;
+      }
+      const elapsedMs = Math.max(0, Date.now() - localStartMs);
+      const rawPct = Math.floor((elapsedMs / Math.max(1000, localDurMs)) * 100);
+      if (rawPct < 100) {
+        const pct = Math.max(0, rawPct);
+        if (barEl) barEl.classList.remove('indeterminate');
+        if (metaEl) metaEl.classList.remove('hidden');
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (fillEl) fillEl.style.width = `${pct}%`;
+        if (stageEl) {
+          stageEl.textContent =
+            pct < 25 ? 'Initialisation du déploiement orbital…' :
+            pct < 55 ? 'Synchronisation des cartes & modèles 3D…' :
+            pct < 82 ? 'Optimisation du moteur & de l\'audio…' :
+            'Finalisation et vérification des serveurs…';
+        }
+      } else {
+        if (metaEl) metaEl.classList.add('hidden');
+        if (barEl) barEl.classList.add('indeterminate');
+        if (stageEl) stageEl.textContent = 'Finalisation imminente, reconnexion automatique…';
       }
     };
 
@@ -29087,11 +30575,19 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           if (!inMaint && overlay) {
             inMaint = true;
             localStartMs = Date.now();
-            localDurMs = Math.max(15, Number(data.estimatedSec) || 90) * 1000;
+            const estMs = Math.max(15, Number(data.estimatedSec) || 80) * 1000;
+            if (data.expectedEndAt && Number.isFinite(Number(data.expectedEndAt))) {
+              localDurMs = Math.max(15000, Number(data.expectedEndAt) - localStartMs);
+            } else if (data.startedAt && Number.isFinite(Number(data.startedAt))) {
+              localDurMs = Math.max(15000, Number(data.startedAt) + estMs - localStartMs);
+            } else {
+              localDurMs = estMs;
+            }
             overlay.classList.remove('hidden');
+            startMaintenanceCanvas(canvas);
             updateMaintProgress(false);
             clearInterval(maintProgTimer);
-            maintProgTimer = setInterval(() => updateMaintProgress(false), 300);
+            maintProgTimer = setInterval(() => updateMaintProgress(false), 250);
           } else {
             updateMaintProgress(false);
           }
@@ -29109,12 +30605,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
               try { sessionStorage.setItem(reloadKey, '1'); } catch {}
               setTimeout(() => {
                 location.replace(location.pathname + '?v=' + encodeURIComponent(targetVer));
-              }, inMaint ? 350 : 0);
+              }, inMaint ? 320 : 0);
               return;
             }
             if (inMaint && overlay) {
               inMaint = false;
               overlay.classList.add('hidden');
+              if (canvas) canvas._running = false;
             }
           }
         }
@@ -29122,7 +30619,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     };
 
     checkStatus();
-    setInterval(checkStatus, 4000);
+    setInterval(checkStatus, 4500);
   }
 
   function bootTerraBreaker() {

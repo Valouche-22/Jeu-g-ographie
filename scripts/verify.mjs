@@ -50,7 +50,10 @@ for (const f of [
 const topo = JSON.parse(fs.readFileSync('src/data/world-50m.topo.json', 'utf8'));
 const worldMap = sandbox.TBGeo.decodeTopoJSON(topo);
 
-// 3. Test ALL 12 game modes × 25 rounds (300 draws) + Europe region filter!
+// 3. Test ALL 6 core game modes × 25 rounds + Daily Challenge + Europe region filter!
+if (sandbox.TBDeck.GAME_MODES.length !== 6) {
+  throw new Error('Expected exactly 6 core modes, got ' + sandbox.TBDeck.GAME_MODES.length);
+}
 for (const mode of sandbox.TBDeck.GAME_MODES) {
   const deck = new sandbox.TBDeck.QuestionDeck(worldMap);
   const seen = new Set();
@@ -61,20 +64,27 @@ for (const mode of sandbox.TBDeck.GAME_MODES) {
     seen.add(q.uid);
   }
 }
+// Verify Daily Challenge deterministic 5-round seed!
+const d1 = new sandbox.TBDeck.QuestionDeck(worldMap).drawDailyChallenge('2026-12-06');
+const d2 = new sandbox.TBDeck.QuestionDeck(worldMap).drawDailyChallenge('2026-12-06');
+if (d1.length !== 5 || d1.map((x) => x.uid).join('|') !== d2.map((x) => x.uid).join('|')) {
+  throw new Error('Daily Challenge determinism failed!');
+}
 // Verify Europe filter works cleanly
 const euDeck = new sandbox.TBDeck.QuestionDeck(worldMap);
 for (let r = 1; r <= 15; r++) {
-  const q = euDeck.drawNext('classic', r, 'Europe', 'ALL');
+  const q = euDeck.drawNext('grand_tour', r, 'Europe', 'ALL');
   if (q.region !== 'Europe') throw new Error('Region filter failed: got ' + q.region);
 }
-console.log(`[2] All ${sandbox.TBDeck.GAME_MODES.length} game modes (300 draws) + Region Filter: PASSED!`);
+console.log(`[2] All ${sandbox.TBDeck.GAME_MODES.length} core modes (150 draws) + Daily Challenge (5 seeded) + Region Filter: PASSED!`);
 
-// 4. Simulate 2P Esport DUEL (BO9) + Survival HP + Sniper strict cutoff!
+// 4. Simulate 2P Esport DUEL (BO9) + Treasure Hunt multi-probe + Passport!
 const noop = () => {};
 const mockGlobe = {
   syncPlayers: noop, clearRoundVisuals: noop, setInteractive: noop, setAutoSpin: noop,
   setBossVisuals: noop, resetOverview: noop, focusRegion: noop, pulseAvatar: noop,
-  showOwnLockedPin: noop, showRadarZone: noop, renderReveal: noop
+  showOwnLockedPin: noop, showRadarZone: noop, renderReveal: noop,
+  addTourArc: noop, clearTourArcs: noop, addHuntProbe: noop, clearHuntProbes: noop, showCompassHint: noop
 };
 const mockSound = {
   playClick: noop, playLockIn: noop, playOpponentLock: noop, playTick: noop,
@@ -88,7 +98,8 @@ const mockUI = {
   updateScoreboardOnly: noop, updatePowerupsUI: noop, triggerEMPGlitch: noop,
   showBroadcastEmote: noop, flashImpactBanner: noop, onRoundReveal: noop,
   onGameOver: noop, revealProgressiveHint: noop,
-  showWaitingLockBanner: noop, updateRoundTimer: noop, syncProfileInputs: noop
+  showWaitingLockBanner: noop, updateRoundTimer: noop, syncProfileInputs: noop,
+  updateHuntHUD: noop, updatePassportBadge: noop
 };
 
 const deck = new sandbox.TBDeck.QuestionDeck(worldMap);

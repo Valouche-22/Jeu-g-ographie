@@ -1,12 +1,15 @@
 // ============================================================================
-// TERRA BREAKER 3D v3 — Authoritative Synchronized Match Controller
-// Supports Score Race, Survival HP Battle Royale, Esport Duel (BO5/BO7/BO9),
-// Sniper Zero-Error mode, Region/Difficulty filters, and choreographed timing!
+// TERRA BREAKER 3D v18.0 — WORLD TOUR EDITION Match Controller
+// 6 Core Distinct Geography Modes: Grand Tour 3D, Chasse au Trésor (5 sondes),
+// Survie Battle Royale (+Siphon), Duel Esport (5 pouvoirs), Explorateur Photo,
+// Blitz Surcharge (+2s Bullseye), + Défi du Jour Mondial & Passeport 197 Pays!
 // ============================================================================
 (function (global) {
   'use strict';
 
   const PROFILE_STORAGE_KEY = 'tb3d_profile_v4';
+  const PASSPORT_STORAGE_KEY = 'tb3d_passport_v1';
+  const DAILY_STORAGE_KEY = 'tb3d_daily_v1';
 
   const EMOTES = [
     { id: 'gg', label: 'GG', sub: 'Bien joué', accent: '#CCFF00', icon: '★' },
@@ -59,6 +62,45 @@
     try { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(p)); } catch {}
   }
 
+  function loadPassport() {
+    const fallback = { stamped: {}, totalBullseyes: 0, totalRounds: 0, bestStreak: 0 };
+    try {
+      const raw = localStorage.getItem(PASSPORT_STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return {
+        stamped: parsed && typeof parsed.stamped === 'object' && parsed.stamped ? parsed.stamped : {},
+        totalBullseyes: Number(parsed?.totalBullseyes) || 0,
+        totalRounds: Number(parsed?.totalRounds) || 0,
+        bestStreak: Number(parsed?.bestStreak) || 0
+      };
+    } catch {
+      return fallback;
+    }
+  }
+
+  function savePassport(pp) {
+    try { localStorage.setItem(PASSPORT_STORAGE_KEY, JSON.stringify(pp)); } catch {}
+  }
+
+  function loadDailyStore() {
+    try {
+      const raw = localStorage.getItem(DAILY_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveDailyStore(store) {
+    try { localStorage.setItem(DAILY_STORAGE_KEY, JSON.stringify(store)); } catch {}
+  }
+
+  function resolveModeObj(modeId) {
+    const list = (global.TBDeck && global.TBDeck.GAME_MODES) || [];
+    return list.find((m) => m.id === modeId) || list[0] || { id: 'grand_tour', name: 'GRAND TOUR MONDIAL', ruleType: 'tour', defaultDuration: 15 };
+  }
+
   class GameController {
     constructor({ worldMap, deck, globe, sound, ui }) {
       this.worldMap = worldMap;
@@ -68,6 +110,11 @@
       this.ui = ui;
 
       this.profile = loadProfile();
+      this.passport = loadPassport();
+      this._dailyQueue = null;
+      this._dailyEmojis = [];
+      this._lastTourPt = null;
+      this._blitzBonusSec = 0;
       this.net = new global.TBNetwork.NetworkEngine({
         onNetStatus: (st, txt) => this.ui.setNetStatus(st, txt),
         onRoomsUpdated: (rooms) => this.ui.renderDiscoveredRooms(rooms),
@@ -96,8 +143,12 @@
         code: null,
         hostId: null,
         phase: 'MENU',
+        isDaily: false,
+        dailyDateKey: null,
+        dailyTotalRounds: 5,
+        dailyReport: null,
         settings: {
-          mode: 'chaos',
+          mode: 'grand_tour',
           region: 'ALL',
           difficulty: 'ALL',
           targetScore: 10000,
@@ -135,9 +186,97 @@
         allInUsed: false,
         radarUsed: false,
         empUsed: false,
+        compassUsed: false,
+        huntProbes: [],
+        bestHuntProbe: null,
         hintShown: false,
         lastTickSec: -1
       };
+    }
+
+    getPassport() {
+      return this.passport;
+    }
+
+    getDailyRecord(dateKey) {
+      const key = dateKey || (global.TBDeck && global.TBDeck.getTodayKey ? global.TBDeck.getTodayKey() : new Date().toISOString().slice(0, 10));
+      const store = loadDailyStore();
+      return store[key] || null;
+    }
+
+    _saveDailyResult(dateKey, score, emojis) {
+      const store = loadDailyStore();
+      const prev = store[dateKey];
+      const isNewBest = !prev || score > prev.score;
+      const bestScore = isNewBest ? score : prev.score;
+      store[dateKey] = {
+        score: bestScore,
+        lastScore: score,
+        emojis: isNewBest ? emojis : (prev.emojis || emojis),
+        playedAt: Date.now()
+      };
+      saveDailyStore(store);
+      return { dateKey, score, bestScore, isNewBest, emojis };
+    }
+
+    _recordPassportProgress(q, myRes) {
+      if (!myRes || myRes.timedOut) return null;
+      this.passport.totalRounds = (this.passport.totalRounds || 0) + 1;
+      if (myRes.bullseye) this.passport.totalBullseyes = (this.passport.totalBullseyes || 0) + 1;
+      const me = this.state.players.find((p) => p.id === this.net.myId);
+      if (me && me.streak > (this.passport.bestStreak || 0)) {
+        this.passport.bestStreak = me.streak;
+      }
+
+      let newlyStamped = null;
+      const cid = q && q.countryId;
+      if (cid && (myRes.inside || myRes.distKm <= 350)) {
+        const existing = this.passport.stamped[cid];
+        const roundedKm = Math.round(myRes.distKm || 0);
+        if (!existing) {
+          this.passport.stamped[cid] = { count: 1, bestKm: roundedKm, firstAt: Date.now() };
+          const cObj = global.TBCountries && global.TBCountries.BY_ID ? global.TBCountries.BY_ID.get(cid) : null;
+          newlyStamped = {
+            countryId: cid,
+            name: cObj ? cObj.name : (q.answerTitle || 'Pays'),
+            total: Object.keys(this.passport.stamped).length
+          };
+        } else {
+          existing.count = (existing.count || 1) + 1;
+          if (roundedKm < (existing.bestKm ?? 9999)) existing.bestKm = roundedKm;
+        }
+      }
+      savePassport(this.passport);
+      if (this.ui && this.ui.updatePassportBadge) this.ui.updatePassportBadge(this.passport);
+      return newlyStamped;
+    }
+
+    startDailyChallenge() {
+      this.ensureValidName();
+      this.sound.playClick();
+      this._clearTimers();
+      this.net.startSolo();
+
+      const dateKey = global.TBDeck.getTodayKey ? global.TBDeck.getTodayKey() : new Date().toISOString().slice(0, 10);
+      const dailyList = this.deck.drawDailyChallenge ? this.deck.drawDailyChallenge(dateKey) : [];
+
+      this.state = this._createEmptyState();
+      this.state.code = 'DAILY';
+      this.state.hostId = this.net.myId;
+      this.state.phase = 'LOBBY';
+      this.state.isDaily = true;
+      this.state.dailyDateKey = dateKey;
+      this.state.dailyTotalRounds = dailyList.length || 5;
+      this.state.settings.mode = 'grand_tour';
+      this.state.settings.maxPlayers = 1;
+      this.state.settings.roundDuration = 15;
+      this.state.settings.powerups = false;
+      this.state.settings.bossRounds = false;
+      this.state.players = [this._makePlayerObj(this.net.myId, this.profile, true)];
+
+      this._dailyQueue = dailyList;
+      this._dailyEmojis = [];
+      this.startMatch();
     }
 
     start() {
@@ -203,6 +342,11 @@
       this.net.leaveRoom(true);
       this.state = this._createEmptyState();
       this.globe.clearRoundVisuals();
+      if (this.globe.clearTourArcs) this.globe.clearTourArcs();
+      this._lastTourPt = null;
+      this._dailyQueue = null;
+      this._dailyEmojis = [];
+      this._blitzBonusSec = 0;
       this.globe.syncPlayers([]);
       this.globe.setInteractive(false);
       this.globe.setAutoSpin(true);
@@ -219,6 +363,8 @@
       this._clearTimers();
       this.state = this._createEmptyState();
       this.globe.clearRoundVisuals();
+      if (this.globe.clearTourArcs) this.globe.clearTourArcs();
+      this._lastTourPt = null;
       this.globe.syncPlayers([]);
       this.globe.setInteractive(false);
       this.globe.setAutoSpin(true);
@@ -269,7 +415,7 @@
         streak: 0,
         hasGuessed: false,
         readyForNext: false,
-        powerups: { radar: 2, allin: 2, cryo: 2, emp: 2 }
+        powerups: { radar: 2, allin: 2, cryo: 2, emp: 2, compass: 2 }
       };
     }
 
@@ -325,6 +471,13 @@
       this._clearTimers();
 
       this._matchStats.clear();
+      this._lastTourPt = null;
+      this._blitzBonusSec = 0;
+      if (!this.state.isDaily) {
+        this._dailyQueue = null;
+        this._dailyEmojis = [];
+      }
+      if (this.globe.clearTourArcs) this.globe.clearTourArcs();
       for (const p of this.state.players) {
         p.score = 0;
         p.roundWins = 0;
@@ -338,7 +491,8 @@
           radar: 2,
           allin: 2,
           cryo: 2,
-          emp: this.state.players.length > 1 ? 2 : 0
+          emp: this.state.players.length > 1 ? 2 : 0,
+          compass: 2
         };
         this._matchStats.set(p.id, {
           bullseyes: 0,
@@ -419,6 +573,13 @@
     returnToLobbyInRoom() {
       this._clearTimers();
       this.globe.clearRoundVisuals();
+      if (this.globe.clearTourArcs) this.globe.clearTourArcs();
+      this._lastTourPt = null;
+      this._blitzBonusSec = 0;
+      this.state.isDaily = false;
+      this.state.dailyReport = null;
+      this._dailyQueue = null;
+      this._dailyEmojis = [];
       this.globe.setInteractive(false);
       this.globe.setAutoSpin(true);
       this.globe.setBossVisuals(false);
@@ -496,20 +657,37 @@
       this._clearTimers();
 
       this.state.roundNum += 1;
-      const modeId = this.state.settings.mode;
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === modeId) || global.TBDeck.GAME_MODES[0];
+      const modeObj = resolveModeObj(this.state.settings.mode);
+      const modeId = modeObj.id;
       const isSurvival = modeObj.ruleType === 'survival';
       const isDuel = modeObj.ruleType === 'duel';
+      const isBlitz = modeObj.ruleType === 'blitz';
+      const isHunt = modeObj.ruleType === 'hunt';
 
-      this.state.isBoss = Boolean(!isDuel && this.state.settings.bossRounds && this.state.roundNum % 4 === 0);
-      this.state.zoneMult = isSurvival ? Number((1 + (this.state.roundNum - 1) * 0.25).toFixed(2)) : 1.0;
-      this.state.roundDurationSec = modeId === 'blitz' ? 8 : this.state.settings.roundDuration;
-      this.state.question = this.deck.drawNext(
-        modeId,
-        this.state.roundNum,
-        this.state.settings.region,
-        this.state.settings.difficulty
-      );
+      this.state.isBoss = Boolean(!this.state.isDaily && !isDuel && !isHunt && this.state.settings.bossRounds && this.state.roundNum % 4 === 0);
+      this.state.zoneMult = isSurvival ? Number(Math.min(2.8, 1 + (this.state.roundNum - 1) * 0.25).toFixed(2)) : 1.0;
+
+      if (this.state.isDaily) {
+        this.state.roundDurationSec = 15;
+      } else if (isBlitz) {
+        this.state.roundDurationSec = 8 + Math.min(4, this._blitzBonusSec || 0);
+        this._blitzBonusSec = 0;
+      } else if (isHunt) {
+        this.state.roundDurationSec = Math.max(18, this.state.settings.roundDuration || 24);
+      } else {
+        this.state.roundDurationSec = this.state.settings.roundDuration || modeObj.defaultDuration || 15;
+      }
+
+      if (this.state.isDaily && Array.isArray(this._dailyQueue) && this._dailyQueue[this.state.roundNum - 1]) {
+        this.state.question = this._dailyQueue[this.state.roundNum - 1];
+      } else {
+        this.state.question = this.deck.drawNext(
+          modeId,
+          this.state.roundNum,
+          this.state.settings.region,
+          this.state.settings.difficulty
+        );
+      }
       this.state.revealResults = null;
       this.state.roundWinnerName = null;
       this.state.phase = 'PLAYING';
@@ -579,7 +757,9 @@
           lon: msg.lon,
           timeTakenSec: Math.max(0.15, Number(msg.timeTakenSec) || this.state.roundDurationSec),
           allInActive: Boolean(msg.allInActive),
-          cryoActive: Boolean(msg.cryoActive)
+          cryoActive: Boolean(msg.cryoActive),
+          probeCount: Number(msg.probeCount) || 1,
+          huntFound: Boolean(msg.huntFound)
         });
         p.hasGuessed = true;
 
@@ -704,9 +884,12 @@
 
       const q = this.state.question;
       const countryGeom = q.countryId ? this.worldMap.get(q.countryId) : null;
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode) || global.TBDeck.GAME_MODES[0];
+      const modeObj = resolveModeObj(this.state.settings.mode);
       const isSurvival = modeObj.ruleType === 'survival';
       const isDuel = modeObj.ruleType === 'duel';
+      const isHunt = modeObj.ruleType === 'hunt';
+      const isPhoto = modeObj.ruleType === 'photo';
+      const isBlitz = modeObj.ruleType === 'blitz';
       const isSniper = Boolean(modeObj.sniperStrict);
       const results = [];
 
@@ -761,12 +944,39 @@
           scoreRes = { ...scoreRes, points: 0, geoRatio: 0, bullseye: false, allInWon: false };
         }
 
+        // MODE-SPECIFIC SIGNATURE BONUSES (v18.0 — 6 DISTINCT MODES!)
+        let specialTag = null;
+        if (isHunt) {
+          const found = Boolean(g.huntFound || geoEval.inside || geoEval.distKm <= 180);
+          const probes = Math.max(1, Math.min(5, Number(g.probeCount) || 1));
+          if (found) {
+            const probeBonus = [0, 1400, 1000, 700, 420, 200][probes] || 200;
+            scoreRes = { ...scoreRes, points: scoreRes.points + probeBonus, bullseye: true };
+            specialTag = `💎 Trésor en ${probes} sonde${probes > 1 ? 's' : ''} (+${probeBonus})`;
+          }
+        } else if (isPhoto && (geoEval.inside || geoEval.distKm <= 150)) {
+          scoreRes = { ...scoreRes, points: scoreRes.points + 500 };
+          specialTag = '🦅 Œil de Lynx (+500)';
+        } else if (isBlitz && scoreRes.points > 0) {
+          const blitzMult = Math.min(2.5, 1 + p.streak * 0.2);
+          if (blitzMult > 1.05) {
+            scoreRes = { ...scoreRes, points: Math.round(scoreRes.points * blitzMult) };
+            specialTag = `🔥 Surcharge ×${blitzMult.toFixed(1)}`;
+          }
+          if (scoreRes.bullseye) {
+            this._blitzBonusSec = Math.min(4, (this._blitzBonusSec || 0) + 2);
+            specialTag = (specialTag ? specialTag + ' • ' : '') + '⏱️ +2s manche suiv.';
+          }
+        }
+
         let bonusCharge = null;
         if (scoreRes.geoRatio >= 0.45) {
           p.streak += 1;
           if (p.streak > st.maxStreak) st.maxStreak = p.streak;
           if (this.state.settings.powerups && p.streak % 3 === 0) {
-            const keys = this.state.players.length > 1 ? ['radar', 'allin', 'cryo', 'emp'] : ['radar', 'allin', 'cryo'];
+            const keys = this.state.players.length > 1
+              ? ['radar', 'allin', 'cryo', 'emp', 'compass']
+              : ['radar', 'allin', 'cryo', 'compass'];
             bonusCharge = keys[Math.floor(Math.random() * keys.length)];
             p.powerups[bonusCharge] = (p.powerups[bonusCharge] || 0) + 1;
           }
@@ -798,6 +1008,8 @@
           lightning: scoreRes.lightning,
           allInWon: scoreRes.allInWon,
           allInActive: g.allInActive,
+          specialTag,
+          probeCount: isHunt ? g.probeCount : null,
           points: scoreRes.points,
           hpDelta: 0,
           wonRound: false,
@@ -832,16 +1044,42 @@
         }
       }
 
-      // SURVIVAL BATTLE ROYALE HP DAMAGE
+      // SURVIVAL BATTLE ROYALE HP DAMAGE + PRECISION SIPHON (+400 HP on Bullseye!)
       const eliminatedNames = [];
       if (isSurvival && results.length > 0) {
         if (results.length > 1) {
           const topPts = Math.max(...results.map((r) => r.points));
           for (const r of results) {
             const dmg = Math.round(Math.max(0, topPts - r.points) * 0.72 * this.state.zoneMult);
-            r.hpDelta = -dmg;
             const p = this.state.players.find((x) => x.id === r.playerId);
             if (p) {
+              if (r.bullseye && dmg === 0) {
+                const heal = Math.min(400, Math.max(0, p.maxHp - p.hp));
+                p.hp += heal;
+                r.hpDelta = heal;
+                if (heal > 0) r.specialTag = `💚 Siphon +${heal} HP`;
+              } else {
+                r.hpDelta = -dmg;
+                p.hp = Math.max(0, p.hp - dmg);
+                if (p.hp <= 0) {
+                  p.alive = false;
+                  eliminatedNames.push(p.name);
+                }
+              }
+            }
+          }
+        } else {
+          const r = results[0];
+          const p = this.state.players.find((x) => x.id === r.playerId);
+          if (p) {
+            if (r.bullseye) {
+              const heal = Math.min(400, Math.max(0, p.maxHp - p.hp));
+              p.hp += heal;
+              r.hpDelta = heal;
+              if (heal > 0) r.specialTag = `💚 Siphon +${heal} HP`;
+            } else {
+              const dmg = Math.min(2500, Math.round(r.distKm * 0.85 * this.state.zoneMult));
+              r.hpDelta = -dmg;
               p.hp = Math.max(0, p.hp - dmg);
               if (p.hp <= 0) {
                 p.alive = false;
@@ -849,19 +1087,22 @@
               }
             }
           }
-        } else {
-          const r = results[0];
-          const dmg = r.bullseye ? 0 : Math.min(2500, Math.round(r.distKm * 0.85 * this.state.zoneMult));
-          r.hpDelta = -dmg;
-          const p = this.state.players.find((x) => x.id === r.playerId);
-          if (p) {
-            p.hp = Math.max(0, p.hp - dmg);
-            if (p.hp <= 0) {
-              p.alive = false;
-              eliminatedNames.push(p.name);
-            }
-          }
         }
+      }
+
+      // Daily Challenge emoji strip tracking (🟩/🟨/🟧/🟥)
+      if (this.state.isDaily) {
+        const meRes = results.find((r) => r.playerId === this.net.myId);
+        const em = !meRes || meRes.timedOut
+          ? '🟥'
+          : meRes.bullseye || meRes.distKm <= 120
+            ? '🟩'
+            : meRes.distKm <= 650
+              ? '🟨'
+              : meRes.distKm <= 2000
+                ? '🟧'
+                : '🟥';
+        this._dailyEmojis.push(em);
       }
 
       this.state.phase = 'REVEAL';
@@ -890,13 +1131,18 @@
       if (!this.isHost()) return;
       this._clearTimers();
 
-      const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === this.state.settings.mode) || global.TBDeck.GAME_MODES[0];
+      const modeObj = resolveModeObj(this.state.settings.mode);
       const ruleType = modeObj.ruleType;
 
       let gameOver = false;
       let winners = [];
 
-      if (ruleType === 'survival') {
+      if (this.state.isDaily) {
+        if (this.state.roundNum >= (this.state.dailyTotalRounds || 5)) {
+          gameOver = true;
+          winners = [this.state.players[0].id];
+        }
+      } else if (ruleType === 'survival') {
         const alive = this.state.players.filter((p) => p.alive);
         if (this.state.players.length > 1) {
           if (alive.length <= 1) {
@@ -957,12 +1203,24 @@
           );
 
         this.state.matchSummary = summary;
+        let dailyReport = null;
+        if (this.state.isDaily) {
+          const myRow = summary.find((s) => s.id === this.net.myId);
+          dailyReport = this._saveDailyResult(
+            this.state.dailyDateKey,
+            myRow ? myRow.score : 0,
+            this._dailyEmojis.join('')
+          );
+          this.state.dailyReport = dailyReport;
+        }
         const payload = {
           type: 'GAME_OVER',
           winnerIds: winners,
           summary,
           roundNum: this.state.roundNum,
-          players: this.state.players
+          players: this.state.players,
+          isDaily: Boolean(this.state.isDaily),
+          dailyReport
         };
         this.net.broadcastFromHost(payload);
         this._clientHandleMessage(payload);
@@ -1082,14 +1340,26 @@
           } else {
             this.globe.resetOverview();
           }
+          // For ✈️ FLIGHT_ROUTE challenges, drop the live glowing departure hub pin on the 3D Earth!
+          if (msg.question && msg.question.type === 'FLIGHT_ROUTE' && msg.question.fromLat != null && this.globe.addHuntProbe) {
+            this.globe.addHuntProbe(
+              msg.question.fromLat,
+              msg.question.fromLon,
+              '#38BDF8',
+              '✈️ DÉPART',
+              msg.question.fromName || 'Origine'
+            );
+          }
           this.ui.onRoundStart(this.state, this.net.myId);
         };
 
-        const stingerTitle = msg.isMatchPoint
-          ? 'BALLE DE MATCH'
-          : msg.isBoss
-            ? 'MANCHE BOSS ×2'
-            : `MANCHE ${String(msg.roundNum).padStart(2, '0')}`;
+        const stingerTitle = this.state.isDaily
+          ? `DÉFI DU JOUR ${String(msg.roundNum).padStart(2, '0')}/${String(this.state.dailyTotalRounds || 5).padStart(2, '0')}`
+          : msg.isMatchPoint
+            ? 'BALLE DE MATCH'
+            : msg.isBoss
+              ? 'MANCHE BOSS ×2'
+              : `MANCHE ${String(msg.roundNum).padStart(2, '0')}`;
 
         this.sound.playStinger(msg.isBoss || msg.isMatchPoint);
         const handledByStinger =
@@ -1184,10 +1454,35 @@
         this.globe.syncPlayers(this.state.players);
 
         const myRes = msg.results.find((r) => r.playerId === this.net.myId);
+
+        // Stamp World Passport on accurate guess!
+        const stampInfo = this._recordPassportProgress(msg.question, myRes);
+
+        // Persistent 3D Golden Flight Path Arcs in GRAND TOUR mode & Défi du Jour!
+        const modeObj = resolveModeObj(this.state.settings.mode);
+        if ((modeObj.ruleType === 'tour' || this.state.isDaily) && this.globe.addTourArc) {
+          const q = msg.question;
+          let tLat = q.lat, tLon = q.lon;
+          if (tLat == null || tLon == null) {
+            const cInfo = global.TBCountries && global.TBCountries.BY_ID.get(q.countryId);
+            const geom = this.worldMap.get(q.countryId);
+            tLat = cInfo ? cInfo.capLat : geom ? geom.center.lat : 0;
+            tLon = cInfo ? cInfo.capLon : geom ? geom.center.lon : 0;
+          }
+          if (this._lastTourPt) {
+            this.globe.addTourArc(this._lastTourPt.lat, this._lastTourPt.lon, tLat, tLon);
+          }
+          this._lastTourPt = { lat: tLat, lon: tLon };
+        }
+
         const applyRevealVisuals = () => {
           if (this.state.phase !== 'REVEAL') return;
           this.globe.renderReveal({ question: msg.question, results: msg.results });
           this.ui.onRoundReveal(this.state, this.net.myId, msg.revealDurationSec || 7.5);
+          if (stampInfo) {
+            const totalC = (global.TBCountries && global.TBCountries.LIST ? global.TBCountries.LIST.length : 197);
+            this.ui.showToast(`🛂 Passeport : ${stampInfo.name} tamponné (${stampInfo.total}/${totalC}) !`, 'success');
+          }
           if (myRes) {
             if (myRes.bullseye) this.sound.playReveal('bullseye');
             else if (myRes.points > 0) this.sound.playReveal('good');
@@ -1224,6 +1519,7 @@
         this.state.players = msg.players.map((p) => ({ ...p, inLobby: false, lobbyReady: false }));
         this.state.winnerIds = msg.winnerIds;
         this.state.matchSummary = msg.summary;
+        if (msg.dailyReport) this.state.dailyReport = msg.dailyReport;
         this.globe.setInteractive(false);
         this.globe.setBossVisuals(false);
         this.globe.setAutoSpin(true);
@@ -1257,9 +1553,76 @@
       const me = this.state.players.find((p) => p.id === this.net.myId);
       if (me && !me.alive) return;
 
-      this.localRoundState.submitted = true;
+      const modeObj = resolveModeObj(this.state.settings.mode);
       const timeTakenSec = Math.max(0.15, (performance.now() - this.localRoundState.roundStartLocalMs) / 1000);
 
+      // 🧭 MODE CHASSE AU TRÉSOR 3D — 5 sondes thermiques chaud/froid + boussole en direct !
+      if (modeObj.ruleType === 'hunt' && !this.state.isDaily) {
+        const q = this.state.question;
+        const countryGeom = q.countryId ? this.worldMap.get(q.countryId) : null;
+        const geoEval =
+          q.targetType === 'point' && q.lat != null && q.lon != null
+            ? global.TBGeo.evaluatePointGuess(lat, lon, q.lat, q.lon)
+            : global.TBGeo.evaluateCountryGuess(lat, lon, countryGeom, q.lat, q.lon);
+        const tLat = geoEval.nearestLat != null ? geoEval.nearestLat : (q.lat ?? 0);
+        const tLon = geoEval.nearestLon != null ? geoEval.nearestLon : (q.lon ?? 0);
+        const bearing = global.TBGeo.computeBearing(lat, lon, tLat, tLon);
+        const compass = global.TBGeo.bearingToCompass(bearing);
+        const thermal = global.TBGeo.getThermalInfo(geoEval.distKm, geoEval.inside);
+
+        const num = this.localRoundState.huntProbes.length + 1;
+        const probe = { num, lat, lon, distKm: geoEval.distKm, inside: geoEval.inside, compass, thermal, timeTakenSec };
+        this.localRoundState.huntProbes.push(probe);
+
+        if (
+          !this.localRoundState.bestHuntProbe ||
+          (probe.inside && !this.localRoundState.bestHuntProbe.inside) ||
+          probe.distKm < this.localRoundState.bestHuntProbe.distKm
+        ) {
+          this.localRoundState.bestHuntProbe = probe;
+        }
+
+        if (this.globe.addHuntProbe) {
+          this.globe.addHuntProbe(
+            lat,
+            lon,
+            thermal.color,
+            `${thermal.icon} #${num}`,
+            thermal.found ? 'TROUVÉ !' : `${Math.round(geoEval.distKm).toLocaleString('fr-FR')} km ${compass.arrow}`
+          );
+        }
+        if (this.ui && this.ui.updateHuntHUD) {
+          this.ui.updateHuntHUD(this.localRoundState.huntProbes, 5);
+        }
+
+        if (thermal.found || num >= 5) {
+          const finalProbe = thermal.found ? probe : this.localRoundState.bestHuntProbe;
+          this.localRoundState.submitted = true;
+          this.sound.playLockIn();
+          this.globe.setInteractive(false);
+          this.globe.showOwnLockedPin(finalProbe.lat, finalProbe.lon, me ? me.color : '#CCFF00');
+          this.ui.showWaitingLockBanner(timeTakenSec);
+          this.net.sendToHost({
+            type: 'SUBMIT_GUESS',
+            lat: finalProbe.lat,
+            lon: finalProbe.lon,
+            timeTakenSec,
+            allInActive: this.localRoundState.allInUsed,
+            cryoActive: this.localRoundState.cryoUsed,
+            probeCount: num,
+            huntFound: thermal.found
+          });
+        } else {
+          this.sound.playTick(thermal.temp >= 0.72);
+          this.ui.showSubtleNotice(
+            `Sonde #${num}/5 : ${thermal.icon} ${thermal.label} • ${Math.round(geoEval.distKm).toLocaleString('fr-FR')} km • Cap ${compass.arrow} ${compass.short}`,
+            thermal.color
+          );
+        }
+        return;
+      }
+
+      this.localRoundState.submitted = true;
       this.sound.playLockIn();
       this.globe.setInteractive(false);
       this.globe.showOwnLockedPin(lat, lon, me ? me.color : '#CCFF00');
@@ -1312,6 +1675,20 @@
       } else if (kind === 'emp' && !this.localRoundState.empUsed && this.state.players.length > 1) {
         this.localRoundState.empUsed = true;
         this.net.sendToHost({ type: 'USE_POWERUP', kind: 'emp' });
+      } else if (kind === 'compass' && !this.localRoundState.compassUsed) {
+        this.localRoundState.compassUsed = true;
+        this.sound.playPowerup('radar');
+        const q = this.state.question;
+        let tLat = q.lat, tLon = q.lon;
+        if (tLat == null || tLon == null) {
+          const cInfo = global.TBCountries.BY_ID.get(q.countryId);
+          const geom = this.worldMap.get(q.countryId);
+          tLat = cInfo ? cInfo.capLat : geom ? geom.center.lat : 0;
+          tLon = cInfo ? cInfo.capLon : geom ? geom.center.lon : 0;
+        }
+        if (this.globe.showCompassHint) this.globe.showCompassHint(tLat, tLon);
+        this.ui.showSubtleNotice('🧭 Compas Orbital : faisceau directionnel déployé', '#00F5D4');
+        this.net.sendToHost({ type: 'USE_POWERUP', kind: 'compass' });
       }
       this.ui.updatePowerupsUI(this.state, this.net.myId, this.localRoundState);
     }
@@ -1347,6 +1724,23 @@
         if (!this.localRoundState.submitted && ceilSec <= 4 && ceilSec > 0 && ceilSec !== this.localRoundState.lastTickSec) {
           this.localRoundState.lastTickSec = ceilSec;
           this.sound.playTick(ceilSec <= 2);
+        }
+
+        // Auto-submit best Hunt probe right before timer expires so exploration is rewarded!
+        if (!this.localRoundState.submitted && remain <= 0.12 && this.localRoundState.bestHuntProbe) {
+          const bp = this.localRoundState.bestHuntProbe;
+          this.localRoundState.submitted = true;
+          this.globe.setInteractive(false);
+          this.net.sendToHost({
+            type: 'SUBMIT_GUESS',
+            lat: bp.lat,
+            lon: bp.lon,
+            timeTakenSec: this.localRoundState.durationSec,
+            allInActive: this.localRoundState.allInUsed,
+            cryoActive: this.localRoundState.cryoUsed,
+            probeCount: this.localRoundState.huntProbes.length,
+            huntFound: Boolean(bp.thermal && bp.thermal.found)
+          });
         }
 
         this.ui.updateRoundTimer(remain, pct, this.localRoundState.cryoUsed);

@@ -1,18 +1,16 @@
 // ============================================================================
-// TERRA BREAKER 3D v3 — 12 Curated Esport Game Modes + Region/Difficulty Filters
-// Over 1,250 unique non-repeating challenges.
+// TERRA BREAKER 3D v18.0 — 6 ICONIC GEOGRAPHY GAME MODES + FLIGHT ROUTES +
+// DAILY SEEDED WORLD CHALLENGE + FULL 1,400+ NON-REPEATING CHALLENGE CATALOG!
+// (Valorant & LoL spinoff configs preserved behind ENABLE_SPINOFF_MODES = false)
 // ============================================================================
 (function (global) {
   'use strict';
 
-  // Toggle to re-enable Valorant / League of Legends spinoff modes later (all code kept intact!)
   const ENABLE_SPINOFF_MODES = false;
 
   const ALL_MODE_CATEGORIES = [
-    { id: 'popular', label: '★ Populaires' },
-    { id: 'tactical', label: '🎯 Valorant & LoL' },
-    { id: 'themed', label: '🌍 Thématiques' },
-    { id: 'competitive', label: '⚡ Compétitif' }
+    { id: 'all', label: '🌍 Les 6 Modes Principaux' },
+    { id: 'tactical', label: '🎯 Valorant & LoL' }
   ];
   const MODE_CATEGORIES = ENABLE_SPINOFF_MODES
     ? ALL_MODE_CATEGORIES
@@ -35,15 +33,82 @@
     { id: 'HARD', label: 'Expert' }
   ];
 
+  // THE 6 RADICALLY DIFFERENT CORE GEOGRAPHY MODES OF TERRA BREAKER 3D v18.0!
   const ALL_GAME_MODES = [
-    // --- POPULAIRES ---
+    {
+      id: 'grand_tour',
+      category: 'all',
+      icon: '✈️',
+      name: 'GRAND TOUR MONDIAL',
+      tag: 'ROUTE 3D • MIX ULTIME',
+      shortDesc: 'Reliez le monde sur le globe 3D avec une route aérienne dorée persistante ! Pays, drapeaux HD, photos, capitales, énigmes & vols longue distance.',
+      accent: '#38BDF8',
+      ruleType: 'tour',
+      defaultDuration: 15
+    },
+    {
+      id: 'chasse',
+      category: 'all',
+      icon: '🧭',
+      name: 'CHASSE AU TRÉSOR 3D',
+      tag: '5 SONDES • CHAUD/FROID',
+      shortDesc: 'Traquez un lieu secret grâce à 5 sondes radar ! Chaque clic révèle la température (🧊→🔥→🌋), la distance et la boussole directionnelle 3D.',
+      accent: '#FACC15',
+      ruleType: 'hunt',
+      defaultDuration: 24
+    },
+    {
+      id: 'survival',
+      category: 'all',
+      icon: '💀',
+      name: 'SURVIE BATTLE ROYALE',
+      tag: '6 000 HP • SIPHON',
+      shortDesc: 'Démarrez à 6 000 HP. L\'erreur inflige des dégâts amplifiés par la Zone Solaire… mais un tir Plein Centre vous soigne de +400 HP !',
+      accent: '#F43F8E',
+      ruleType: 'survival',
+      defaultDuration: 15
+    },
+    {
+      id: 'duel',
+      category: 'all',
+      icon: '⚡',
+      name: 'DUEL ESPORT',
+      tag: 'TOURNOI • COMPAS & EMP',
+      shortDesc: 'Format tournoi manches gagnantes (premier à 5). Le plus précis gagne la manche. Utilisez vos 5 pouvoirs tactiques dont le Compas Orbital !',
+      accent: '#CCFF00',
+      ruleType: 'duel',
+      defaultDuration: 14
+    },
+    {
+      id: 'geophoto',
+      category: 'all',
+      icon: '📸',
+      name: 'EXPLORATEUR PHOTO',
+      tag: '100 % VISUEL • HD',
+      shortDesc: 'Aucun nom affiché ! Reconnaissez monuments mythiques, merveilles naturelles, silhouettes et drapeaux HD uniquement à l\'œil nu (+500 pts Œil de Lynx).',
+      accent: '#FF8A3D',
+      ruleType: 'photo',
+      defaultDuration: 16
+    },
+    {
+      id: 'blitz',
+      category: 'all',
+      icon: '🔥',
+      name: 'BLITZ SURCHARGE',
+      tag: '8 SEC • OVERDRIVE ×4',
+      shortDesc: 'Adrénaline pure : 8 secondes par défi, multiplicateur Overdrive jusqu\'à ×4 en série, et +2s de surcharge bonus sur la manche suivante à chaque Bullseye !',
+      accent: '#FF3B30',
+      ruleType: 'blitz',
+      defaultDuration: 8
+    },
+    // Preserved spinoff modes (hidden when ENABLE_SPINOFF_MODES = false)
     {
       id: 'valorant',
       category: 'tactical',
-      alsoInPopular: true,
+      icon: '🎯',
       name: 'VALORANT • VÉLOCITÉ',
       tag: 'FPS 3D • 1V1→5V5',
-      shortDesc: 'FPS tactique 3D (style Ascent) : pose du Spike, boutique 16 armes Valorant, 5 agents (Jett, Raze, Omen, Phoenix, Sage) & 2 maps méditerranéennes !',
+      shortDesc: 'FPS tactique 3D (style Ascent) : pose du Spike, 16 armes, 10 agents & 2 maps.',
       accent: '#FF4655',
       ruleType: 'valorant',
       defaultDuration: 15
@@ -51,138 +116,13 @@
     {
       id: 'lol',
       category: 'tactical',
-      alsoInPopular: true,
+      icon: '⚔️',
       name: 'LEAGUE OF LEGENDS • 3D',
       tag: 'MOBA 3D • 1V1→5V5',
-      shortDesc: 'Partie Rapide 3D sur la Faille (3 voies + Dragon + Baron) : ZIGGS, Yasuo, Lux, Jinx, Ahri, Garen, Zed, 28 sorts A/Z/E/R & 22 objets Hextech !',
+      shortDesc: 'Partie Rapide 3D sur la Faille (3 voies + Dragon + Baron + Ziggs).',
       accent: '#C89B3C',
       ruleType: 'lol',
       defaultDuration: 15
-    },
-    {
-      id: 'chaos',
-      category: 'popular',
-      name: 'CHAOS TOTAL',
-      tag: 'RECOMMANDÉ',
-      shortDesc: 'Mix équilibré de tous les formats : pays, drapeaux HD, photos, capitales, silhouettes et énigmes.',
-      accent: '#FF462A',
-      ruleType: 'score',
-      defaultDuration: 15
-    },
-    {
-      id: 'survival',
-      category: 'popular',
-      name: 'SURVIE BATTLE ROYALE',
-      tag: 'HP • KO',
-      shortDesc: 'Démarrez à 6 000 HP. L\'écart de distance inflige des dégâts directs multipliés par la Zone jusqu\'au KO.',
-      accent: '#F43F8E',
-      ruleType: 'survival',
-      defaultDuration: 15
-    },
-    {
-      id: 'duel',
-      category: 'popular',
-      name: 'DUEL ESPORT',
-      tag: 'MANCHES GAGNANTES',
-      shortDesc: 'Format tournoi : le plus précis gagne 1 manche. Premier à 5 victoires remporte le trophée !',
-      accent: '#CCFF00',
-      ruleType: 'duel',
-      defaultDuration: 14
-    },
-    {
-      id: 'classic',
-      category: 'popular',
-      name: 'CLASSIC PAYS',
-      tag: 'PURISTE',
-      shortDesc: 'Localisez les 197 pays le plus vite possible. Tout le territoire compte, distance exacte à la frontière.',
-      accent: '#38BDF8',
-      ruleType: 'score',
-      defaultDuration: 13
-    },
-
-    // --- THÉMATIQUES ---
-    {
-      id: 'monuments',
-      category: 'themed',
-      name: 'MONUMENTS & MERVEILLES',
-      tag: 'PHOTOS HD',
-      shortDesc: 'Tour du monde en vraies photos : monuments mythiques et merveilles naturelles à situer au km près.',
-      accent: '#FFB800',
-      ruleType: 'score',
-      defaultDuration: 16
-    },
-    {
-      id: 'geoguessr',
-      category: 'themed',
-      name: 'PHOTO MYSTÈRE PURE',
-      tag: '100 % VISUEL',
-      shortDesc: 'Aucun nom affiché ! Reconnaissez le lieu uniquement grâce à la photographie et pointez le globe.',
-      accent: '#FF6B2B',
-      ruleType: 'score',
-      defaultDuration: 16
-    },
-    {
-      id: 'flags',
-      category: 'themed',
-      name: 'DRAPEAUX FLASH',
-      tag: '197 DRAPEAUX HD',
-      shortDesc: 'Reconnaissez les drapeaux haute définition (zéro emoji cassé) et cliquez sur le pays correspondant.',
-      accent: '#38BDF8',
-      ruleType: 'score',
-      defaultDuration: 13
-    },
-    {
-      id: 'capitals',
-      category: 'themed',
-      name: 'CAPITALES EXPRESS',
-      tag: 'PRÉCISION',
-      shortDesc: 'Pointez la capitale exacte au kilomètre près ! Bonus précision sous 50 km.',
-      accent: '#00E5A0',
-      ruleType: 'score',
-      defaultDuration: 14
-    },
-
-    // --- COMPÉTITIF ---
-    {
-      id: 'sniper',
-      category: 'competitive',
-      name: 'SNIPER ZÉRO ERREUR',
-      tag: 'SEUIL 250 KM',
-      shortDesc: 'Tolérance zéro : seuls les tirs dans le pays ou à moins de 250 km rapportent des points !',
-      accent: '#FF462A',
-      ruleType: 'score',
-      sniperStrict: true,
-      defaultDuration: 15
-    },
-    {
-      id: 'culture',
-      category: 'competitive',
-      name: 'CULTURE & ÉNIGMES',
-      tag: '178 ÉNIGMES',
-      shortDesc: 'Gastronomie, records mondiaux, monnaies, langues, faune, histoire et anecdotes géographiques.',
-      accent: '#B967FF',
-      ruleType: 'score',
-      defaultDuration: 17
-    },
-    {
-      id: 'silhouettes',
-      category: 'competitive',
-      name: 'SILHOUETTES & VOISINS',
-      tag: 'DÉDUCTION RADAR',
-      shortDesc: 'Identifiez les pays par leur silhouette vectorielle 50m ou par déduction de leurs pays frontaliers.',
-      accent: '#CCFF00',
-      ruleType: 'score',
-      defaultDuration: 15
-    },
-    {
-      id: 'blitz',
-      category: 'competitive',
-      name: 'BLITZ EXTRÊME',
-      tag: '8 SEC • EXPERT',
-      shortDesc: 'Chrono ultra-court et défis difficiles prioritaires. Réflexes purs et multiplicateurs massifs.',
-      accent: '#FF462A',
-      ruleType: 'score',
-      defaultDuration: 8
     }
   ];
 
@@ -192,6 +132,29 @@
     3: { label: 'DIFFICILE', mult: '×1.85', color: '#FF6B2B' },
     4: { label: 'EXPERT', mult: '×2.5', color: '#F43F8E' }
   };
+
+  // Seeded PRNG (Mulberry32) for deterministic Daily World Challenge!
+  function seededRng(seedStr) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < seedStr.length; i++) {
+      h ^= seedStr.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return function () {
+      h += 0x6D2B79F5;
+      let t = Math.imul(h ^ (h >>> 15), 1 | h);
+      t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function getTodayKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
 
   class QuestionDeck {
     constructor(worldMap) {
@@ -207,6 +170,7 @@
       const countries = global.TBCountries.LIST;
       const byId = global.TBCountries.BY_ID;
 
+      // 1) Countries
       for (const c of countries) {
         items.push({
           uid: `country:${c.id}`,
@@ -225,30 +189,33 @@
         });
       }
 
+      // 2) HD Flags
       for (const c of countries) {
         items.push({
           uid: `flag:${c.id}`,
           type: 'FLAG',
-          typeLabel: 'DRAPEAU FLASH',
+          typeLabel: 'DRAPEAU HD',
           targetType: 'country',
           countryId: c.id,
           region: c.region,
           iso2: c.iso2,
           flagUrl: global.TBCountries.getFlagUrl(c.iso2, 320),
           answerTitle: c.name,
-          answerSub: `Capitale : ${c.capital} • ${c.region}`,
+          answerSub: `Drapeau officiel • Capitale : ${c.capital}`,
           promptTitle: 'QUEL EST CE PAYS ?',
-          promptSub: 'Identifiez le drapeau et cliquez sur le territoire',
+          promptSub: 'Identifiez ce drapeau et pointez-le sur le globe 3D',
           diff: Math.min(4, c.diff + (c.diff === 1 ? 0 : 1)),
           hint: `Région : ${c.region} • Commence par « ${c.name[0]} »`
         });
       }
 
+      // 3) Capitals
       for (const c of countries) {
+        if (c.capLat == null || c.capLon == null || !c.capital) continue;
         items.push({
           uid: `capital:${c.id}`,
           type: 'CAPITAL',
-          typeLabel: 'CAPITALE EXPRESS',
+          typeLabel: 'CAPITALE',
           targetType: 'point',
           countryId: c.id,
           region: c.region,
@@ -257,56 +224,50 @@
           lon: c.capLon,
           answerTitle: `${c.capital} (${c.name})`,
           answerSub: `Capitale • ${c.region}`,
-          promptTitle: c.capital,
-          promptSub: 'Pointez la capitale le plus précisément possible',
-          diff: c.diff,
+          promptTitle: c.capital.toUpperCase(),
+          promptSub: c.diff <= 2 ? `Capitale — ${c.region}` : 'Pointez cette capitale au km près',
+          diff: Math.min(4, c.diff + (c.diff <= 2 ? 0 : 1)),
           hint: `Pays : ${c.name} (${c.region})`
         });
       }
 
+      // 4) Silhouettes, Neighbors & NEW FLIGHT_ROUTE Spatial Challenges!
       for (const c of countries) {
-        const geom = this.worldMap ? this.worldMap.get(c.id) : null;
-        if (!geom || geom.totalArea < 0.35) continue;
-        const rotDeg = c.diff >= 3 ? (parseInt(c.id, 10) % 2 === 0 ? 22 : -22) : 0;
-        items.push({
-          uid: `silhouette:${c.id}`,
-          type: 'SILHOUETTE',
-          typeLabel: 'SILHOUETTE RADAR',
-          targetType: 'country',
-          countryId: c.id,
-          region: c.region,
-          iso2: c.iso2,
-          rotDeg,
-          answerTitle: c.name,
-          answerSub: `Capitale : ${c.capital} • ${c.region}`,
-          promptTitle: 'IDENTIFIEZ CE TERRITOIRE',
-          promptSub: rotDeg !== 0 ? 'Scan radar (légèrement incliné)' : 'Orientation plein Nord',
-          diff: Math.min(4, c.diff + 1),
-          hint: `Région : ${c.region} • Capitale : ${c.capital}`
-        });
-      }
+        const geom = this.worldMap.get(c.id);
+        if (!geom || !geom.polygons || geom.polygons.length === 0) continue;
 
-      if (this.worldMap) {
-        for (const c of countries) {
-          const geom = this.worldMap.get(c.id);
-          if (!geom) continue;
-          const validNeighbors = geom.neighbors.map((nid) => byId.get(nid)).filter(Boolean);
-          if (validNeighbors.length < 2) continue;
-          const sortedN = [...validNeighbors].sort((a, b) => a.diff - b.diff).slice(0, 5);
+        if (geom.areaScore > 2.2) {
           items.push({
-            uid: `neighbors:${c.id}`,
-            type: 'NEIGHBORS',
-            typeLabel: 'VOISINS MYSTÈRES',
+            uid: `sil:${c.id}`,
+            type: 'SILHOUETTE',
+            typeLabel: 'SILHOUETTE RADAR',
             targetType: 'country',
             countryId: c.id,
             region: c.region,
             iso2: c.iso2,
-            neighbors: sortedN.map((n) => ({
-              id: n.id,
-              name: n.name,
-              iso2: n.iso2,
-              flagUrl: global.TBCountries.getFlagUrl(n.iso2, 160)
-            })),
+            rotDeg: c.diff >= 3 ? [0, 90, 180, 270][Math.floor(Math.random() * 4)] : 0,
+            answerTitle: c.name,
+            answerSub: `Territoire • ${c.region}`,
+            promptTitle: 'SILHOUETTE MYSTÈRE',
+            promptSub: 'Reconnaissez la forme de ce pays sur le globe',
+            diff: Math.min(4, Math.max(2, c.diff)),
+            hint: `Région : ${c.region} • Capitale : ${c.capital}`
+          });
+        }
+
+        const validNeighbors = Array.from(geom.neighbors || [])
+          .map((nid) => byId.get(nid))
+          .filter(Boolean);
+        if (validNeighbors.length >= 2) {
+          items.push({
+            uid: `neighbors:${c.id}`,
+            type: 'NEIGHBORS',
+            typeLabel: 'DÉDUCTION FRONTIÈRES',
+            targetType: 'country',
+            countryId: c.id,
+            region: c.region,
+            iso2: c.iso2,
+            neighbors: validNeighbors.slice(0, 6).map((n) => ({ name: n.name, iso2: n.iso2 })),
             answerTitle: c.name,
             answerSub: `${validNeighbors.length} frontières terrestres • ${c.region}`,
             promptTitle: 'TROUVEZ LE PAYS CENTRAL',
@@ -315,8 +276,39 @@
             hint: `Région : ${c.region} • Capitale : ${c.capital}`
           });
         }
+
+        // NEW v18.0 FLIGHT_ROUTE Challenge: Spatial Bearing + Distance Flight Deduction!
+        if (validNeighbors.length >= 1 && c.diff <= 2 && c.capLat != null && c.capLon != null) {
+          const hub = validNeighbors[0];
+          if (hub && hub.capLat != null && hub.capLon != null && global.TBGeo.computeBearing) {
+            const km = Math.round(global.TBGeo.haversineKm(hub.capLat, hub.capLon, c.capLat, c.capLon) / 50) * 50;
+            const brg = global.TBGeo.computeBearing(hub.capLat, hub.capLon, c.capLat, c.capLon);
+            const comp = global.TBGeo.bearingToCompass(brg);
+            if (km >= 150) {
+              items.push({
+                uid: `flight:${c.id}`,
+                type: 'FLIGHT_ROUTE',
+                typeLabel: '✈️ PLAN DE VOL',
+                targetType: 'country',
+                countryId: c.id,
+                region: c.region,
+                iso2: c.iso2,
+                fromLat: hub.capLat,
+                fromLon: hub.capLon,
+                fromName: hub.capital,
+                answerTitle: c.name,
+                answerSub: `Vol ${hub.capital} → ${c.capital} (${km} km ${comp.arrow} ${comp.label})`,
+                promptTitle: `DÉPART : ${hub.capital.toUpperCase()} (${hub.name})`,
+                promptSub: `Volez ${km.toLocaleString('fr-FR')} km cap ${comp.arrow} ${comp.label} vers ce pays frontalier !`,
+                diff: Math.min(4, Math.max(2, c.diff + 1)),
+                hint: `Voisin de ${hub.name} • Capitale : ${c.capital}`
+              });
+            }
+          }
+        }
       }
 
+      // 5) Monuments & Mystery Photos
       const monuments = global.TBMonuments || [];
       for (const m of monuments) {
         const c = byId.get(m.countryId);
@@ -360,6 +352,7 @@
         });
       }
 
+      // 6) Cultural & Geographic Enigmas
       const enigmas = global.TBEnigmas || [];
       for (const e of enigmas) {
         const c = byId.get(e.countryId);
@@ -390,23 +383,49 @@
       return this.catalog.length;
     }
 
+    // Deterministic 5-round Daily World Challenge (identical worldwide for a given date!)
+    drawDailyChallenge(dateKey = getTodayKey()) {
+      const rng = seededRng('TB3D_DAILY_' + dateKey);
+      const buckets = [
+        ['COUNTRY', 'CAPITAL'],
+        ['FLAG'],
+        ['PHOTO_MYSTERE', 'MONUMENT', 'WONDER'],
+        ['ENIGMA', 'FLIGHT_ROUTE'],
+        ['SILHOUETTE', 'NEIGHBORS', 'PHOTO_MYSTERE']
+      ];
+      const usedC = new Set();
+      const picks = [];
+      for (const types of buckets) {
+        const pool = this.catalog.filter((q) => types.includes(q.type) && q.diff <= 3 && (!q.countryId || !usedC.has(q.countryId)));
+        const src = pool.length ? pool : this.catalog;
+        const pick = src[Math.floor(rng() * src.length)];
+        if (pick.countryId) usedC.add(pick.countryId);
+        picks.push({ ...pick, isDaily: true, dailyDate: dateKey });
+      }
+      return picks;
+    }
+
     drawNext(modeId, roundNum, regionFilter = 'ALL', diffFilter = 'ALL') {
       let allowedTypes;
-      if (modeId === 'classic') allowedTypes = ['COUNTRY'];
-      else if (modeId === 'flags') allowedTypes = ['FLAG'];
-      else if (modeId === 'capitals') allowedTypes = ['CAPITAL'];
-      else if (modeId === 'monuments') allowedTypes = ['MONUMENT', 'WONDER'];
-      else if (modeId === 'geoguessr') allowedTypes = ['PHOTO_MYSTERE'];
-      else if (modeId === 'culture') allowedTypes = ['ENIGMA'];
-      else if (modeId === 'silhouettes') allowedTypes = ['SILHOUETTE', 'NEIGHBORS'];
-      else if (modeId === 'sniper') allowedTypes = ['COUNTRY', 'CAPITAL', 'MONUMENT', 'WONDER'];
-      else allowedTypes = ['COUNTRY', 'FLAG', 'CAPITAL', 'MONUMENT', 'WONDER', 'PHOTO_MYSTERE', 'SILHOUETTE', 'NEIGHBORS', 'ENIGMA'];
+      if (modeId === 'geophoto') {
+        allowedTypes = ['PHOTO_MYSTERE', 'MONUMENT', 'WONDER', 'FLAG', 'SILHOUETTE'];
+      } else if (modeId === 'chasse') {
+        // Treasure Hunt: hidden countries, wonders, enigmas & capitals to track via 5 thermal probes!
+        allowedTypes = ['ENIGMA', 'PHOTO_MYSTERE', 'FLAG', 'SILHOUETTE', 'NEIGHBORS', 'FLIGHT_ROUTE'];
+      } else if (modeId === 'blitz') {
+        allowedTypes = ['COUNTRY', 'FLAG', 'CAPITAL', 'SILHOUETTE', 'MONUMENT'];
+      } else if (modeId === 'classic') {
+        allowedTypes = ['COUNTRY'];
+      } else {
+        // grand_tour, survival, duel: full ultra-varied catalog including new FLIGHT_ROUTE!
+        allowedTypes = ['COUNTRY', 'FLAG', 'CAPITAL', 'MONUMENT', 'WONDER', 'PHOTO_MYSTERE', 'SILHOUETTE', 'NEIGHBORS', 'ENIGMA', 'FLIGHT_ROUTE'];
+      }
 
       let preferredType = allowedTypes[0];
       if (allowedTypes.length > 1) {
         const weights = {
-          COUNTRY: 16, FLAG: 14, CAPITAL: 12, MONUMENT: 13, WONDER: 11,
-          PHOTO_MYSTERE: 13, SILHOUETTE: 10, NEIGHBORS: 10, ENIGMA: 16
+          COUNTRY: 15, FLAG: 14, CAPITAL: 12, MONUMENT: 13, WONDER: 11,
+          PHOTO_MYSTERE: 14, SILHOUETTE: 10, NEIGHBORS: 10, ENIGMA: 16, FLIGHT_ROUTE: 14
         };
         const lastType = this.recentTypes[this.recentTypes.length - 1];
         const prevType = this.recentTypes[this.recentTypes.length - 2];
@@ -430,7 +449,7 @@
           if (!ignoreDiff) {
             if (diffFilter === 'EASY' && q.diff > 2) return false;
             else if (diffFilter === 'HARD' && q.diff < 3) return false;
-            else if (isBlitz && q.diff < 2) return false;
+            else if (isBlitz && q.diff > 3) return false;
             else if (diffFilter === 'ALL' && !isBlitz && roundNum <= 2 && q.diff >= 4) return false;
           }
           return true;
@@ -474,6 +493,7 @@
     DIFF_FILTERS,
     GAME_MODES,
     DIFF_LABELS,
+    getTodayKey,
     QuestionDeck
   };
 })(typeof window !== 'undefined' ? window : globalThis);

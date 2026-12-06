@@ -46,9 +46,11 @@
       this.homeShipViewer = null;
       this.hangarViewer = null;
       this._vsViewers = [];
-      this.activeModeTab = 'popular';
+      this.activeModeTab = 'all';
       this.inJoinView = false;
       this.hangarOpen = false;
+      this.passportOpen = false;
+      this.passportRegion = 'ALL';
       this.lastPhase = 'MENU';
       this.emoteDrawerOpen = false;
       this.settingsOpen = false;
@@ -106,6 +108,8 @@
       this._bindDOMEvents();
       this._bindHotkeys();
       this._syncSettingsUI();
+      this._syncDailyCard();
+      this.updatePassportBadge(game.getPassport ? game.getPassport() : null);
       this._syncGlobeHomeFraming(true);
 
       // Gentle entrance for Home panel
@@ -115,8 +119,8 @@
     }
 
     _syncViewerPower() {
-      const onHome = this.lastPhase === 'MENU' && !this.inJoinView && !this.hangarOpen && !this.demoVictoryActive;
-      const inLobby3D = this.lastPhase === 'LOBBY' && !this.hangarOpen && !this.demoVictoryActive;
+      const onHome = this.lastPhase === 'MENU' && !this.inJoinView && !this.hangarOpen && !this.passportOpen && !this.demoVictoryActive;
+      const inLobby3D = this.lastPhase === 'LOBBY' && !this.hangarOpen && !this.passportOpen && !this.demoVictoryActive;
       if (this.homeShipViewer) this.homeShipViewer.setPaused(!onHome);
       if (this.hangarViewer) this.hangarViewer.setPaused(!this.hangarOpen || this.demoVictoryActive);
       if (this.lobby3d) this.lobby3d.setPaused(!inLobby3D);
@@ -461,6 +465,153 @@
       this._syncViewerPower();
     }
 
+    // =========================================================================
+    // NEW v18.0 : DAILY CHALLENGE CARD & 197-COUNTRY WORLD PASSPORT MODAL
+    // =========================================================================
+    _syncDailyCard() {
+      const dateLbl = document.getElementById('daily-date-lbl');
+      const bestEl = document.getElementById('daily-best-badge');
+      if (!this.game) return;
+      const key = global.TBDeck && global.TBDeck.getTodayKey ? global.TBDeck.getTodayKey() : new Date().toISOString().slice(0, 10);
+      if (dateLbl) {
+        try {
+          const d = new Date(key + 'T12:00:00');
+          dateLbl.textContent = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).toUpperCase();
+        } catch {
+          dateLbl.textContent = key;
+        }
+      }
+      if (bestEl && this.game.getDailyRecord) {
+        const rec = this.game.getDailyRecord(key);
+        if (rec && rec.score != null) {
+          bestEl.textContent = `Record : ${Number(rec.score).toLocaleString('fr-FR')} pts ${rec.emojis || ''} • Rejouer →`;
+        } else {
+          bestEl.textContent = 'Même tirage mondial pour tous • Jouer →';
+        }
+      }
+    }
+
+    updatePassportBadge(passport) {
+      const pp = passport || (this.game && this.game.getPassport ? this.game.getPassport() : { stamped: {} });
+      const total = (global.TBCountries && global.TBCountries.LIST ? global.TBCountries.LIST.length : 197);
+      const count = Object.keys(pp.stamped || {}).length;
+      const pct = Math.min(100, Math.round((count / Math.max(1, total)) * 100));
+
+      const navCnt = document.getElementById('nav-passport-count');
+      const homeCnt = document.getElementById('home-passport-count');
+      const homeFill = document.getElementById('home-passport-fill');
+      if (navCnt) navCnt.textContent = `${count}/${total}`;
+      if (homeCnt) homeCnt.textContent = `${count}/${total}`;
+      if (homeFill) homeFill.style.width = `${pct}%`;
+    }
+
+    _openPassport() {
+      const modal = document.getElementById('passport-modal-backdrop');
+      if (!modal) return;
+      this.sound.playClick();
+      this.passportOpen = true;
+      modal.classList.remove('hidden');
+      this._renderPassportModal();
+      this._syncViewerPower();
+      if (this.motion) this.motion.animateModalIn(document.getElementById('passport-modal-card'));
+    }
+
+    _closePassport() {
+      const modal = document.getElementById('passport-modal-backdrop');
+      if (!modal || !this.passportOpen) return;
+      this.sound.playClick();
+      this.passportOpen = false;
+      modal.classList.add('hidden');
+      this._syncViewerPower();
+    }
+
+    _renderPassportModal() {
+      if (!global.TBCountries || !this.game) return;
+      const pp = this.game.getPassport ? this.game.getPassport() : { stamped: {} };
+      const stamped = pp.stamped || {};
+      const allCountries = global.TBCountries.LIST || [];
+      const total = allCountries.length;
+      const stampedCount = Object.keys(stamped).length;
+      const pct = Math.min(100, Math.round((stampedCount / Math.max(1, total)) * 100));
+
+      const statsRow = document.getElementById('passport-stats-row');
+      if (statsRow) {
+        statsRow.innerHTML = `
+          <div class="pp-stat"><span class="pp-stat-val">${stampedCount}</span><span class="pp-stat-lbl">Pays tamponnés</span></div>
+          <div class="pp-stat"><span class="pp-stat-val">${pp.totalBullseyes || 0}</span><span class="pp-stat-lbl">Bullseyes 🎯</span></div>
+          <div class="pp-stat"><span class="pp-stat-val">🔥 ×${pp.bestStreak || 0}</span><span class="pp-stat-lbl">Meilleure série</span></div>
+          <div class="pp-stat"><span class="pp-stat-val">${pp.totalRounds || 0}</span><span class="pp-stat-lbl">Manches jouées</span></div>`;
+      }
+
+      const progLbl = document.getElementById('passport-progress-lbl');
+      const progFill = document.getElementById('passport-progress-fill');
+      if (progLbl) progLbl.textContent = `${stampedCount} / ${total} pays (${pct}%)`;
+      if (progFill) progFill.style.width = `${pct}%`;
+
+      const regions = [
+        { id: 'ALL', label: '🌍 Monde' },
+        { id: 'Europe', label: '🇪🇺 Europe' },
+        { id: 'Asie', label: '🌏 Asie' },
+        { id: 'Afrique', label: '🌍 Afrique' },
+        { id: 'Amériques', label: '🌎 Amériques' },
+        { id: 'Océanie', label: '🏝️ Océanie' }
+      ];
+      const tabsEl = document.getElementById('passport-tabs');
+      if (tabsEl) {
+        tabsEl.innerHTML = regions
+          .map((reg) => {
+            const sub = reg.id === 'ALL' ? allCountries : allCountries.filter((c) => c.region === reg.id);
+            const got = sub.filter((c) => stamped[c.id]).length;
+            return `<button type="button" class="pp-tab ${this.passportRegion === reg.id ? 'active' : ''}" data-pp-reg="${reg.id}">${reg.label} <span>${got}/${sub.length}</span></button>`;
+          })
+          .join('');
+        tabsEl.querySelectorAll('[data-pp-reg]').forEach((b) => {
+          b.addEventListener('click', () => {
+            this.sound.playClick();
+            this.passportRegion = b.dataset.ppReg;
+            this._renderPassportModal();
+          });
+        });
+      }
+
+      const gridEl = document.getElementById('passport-grid');
+      if (gridEl) {
+        const list = (this.passportRegion === 'ALL' ? allCountries : allCountries.filter((c) => c.region === this.passportRegion))
+          .slice()
+          .sort((a, b) => {
+            const sa = stamped[a.id] ? 1 : 0;
+            const sb = stamped[b.id] ? 1 : 0;
+            if (sa !== sb) return sb - sa;
+            return a.name.localeCompare(b.name, 'fr');
+          });
+        gridEl.innerHTML = list
+          .map((c) => {
+            const st = stamped[c.id];
+            if (st) {
+              const bestTxt = st.bestKm === 0 ? '🎯 0 km' : `${st.bestKm} km`;
+              return `
+                <div class="pp-card unlocked">
+                  <img class="pp-flag" src="${escHtml(global.TBCountries.getFlagUrl(c.iso2, 80))}" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                  <div class="pp-card-info">
+                    <div class="pp-card-name">${escHtml(c.name)}</div>
+                    <div class="pp-card-sub">${escHtml(c.capital)} • <strong>${bestTxt}</strong></div>
+                  </div>
+                  <span class="pp-stamp">✓</span>
+                </div>`;
+            }
+            return `
+              <div class="pp-card locked">
+                <div class="pp-flag-locked">?</div>
+                <div class="pp-card-info">
+                  <div class="pp-card-name">${escHtml(c.name)}</div>
+                  <div class="pp-card-sub">${escHtml(c.region)} • Non tamponné</div>
+                </div>
+              </div>`;
+          })
+          .join('');
+      }
+    }
+
     _renderEmoteDrawer() {
       const drawer = document.getElementById('emote-drawer');
       if (!drawer) return;
@@ -515,6 +666,26 @@
       document.getElementById('btn-save-hangar')?.addEventListener('click', () => this._closeHangar());
       document.getElementById('hangar-modal-backdrop')?.addEventListener('click', (e) => {
         if (e.target && e.target.id === 'hangar-modal-backdrop') this._closeHangar();
+      });
+
+      // World Passport Modal & Daily Challenge Launch
+      document.getElementById('btn-open-passport')?.addEventListener('click', () => this._openPassport());
+      document.getElementById('btn-open-passport-top')?.addEventListener('click', () => this._openPassport());
+      document.getElementById('btn-lobby-passport')?.addEventListener('click', () => this._openPassport());
+      document.getElementById('btn-close-passport')?.addEventListener('click', () => this._closePassport());
+      document.getElementById('passport-modal-backdrop')?.addEventListener('click', (e) => {
+        if (e.target && e.target.id === 'passport-modal-backdrop') this._closePassport();
+      });
+      document.getElementById('btn-daily-challenge')?.addEventListener('click', () => {
+        if (this.game && this.game.startDailyChallenge) this.game.startDailyChallenge();
+      });
+      document.getElementById('btn-share-daily')?.addEventListener('click', () => {
+        const rep = this.game?.state?.dailyReport;
+        if (!rep) return;
+        const txt = `🌍 TERRA BREAKER 3D — Défi du Jour (${rep.dateKey})\n${rep.emojis}\nScore : ${Number(rep.score || 0).toLocaleString('fr-FR')} pts\nhttps://valouche-22.github.io/Jeu-g-ographie/`;
+        copyTextSafe(txt);
+        this.sound.playClick();
+        this.showToast('📋 Résultat du Défi du Jour copié ! Partagez-le à vos amis.', 'success');
       });
 
       // Two-way live Pseudo input sync (Home Card <-> Hangar Modal)
@@ -700,6 +871,7 @@
 
       document.getElementById('btn-go-rematch')?.addEventListener('click', () => {
         if (this.demoVictoryActive) { this.launchDemoVictory(); return; }
+        if (this.game?.state?.isDaily) { this.game.startDailyChallenge(); return; }
         this.game.startMatch();
       });
       document.getElementById('btn-go-lobby')?.addEventListener('click', () => {
@@ -741,6 +913,7 @@
           else if (k === 'w' || k === 'z') this.game.activatePowerup('allin');
           else if (k === 'e') this.game.activatePowerup('cryo');
           else if (k === 'r') this.game.activatePowerup('emp');
+          else if (k === 't') this.game.activatePowerup('compass');
         }
         if (this.game.state.phase === 'REVEAL' && k === ' ') {
           e.preventDefault();
@@ -756,6 +929,7 @@
           if (this.demoVictoryActive) { this.closeDemoVictory(); return; }
           document.getElementById('photo-lightbox')?.classList.add('hidden');
           this._closeHangar();
+          this._closePassport();
           document.getElementById('settings-popover')?.classList.add('hidden');
           this.settingsOpen = false;
         }
@@ -775,7 +949,7 @@
         phase: 'GAMEOVER',
         hostId: 'demo_p1',
         roundNum: 8,
-        settings: { mode: 'chaos' },
+        settings: { mode: 'grand_tour' },
         winnerIds: ['demo_p1'],
         matchSummary: [
           {
@@ -977,7 +1151,12 @@
         show('boss-border-pulse', nextPhase === 'PLAYING' && state.isBoss);
         show('btn-leave-hud', inMatch);
         show('btn-open-hangar', inMenu);
+        show('btn-open-passport-top', inMenu);
         document.querySelector('.top-bar')?.classList.toggle('hidden', inLobby || inValo || inLol);
+        if (inMenu) {
+          this._syncDailyCard();
+          this.updatePassportBadge(this.game && this.game.getPassport ? this.game.getPassport() : null);
+        }
         if (!inLobby) document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
         if (inValo || inLol) this._closeHangar();
 
@@ -1140,30 +1319,35 @@
       // Update floating Fortnite "Mode Actuel" summary card
       const modeNameEl = document.getElementById('lobby-cur-mode-name');
       const modeRulesEl = document.getElementById('lobby-cur-mode-rules');
-      if (modeNameEl && currentModeObj) modeNameEl.textContent = currentModeObj.name;
-      if (modeRulesEl && currentModeObj) {
-        if (currentModeObj.ruleType === 'lol') {
+      const activeMode = currentModeObj || global.TBDeck.GAME_MODES[0];
+      if (modeNameEl && activeMode) modeNameEl.textContent = `${activeMode.icon || '🌍'} ${activeMode.name}`;
+      if (modeRulesEl && activeMode) {
+        if (activeMode.ruleType === 'lol') {
           const sz = state.settings.valoTeamSize || 3;
           modeRulesEl.textContent = `Faille Mid-Lane • ${sz}v${sz} • Nexus à détruire`;
-        } else if (currentModeObj.ruleType === 'valorant') {
+        } else if (activeMode.ruleType === 'valorant') {
           const mapLbl = state.settings.valoMap === 'solaris' ? 'SOLARIS (Portails)' : 'VENEZIA (Style Ascent)';
           const sz = state.settings.valoTeamSize || 3;
           const diffLbl = state.settings.valoBotDiff === 'radiant' ? 'Radiant' : state.settings.valoBotDiff === 'pro' ? 'Pro' : 'Normal';
           modeRulesEl.textContent = `${mapLbl} • ${sz}v${sz} Vélocité • Bots ${diffLbl}`;
         } else {
-          const goalLbl =
-            currentModeObj.ruleType === 'survival'
-              ? `${state.settings.startHp} HP`
-              : currentModeObj.ruleType === 'duel'
-                ? `Premier à ${state.settings.roundsToWin} manches`
-                : `${(state.settings.targetScore || 10000).toLocaleString('fr-FR')} pts`;
           const regLbl = (global.TBDeck.REGION_FILTERS.find((r) => r.id === state.settings.region) || { label: 'Monde' }).label;
-          modeRulesEl.textContent = `${goalLbl} • ${state.settings.roundDuration || 15}s • ${regLbl}`;
+          if (activeMode.ruleType === 'hunt') {
+            modeRulesEl.textContent = `5 sondes chaud/froid • ${Math.max(18, state.settings.roundDuration || 24)}s • ${regLbl}`;
+          } else if (activeMode.ruleType === 'blitz') {
+            modeRulesEl.textContent = `8s (+2s/Bullseye) • Surcharge ×2.5 • ${regLbl}`;
+          } else if (activeMode.ruleType === 'survival') {
+            modeRulesEl.textContent = `${state.settings.startHp} HP (+400 Siphon) • ${state.settings.roundDuration || 15}s • ${regLbl}`;
+          } else if (activeMode.ruleType === 'duel') {
+            modeRulesEl.textContent = `Premier à ${state.settings.roundsToWin} manches • 5 pouvoirs • ${regLbl}`;
+          } else {
+            modeRulesEl.textContent = `${(state.settings.targetScore || 10000).toLocaleString('fr-FR')} pts • ${state.settings.roundDuration || 15}s • ${regLbl}`;
+          }
         }
       }
       const changeModeBtn = document.getElementById('btn-open-modes-drawer');
       if (changeModeBtn) {
-        changeModeBtn.textContent = isHost ? '⚙ Changer le mode / règles' : '👁 Voir le mode & les règles';
+        changeModeBtn.textContent = isHost ? '⚙ Changer de mode (6 modes)' : '👁 Voir le mode & les règles';
       }
 
       // Sync the live 3D Fortnite Squad Stage with all players' pilots, accessories & ships!
@@ -1171,27 +1355,21 @@
         this.lobby3d.syncSquad(state.players, myId);
       }
 
+      // v18.0: Direct 6-Card Visual Mode Deck (zero hidden tabs!)
       const tabsEl = document.getElementById('lobby-mode-tabs');
-      tabsEl.innerHTML = global.TBDeck.MODE_CATEGORIES.map(
-        (cat) => `<button type="button" class="mode-tab ${this.activeModeTab === cat.id ? 'active' : ''}" data-cat="${cat.id}">${escHtml(cat.label)}</button>`
-      ).join('');
-      tabsEl.querySelectorAll('[data-cat]').forEach((b) => {
-        b.addEventListener('click', () => {
-          this.sound.playClick();
-          this.activeModeTab = b.dataset.cat;
-          this._renderLobby(state, myId);
-        });
-      });
+      if (tabsEl) tabsEl.classList.add('hidden');
 
       const modesEl = document.getElementById('lobby-modes-grid');
-      const visibleModes = global.TBDeck.GAME_MODES.filter(
-        (m) => m.category === this.activeModeTab || (this.activeModeTab === 'popular' && m.alsoInPopular)
-      );
+      const visibleModes = global.TBDeck.GAME_MODES;
       modesEl.innerHTML = visibleModes
         .map(
           (m) => `
-          <button type="button" class="mode-card ${m.id === 'valorant' ? 'mode-card-valo' : ''} ${state.settings.mode === m.id ? 'active' : ''} ${!isHost ? 'disabled' : ''}" data-mode="${m.id}">
-            <div class="mode-name">${escHtml(m.name)} ${m.id === 'valorant' ? '<span class="mode-valo-tag">FPS 3D</span>' : m.id === 'lol' ? '<span class="mode-lol-tag">MOBA 3D</span>' : ''}</div>
+          <button type="button" class="mode-card mode-card-v18 ${state.settings.mode === m.id ? 'active' : ''} ${!isHost ? 'disabled' : ''}" data-mode="${m.id}" style="--mode-accent:${escHtml(m.accent || '#38BDF8')}">
+            <div class="mc-top">
+              <span class="mc-ico">${m.icon || '🌍'}</span>
+              <span class="mc-tag">${escHtml(m.tag || 'GÉO 3D')}</span>
+            </div>
+            <div class="mode-name">${escHtml(m.name)}</div>
             <div class="mode-desc">${escHtml(m.shortDesc)}</div>
           </button>`
         )
@@ -1279,7 +1457,7 @@
           <div>
             <span class="set-label">Chrono</span>
             <select class="clean-select" data-sel-num="roundDuration" ${dis}>
-              ${[8, 12, 15, 20].map((v) => `<option value="${v}" ${state.settings.roundDuration === v ? 'selected' : ''}>${v} secondes</option>`).join('')}
+              ${[8, 12, 15, 20, 24].map((v) => `<option value="${v}" ${state.settings.roundDuration === v ? 'selected' : ''}>${v} secondes</option>`).join('')}
             </select>
           </div>
           <div>
@@ -1379,16 +1557,28 @@
       document.getElementById('btn-collapse-q').textContent = 'Masquer';
 
       const bossTxt = state.isBoss ? ' • <b>BOSS ×2</b>' : '';
-      document.getElementById('q-meta').innerHTML = `MANCHE ${String(state.roundNum).padStart(2, '0')} • ${escHtml(q.typeLabel)}${bossTxt}`;
+      const roundBadge = state.isDaily
+        ? `📅 DÉFI DU JOUR ${String(state.roundNum).padStart(2, '0')}/${String(state.dailyTotalRounds || 5).padStart(2, '0')}`
+        : `MANCHE ${String(state.roundNum).padStart(2, '0')}`;
+      document.getElementById('q-meta').innerHTML = `${roundBadge} • ${escHtml(q.typeLabel)}${bossTxt}`;
 
       const titleEl = document.getElementById('q-title');
       titleEl.textContent = q.promptTitle;
-      titleEl.classList.toggle('is-riddle', q.type === 'ENIGMA' || q.promptTitle.length > 32);
+      titleEl.classList.toggle('is-riddle', q.type === 'ENIGMA' || q.type === 'FLIGHT_ROUTE' || q.promptTitle.length > 32);
       document.getElementById('q-sub').textContent = q.promptSub || '';
       document.getElementById('q-timer-num').textContent = state.roundDurationSec.toFixed(1);
       document.getElementById('q-timer-fill').style.width = '100%';
       document.getElementById('q-hint-box').classList.add('hidden');
       document.getElementById('waiting-lock-banner').classList.add('hidden');
+
+      // Show Live Thermal Probe Bar in Chasse au Trésor 3D mode!
+      const activeModeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode) || global.TBDeck.GAME_MODES[0];
+      const huntBar = document.getElementById('hunt-probe-bar');
+      if (huntBar) {
+        const showHunt = activeModeObj.ruleType === 'hunt' && !state.isDaily;
+        huntBar.classList.toggle('hidden', !showHunt);
+        if (showHunt) this.updateHuntHUD([], 5);
+      }
 
       const mediaSlot = document.getElementById('q-media-slot');
       const neighSlot = document.getElementById('q-neighbors-slot');
@@ -1436,6 +1626,37 @@
       this.updatePowerupsUI(state, myId, this.game.localRoundState);
     }
 
+    updateHuntHUD(probes = [], maxProbes = 5) {
+      const slotsEl = document.getElementById('hunt-probes-slots');
+      const readEl = document.getElementById('hunt-last-reading');
+      if (slotsEl) {
+        const html = [];
+        for (let i = 0; i < maxProbes; i++) {
+          const pr = probes[i];
+          if (pr) {
+            html.push(
+              `<span class="hunt-slot used" style="--h-col:${escHtml(pr.thermal.color)}" title="${Math.round(pr.distKm)} km ${pr.compass.arrow}">${pr.thermal.icon} ${Math.round(pr.distKm)}km ${pr.compass.arrow}</span>`
+            );
+          } else {
+            html.push(`<span class="hunt-slot empty">SONDE #${i + 1}</span>`);
+          }
+        }
+        slotsEl.innerHTML = html.join('');
+      }
+      if (readEl) {
+        if (!probes.length) {
+          readEl.style.color = '#94a3b8';
+          readEl.textContent = `🧭 Cliquez sur le globe pour déployer votre sonde thermique #1/${maxProbes}`;
+        } else {
+          const last = probes[probes.length - 1];
+          readEl.style.color = last.thermal.color;
+          readEl.textContent = last.thermal.found
+            ? `💎 TRÉSOR LOCALISÉ EN ${probes.length} SONDE${probes.length > 1 ? 'S' : ''} !`
+            : `${last.thermal.icon} ${last.thermal.label} • ${Math.round(last.distKm).toLocaleString('fr-FR')} km • Cap ${last.compass.arrow} ${last.compass.label} (${maxProbes - probes.length} sonde${maxProbes - probes.length > 1 ? 's' : ''} restante${maxProbes - probes.length > 1 ? 's' : ''})`;
+        }
+      }
+    }
+
     revealProgressiveHint(question) {
       if (!question || !question.hint) return;
       const box = document.getElementById('q-hint-box');
@@ -1479,12 +1700,14 @@
         radar: { used: localRound.radarUsed, avail: me?.powerups?.radar || 0 },
         allin: { used: localRound.allInUsed, avail: me?.powerups?.allin || 0 },
         cryo: { used: localRound.cryoUsed, avail: me?.powerups?.cryo || 0 },
-        emp: { used: localRound.empUsed, avail: state.players.length > 1 ? me?.powerups?.emp || 0 : 0 }
+        emp: { used: localRound.empUsed, avail: state.players.length > 1 ? me?.powerups?.emp || 0 : 0 },
+        compass: { used: localRound.compassUsed, avail: me?.powerups?.compass || 0 }
       };
 
       bar.querySelectorAll('[data-powerup]').forEach((btn) => {
         const k = btn.dataset.powerup;
         const info = map[k];
+        if (!info) return;
         btn.disabled = !canUse || info.used || info.avail <= 0;
         btn.classList.toggle('active', info.used);
         const cnt = btn.querySelector('.pu-cnt');
@@ -1496,6 +1719,7 @@
       this.onStateUpdate(state, myId);
       document.getElementById('question-card')?.classList.add('is-hidden-up');
       document.getElementById('bottom-dock')?.classList.add('is-hidden');
+      document.getElementById('hunt-probe-bar')?.classList.add('hidden');
 
       const q = state.question;
       const panel = document.getElementById('reveal-panel');
@@ -1523,15 +1747,22 @@
             : r.bullseye
               ? '🎯 Bullseye (0 km)'
               : `${Math.round(r.distKm).toLocaleString('fr-FR')} km`;
+          const hpHtml = isSurvival && r.hpDelta < 0
+            ? `<div class="reveal-php">${r.hpDelta} HP</div>`
+            : isSurvival && r.hpDelta > 0
+              ? `<div class="reveal-php heal">+${r.hpDelta} HP</div>`
+              : '';
+          const tagHtml = r.specialTag ? `<div class="reveal-special-tag">${escHtml(r.specialTag)}</div>` : '';
           return `
             <div class="reveal-row" style="--r-color:${escHtml(r.color)}">
               <div>
                 <div class="reveal-pname">${escHtml(r.name)} ${r.wonRound && isDuel ? '<span style="color:var(--lime);font-size:12px">★ +1</span>' : ''}</div>
                 <div class="reveal-pdist">${distStr} • ${r.timeTakenSec.toFixed(1)}s</div>
+                ${tagHtml}
               </div>
               <div>
                 <div class="reveal-ppts" id="rollup-pts-${i}">+0</div>
-                ${isSurvival && r.hpDelta < 0 ? `<div class="reveal-php">${r.hpDelta} HP</div>` : ''}
+                ${hpHtml}
               </div>
             </div>`;
         })
@@ -1569,13 +1800,33 @@
       const modeObj = global.TBDeck.GAME_MODES.find((m) => m.id === state.settings.mode) || global.TBDeck.GAME_MODES[0];
       const ruleType = modeObj.ruleType;
 
-      document.getElementById('go-kicker').textContent = `${modeObj.name} • ${state.roundNum} MANCHES`;
-      document.getElementById('go-winner').textContent =
-        winners.length === 1
+      document.getElementById('go-kicker').textContent = state.isDaily
+        ? `📅 DÉFI DU JOUR MONDIAL • ${state.dailyDateKey || ''}`
+        : `${modeObj.name} • ${state.roundNum} MANCHES`;
+      document.getElementById('go-winner').textContent = state.isDaily
+        ? `DÉFI TERMINÉ !`
+        : winners.length === 1
           ? `VICTOIRE DE ${winners[0].name}`
           : winners.length > 1
             ? `ÉGALITÉ : ${winners.map((w) => w.name).join(' & ')}`
             : 'FIN DE PARTIE';
+
+      const dailyStrip = document.getElementById('go-daily-strip');
+      const shareDailyBtn = document.getElementById('btn-share-daily');
+      if (state.isDaily && state.dailyReport) {
+        const rep = state.dailyReport;
+        if (dailyStrip) {
+          dailyStrip.classList.remove('hidden');
+          dailyStrip.innerHTML = `
+            <span class="gds-emojis">${escHtml(rep.emojis || '')}</span>
+            <span class="gds-meta">${rep.isNewBest ? '🏆 NOUVEAU RECORD DU JOUR !' : `Record du jour : ${Number(rep.bestScore || 0).toLocaleString('fr-FR')} pts`}</span>`;
+        }
+        shareDailyBtn?.classList.remove('hidden');
+        this._syncDailyCard();
+      } else {
+        dailyStrip?.classList.add('hidden');
+        shareDailyBtn?.classList.add('hidden');
+      }
 
       document.getElementById('go-table').innerHTML = summary
         .map((s, idx) => {
@@ -1601,18 +1852,22 @@
         })
         .join('');
 
-      // Clean 2-button End-of-Game flow: NEVER relaunch immediately -> Return to Salon (for everyone!) or Leave to Main Menu!
-      document.getElementById('btn-go-rematch').classList.add('hidden');
+      // End-of-Game button visibility: Daily gets Share + Replay + Menu; Standard gets Return to Salon + Menu!
+      const rematchBtn = document.getElementById('btn-go-rematch');
+      if (rematchBtn) {
+        rematchBtn.classList.toggle('hidden', !state.isDaily);
+        if (state.isDaily) rematchBtn.textContent = 'Rejouer le Défi';
+      }
       const goLobbyBtn = document.getElementById('btn-go-lobby');
       if (goLobbyBtn) {
-        goLobbyBtn.classList.remove('hidden');
+        goLobbyBtn.classList.toggle('hidden', Boolean(state.isDaily));
         goLobbyBtn.textContent = this.demoVictoryActive ? 'Fermer la démo' : 'Retourner au salon';
       }
       const goLeaveBtn = document.getElementById('btn-go-leave');
       if (goLeaveBtn) {
         goLeaveBtn.textContent = this.demoVictoryActive ? 'Retour au menu' : 'Quitter (Menu principal)';
       }
-      document.getElementById('go-guest-note').classList.toggle('hidden', isHost || this.demoVictoryActive);
+      document.getElementById('go-guest-note').classList.toggle('hidden', isHost || this.demoVictoryActive || Boolean(state.isDaily));
 
       const goScreen = document.getElementById('screen-gameover');
       const topBanner = document.getElementById('go-top-banner');

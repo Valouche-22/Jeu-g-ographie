@@ -30,6 +30,10 @@
       TERRA <span>BREAKER</span>
     </div>
     <div class="top-actions">
+      <button type="button" id="btn-open-passport-top" class="nav-pill" title="Ouvrir votre Passeport Mondial (197 pays)">
+        <span>🛂 Passeport</span>
+        <span id="nav-passport-count" class="nav-pill-tag">0/197</span>
+      </button>
       <button type="button" id="btn-open-hangar" class="nav-pill" title="Personnaliser votre profil et vaisseau 3D">
         <span id="nav-color-dot" class="nav-color-dot"></span>
         <span id="nav-player-name">Pilote</span>
@@ -48,6 +52,7 @@
         <button type="button" class="chip-btn active" data-theme="tactical">Carto Pro</button>
         <button type="button" class="chip-btn" data-theme="daylight">Atlas Clair</button>
         <button type="button" class="chip-btn" data-theme="obsidian">Nuit</button>
+        <button type="button" class="chip-btn" data-theme="cyber">Holo Néon</button>
       </div>
     </div>
     <div class="set-group">
@@ -65,7 +70,7 @@
       <input type="range" id="slider-music-vol" class="music-slider" min="0" max="100" step="1" value="30" />
     </div>
     <div class="set-group set-shortcuts">
-      Raccourcis : <strong>Q/W/E/R</strong> Pouvoirs • <strong>1–8</strong> Emotes • <strong>Espace</strong> Suivant
+      Raccourcis : <strong>Q/W/E/R/T</strong> Pouvoirs • <strong>1–8</strong> Emotes • <strong>Espace</strong> Suivant
     </div>
   </aside>
 
@@ -75,9 +80,9 @@
   <main id="screen-menu" class="screen-layer home-stage">
     <div class="home-panel">
       <div class="home-hero anim-stagger">
-        <div class="home-kicker">ARÈNE GÉOGRAPHIQUE 3D</div>
+        <div class="home-kicker">ARÈNE GÉOGRAPHIQUE 3D • 6 MODES EXPÉDITION</div>
         <h1 class="home-title">TERRA <span>BREAKER</span></h1>
-        <p class="home-sub">Localisez le monde sur un globe 3D sans noms de pays — en solo ou jusqu'à 5 joueurs en direct.</p>
+        <p class="home-sub">Explorez un globe 3D sans noms de pays : Grand Tour en vol 3D, Chasse au Trésor thermique, Duel Esport, Survie, Photo &amp; Blitz.</p>
       </div>
 
       <!-- IMMEDIATE 1-CLICK PROFILE & 3D SHIP CARD (IMPOSSIBLE TO MISS!) -->
@@ -117,6 +122,27 @@
           <span>Rejoindre un salon (code ou direct)</span>
           <span id="home-rooms-badge" class="rooms-count-pill hidden">0 ouvert</span>
         </button>
+
+        <!-- NEW v18.0 FEATURE CARDS: DAILY WORLD CHALLENGE & 197-COUNTRY PASSPORT -->
+        <div class="home-feature-row">
+          <button type="button" id="btn-daily-challenge" class="feature-tile feature-tile-daily">
+            <div class="ft-top">
+              <span class="ft-badge">📅 DÉFI DU JOUR</span>
+              <span id="daily-date-lbl" class="ft-date">AUJOURD'HUI</span>
+            </div>
+            <div class="ft-title">5 Manches Mondiales</div>
+            <div id="daily-best-badge" class="ft-sub">Même tirage pour tous • Jouer →</div>
+          </button>
+
+          <button type="button" id="btn-open-passport" class="feature-tile feature-tile-passport">
+            <div class="ft-top">
+              <span class="ft-badge">🛂 PASSEPORT</span>
+              <span id="home-passport-count" class="ft-date">0/197</span>
+            </div>
+            <div class="ft-title">Atlas Collection</div>
+            <div class="ft-prog-track"><div id="home-passport-fill" class="ft-prog-fill" style="width:0%"></div></div>
+          </button>
+        </div>
       </div>
     </div>
   </main>
@@ -231,6 +257,29 @@
     </div>
   </div>
 
+  <!-- NEW v18.0 : PASSEPORT MONDIAL (197-COUNTRY INTERACTIVE ATLAS MODAL) -->
+  <div id="passport-modal-backdrop" class="modal-backdrop hidden">
+    <div id="passport-modal-card" class="passport-modal">
+      <div class="sheet-head" style="margin-bottom:14px">
+        <div>
+          <h2 class="sheet-title">🛂 Passeport Mondial</h2>
+          <div class="sheet-subtitle">Tamponnez les 197 pays du globe en les localisant avec précision (&lt; 350 km)</div>
+        </div>
+        <button type="button" id="btn-close-passport" class="nav-pill">Fermer ✕</button>
+      </div>
+      <div id="passport-stats-row" class="passport-stats-row"></div>
+      <div class="passport-prog-wrap">
+        <div class="passport-prog-head">
+          <span class="set-label" style="margin:0">EXPLORATION PLANÉTAIRE</span>
+          <span id="passport-progress-lbl" class="passport-prog-pct">0 / 197 pays (0%)</span>
+        </div>
+        <div class="passport-prog-track"><div id="passport-progress-fill" class="passport-prog-fill" style="width:0%"></div></div>
+      </div>
+      <div id="passport-tabs" class="passport-tabs"></div>
+      <div id="passport-grid" class="passport-grid"></div>
+    </div>
+  </div>
+
   <!-- SCREEN 2 : FORTNITE-STYLE 3D SQUAD LOBBY -->
   <section id="screen-lobby" class="screen-layer fn-lobby hidden">
     <!-- Fullscreen Live 3D Orbital Squad Stage -->
@@ -248,7 +297,8 @@
       <nav class="fn-nav-tabs">
         <button type="button" id="lobby-tab-play" class="fn-nav-tab active">JOUER</button>
         <button type="button" id="btn-lobby-hangar" class="fn-nav-tab">CASIER</button>
-        <button type="button" id="lobby-tab-modes" class="fn-nav-tab">MODES &amp; RÈGLES</button>
+        <button type="button" id="lobby-tab-modes" class="fn-nav-tab">6 MODES &amp; RÈGLES</button>
+        <button type="button" id="btn-lobby-passport" class="fn-nav-tab">PASSEPORT</button>
       </nav>
 
       <div class="fn-top-right" style="display:flex;gap:8px;align-items:center">
@@ -296,19 +346,19 @@
       </div>
     </div>
 
-    <!-- Slide-Over Floating Drawer for 12 Game Modes & Rules (keeps 3D stage clean!) -->
+    <!-- Slide-Over Floating Drawer for 6 Core Game Modes & Rules -->
     <div id="lobby-modes-drawer" class="fn-drawer hidden">
-      <div class="fn-drawer-card">
-        <div class="sheet-head" style="margin-bottom:12px">
+      <div class="fn-drawer-card fn-drawer-v18">
+        <div class="sheet-head" style="margin-bottom:14px">
           <div>
-            <h3 class="sheet-title" style="font-size:28px">Modes de jeu &amp; Règles</h3>
-            <div class="sheet-subtitle">Choisissez parmi les 12 modes de géographie et ajustez les règles du salon</div>
+            <h3 class="sheet-title" style="font-size:28px">6 Modes de Géographie 3D</h3>
+            <div class="sheet-subtitle">Six façons totalement différentes d'explorer et dominer le globe 3D</div>
           </div>
           <button type="button" id="btn-close-modes-drawer" class="nav-pill">Fermer ✕</button>
         </div>
-        <div id="lobby-mode-tabs" class="mode-tabs"></div>
-        <div id="lobby-modes-grid" class="modes-grid"></div>
-        <div id="lobby-settings-grid" class="rules-bar" style="margin-top:14px"></div>
+        <div id="lobby-mode-tabs" class="mode-tabs hidden"></div>
+        <div id="lobby-modes-grid" class="modes-grid modes-grid-6"></div>
+        <div id="lobby-settings-grid" class="rules-bar" style="margin-top:16px"></div>
       </div>
     </div>
   </section>
@@ -338,6 +388,10 @@
           </div>
         </div>
         <div id="q-hint-box" class="q-hint hidden"></div>
+        <div id="hunt-probe-bar" class="hunt-probe-bar hidden">
+          <div id="hunt-probes-slots" class="hunt-probes-slots"></div>
+          <div id="hunt-last-reading" class="hunt-last-reading">Cliquez sur le globe pour lancer votre sonde thermique #1/5</div>
+        </div>
         <div id="waiting-lock-banner" class="q-locked-pill hidden"></div>
       </div>
     </div>
@@ -349,6 +403,7 @@
         <button type="button" class="dock-btn" data-powerup="allin" title="All-In ×2 [W]">⚡ ×2 <span class="pu-cnt">×2</span></button>
         <button type="button" class="dock-btn" data-powerup="cryo" title="+5 secondes [E]">❄️ +5s <span class="pu-cnt">×2</span></button>
         <button type="button" class="dock-btn" data-powerup="emp" title="EMP adverse [R]">👾 EMP <span class="pu-cnt">×2</span></button>
+        <button type="button" class="dock-btn" data-powerup="compass" title="Compas Orbital 3D [T]">🧭 Compas <span class="pu-cnt">×2</span></button>
       </div>
       <div class="dock-sep"></div>
       <button type="button" id="btn-reset-cam" class="dock-btn" title="Recentrer le globe">🌐</button>
@@ -389,8 +444,10 @@
 
     <div id="go-bottom-dock" class="gameover-card hidden">
       <div class="go-top-beam"></div>
+      <div id="go-daily-strip" class="go-daily-strip hidden"></div>
       <div id="go-table" class="go-table anim-stagger"></div>
       <div class="go-actions anim-stagger">
+        <button type="button" id="btn-share-daily" class="btn-lime hidden">📋 Partager mon Défi du Jour</button>
         <button type="button" id="btn-go-rematch" class="btn-primary hidden">Rejouer</button>
         <button type="button" id="btn-go-lobby" class="btn-lime btn-go-alt">Retourner au salon</button>
         <button type="button" id="btn-go-leave" class="btn-outline">Quitter (Menu principal)</button>
@@ -479,15 +536,33 @@
     </div>
   </div>
 
-  <!-- Live Automatic Maintenance Overlay (Épuré & Classique) -->
-  <div id="live-maintenance-overlay" class="maint-overlay hidden">
-    <div class="maint-card">
-      <div class="maint-badge"><span class="maint-dot"></span><span>Maintenance en cours</span></div>
-      <h1 class="maint-title">TERRA BREAKER 3D</h1>
-      <p id="live-maint-stage" class="maint-text">Le jeu est momentanément indisponible pour maintenance. Reconnexion automatique dès la fin.</p>
-      <div class="maint-bar-wrap">
-        <div id="live-maint-bar" class="maint-bar"><div id="live-maint-fill" class="maint-bar-fill"></div></div>
-        <span id="live-maint-pct" class="maint-pct">0%</span>
+  <!-- Live Automatic Maintenance Overlay (Original Orbital Console — Sans logo) -->
+  <div id="live-maintenance-overlay" class="live-maint-overlay hidden">
+    <canvas id="live-maint-canvas" class="live-maint-canvas"></canvas>
+    <div class="live-maint-vignette"></div>
+    <div class="live-maint-card">
+      <div class="lm-card-aura"></div>
+      <div class="lm-corners" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+      <div class="live-maint-pill">
+        <span class="live-maint-dot"></span>
+        <span>MISE À JOUR ORBITALE</span>
+      </div>
+
+      <h1 class="live-maint-title">TERRA BREAKER <span>3D</span></h1>
+      <p id="live-maint-stage" class="live-maint-text">Déploiement d'une mise à jour en cours, veuillez patienter…</p>
+
+      <div id="live-maint-prog-meta" class="live-maint-prog-meta">
+        <span class="lm-prog-lbl">PROGRESSION</span>
+        <span id="live-maint-pct" class="live-maint-pct">0%</span>
+      </div>
+      <div id="live-maint-bar" class="live-maint-bar">
+        <div id="live-maint-fill" class="live-maint-fill"><span class="lm-fill-flare"></span></div>
+      </div>
+
+      <div class="live-maint-foot">
+        <span class="live-maint-sub">RECONNEXION AUTOMATIQUE DÈS LA FIN</span>
+        <span class="lm-wave-dots" aria-hidden="true"><i></i><i></i><i></i></span>
       </div>
     </div>
   </div>

@@ -61,6 +61,22 @@
       atmoIntensity: 0.45,
       bgHex: 0x05070c,
       specularHex: 0x1d2738
+    },
+    cyber: {
+      name: 'HOLO NÉON',
+      oceanTop: '#0B1026',
+      oceanMid: '#050716',
+      gridColor: 'rgba(56, 189, 248, 0.14)',
+      equatorColor: 'rgba(244, 63, 142, 0.42)',
+      shelfGlow: 'rgba(56, 189, 248, 0.35)',
+      landFill: '#1A2444',
+      landInnerShade: '#121933',
+      borderStroke: 'rgba(56, 189, 248, 0.65)',
+      coastStroke: 'rgba(204, 255, 0, 0.88)',
+      atmoColor: [0.22, 0.78, 1.0],
+      atmoIntensity: 0.68,
+      bgHex: 0x040611,
+      specularHex: 0x1e3a8a
     }
   };
 
@@ -131,6 +147,8 @@
       this.radarGroup = new THREE.Group();
       this.hoverGroup = new THREE.Group();
       this.previewGroup = new THREE.Group();
+      this.tourGroup = new THREE.Group();
+      this.huntGroup = new THREE.Group();
       this.particles = [];
       this.shockwaves = [];
       this.orbitalBeams = []; // fading laser strike beams from space!
@@ -207,6 +225,8 @@
       this.scene.add(this.radarGroup);
       this.scene.add(this.hoverGroup);
       this.scene.add(this.previewGroup);
+      this.scene.add(this.tourGroup);
+      this.scene.add(this.huntGroup);
 
       this._onResize = () => {
         const nw = this.container.clientWidth || window.innerWidth;
@@ -1064,11 +1084,89 @@
       this._clearGroup(this.radarGroup);
     }
 
+    // GRAND TOUR MONDIAL: Persistent 3D Golden Flight Path Arcs across the Globe!
+    addTourArc(fromLat, fromLon, toLat, toLon) {
+      if (fromLat == null || toLat == null) return;
+      const pts = global.TBGeo.sampleGeodesicArc(fromLat, fromLon, toLat, toLon, 44, GLOBE_RADIUS, 0.24);
+      const vecs = pts.map((p) => new THREE.Vector3(p.x, p.y, p.z));
+      const curve = new THREE.CatmullRomCurve3(vecs);
+      const tube = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 36, 0.011, 6, false),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.86 })
+      );
+      const dst = global.TBGeo.latLonToVec3(toLat, toLon, GLOBE_RADIUS + 0.025);
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.036, 12, 10),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      dot.position.set(dst.x, dst.y, dst.z);
+      this.tourGroup.add(tube, dot);
+    }
+
+    clearTourArcs() {
+      this._clearGroup(this.tourGroup);
+    }
+
+    // CHASSE AU TRÉSOR 3D: Thermal Hot/Cold Probe Beacon + Shockwave + Screen Tag!
+    addHuntProbe(lat, lon, colorHex, label, sub) {
+      const col = new THREE.Color(colorHex || '#38BDF8');
+      const surf = global.TBGeo.latLonToVec3(lat, lon, GLOBE_RADIUS + 0.012);
+      const tip = global.TBGeo.latLonToVec3(lat, lon, GLOBE_RADIUS + 0.15);
+      const sVec = new THREE.Vector3(surf.x, surf.y, surf.z);
+      const tVec = new THREE.Vector3(tip.x, tip.y, tip.z);
+
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.008, 0.016, 0.14, 8),
+        new THREE.MeshBasicMaterial({ color: col })
+      );
+      stem.position.copy(sVec).lerp(tVec, 0.5);
+      stem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tVec.clone().sub(sVec).normalize());
+
+      const head = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.038, 0),
+        new THREE.MeshBasicMaterial({ color: col })
+      );
+      head.position.copy(tVec);
+
+      this.huntGroup.add(stem, head);
+      this._spawnSurfaceShockwave(lat, lon, colorHex || '#38BDF8', 0.95, 3.2);
+      this._addScreenPin(lat, lon, GLOBE_RADIUS + 0.17, { name: label, sub, color: colorHex, bullseye: false, isTarget: false });
+    }
+
+    clearHuntProbes() {
+      this._clearGroup(this.huntGroup);
+    }
+
+    // ORBITAL COMPASS POWERUP: Glowing 3D Directional Arc sweeping toward the Target Hemisphere!
+    showCompassHint(targetLat, targetLon) {
+      const camDir = this.camera.position.clone().normalize();
+      const camLL = global.TBGeo.vec3ToLatLon(camDir.x, camDir.y, camDir.z);
+      const pts = global.TBGeo.sampleGeodesicArc(camLL.lat, camLL.lon, targetLat, targetLon, 28, GLOBE_RADIUS, 0.22);
+      // Only show the first 55% of the arc so it points direction without revealing exact spot!
+      const partial = pts.slice(0, 16).map((p) => new THREE.Vector3(p.x, p.y, p.z));
+      if (partial.length < 3) return;
+      const curve = new THREE.CatmullRomCurve3(partial);
+      const tube = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 24, 0.014, 8, false),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 })
+      );
+      const endPt = partial[partial.length - 1];
+      const prevPt = partial[partial.length - 2];
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.045, 0.11, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      cone.position.copy(endPt);
+      cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), endPt.clone().sub(prevPt).normalize());
+      this.radarGroup.add(tube, cone);
+    }
+
     clearRoundVisuals() {
       this.isRevealMode = false;
       this._clearGroup(this.revealGroup);
       this.clearPreviewPin();
       this.clearRadarZone();
+      this.clearHuntProbes();
       this.animatedArcs = [];
       this.holoPulseMeshes = [];
       this.highlightCtx.clearRect(0, 0, this.highlightCanvas.width, this.highlightCanvas.height);
