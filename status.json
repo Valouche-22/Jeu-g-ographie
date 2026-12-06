@@ -1,4 +1,6 @@
 {
-  "maintenance": false,
-  "version": "15.0.0"
+  "maintenance": true,
+  "version": "16.0.0",
+  "estimatedSec": 300,
+  "message": "Mise à jour v16.0.0 — Refonte complète League of Legends Partie Rapide 3D (Ziggs, 3 voies, Dragon/Baron, 18 objets, sélection 100% réparée)"
 }
