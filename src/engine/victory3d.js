@@ -623,10 +623,10 @@
         this.rivalShipPivot.position.copy(this.rivalCurve.getPoint(0.02));
         this.rivalShipPivot.lookAt(this.rivalCurve.getPoint(0.05));
       }
-      this.camera.position.copy(startPos).add(new THREE.Vector3(3.6, 1.35, 5.8));
-      this.camera.fov = 50;
+      this.camera.position.copy(startPos).add(new THREE.Vector3(2.4, 0.65, 4.4));
+      this.camera.fov = 46;
       this.camera.updateProjectionMatrix();
-      this.camera.lookAt(startPos.clone().add(new THREE.Vector3(-0.6, 0.2, -10.0)));
+      this.camera.lookAt(startPos.clone().add(new THREE.Vector3(0, 0.2, -10.0)));
       if (this.skyDomeWrap) this.skyDomeWrap.mesh.position.copy(this.camera.position);
 
       // Pre-warm ALL dynamic VFX shader programs (explosions, shrapnel, sparks, sonic rings, bolts)
@@ -2284,23 +2284,22 @@
         const lookGoal = this._vLookGoal;
         let targetFov = 48;
 
-        if (t < 2.25) {
-          // SHOT 1A (0.00 -> 2.25s): Immediate High-Energy Chase Launch Swoop (ZERO slow start!)
+        if (t < 4.5) {
+          // SHOT 1 (0.00 -> 4.50s): Continuous IMAX Low-to-High Sweeping Crane Launch!
+          // Starts tight behind the glowing thrusters, arcs majestically UP & over the port wing
+          // as the hero blasts through Boost Gate #1 alongside the rival, then dives seamlessly into Hyperspace!
           shotId = 1;
-          const p = t / 2.25;
-          camPosGoal.set(shipPos.x + 3.6 - p * 4.8, shipPos.y + 1.35 - p * 0.45, shipPos.z + 5.8 + p * 0.8);
-          lookGoal.set(shipPos.x - 0.6, shipPos.y + 0.2, shipPos.z - 12.0);
-          targetFov = 50 + p * 8;
-        } else if (t < 4.5) {
-          // SHOT 1B (2.25 -> 4.50s): Top-Gun Low-Wingman Hero Tracking Shot looking FORWARD (-Z)
-          // past sculpted wings right through Boost Gate #1, Rival cruiser & Saturn Planet ahead!
-          shotId = 10;
-          const p = (t - 2.25) / 2.25;
-          camPosGoal.set(shipPos.x + 5.2 - p * 1.4, shipPos.y - 0.35 + p * 1.15, shipPos.z + 2.6 - p * 1.2);
-          lookGoal.set(shipPos.x - 1.2, shipPos.y + 0.35, shipPos.z - 18.0);
-          targetFov = 48 + p * 8;
+          const p = t / 4.5;
+          const arc = Math.sin(p * Math.PI);
+          const xOff = 2.4 * Math.cos(p * Math.PI * 1.85) - arc * 2.2;
+          const yOff = 0.65 + arc * 2.15 + p * 0.70;
+          const zOff = 4.4 + arc * 2.8 + p * 1.8;
+          camPosGoal.set(shipPos.x + xOff, shipPos.y + yOff, shipPos.z + zOff);
+          lookGoal.set(shipPos.x, shipPos.y + 0.20 + arc * 0.25, shipPos.z - 10.0 - p * 6.0);
+          targetFov = 46 + arc * 10 + p * 8;
         } else if (t < 8.5) {
-          shotId = 2;
+          // Seamless continuous carry from Launch Crane directly into Hyperspace Warp (ZERO jump cut!)
+          shotId = 1;
           const p = (t - 4.5) / 4.0;
           camPosGoal.set(shipPos.x + 2.8 - p * 5.2, shipPos.y + 1.35 + Math.sin(p * Math.PI) * 0.8, shipPos.z + 6.2);
           lookGoal.set(shipPos.x, shipPos.y + 0.2, shipPos.z - 16);
