@@ -1,4 +1,7 @@
 {
-  "maintenance": false,
-  "version": "10.7.0"
+  "maintenance": true,
+  "version": "10.7.1",
+  "startedAt": 1796550641622,
+  "expectedEndAt": 1796550731622,
+  "estimatedSec": 90
 }
