@@ -3081,3 +3081,111 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 @media (max-width: 720px) {
   .valo-as-right { display: none; }
 }
+
+/* ============================================================================
+   VALORANT v14.0 — SMOKE FOG, NEON/EMPRESS AURA, COMBAT REPORT, PING & STANDBY
+   ============================================================================ */
+.valo-smoke-fx {
+  background: radial-gradient(circle at 50% 50%, rgba(148, 163, 184, 0.72) 0%, rgba(30, 41, 59, 0.94) 100%);
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+.valo-aura-fx {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.valo-aura-fx.neon {
+  box-shadow: inset 0 0 85px rgba(34, 211, 238, 0.55), inset 0 0 18px rgba(250, 204, 21, 0.45);
+}
+.valo-aura-fx.empress {
+  box-shadow: inset 0 0 95px rgba(192, 38, 211, 0.58), inset 0 0 24px rgba(255, 70, 85, 0.45);
+}
+
+.valo-wmark.ping .vwm-badge {
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid #facc15;
+  color: #fde047;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.55);
+}
+
+.valo-combat-report {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 278px;
+  background: rgba(12, 18, 30, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 3px solid #ff4655;
+  border-radius: 10px;
+  padding: 12px 14px;
+  backdrop-filter: blur(10px);
+  z-index: 36;
+  pointer-events: none;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+.vcr-head {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: #ff4655;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.vcr-row {
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.vcr-row:last-child { border-bottom: none; }
+.vcr-name {
+  font-weight: 800;
+  font-size: 12.5px;
+  color: #f8fafc;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 3px;
+}
+.vcr-name span {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+.vcr-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+}
+.vcr-dealt { color: #2dd4bf; }
+.vcr-taken { color: #ff6b78; }
+.vcr-stats small { font-weight: 600; opacity: 0.8; font-size: 10.5px; }
+
+.vas-standby-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.vas-sr-item {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  column-gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.vas-sr-item span { font-size: 16px; grid-row: span 2; text-align: center; }
+.vas-sr-item strong { font-size: 12.5px; color: #f8fafc; letter-spacing: 0.04em; }
+.vas-sr-item small { font-size: 11px; color: #94a3b8; }
+
+.valo-lock-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.4);
+  transform: none !important;
+}

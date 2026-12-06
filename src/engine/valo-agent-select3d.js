@@ -29,16 +29,20 @@
 
       this.agentGroup = null;
       this.vfxGroup = null;
-      this.currentAgentId = 'jett';
+      this.currentAgentId = null;
       this.animTime = 0;
+      this.standbyTime = 0;
       this.lockedIn = false;
       this.lockTime = 0;
       this.camShake = 0;
+      this._impactTriggered = false;
 
       // Dynamic lights & chamber refs
       this.rimLight = null;
       this.floorLight = null;
       this.floorRing = null;
+      this.floorReticle = null;
+      this.spotCone = null;
       this.backBeams = [];
       this.ambientMotes = [];
       this.rig = null;
@@ -46,17 +50,18 @@
       this._onResize = null;
     }
 
-    start(initialAgentId = 'jett') {
+    start(initialAgentId = null) {
       this.stop();
       if (!this.container || typeof THREE === 'undefined') return;
 
       this.running = true;
+      this.standbyTime = 0;
       const w = this.container.clientWidth || window.innerWidth;
       const h = this.container.clientHeight || window.innerHeight;
 
       this.scene = new THREE.Scene();
-      this.scene.background = new THREE.Color(0x0b1220);
-      this.scene.fog = new THREE.FogExp2(0x0b1220, 0.045);
+      this.scene.background = new THREE.Color(0x090f1c);
+      this.scene.fog = new THREE.FogExp2(0x090f1c, 0.042);
 
       this.camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 100);
       this.camera.position.set(0, 1.55, 5.4);
@@ -68,7 +73,7 @@
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.15;
+      this.renderer.toneMappingExposure = 1.22;
 
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
@@ -89,7 +94,17 @@
       };
       window.addEventListener('resize', this._onResize);
 
-      this.selectAgent(initialAgentId);
+      if (initialAgentId) {
+        this.selectAgent(initialAgentId);
+      } else {
+        // Authentic Valorant Standby Stage: empty illuminated pedestal waiting for player click!
+        this.currentAgentId = null;
+        this.rig = null;
+        const standbyCol = new THREE.Color(0xff4655);
+        if (this.rimLight) this.rimLight.color.copy(standbyCol);
+        if (this.floorLight) this.floorLight.color.setHex(0x38bdf8);
+        if (this.floorRing) this.floorRing.material.color.copy(standbyCol);
+      }
       this._lastTime = performance.now();
       this._tick();
     }
@@ -175,6 +190,32 @@
       this.floorHex = ring2;
       this.scene.add(ring2);
 
+      // Rotating Inner Tactical Hologram Reticle
+      const reticle = new THREE.Mesh(
+        new THREE.RingGeometry(0.62, 0.72, 3),
+        new THREE.MeshBasicMaterial({ color: 0xff4655, side: THREE.DoubleSide, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending })
+      );
+      reticle.rotation.x = -Math.PI / 2;
+      reticle.position.y = 0.018;
+      this.floorReticle = reticle;
+      this.scene.add(reticle);
+
+      // Volumetric Overhead Spotlight Cone
+      const spotCone = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.65, 2.55, 6.8, 28, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.08,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      spotCone.position.set(0, 3.4, 0);
+      this.spotCone = spotCone;
+      this.scene.add(spotCone);
+
       // Slanted Architectural Concrete Valorant Backdrop Pillars
       const pillarMat = new THREE.MeshStandardMaterial({ color: 0x162135, roughness: 0.62, metalness: 0.3 });
       const pillarCoords = [[-4.8, -5.0, 0.14], [-2.4, -6.2, -0.06], [2.4, -6.2, 0.06], [4.8, -5.0, -0.14]];
@@ -218,7 +259,8 @@
       this.animTime = 0;
       this.lockedIn = false;
       this.lockTime = 0;
-      this.camShake = agentId === 'raze' ? 0.18 : agentId === 'neon' ? 0.12 : 0.06;
+      this._impactTriggered = false;
+      this.camShake = agentId === 'raze' ? 0.24 : agentId === 'neon' ? 0.16 : agentId === 'phoenix' ? 0.14 : 0.09;
 
       // Clear previous rig & VFX
       while (this.agentGroup.children.length) this.agentGroup.remove(this.agentGroup.children[0]);
@@ -234,6 +276,11 @@
       if (this.rimRight) this.rimRight.color.copy(col2Hex);
       if (this.floorLight) this.floorLight.color.copy(colHex);
       if (this.floorRing) this.floorRing.material.color.copy(colHex);
+      if (this.floorReticle) this.floorReticle.material.color.copy(col2Hex);
+      if (this.spotCone) {
+        this.spotCone.material.color.copy(colHex);
+        this.spotCone.material.opacity = 0.16;
+      }
       for (const b of this.backBeams) b.material.color.copy(colHex);
       for (const am of this.ambientMotes) am.mat.color.copy(colHex);
 
@@ -676,20 +723,57 @@
       const dt = Math.min(0.05, Math.max(0.001, (now - this._lastTime) / 1000));
       this._lastTime = now;
       this.animTime += dt;
+      this.standbyTime += dt;
       if (this.lockedIn) this.lockTime += dt;
-      if (this.camShake > 0) this.camShake = Math.max(0, this.camShake - dt * 0.45);
+      if (this.camShake > 0) this.camShake = Math.max(0, this.camShake - dt * 0.42);
 
       const t = this.animTime;
       const e = easeOutCubic(t / 1.15);
       const id = this.currentAgentId;
 
-      // Animate Chamber Floor & Ambient Sparks
-      if (this.floorHex) this.floorHex.rotation.z = t * 0.25;
-      if (this.floorLight) this.floorLight.intensity = 2.2 + Math.sin(t * 3.5) * 0.5 + (this.lockedIn ? 2.0 : 0);
+      // Animate Chamber Floor, Reticle, Volumetric Cone & Ambient Sparks
+      if (this.floorHex) this.floorHex.rotation.z = this.standbyTime * 0.28;
+      if (this.floorReticle) {
+        this.floorReticle.rotation.z = -this.standbyTime * (this.lockedIn ? 2.4 : 0.75);
+        this.floorReticle.scale.setScalar(1 + Math.sin(this.standbyTime * 3.2) * 0.06 + (this.lockedIn ? 0.35 : 0));
+      }
+      if (this.spotCone) {
+        const targetOp = this.lockedIn ? 0.28 : this.rig ? (t < 0.7 ? 0.22 : 0.12) : 0.09;
+        this.spotCone.material.opacity += (targetOp - this.spotCone.material.opacity) * Math.min(1, dt * 6);
+      }
+      if (this.floorLight) this.floorLight.intensity = 2.4 + Math.sin(this.standbyTime * 3.5) * 0.55 + (this.lockedIn ? 2.8 : 0);
       for (const am of this.ambientMotes) {
         am.mesh.position.y += am.speed * dt;
         if (am.mesh.position.y > 4.6) am.mesh.position.y = 0.1;
         am.mesh.rotation.y += dt * 1.4;
+      }
+
+      // Mid-Entrance Signature Impact Beat (Shockwave + Elemental Spark Eruption + Camera Kick!)
+      if (this.rig && !this._impactTriggered && t >= 0.46) {
+        this._impactTriggered = true;
+        this.camShake = Math.max(this.camShake, id === 'raze' ? 0.22 : id === 'neon' ? 0.16 : 0.11);
+        const ag = (global.TBValoData && global.TBValoData.AGENTS.find((a) => a.id === id)) || { color: '#38BDF8', accent2: '#FFFFFF' };
+        const c1 = new THREE.Color(ag.color);
+        const c2 = new THREE.Color(ag.accent2 || '#ffffff');
+        const wave = new THREE.Mesh(
+          new THREE.RingGeometry(0.38, 0.54, 48),
+          new THREE.MeshBasicMaterial({ color: c1, side: THREE.DoubleSide, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending })
+        );
+        wave.rotation.x = -Math.PI / 2;
+        wave.position.y = 0.03;
+        this.vfxGroup.add(wave);
+        this.vfxItems.push({ kind: 'shockwave', mesh: wave, maxScale: 6.2, age: 0, maxAge: 0.85 });
+
+        const spGeo = new THREE.OctahedronGeometry(0.05, 0);
+        for (let i = 0; i < 24; i++) {
+          const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? c1 : c2, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending });
+          const m = new THREE.Mesh(spGeo, mat);
+          const ang = (i / 24) * Math.PI * 2 + Math.random() * 0.2;
+          const spd = 2.0 + Math.random() * 3.4;
+          m.position.set(Math.cos(ang) * 0.25, 0.2 + Math.random() * 1.1, Math.sin(ang) * 0.25);
+          this.vfxGroup.add(m);
+          this.vfxItems.push({ kind: 'spark', mesh: m, mat, vx: Math.cos(ang) * spd, vy: 1.5 + Math.random() * 2.8, vz: Math.sin(ang) * spd, age: 0, maxAge: 0.9 + Math.random() * 0.5 });
+        }
       }
 
       // Animate 10 Unique Choreographed Agent Entrances + Heroic Idle Poses!
@@ -855,17 +939,46 @@
         }
       }
 
-      // Dramatic Valorant Cinematic Camera Sweep + Subtle Breathing + Lock-In Push!
-      const camIn = easeOutCubic(clamp(t / 1.1, 0, 1));
-      const lockPush = this.lockedIn ? easeOutCubic(clamp(this.lockTime / 0.5, 0, 1)) * 0.75 : 0;
+      // Dramatic Per-Agent Valorant Cinematic Camera Sweep + Dutch Tilt + Standby Orbit + Lock-In FOV Push!
       const sx = (Math.random() - 0.5) * this.camShake;
       const sy = (Math.random() - 0.5) * this.camShake;
-      this.camera.position.set(
-        Math.sin(t * 0.45) * 0.28 + sx,
-        lerp(1.15, 1.48, camIn) + Math.cos(t * 0.55) * 0.05 + sy,
-        lerp(6.4, 4.55, camIn) - lockPush
-      );
-      this.camera.lookAt(0, 1.24, 0);
+
+      if (!this.rig) {
+        // Empty Valorant Chamber Standby Orbit (before player clicks an Agent!)
+        const orb = this.standbyTime * 0.22;
+        this.camera.position.set(Math.sin(orb) * 1.45, 1.62 + Math.sin(this.standbyTime * 0.5) * 0.08, 5.65 + Math.cos(orb) * 0.35);
+        this.camera.fov += (36 - this.camera.fov) * Math.min(1, dt * 6);
+        this.camera.updateProjectionMatrix();
+        this.camera.lookAt(0, 1.15, 0);
+      } else {
+        const camIn = easeOutCubic(clamp(t / 1.05, 0, 1));
+        const lockPush = this.lockedIn ? easeOutCubic(clamp(this.lockTime / 0.48, 0, 1)) * 0.92 : 0;
+
+        // Per-Agent Custom Camera Staging (startX, startY, startZ, endX, endY, endZ, tilt)
+        let stX = 0.9, stY = 1.0, stZ = 6.6, enX = 0, enY = 1.46, enZ = 4.45, tilt = 0;
+        if (id === 'jett') { stX = -1.6; stY = 0.85; stZ = 6.3; enX = 0.18; enY = 1.52; enZ = 4.35; tilt = -0.045 * (1 - camIn); }
+        else if (id === 'raze') { stX = 1.8; stY = 0.92; stZ = 6.7; enX = -0.15; enY = 1.44; enZ = 4.40; tilt = 0.065 * (1 - camIn); }
+        else if (id === 'omen') { stX = -0.8; stY = 1.95; stZ = 6.8; enX = 0.05; enY = 1.50; enZ = 4.30; tilt = -0.05 * (1 - camIn); }
+        else if (id === 'phoenix') { stX = 1.3; stY = 0.82; stZ = 6.2; enX = -0.12; enY = 1.48; enZ = 4.35; tilt = 0.04 * (1 - camIn); }
+        else if (id === 'sage') { stX = 0.0; stY = 0.72; stZ = 6.4; enX = 0.0; enY = 1.56; enZ = 4.55; tilt = 0; }
+        else if (id === 'reyna') { stX = -1.9; stY = 1.35; stZ = 6.1; enX = 0.22; enY = 1.48; enZ = 4.22; tilt = -0.035 * (1 - camIn); }
+        else if (id === 'sova') { stX = 1.75; stY = 1.65; stZ = 6.5; enX = 0.10; enY = 1.48; enZ = 4.42; tilt = 0.03 * (1 - camIn); }
+        else if (id === 'chamber') { stX = -1.2; stY = 1.25; stZ = 6.0; enX = -0.10; enY = 1.46; enZ = 4.25; tilt = 0; }
+        else if (id === 'cypher') { stX = 1.45; stY = 1.85; stZ = 6.4; enX = 0.14; enY = 1.44; enZ = 4.38; tilt = 0.04 * (1 - camIn); }
+        else if (id === 'neon') { stX = -2.2; stY = 0.90; stZ = 6.9; enX = 0.0; enY = 1.42; enZ = 4.30; tilt = -0.07 * (1 - camIn); }
+
+        const targetFov = this.lockedIn ? 30 : lerp(41, 35, camIn);
+        this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 8);
+        this.camera.updateProjectionMatrix();
+
+        this.camera.position.set(
+          lerp(stX, enX, camIn) + Math.sin(t * 0.48) * 0.24 + sx,
+          lerp(stY, enY, camIn) + Math.cos(t * 0.58) * 0.045 + sy,
+          lerp(stZ, enZ, camIn) - lockPush
+        );
+        this.camera.lookAt(0, 1.24, 0);
+        if (Math.abs(tilt) > 0.001) this.camera.rotation.z += tilt;
+      }
 
       this.renderer.render(this.scene, this.camera);
     }

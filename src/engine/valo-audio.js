@@ -317,6 +317,106 @@
         o.start(now + i * 0.045); o.stop(now + i * 0.045 + 0.55);
       });
     }
+
+    playPing() {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [1174.6, 1760].forEach((f, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f, now + i * 0.05);
+        g.gain.setValueAtTime(0.14, now + i * 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.22);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + i * 0.05); o.stop(now + i * 0.05 + 0.24);
+      });
+    }
+
+    playInspect(isKnife = false) {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const notes = isKnife ? [1420, 1980, 1240] : [620, 940];
+      notes.forEach((f, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = isKnife ? 'triangle' : 'square';
+        o.frequency.setValueAtTime(f, now + i * 0.065);
+        o.frequency.exponentialRampToValueAtTime(f * 1.18, now + i * 0.065 + 0.06);
+        g.gain.setValueAtTime(0.075, now + i * 0.065);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.09);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + i * 0.065); o.stop(now + i * 0.065 + 0.10);
+      });
+    }
+
+    playEquip(isKnife = false) {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const n = ctx.createBufferSource();
+      n.buffer = this._noise(ctx);
+      const flt = ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(isKnife ? 1900 : 880, now);
+      flt.frequency.exponentialRampToValueAtTime(isKnife ? 3400 : 1650, now + 0.09);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.10, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      n.connect(flt); flt.connect(g); g.connect(ctx.destination);
+      n.start(now); n.stop(now + 0.12);
+    }
+
+    playReload(stage = 'out') {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      const f0 = stage === 'in' ? 520 : 340;
+      const f1 = stage === 'in' ? 980 : 190;
+      o.frequency.setValueAtTime(f0, now);
+      o.frequency.exponentialRampToValueAtTime(f1, now + 0.07);
+      g.gain.setValueAtTime(0.12, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.10);
+    }
+
+    playIceShatter() {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [1840, 2420, 1320, 2960].forEach((f, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f, now + i * 0.025);
+        o.frequency.exponentialRampToValueAtTime(f * 0.55, now + i * 0.025 + 0.14);
+        g.gain.setValueAtTime(0.11, now + i * 0.025);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.025 + 0.16);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + i * 0.025); o.stop(now + i * 0.025 + 0.17);
+      });
+    }
+
+    playSonarPulse() {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(420, now);
+      o.frequency.exponentialRampToValueAtTime(1280, now + 0.36);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.44);
+    }
   }
 
   // ==========================================================================

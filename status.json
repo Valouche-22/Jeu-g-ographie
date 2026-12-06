@@ -1,6 +1,4 @@
 {
-  "maintenance": true,
-  "version": "14.0.0",
-  "estimatedSec": 360,
-  "message": "Mise à jour majeure v14.0.0 — Refonte Valorant Ultra-Réaliste : Agents 3D, Animations Cinématiques, Gunplay, Sorts & Combat Report"
+  "maintenance": false,
+  "version": "14.0.0"
 }
