@@ -102,9 +102,9 @@
     }
 
     _syncViewerPower() {
-      const onHome = this.lastPhase === 'MENU' && !this.inJoinView && !this.hangarOpen;
+      const onHome = this.lastPhase === 'MENU' && !this.inJoinView && !this.hangarOpen && !this.demoVictoryActive;
       if (this.homeShipViewer) this.homeShipViewer.setPaused(!onHome);
-      if (this.hangarViewer) this.hangarViewer.setPaused(!this.hangarOpen);
+      if (this.hangarViewer) this.hangarViewer.setPaused(!this.hangarOpen || this.demoVictoryActive);
     }
 
     _syncGlobeHomeFraming(immediateDist = false) {
@@ -598,6 +598,7 @@
       this.demoVictoryActive = false;
       if (this.victory3d && this.victory3d.running) this.victory3d.stop();
       if (this.globe && this.globe.setPaused) this.globe.setPaused(false);
+      this._syncViewerPower();
       if (this.sound && this.sound.resumeBgm) this.sound.resumeBgm(700);
       const rematchBtn = document.getElementById('btn-go-rematch');
       const leaveBtn = document.getElementById('btn-go-leave');
@@ -1192,8 +1193,10 @@
       // Fade out background music cleanly when the Victory Cinematic launches!
       if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(500);
 
-      // Pause background 3D Earth renderer so 100% of GPU power goes to smooth 60 FPS Victory!
+      // Pause ALL background 3D WebGL renderers (Earth + Home/Hangar Ship Showcases) so 100% of GPU goes to 60 FPS Victory!
       if (this.globe && this.globe.setPaused) this.globe.setPaused(true);
+      if (this.homeShipViewer && this.homeShipViewer.setPaused) this.homeShipViewer.setPaused(true);
+      if (this.hangarViewer && this.hangarViewer.setPaused) this.hangarViewer.setPaused(true);
 
       // Hold the silky Esport Stinger curtain on "RÉSULTATS" until the 3D scene,
       // .glb models, GPU shaders & audio are 100% pre-compiled & ready -> ZERO stutter!

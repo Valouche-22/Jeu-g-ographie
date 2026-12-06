@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '10.4.1';
+  const APP_VERSION = '10.5.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {
@@ -157,9 +157,9 @@
             const targetVer = String(data.version || Date.now());
             const reloadKey = 'tb3d_reloaded_' + targetVer;
             let alreadyReloaded = false;
-            try { alreadyReloaded = sessionStorage.getItem(reloadKey) === '1'; } catch {}
+            try { alreadyReloaded = sessionStorage.getItem(reloadKey) === '1'; } catch { }
             if (!alreadyReloaded) {
-              try { sessionStorage.setItem(reloadKey, '1'); } catch {}
+              try { sessionStorage.setItem(reloadKey, '1'); } catch { }
               setTimeout(() => {
                 location.replace(location.pathname + '?v=' + encodeURIComponent(targetVer));
               }, inMaint ? 320 : 0);
@@ -173,7 +173,7 @@
             }
           }
         }
-      } catch {}
+      } catch { }
     };
 
     checkStatus();
