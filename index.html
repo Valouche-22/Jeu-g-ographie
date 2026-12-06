@@ -1082,52 +1082,161 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 /* ============================================================================
    UTILITY OVERLAYS (Maintenance, EMP, Lightbox, Toasts, Emotes, Approval)
    ============================================================================ */
-.live-maint-overlay { position: fixed; inset: 0; z-index: 9999; background: #050811; display: grid; place-items: center; }
+.live-maint-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: radial-gradient(circle at 50% 45%, #0c1730 0%, #040710 75%);
+  display: grid; place-items: center; overflow: hidden;
+}
 .live-maint-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.live-maint-vignette {
+  position: fixed; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(circle at center, transparent 32%, rgba(3, 6, 14, 0.78) 100%);
+}
 .live-maint-card {
-  position: relative; z-index: 2; width: min(500px, calc(100vw - 32px)); padding: 38px 34px; text-align: center;
-  background: rgba(11, 15, 24, 0.92); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px;
+  position: relative; z-index: 2;
+  width: min(530px, calc(100vw - 30px));
+  padding: 40px 36px 34px; text-align: center;
+  background: linear-gradient(155deg, rgba(12, 20, 38, 0.84), rgba(6, 10, 22, 0.92));
+  backdrop-filter: blur(22px) saturate(135%);
+  border: 1px solid rgba(148, 210, 255, 0.22);
+  border-radius: 22px;
+  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.72), 0 0 60px rgba(56, 189, 248, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  animation: lmCardFloat 5.5s ease-in-out infinite;
 }
+@keyframes lmCardFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.lm-card-aura {
+  position: absolute; inset: -120px; pointer-events: none; z-index: -1;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(56, 189, 248, 0.16) 70deg, transparent 140deg, rgba(204, 255, 0, 0.14) 220deg, transparent 290deg, rgba(255, 70, 85, 0.14) 340deg, transparent 360deg);
+  animation: lmSpin 14s linear infinite;
+}
+.lm-corners span {
+  position: absolute; width: 14px; height: 14px; pointer-events: none;
+  border-color: rgba(204, 255, 0, 0.65); border-style: solid; border-width: 0;
+}
+.lm-corners span:nth-child(1) { top: 12px; left: 12px; border-top-width: 2px; border-left-width: 2px; border-radius: 3px 0 0 0; }
+.lm-corners span:nth-child(2) { top: 12px; right: 12px; border-top-width: 2px; border-right-width: 2px; border-radius: 0 3px 0 0; }
+.lm-corners span:nth-child(3) { bottom: 12px; left: 12px; border-bottom-width: 2px; border-left-width: 2px; border-radius: 0 0 0 3px; }
+.lm-corners span:nth-child(4) { bottom: 12px; right: 12px; border-bottom-width: 2px; border-right-width: 2px; border-radius: 0 0 3px 0; }
+
+/* Animated Triple-Ring Orbital Radar Emblem */
+.lm-emblem {
+  position: relative; width: 74px; height: 74px; margin: 0 auto 18px;
+  display: grid; place-items: center;
+}
+.lm-ring {
+  position: absolute; border-radius: 50%; border: 2px solid transparent;
+}
+.lm-ring-1 {
+  inset: 0; border-top-color: #38bdf8; border-right-color: rgba(56, 189, 248, 0.35);
+  animation: lmSpin 3.4s linear infinite;
+}
+.lm-ring-2 {
+  inset: 9px; border-bottom-color: var(--lime); border-left-color: rgba(204, 255, 0, 0.35);
+  animation: lmSpinRev 2.5s linear infinite;
+}
+.lm-ring-3 {
+  inset: 19px; border-top-color: #ff4655; border-bottom-color: rgba(255, 70, 85, 0.35);
+  animation: lmSpin 1.9s linear infinite;
+}
+.lm-core {
+  width: 14px; height: 14px; transform: rotate(45deg); border-radius: 3px;
+  background: linear-gradient(135deg, #ffffff, var(--lime));
+  box-shadow: 0 0 22px rgba(204, 255, 0, 0.85), 0 0 8px #ffffff;
+  animation: lmCorePulse 1.8s ease-in-out infinite;
+}
+@keyframes lmSpin { to { transform: rotate(360deg); } }
+@keyframes lmSpinRev { to { transform: rotate(-360deg); } }
+@keyframes lmCorePulse { 0%, 100% { transform: rotate(45deg) scale(1); } 50% { transform: rotate(45deg) scale(1.25); } }
+
 .live-maint-pill {
-  display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 999px;
-  border: 1px solid rgba(204, 255, 0, 0.4); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: var(--lime);
+  display: inline-flex; align-items: center; gap: 9px; padding: 6px 16px; border-radius: 999px;
+  background: rgba(204, 255, 0, 0.08);
+  border: 1px solid rgba(204, 255, 0, 0.42);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: var(--lime);
+  box-shadow: 0 0 20px rgba(204, 255, 0, 0.12);
 }
-.live-maint-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); animation: maintPulse 1.4s ease infinite; }
-@keyframes maintPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-.live-maint-title { font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: 48px; margin: 14px 0 8px; }
-.live-maint-title span { color: var(--accent); }
-.live-maint-text { font-size: 16px; color: var(--ink-soft); }
+.live-maint-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--lime);
+  box-shadow: 0 0 10px var(--lime); animation: maintPulse 1.3s ease infinite;
+}
+@keyframes maintPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.75); } }
+.live-maint-title {
+  font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: 52px; line-height: 1.02;
+  margin: 14px 0 8px; letter-spacing: 0.04em;
+  background: linear-gradient(110deg, #ffffff 15%, #bae6fd 45%, #ffffff 65%, #e2e8f0 90%);
+  background-size: 220% auto;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: lmTitleShimmer 4.5s linear infinite;
+}
+.live-maint-title span {
+  background: linear-gradient(135deg, #ff4655, #ff8a3d);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+@keyframes lmTitleShimmer { to { background-position: 220% center; } }
+.live-maint-text { font-size: 15px; color: #cbd5e1; min-height: 22px; transition: opacity 0.25s ease; }
+
 .live-maint-prog-meta {
-  display: flex; align-items: center; justify-content: center;
-  margin: 20px 0 8px;
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin: 22px 0 9px; padding: 0 2px;
+}
+.lm-prog-lbl {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.18em; color: #7dd3fc;
 }
 .live-maint-pct {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
-  font-size: 26px; line-height: 1; color: var(--lime);
+  font-size: 32px; line-height: 1; color: var(--lime);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 18px rgba(204, 255, 0, 0.45);
 }
-.live-maint-bar { position: relative; height: 8px; border-radius: 99px; margin: 0 0 14px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
-.live-maint-bar.indeterminate { margin-top: 22px; }
+.live-maint-bar {
+  position: relative; height: 11px; border-radius: 99px; margin: 0 0 18px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.live-maint-bar.indeterminate { margin-top: 24px; }
 .live-maint-fill {
   position: relative; height: 100%; width: 0%; border-radius: 99px;
-  background: linear-gradient(90deg, var(--sky), var(--lime));
-  box-shadow: 0 0 14px rgba(204, 255, 0, 0.45);
-  transition: width 0.35s ease;
-  overflow: hidden;
+  background: linear-gradient(90deg, #38bdf8 0%, #2dd4bf 52%, var(--lime) 100%);
+  box-shadow: 0 0 18px rgba(204, 255, 0, 0.55);
+  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .live-maint-fill::after {
   content: ''; position: absolute; inset: 0; width: 42%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
-  animation: maintSlide 1.6s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: maintSlide 1.5s ease-in-out infinite;
+}
+.lm-fill-flare {
+  position: absolute; right: -2px; top: 50%; transform: translateY(-50%);
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #ffffff; box-shadow: 0 0 14px #ffffff, 0 0 22px var(--lime);
 }
 .live-maint-bar.indeterminate .live-maint-fill {
-  width: 38% !important;
-  transition: none;
+  width: 38% !important; transition: none;
   animation: maintIndet 1.45s ease-in-out infinite;
 }
-.live-maint-bar.indeterminate .live-maint-fill::after { display: none; }
-@keyframes maintSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(300%); } }
+.live-maint-bar.indeterminate .live-maint-fill::after,
+.live-maint-bar.indeterminate .lm-fill-flare { display: none; }
+@keyframes maintSlide { 0% { transform: translateX(-120%); } 100% { transform: translateX(320%); } }
 @keyframes maintIndet { 0% { transform: translateX(-110%); } 100% { transform: translateX(310%); } }
-.live-maint-sub { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em; color: var(--ink-dim); }
+
+.live-maint-foot {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.live-maint-sub { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em; color: rgba(203, 213, 225, 0.72); }
+.lm-wave-dots { display: inline-flex; gap: 4px; }
+.lm-wave-dots i {
+  width: 5px; height: 5px; border-radius: 50%; background: var(--sky);
+  animation: lmDotWave 1.2s ease-in-out infinite;
+}
+.lm-wave-dots i:nth-child(2) { animation-delay: 0.2s; background: #2dd4bf; }
+.lm-wave-dots i:nth-child(3) { animation-delay: 0.4s; background: var(--lime); }
+@keyframes lmDotWave { 0%, 100% { transform: translateY(0); opacity: 0.4; } 50% { transform: translateY(-4px); opacity: 1; } }
 
 .emp-overlay {
   position: fixed; inset: 0; z-index: 95; display: grid; place-items: center;
@@ -3099,18 +3208,41 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     </div>
   </div>
 
-  <!-- Live Automatic Maintenance Overlay -->
+  <!-- Live Automatic Maintenance Overlay (Next-Gen Orbital Console) -->
   <div id="live-maintenance-overlay" class="live-maint-overlay hidden">
     <canvas id="live-maint-canvas" class="live-maint-canvas"></canvas>
+    <div class="live-maint-vignette"></div>
     <div class="live-maint-card">
-      <div class="live-maint-pill"><span class="live-maint-dot"></span> MAINTENANCE</div>
+      <div class="lm-card-aura"></div>
+      <div class="lm-corners" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+      <div class="lm-emblem" aria-hidden="true">
+        <div class="lm-ring lm-ring-1"></div>
+        <div class="lm-ring lm-ring-2"></div>
+        <div class="lm-ring lm-ring-3"></div>
+        <div class="lm-core"></div>
+      </div>
+
+      <div class="live-maint-pill">
+        <span class="live-maint-dot"></span>
+        <span>MISE À JOUR ORBITALE</span>
+      </div>
+
       <h1 class="live-maint-title">TERRA BREAKER <span>3D</span></h1>
-      <p class="live-maint-text">Maintenance en cours, veuillez patienter.</p>
+      <p id="live-maint-stage" class="live-maint-text">Déploiement d'une mise à jour en cours, veuillez patienter…</p>
+
       <div id="live-maint-prog-meta" class="live-maint-prog-meta">
+        <span class="lm-prog-lbl">PROGRESSION</span>
         <span id="live-maint-pct" class="live-maint-pct">0%</span>
       </div>
-      <div id="live-maint-bar" class="live-maint-bar"><div id="live-maint-fill" class="live-maint-fill"></div></div>
-      <div class="live-maint-sub">RECONNEXION AUTOMATIQUE DÈS LA FIN DE LA MAINTENANCE</div>
+      <div id="live-maint-bar" class="live-maint-bar">
+        <div id="live-maint-fill" class="live-maint-fill"><span class="lm-fill-flare"></span></div>
+      </div>
+
+      <div class="live-maint-foot">
+        <span class="live-maint-sub">RECONNEXION AUTOMATIQUE DÈS LA FIN</span>
+        <span class="lm-wave-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
     </div>
   </div>
 
@@ -9117,102 +9249,102 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     maxCreds: 9000
   };
 
-  // Exact Valorant Weapon Arsenal & Stats
+  // Rebalanced Tactical Arsenal (5-6 body shots / 3-4 headshots — ZERO unfair 1-taps!)
   const WEAPONS = {
     knife: {
       id: 'knife', name: 'Couteau Tactique', cat: 'melee', slot: 3, cost: 0,
-      mag: 1, reserve: 0, rpm: 110, reloadSec: 0, auto: false,
-      dmgHead: 150, dmgBody: 50, dmgLeg: 50, range: 2.6, spread: 0, recoil: 0,
+      mag: 1, reserve: 0, rpm: 120, reloadSec: 0, auto: false,
+      dmgHead: 55, dmgBody: 35, dmgLeg: 30, range: 2.6, spread: 0, recoil: 0,
       moveMult: 1.15, zoom: 1.0, pellets: 1, silenced: false, color: 0x38bdf8
     },
     classic: {
       id: 'classic', name: 'Classic', cat: 'sidearm', slot: 2, cost: 0,
       mag: 12, reserve: 36, rpm: 405, reloadSec: 1.75, auto: false, burstAlt: true,
-      dmgHead: 78, dmgBody: 26, dmgLeg: 22, range: 110, spread: 0.008, recoil: 0.016,
+      dmgHead: 28, dmgBody: 16, dmgLeg: 13, range: 110, spread: 0.008, recoil: 0.014,
       moveMult: 1.02, zoom: 1.0, pellets: 1, silenced: false, color: 0x475569
     },
     ghost: {
       id: 'ghost', name: 'Ghost', cat: 'sidearm', slot: 2, cost: 500,
       mag: 15, reserve: 45, rpm: 405, reloadSec: 1.5, auto: false,
-      dmgHead: 105, dmgBody: 30, dmgLeg: 25, range: 120, spread: 0.005, recoil: 0.014,
+      dmgHead: 32, dmgBody: 18, dmgLeg: 15, range: 120, spread: 0.005, recoil: 0.012,
       moveMult: 1.02, zoom: 1.0, pellets: 1, silenced: true, color: 0x1e293b
     },
     sheriff: {
       id: 'sheriff', name: 'Sheriff', cat: 'sidearm', slot: 2, cost: 800,
       mag: 6, reserve: 24, rpm: 240, reloadSec: 2.25, auto: false,
-      dmgHead: 159, dmgBody: 55, dmgLeg: 46, range: 130, spread: 0.004, recoil: 0.042,
+      dmgHead: 48, dmgBody: 26, dmgLeg: 21, range: 130, spread: 0.004, recoil: 0.036,
       moveMult: 1.0, zoom: 1.0, pellets: 1, silenced: false, color: 0x94a3b8
     },
     stinger: {
       id: 'stinger', name: 'Stinger', cat: 'smg', slot: 1, cost: 1100,
-      mag: 20, reserve: 60, rpm: 960, reloadSec: 2.25, auto: true,
-      dmgHead: 67, dmgBody: 27, dmgLeg: 22, range: 85, spread: 0.024, recoil: 0.014,
+      mag: 20, reserve: 60, rpm: 920, reloadSec: 2.25, auto: true,
+      dmgHead: 24, dmgBody: 14, dmgLeg: 12, range: 85, spread: 0.022, recoil: 0.012,
       moveMult: 1.01, zoom: 1.15, pellets: 1, silenced: false, color: 0x334155
     },
     spectre: {
       id: 'spectre', name: 'Spectre', cat: 'smg', slot: 1, cost: 1600,
-      mag: 30, reserve: 90, rpm: 800, reloadSec: 2.25, auto: true,
-      dmgHead: 78, dmgBody: 26, dmgLeg: 22, range: 95, spread: 0.014, recoil: 0.012,
+      mag: 30, reserve: 90, rpm: 780, reloadSec: 2.25, auto: true,
+      dmgHead: 28, dmgBody: 16, dmgLeg: 14, range: 95, spread: 0.013, recoil: 0.011,
       moveMult: 1.0, zoom: 1.15, pellets: 1, silenced: true, color: 0x1e293b
     },
     bucky: {
       id: 'bucky', name: 'Bucky', cat: 'shotgun', slot: 1, cost: 850,
-      mag: 5, reserve: 15, rpm: 66, reloadSec: 2.4, auto: false,
-      dmgHead: 40, dmgBody: 20, dmgLeg: 17, range: 26, spread: 0.068, recoil: 0.052,
+      mag: 5, reserve: 15, rpm: 70, reloadSec: 2.4, auto: false,
+      dmgHead: 11, dmgBody: 7, dmgLeg: 5, range: 26, spread: 0.068, recoil: 0.048,
       moveMult: 0.96, zoom: 1.0, pellets: 10, silenced: false, color: 0x4b5563
     },
     judge: {
       id: 'judge', name: 'Judge', cat: 'shotgun', slot: 1, cost: 1850,
-      mag: 5, reserve: 15, rpm: 210, reloadSec: 2.2, auto: true,
-      dmgHead: 34, dmgBody: 17, dmgLeg: 14, range: 24, spread: 0.075, recoil: 0.044,
+      mag: 5, reserve: 15, rpm: 200, reloadSec: 2.2, auto: true,
+      dmgHead: 9, dmgBody: 6, dmgLeg: 5, range: 24, spread: 0.075, recoil: 0.040,
       moveMult: 0.95, zoom: 1.0, pellets: 9, silenced: false, color: 0x374151
     },
     bulldog: {
       id: 'bulldog', name: 'Bulldog', cat: 'rifle', slot: 1, cost: 2050,
-      mag: 24, reserve: 72, rpm: 600, reloadSec: 2.5, auto: true,
-      dmgHead: 115, dmgBody: 35, dmgLeg: 29, range: 135, spread: 0.008, recoil: 0.020,
+      mag: 24, reserve: 72, rpm: 580, reloadSec: 2.5, auto: true,
+      dmgHead: 32, dmgBody: 18, dmgLeg: 15, range: 135, spread: 0.008, recoil: 0.018,
       moveMult: 0.96, zoom: 1.25, pellets: 1, silenced: false, color: 0x475569
     },
     guardian: {
       id: 'guardian', name: 'Guardian', cat: 'rifle', slot: 1, cost: 2250,
       mag: 12, reserve: 36, rpm: 315, reloadSec: 2.5, auto: false,
-      dmgHead: 195, dmgBody: 65, dmgLeg: 49, range: 160, spread: 0.002, recoil: 0.032,
+      dmgHead: 46, dmgBody: 25, dmgLeg: 20, range: 160, spread: 0.002, recoil: 0.028,
       moveMult: 0.96, zoom: 1.5, pellets: 1, silenced: false, color: 0x64748b
     },
     phantom: {
       id: 'phantom', name: 'Phantom', cat: 'rifle', slot: 1, cost: 2900,
-      mag: 30, reserve: 90, rpm: 660, reloadSec: 2.5, auto: true,
-      dmgHead: 156, dmgBody: 39, dmgLeg: 33, range: 145, spread: 0.005, recoil: 0.017,
+      mag: 30, reserve: 90, rpm: 640, reloadSec: 2.5, auto: true,
+      dmgHead: 35, dmgBody: 19, dmgLeg: 16, range: 145, spread: 0.005, recoil: 0.015,
       moveMult: 0.96, zoom: 1.25, pellets: 1, silenced: true, color: 0x1e293b
     },
     vandal: {
       id: 'vandal', name: 'Vandal', cat: 'rifle', slot: 1, cost: 2900,
-      mag: 25, reserve: 75, rpm: 585, reloadSec: 2.5, auto: true,
-      dmgHead: 160, dmgBody: 40, dmgLeg: 34, range: 160, spread: 0.004, recoil: 0.022,
+      mag: 25, reserve: 75, rpm: 560, reloadSec: 2.5, auto: true,
+      dmgHead: 38, dmgBody: 20, dmgLeg: 17, range: 160, spread: 0.004, recoil: 0.019,
       moveMult: 0.96, zoom: 1.25, pellets: 1, silenced: false, color: 0x334155
     },
     marshal: {
       id: 'marshal', name: 'Marshal', cat: 'sniper', slot: 1, cost: 950,
-      mag: 5, reserve: 15, rpm: 90, reloadSec: 2.5, auto: false, sniperScope: true,
-      dmgHead: 202, dmgBody: 101, dmgLeg: 85, range: 200, spread: 0.001, recoil: 0.055,
+      mag: 5, reserve: 15, rpm: 92, reloadSec: 2.5, auto: false, sniperScope: true,
+      dmgHead: 68, dmgBody: 38, dmgLeg: 30, range: 200, spread: 0.001, recoil: 0.048,
       moveMult: 0.96, zoom: 2.6, pellets: 1, silenced: false, color: 0x78716c
     },
     operator: {
       id: 'operator', name: 'Operator', cat: 'sniper', slot: 1, cost: 4700,
-      mag: 5, reserve: 10, rpm: 45, reloadSec: 3.7, auto: false, sniperScope: true,
-      dmgHead: 255, dmgBody: 150, dmgLeg: 120, range: 220, spread: 0.0005, recoil: 0.085,
+      mag: 5, reserve: 10, rpm: 48, reloadSec: 3.7, auto: false, sniperScope: true,
+      dmgHead: 90, dmgBody: 55, dmgLeg: 42, range: 220, spread: 0.0005, recoil: 0.075,
       moveMult: 0.88, zoom: 3.4, pellets: 1, silenced: false, color: 0x0f172a
     },
     ares: {
       id: 'ares', name: 'Ares', cat: 'heavy', slot: 1, cost: 1600,
-      mag: 50, reserve: 100, rpm: 780, reloadSec: 3.25, auto: true,
-      dmgHead: 72, dmgBody: 30, dmgLeg: 25, range: 120, spread: 0.020, recoil: 0.015,
+      mag: 50, reserve: 100, rpm: 740, reloadSec: 3.25, auto: true,
+      dmgHead: 26, dmgBody: 15, dmgLeg: 12, range: 120, spread: 0.018, recoil: 0.014,
       moveMult: 0.90, zoom: 1.15, pellets: 1, silenced: false, color: 0x3f3f46
     },
     odin: {
       id: 'odin', name: 'Odin', cat: 'heavy', slot: 1, cost: 3200,
-      mag: 100, reserve: 200, rpm: 900, reloadSec: 5.0, auto: true,
-      dmgHead: 95, dmgBody: 38, dmgLeg: 32, range: 135, spread: 0.016, recoil: 0.016,
+      mag: 100, reserve: 200, rpm: 860, reloadSec: 5.0, auto: true,
+      dmgHead: 30, dmgBody: 17, dmgLeg: 14, range: 135, spread: 0.015, recoil: 0.014,
       moveMult: 0.87, zoom: 1.15, pellets: 1, silenced: false, color: 0x27272a
     }
   };
@@ -9231,7 +9363,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         c: { id: 'cloudburst', name: 'Averse', icon: '☁️', max: 2, start: 2, cost: 200, desc: 'Lance une sphère de fumée rapide (7s).' },
         q: { id: 'updraft', name: 'Courant ascendant', icon: '⬆️', max: 2, start: 2, cost: 150, desc: 'Propulsion verticale pour grimper sur les caisses/Heaven.' },
         e: { id: 'dash', name: 'Vent arrière (Dash)', icon: '💨', max: 1, start: 1, cost: 0, desc: 'Dash directionnel instantané à haute vitesse.' },
-        x: { id: 'knives', name: 'Tempête de lames', icon: '🗡️', ultPts: 6, desc: '5 couteaux précis (150 HS / 50 corps), recharge sur kill !' }
+        x: { id: 'knives', name: 'Tempête de lames', icon: '🗡️', ultPts: 6, desc: '5 couteaux précis (48 HS / 26 corps), recharge sur kill !' }
       }
     },
     {
@@ -9476,15 +9608,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         { id: 'A', x: -27, z: -14, r: 7.5, label: 'SITE A' },
         { id: 'B', x: 27, z: -14, r: 7.5, label: 'SITE B' }
       ],
+      buyLineAtkZ: 17,
+      buyLineDefZ: -17,
       buyBarriers: [
-        // Attacker barriers closing A Main, Mid Top, B Main during Buy Phase
-        { x: -27, y: 2.8, z: 14, w: 12, h: 5.6, d: 0.35, team: 'ATK' },
-        { x: 0, y: 2.8, z: 17, w: 18, h: 5.6, d: 0.35, team: 'ATK' },
-        { x: 27, y: 2.8, z: 14, w: 12, h: 5.6, d: 0.35, team: 'ATK' },
-        // Defender barriers closing Site A, Mid Market/Cat, Site B entries
-        { x: -27, y: 2.8, z: -22, w: 14, h: 5.6, d: 0.35, team: 'DEF' },
-        { x: 0, y: 2.8, z: -17, w: 18, h: 5.6, d: 0.35, team: 'DEF' },
-        { x: 27, y: 2.8, z: -22, w: 14, h: 5.6, d: 0.35, team: 'DEF' }
+        // Impenetrable full-width Buy-Phase energy barriers (ATK at Z=+17, DEF at Z=-17)
+        { x: 0, y: 5.5, z: 17, w: 82, h: 11.0, d: 0.7, team: 'ATK' },
+        { x: 0, y: 5.5, z: -17, w: 82, h: 11.0, d: 0.7, team: 'DEF' }
       ],
       teleporters: [],
 
@@ -9595,13 +9724,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         { id: 'A', x: -26, z: -12, r: 7.5, label: 'SITE A' },
         { id: 'B', x: 26, z: -12, r: 7.5, label: 'SITE B' }
       ],
+      buyLineAtkZ: 16,
+      buyLineDefZ: -19,
       buyBarriers: [
-        { x: -26, y: 2.8, z: 15, w: 14, h: 5.6, d: 0.35, team: 'ATK' },
-        { x: 0, y: 2.8, z: 16, w: 14, h: 5.6, d: 0.35, team: 'ATK' },
-        { x: 26, y: 2.8, z: 15, w: 14, h: 5.6, d: 0.35, team: 'ATK' },
-        { x: -26, y: 2.8, z: -21, w: 14, h: 5.6, d: 0.35, team: 'DEF' },
-        { x: 0, y: 2.8, z: -19, w: 14, h: 5.6, d: 0.35, team: 'DEF' },
-        { x: 26, y: 2.8, z: -21, w: 14, h: 5.6, d: 0.35, team: 'DEF' }
+        { x: 0, y: 5.5, z: 16, w: 82, h: 11.0, d: 0.7, team: 'ATK' },
+        { x: 0, y: 5.5, z: -19, w: 82, h: 11.0, d: 0.7, team: 'DEF' }
       ],
       // 2 WORKING ANCIENT BIND-STYLE ONE-WAY TELEPORTERS!
       teleporters: [
@@ -10049,6 +10176,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this._hudAccum = 0;
       this._multiKill = 0;
       this._lastViewWeapon = null;
+      this._spectatedId = null;
+      this._spectateIdx = 0;
 
       this._ray = null;
       this._projVec = null;
@@ -10425,6 +10554,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         if (e.button === 0) {
           this.mouseDown = true;
           const me = this.actors.get(this.myId);
+          if (me && !me.alive) {
+            this._spectateIdx += 1;
+            return;
+          }
           // Holding left click while Spike is equipped plants instead of shooting!
           if (!(me && this._getActiveWeaponId(me) === 'spike')) {
             this._tryFire(false);
@@ -10691,12 +10824,34 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       }
 
-      // Buy-Phase Barrier Walls
+      // Buy-Phase Impenetrable Holographic Energy Barriers (Real Valorant style!)
+      const makeBarrierTex = (hexStr) => {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = hexStr;
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+        ctx.lineWidth = 3;
+        for (let y = 0; y < 128; y += 32) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke();
+        }
+        for (let x = -128; x < 256; x += 32) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 128, 128); ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(22, 4);
+        return tex;
+      };
+      const atkBarTex = makeBarrierTex('rgba(56, 189, 248, 0.26)');
+      const defBarTex = makeBarrierTex('rgba(244, 63, 94, 0.26)');
       this.buyBarrierMeshes = this.mapDef.buyBarriers.map((b) => {
         const mat = new THREE.MeshBasicMaterial({
-          color: b.team === 'ATK' ? 0x38bdf8 : 0xf43f5e,
+          map: b.team === 'ATK' ? atkBarTex : defBarTex,
           transparent: true,
-          opacity: 0.28,
+          opacity: 0.72,
           side: THREE.DoubleSide,
           depthWrite: false
         });
@@ -11058,9 +11213,23 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           lane: 'MID',
           wpIdx: 0,
           botFireCd: 0,
+          botBurstCount: 0,
+          botBurstPause: 0,
           botStrafeDir: 1,
           botStrafeTimer: 0,
           botPlantTimer: 0,
+          botLastX: 0,
+          botLastZ: 0,
+          botStuckTimer: 0,
+          botAvoidAngle: 0,
+          botAvoidTimer: 0,
+          botAbilityCd: 4 + Math.random() * 5,
+          botScanPhase: Math.random() * 6.28,
+          alertTargetId: null,
+          alertTimer: 0,
+          lastKnownX: 0,
+          lastKnownZ: 0,
+          defHoldPt: null,
           mesh: null
         };
         this.actors.set(id, act);
@@ -11286,6 +11455,26 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             act.lane = lanes[idx % lanes.length];
             act.wpIdx = 0;
             act.botPlantTimer = 0;
+            act.botLastX = act.x;
+            act.botLastZ = act.z;
+            act.botStuckTimer = 0;
+            act.botAvoidTimer = 0;
+            act.botBurstCount = 0;
+            act.botBurstPause = 0;
+            act.botAbilityCd = 4 + Math.random() * 5;
+            act.alertTargetId = null;
+            act.alertTimer = 0;
+            // Smart DEF site-anchor positions overlooking Site A, Mid & Site B!
+            const sA = this.mapDef.sites[0];
+            const sB = this.mapDef.sites[1];
+            const defAnchors = [
+              { x: sA.x + 2, z: sA.z - 4, lookYaw: Math.PI },
+              { x: 0, z: -12, lookYaw: Math.PI },
+              { x: sB.x - 2, z: sB.z - 4, lookYaw: Math.PI },
+              { x: sA.x - 3, z: sA.z - 2, lookYaw: Math.PI },
+              { x: sB.x + 3, z: sB.z - 2, lookYaw: Math.PI }
+            ];
+            act.defHoldPt = defAnchors[idx % defAnchors.length];
             this._botAutoBuy(act);
           }
         }
@@ -11328,8 +11517,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           act.mesh.position.set(act.x, act.y, act.z);
           act.mesh.rotation.y = act.yaw;
           act.mesh.updateMatrixWorld(true);
+          this._setActorCameraHidden(act, act.id === this.myId);
         }
       }
+      this._spectatedId = null;
 
       const me = this.actors.get(this.myId);
       if (me) {
@@ -11828,7 +12019,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.jettKnivesCount -= 1;
         this.fireCooldown = 0.22;
         this._fireHitscan(me, {
-          id: 'knife', name: 'Tempête de lames', dmgHead: 150, dmgBody: 50, dmgLeg: 50, range: 140, spread: 0.0005, pellets: 1
+          id: 'knife', name: 'Tempête de lames', dmgHead: 48, dmgBody: 26, dmgLeg: 24, range: 140, spread: 0.0005, pellets: 1
         }, 0x38bdf8);
         if (this.sfx) this.sfx.playAbility('dash');
         if (this.jettKnivesCount <= 0) {
@@ -11981,6 +12172,26 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         hpDmg = Math.max(1, rawDmg - absorb);
       }
       victim.hp = Math.max(0, victim.hp - hpDmg);
+
+      // Tactical Bot Alert & Team Callout when hit (immediately turn toward attacker!)
+      if (attacker && victim.alive && victim.hp > 0) {
+        if (victim.isBot) {
+          victim.alertTargetId = attacker.id;
+          victim.alertTimer = 4.5;
+          victim.lastKnownX = attacker.x;
+          victim.lastKnownZ = attacker.z;
+        }
+        for (const ally of this.actors.values()) {
+          if (ally.isBot && ally.alive && ally.side === victim.side && ally.id !== victim.id) {
+            if (dist2D(ally.x, ally.z, victim.x, victim.z) < 22) {
+              ally.alertTargetId = attacker.id;
+              ally.alertTimer = 3.5;
+              ally.lastKnownX = attacker.x;
+              ally.lastKnownZ = attacker.z;
+            }
+          }
+        }
+      }
 
       let phoenixRebirthed = false;
       if (victim.hp <= 0) {
@@ -12185,12 +12396,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this._showBanner('RAZE ULTIME', 'BOUQUET FINAL !', 1.4);
         if (this.sfx) this.sfx.playExplosion(0);
       } else if (sk.id === 'tp') {
+        if (this.phase === 'BUY') return;
         const pt = this._raycastWallPoint(eye, fwd, 18.0);
         me.x = clamp(pt.x - flatFwd.x * 0.8, this.mapDef.bounds.minX + 1, this.mapDef.bounds.maxX - 1);
         me.z = clamp(pt.z - flatFwd.z * 0.8, this.mapDef.bounds.minZ + 1, this.mapDef.bounds.maxZ - 1);
         me.y = Math.max(0, Math.min(3.1, pt.y - 0.8));
         if (this.sfx) this.sfx.playAbility('tp');
       } else if (sk.id === 'ult_tp') {
+        if (this.phase === 'BUY') return;
         const s0 = this.mapDef.sites[0];
         const s1 = this.mapDef.sites[1];
         const d0 = dist2D(me.x, me.z, s0.x, s0.z);
@@ -12429,8 +12642,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
 
     _resolveCollisions(actor, nx, nz) {
-      let x = clamp(nx, this.mapDef.bounds.minX + 0.6, this.mapDef.bounds.maxX - 0.6);
-      let z = clamp(nz, this.mapDef.bounds.minZ + 0.6, this.mapDef.bounds.maxZ - 0.6);
+      // Swept sub-stepping prevents tunneling through walls, ice walls or barriers during Jett Dash!
+      const totalD = dist2D(actor.x, actor.z, nx, nz);
+      const steps = Math.max(1, Math.min(8, Math.ceil(totalD / 0.28)));
+      let x = actor.x;
+      let z = actor.z;
+      const stepX = (nx - actor.x) / steps;
+      const stepZ = (nz - actor.z) / steps;
 
       const pushBox = (minX, maxX, minZ, maxZ, minY, maxY) => {
         if (actor.y + 1.6 < minY || actor.y + 0.58 >= maxY) return;
@@ -12455,13 +12673,27 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       };
 
-      for (const sb of this.solidBoxes) pushBox(sb.minX, sb.maxX, sb.minZ, sb.maxZ, sb.minY, sb.maxY);
-      if (this.phase === 'BUY') {
-        for (const bb of this.buyBarrierMeshes) pushBox(bb.minX, bb.maxX, bb.minZ, bb.maxZ, 0, 8);
-      }
-      for (const iw of this.iceWalls) {
-        if (iw.hp <= 0) continue;
-        pushBox(iw.x - 0.72, iw.x + 0.72, iw.z - 0.72, iw.z + 0.72, 0, 3.2);
+      const atkLine = (this.mapDef.buyLineAtkZ != null ? this.mapDef.buyLineAtkZ : 17) + 0.72;
+      const defLine = (this.mapDef.buyLineDefZ != null ? this.mapDef.buyLineDefZ : -17) - 0.72;
+
+      for (let s = 0; s < steps; s++) {
+        x = clamp(x + stepX, this.mapDef.bounds.minX + 0.6, this.mapDef.bounds.maxX - 0.6);
+        z = clamp(z + stepZ, this.mapDef.bounds.minZ + 0.6, this.mapDef.bounds.maxZ - 0.6);
+
+        // HARD IMPENETRABLE BUY-PHASE BARRIER CLAMP (impossible to walk, jump, dash or clip past!)
+        if (this.phase === 'BUY') {
+          if (actor.side === 'ATK' && z < atkLine) z = atkLine;
+          if (actor.side === 'DEF' && z > defLine) z = defLine;
+        }
+
+        for (const sb of this.solidBoxes) pushBox(sb.minX, sb.maxX, sb.minZ, sb.maxZ, sb.minY, sb.maxY);
+        if (this.phase === 'BUY') {
+          for (const bb of this.buyBarrierMeshes) pushBox(bb.minX, bb.maxX, bb.minZ, bb.maxZ, 0, 14);
+        }
+        for (const iw of this.iceWalls) {
+          if (iw.hp <= 0) continue;
+          pushBox(iw.x - 0.78, iw.x + 0.78, iw.z - 0.78, iw.z + 0.78, 0, 3.4);
+        }
       }
       actor.x = x;
       actor.z = z;
@@ -12680,19 +12912,167 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       return this._ray.intersectObjects(blockers, false).length === 0;
     }
 
+    // ========================================================================
+    // SMART TACTICAL AI BOTS (OBSTACLE STEERING, ROLES, CALLOUTS & ABILITIES!)
+    // ========================================================================
+    _isPointBlocked(x, z, y = 0) {
+      if (x < this.mapDef.bounds.minX + 0.8 || x > this.mapDef.bounds.maxX - 0.8 || z < this.mapDef.bounds.minZ + 0.8 || z > this.mapDef.bounds.maxZ - 0.8) {
+        return true;
+      }
+      const pad = PLAYER_R + 0.22;
+      for (const sb of this.solidBoxes) {
+        if (y + 1.5 < sb.minY || y + 0.62 >= sb.maxY) continue;
+        if (x > sb.minX - pad && x < sb.maxX + pad && z > sb.minZ - pad && z < sb.maxZ + pad) return true;
+      }
+      for (const iw of this.iceWalls) {
+        if (iw.hp <= 0) continue;
+        if (Math.abs(x - iw.x) < 1.15 && Math.abs(z - iw.z) < 1.15) return true;
+      }
+      return false;
+    }
+
+    _turnToward(curYaw, targetYaw, maxStep) {
+      let diff = targetYaw - curYaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      return curYaw + clamp(diff, -maxStep, maxStep);
+    }
+
+    _steerBot(bot, goalX, goalZ, spd, dt) {
+      const dx = goalX - bot.x, dz = goalZ - bot.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.35) return;
+
+      let desiredAng = Math.atan2(dz, dx);
+
+      // Anti-stuck detection: check real displacement over 0.42s
+      bot.botStuckTimer += dt;
+      if (bot.botStuckTimer >= 0.42) {
+        const moved = dist2D(bot.x, bot.z, bot.botLastX, bot.botLastZ);
+        bot.botLastX = bot.x;
+        bot.botLastZ = bot.z;
+        bot.botStuckTimer = 0;
+        if (moved < 0.38) {
+          // Pick cleanest unobstructed sidestep tangent around the crate/corner!
+          const sideSign = Math.random() < 0.5 ? 1 : -1;
+          const tests = [sideSign * 1.1, -sideSign * 1.1, sideSign * 1.75, -sideSign * 1.75, Math.PI * 0.85];
+          for (const off of tests) {
+            const tx = bot.x + Math.cos(desiredAng + off) * 1.8;
+            const tz = bot.z + Math.sin(desiredAng + off) * 1.8;
+            if (!this._isPointBlocked(tx, tz, bot.y)) {
+              bot.botAvoidAngle = desiredAng + off;
+              bot.botAvoidTimer = 0.75;
+              break;
+            }
+          }
+        }
+      }
+
+      let moveAng = desiredAng;
+      if (bot.botAvoidTimer > 0) {
+        bot.botAvoidTimer -= dt;
+        moveAng = bot.botAvoidAngle;
+      } else {
+        // Proactive 3-whisker obstacle avoidance BEFORE hitting a crate or wall!
+        const probe = 1.45;
+        if (this._isPointBlocked(bot.x + Math.cos(desiredAng) * probe, bot.z + Math.sin(desiredAng) * probe, bot.y)) {
+          const offsets = [0.62, -0.62, 1.15, -1.15, 1.65, -1.65];
+          for (const off of offsets) {
+            const ang = desiredAng + off;
+            if (!this._isPointBlocked(bot.x + Math.cos(ang) * probe, bot.z + Math.sin(ang) * probe, bot.y)) {
+              moveAng = ang;
+              break;
+            }
+          }
+        }
+      }
+
+      const vx = Math.cos(moveAng) * spd;
+      const vz = Math.sin(moveAng) * spd;
+      const targetYaw = Math.atan2(-vx, -vz);
+      bot.yaw = this._turnToward(bot.yaw, targetYaw, dt * 8.5);
+      bot.pitch *= Math.pow(0.05, dt);
+      this._resolveCollisions(bot, bot.x + vx * dt, bot.z + vz * dt);
+    }
+
+    _botTryAbility(bot, enemy, dist) {
+      if (bot.botAbilityCd > 0) return;
+      if (bot.agentId === 'sage' && bot.hp < 58) {
+        bot.hp = Math.min(100, bot.hp + 38);
+        bot.botAbilityCd = 14;
+        if (this.sfx) this.sfx.playAbility('heal');
+        return;
+      }
+      if (!enemy) return;
+      if ((bot.agentId === 'omen' || bot.agentId === 'jett') && bot.hp < 72 && dist > 6) {
+        const mx = (bot.x + enemy.x) * 0.5;
+        const mz = (bot.z + enemy.z) * 0.5;
+        const hex = bot.agentId === 'omen' ? 0x312e81 : 0xcbd5e1;
+        this._spawnSmoke(mx, 2.0, mz, 3.2, 8.5, hex);
+        this._emitNet({ kind: 'ABILITY', ab: 'smoke', x: mx, y: 2.0, z: mz, r: 3.2, dur: 8.5, hex });
+        bot.botAbilityCd = 13;
+        return;
+      }
+      if (bot.agentId === 'raze' && dist > 7 && dist < 24) {
+        const start = new THREE.Vector3(bot.x, bot.y + 1.5, bot.z);
+        const dir = new THREE.Vector3(enemy.x - bot.x, 2.5, enemy.z - bot.z).normalize();
+        this._spawnProjectile('raze_cluster', bot, start, dir.multiplyScalar(14), 0xf97316, 1.35);
+        bot.botAbilityCd = 14;
+        return;
+      }
+      if (bot.agentId === 'phoenix' && dist < 18) {
+        this._spawnZone('fire', bot, enemy.x, enemy.z, 3.0, 0.45, 5.5, 0xf97316);
+        this._emitNet({ kind: 'ABILITY', ab: 'zone', zKind: 'fire', x: enemy.x, z: enemy.z, r: 3.0, h: 0.45, dur: 5.5, hex: 0xf97316 });
+        bot.botAbilityCd = 14;
+        return;
+      }
+      if (bot.agentId === 'sage' && dist < 20) {
+        this._spawnZone('slow', bot, enemy.x, enemy.z, 3.5, 0.16, 6.5, 0x2dd4bf);
+        this._emitNet({ kind: 'ABILITY', ab: 'zone', zKind: 'slow', x: enemy.x, z: enemy.z, r: 3.5, h: 0.16, dur: 6.5, hex: 0x2dd4bf });
+        bot.botAbilityCd = 13;
+      }
+    }
+
     _updateBots(dt) {
       if (this.phase !== 'LIVE' || !this.isHost) return;
-      const accScale = this.botDiff === 'radiant' ? 0.55 : this.botDiff === 'pro' ? 0.82 : 1.18;
-      const fireDelay = this.botDiff === 'radiant' ? 0.22 : this.botDiff === 'pro' ? 0.34 : 0.48;
+      // Tuned for the 5-6 bullet TTK so bots feel sharp, responsive, and genuinely impactful!
+      const accScale = this.botDiff === 'radiant' ? 0.36 : this.botDiff === 'pro' ? 0.56 : 0.80;
+      const burstFireDelay = this.botDiff === 'radiant' ? 0.11 : this.botDiff === 'pro' ? 0.15 : 0.21;
+      const turnRate = this.botDiff === 'radiant' ? 12.0 : this.botDiff === 'pro' ? 8.8 : 6.2;
+
+      // Determine which single ATK bot should recover a dropped Spike & which single DEF bot should defuse
+      let droppedPickerId = null;
+      if (this.spike.state === 'DROPPED') {
+        let bestD = Infinity;
+        for (const a of this.actors.values()) {
+          if (a.isBot && a.alive && a.side === 'ATK') {
+            const d = dist2D(a.x, a.z, this.spike.x, this.spike.z);
+            if (d < bestD) { bestD = d; droppedPickerId = a.id; }
+          }
+        }
+      }
+      let defuserBotId = null;
+      if (this.spike.state === 'PLANTED') {
+        let bestD = Infinity;
+        for (const a of this.actors.values()) {
+          if (a.isBot && a.alive && a.side === 'DEF') {
+            const d = dist2D(a.x, a.z, this.spike.x, this.spike.z);
+            if (d < bestD) { bestD = d; defuserBotId = a.id; }
+          }
+        }
+      }
 
       for (const bot of this.actors.values()) {
         if (!bot.isBot || !bot.alive) continue;
         if (bot.slowTimer > 0) bot.slowTimer -= dt;
         if (bot.blindTimer > 0) bot.blindTimer -= dt;
         if (bot.botFireCd > 0) bot.botFireCd -= dt;
+        if (bot.botBurstPause > 0) bot.botBurstPause -= dt;
+        if (bot.botAbilityCd > 0) bot.botAbilityCd -= dt;
+        if (bot.alertTimer > 0) bot.alertTimer -= dt;
 
-        // 1. Scan for visible enemies
-        let bestEnemy = null, bestDist = 54;
+        // 1. Scan for visible enemies (preferring closest threat!)
+        let bestEnemy = null, bestDist = 56;
         if (bot.blindTimer <= 0) {
           for (const other of this.actors.values()) {
             if (!other.alive || other.side === bot.side) continue;
@@ -12704,69 +13084,152 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           }
         }
 
-        // 2. Engage or navigate
+        // Self-heal Sage if low HP even out of combat
+        if (bot.agentId === 'sage' && bot.hp < 55) this._botTryAbility(bot, bestEnemy, bestDist);
+
+        // 2. Engage spotted enemy with realistic burst fire, counter-strafing & abilities!
         if (bestEnemy) {
           bot.botPlantTimer = 0;
-          const dx = bestEnemy.x - bot.x, dz = bestEnemy.z - bot.z;
-          bot.yaw = Math.atan2(-dx, -dz);
-          bot.pitch = Math.atan2((bestEnemy.y + (bestEnemy.crouching ? 0.9 : 1.32)) - (bot.y + 1.5), Math.max(0.5, bestDist));
+          bot.lastKnownX = bestEnemy.x;
+          bot.lastKnownZ = bestEnemy.z;
+          bot.alertTimer = 3.5;
 
+          const dx = bestEnemy.x - bot.x, dz = bestEnemy.z - bot.z;
+          const targetYaw = Math.atan2(-dx, -dz);
+          const targetPitch = Math.atan2((bestEnemy.y + (bestEnemy.crouching ? 0.9 : 1.26)) - (bot.y + 1.5), Math.max(0.5, bestDist));
+          bot.yaw = this._turnToward(bot.yaw, targetYaw, dt * turnRate);
+          bot.pitch += (targetPitch - bot.pitch) * Math.min(1, dt * 8);
+
+          // Try tactical agent ability!
+          this._botTryAbility(bot, bestEnemy, bestDist);
+
+          // Tactical counter-strafing (pause to shoot accurately during bursts, strafe between bursts!)
           bot.botStrafeTimer -= dt;
           if (bot.botStrafeTimer <= 0) {
-            bot.botStrafeTimer = 0.65 + Math.random() * 0.85;
+            bot.botStrafeTimer = 0.55 + Math.random() * 0.75;
             bot.botStrafeDir *= -1;
           }
-          const spd = bot.slowTimer > 0 ? 1.4 : 2.7;
-          this._resolveCollisions(bot, bot.x + Math.cos(bot.yaw) * bot.botStrafeDir * spd * dt, bot.z - Math.sin(bot.yaw) * bot.botStrafeDir * spd * dt);
+          const strafeSpd = (bot.slowTimer > 0 ? 1.2 : bot.botBurstPause > 0 ? 3.5 : 1.45);
+          const nx = bot.x + Math.cos(bot.yaw) * bot.botStrafeDir * strafeSpd * dt;
+          const nz = bot.z - Math.sin(bot.yaw) * bot.botStrafeDir * strafeSpd * dt;
+          if (!this._isPointBlocked(nx, nz, bot.y)) {
+            this._resolveCollisions(bot, nx, nz);
+          } else {
+            bot.botStrafeDir *= -1;
+          }
 
-          if (bot.botFireCd <= 0) {
-            bot.botFireCd = fireDelay + Math.random() * 0.22;
+          // Check aim alignment before firing so bots don't shoot sideways while turning
+          let yawErr = targetYaw - bot.yaw;
+          while (yawErr > Math.PI) yawErr -= Math.PI * 2;
+          while (yawErr < -Math.PI) yawErr += Math.PI * 2;
+
+          if (Math.abs(yawErr) < 0.38 && bot.botFireCd <= 0 && bot.botBurstPause <= 0) {
+            bot.botFireCd = burstFireDelay + Math.random() * 0.05;
+            bot.botBurstCount += 1;
+            if (bot.botBurstCount >= 4) {
+              bot.botBurstCount = 0;
+              bot.botBurstPause = this.botDiff === 'radiant' ? 0.20 : this.botDiff === 'pro' ? 0.30 : 0.44;
+            }
+            // Share spotted enemy location with all allied bots (real team comms!)
+            for (const ally of this.actors.values()) {
+              if (ally.isBot && ally.alive && ally.side === bot.side && ally.id !== bot.id && ally.alertTimer < 1.5) {
+                ally.alertTimer = 3.0;
+                ally.lastKnownX = bestEnemy.x;
+                ally.lastKnownZ = bestEnemy.z;
+              }
+            }
             const wId = this._getActiveWeaponId(bot);
             const w = global.TBValoData.WEAPONS[wId] || global.TBValoData.WEAPONS.classic;
-            this._fireHitscan(bot, { ...w, spread: (w.spread + 0.028) * accScale }, 0xffb48a);
+            this._fireHitscan(bot, { ...w, spread: (w.spread + 0.020) * accScale }, 0xffb48a);
             const me = this.actors.get(this.myId);
             if (this.sfx && me) this.sfx.playGunshot(wId, dist2D(bot.x, bot.z, me.x, me.z));
           }
         } else {
-          let goalX = 0, goalZ = 0;
+          // 3. Smart Role-Driven Objective Navigation!
+          const moveSpd = bot.slowTimer > 0 ? 2.4 : 5.1;
+
           if (bot.side === 'DEF' && this.spike.state === 'PLANTED') {
-            goalX = this.spike.x; goalZ = this.spike.z;
-            if (dist2D(bot.x, bot.z, goalX, goalZ) < 2.5) {
+            // ALL DEF bots rotate to the planted Spike; closest defuses, others cover!
+            const dSp = dist2D(bot.x, bot.z, this.spike.x, this.spike.z);
+            if (bot.id === defuserBotId && dSp < 2.6) {
+              bot.yaw = Math.atan2(-(this.spike.x - bot.x), -(this.spike.z - bot.z));
               this.spike.defuseProgress += dt;
               if (this.spike.defuseProgress >= 3.5) this.spike.halfDefused = true;
               if (this.spike.defuseProgress >= 7.0) {
                 this.spike.state = 'DEFUSED';
                 this._endRound('DEF', `${bot.name} A DÉSAMORCÉ LE SPIKE !`);
               }
-              continue;
+            } else if (dSp > (bot.id === defuserBotId ? 2.1 : 6.0)) {
+              this._steerBot(bot, this.spike.x, this.spike.z, moveSpd, dt);
+            } else {
+              // Cover the defuser by scanning angles!
+              bot.botScanPhase += dt * 1.4;
+              bot.yaw += Math.sin(bot.botScanPhase) * dt * 1.1;
             }
+          } else if (bot.side === 'ATK' && bot.id === droppedPickerId) {
+            // Nearest ATK bot sprints to recover the dropped Spike!
+            this._steerBot(bot, this.spike.x, this.spike.z, moveSpd * 1.05, dt);
           } else if (bot.side === 'ATK' && this.spike.state === 'CARRIED' && this.spike.carrierId === bot.id) {
+            // Spike carrier pushes lane smoothly to Site A or Site B and plants!
             const targetSite = bot.lane === 'B' ? this.mapDef.sites[1] : this.mapDef.sites[0];
-            goalX = targetSite.x; goalZ = targetSite.z;
-            if (dist2D(bot.x, bot.z, goalX, goalZ) < 4.5) {
+            const wps = this.mapDef.waypoints[bot.lane === 'B' ? 'B' : 'A'] || this.mapDef.waypoints.A;
+            if (dist2D(bot.x, bot.z, targetSite.x, targetSite.z) < 4.8) {
               bot.botPlantTimer += dt;
               if (bot.botPlantTimer >= 3.2) {
                 bot.botPlantTimer = 0;
                 this._completeSpikePlant(bot, targetSite);
               }
-              continue;
+            } else {
+              const wp = wps[Math.min(bot.wpIdx, wps.length - 2)];
+              if (dist2D(bot.x, bot.z, wp[0], wp[1]) < 3.2 && bot.wpIdx < wps.length - 2) {
+                bot.wpIdx += 1;
+              }
+              const nextGoal = bot.wpIdx >= wps.length - 2 ? [targetSite.x, targetSite.z] : wps[bot.wpIdx];
+              this._steerBot(bot, nextGoal[0], nextGoal[1], moveSpd, dt);
+            }
+          } else if (bot.side === 'ATK' && this.spike.state === 'PLANTED') {
+            // Post-plant: ALL ATK bots hold cover around the planted Spike!
+            const dSp = dist2D(bot.x, bot.z, this.spike.x, this.spike.z);
+            if (dSp > 9.5) {
+              this._steerBot(bot, this.spike.x, this.spike.z, moveSpd, dt);
+            } else {
+              bot.botScanPhase += dt * 1.2;
+              const faceOut = Math.atan2(bot.x - this.spike.x, bot.z - this.spike.z);
+              bot.yaw = this._turnToward(bot.yaw, faceOut + Math.sin(bot.botScanPhase) * 0.7, dt * 3.5);
+            }
+          } else if (bot.alertTimer > 0) {
+            // React to gunfire / teammate callout: investigate last known enemy location!
+            const dAl = dist2D(bot.x, bot.z, bot.lastKnownX, bot.lastKnownZ);
+            if (dAl > 5.0) {
+              this._steerBot(bot, bot.lastKnownX, bot.lastKnownZ, moveSpd * 0.95, dt);
+            } else {
+              const lookYaw = Math.atan2(-(bot.lastKnownX - bot.x), -(bot.lastKnownZ - bot.z));
+              bot.yaw = this._turnToward(bot.yaw, lookYaw, dt * turnRate);
+            }
+          } else if (bot.side === 'DEF' && bot.defHoldPt) {
+            // DEF Site Anchor: move to tactical defense spot & hold site entrance cleanly!
+            const dHold = dist2D(bot.x, bot.z, bot.defHoldPt.x, bot.defHoldPt.z);
+            if (dHold > 2.4) {
+              this._steerBot(bot, bot.defHoldPt.x, bot.defHoldPt.z, moveSpd, dt);
+            } else {
+              // Subtle realistic site-holding scan & micro-peek
+              bot.botScanPhase += dt * 1.1;
+              const scanYaw = bot.defHoldPt.lookYaw + Math.sin(bot.botScanPhase) * 0.65;
+              bot.yaw = this._turnToward(bot.yaw, scanYaw, dt * 3.2);
             }
           } else {
+            // ATK Escort: push lane to target site and clear defenders (never loop back to spawn!)
             const wps = this.mapDef.waypoints[bot.lane] || this.mapDef.waypoints.MID;
-            const ordered = bot.side === 'ATK' ? wps : [...wps].reverse();
-            const wp = ordered[Math.min(bot.wpIdx, ordered.length - 1)];
-            goalX = wp[0]; goalZ = wp[1];
-            if (dist2D(bot.x, bot.z, goalX, goalZ) < 2.8) {
-              bot.wpIdx = (bot.wpIdx + 1) % ordered.length;
+            const wp = wps[Math.min(bot.wpIdx, wps.length - 1)];
+            if (dist2D(bot.x, bot.z, wp[0], wp[1]) < 3.2) {
+              if (bot.wpIdx < wps.length - 1) bot.wpIdx += 1;
+              else {
+                // Reached far end of lane -> rotate toward active site or sweep Mid!
+                bot.lane = bot.lane === 'A' ? 'B' : bot.lane === 'B' ? 'A' : 'A';
+                bot.wpIdx = 2;
+              }
             }
-          }
-
-          const dx = goalX - bot.x, dz = goalZ - bot.z;
-          const d = Math.hypot(dx, dz);
-          if (d > 0.3) {
-            bot.yaw = Math.atan2(-dx, -dz);
-            const spd = bot.slowTimer > 0 ? 2.4 : 4.95;
-            this._resolveCollisions(bot, bot.x + (dx / d) * spd * dt, bot.z + (dz / d) * spd * dt);
+            this._steerBot(bot, wp[0], wp[1], moveSpd, dt);
           }
         }
 
@@ -12775,9 +13238,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           bot.mesh.position.set(bot.x, bot.y, bot.z);
           bot.mesh.rotation.y = bot.yaw;
           bot.mesh.updateMatrixWorld(true);
-          const t = performance.now() * 0.008;
-          bot.mesh.userData.leftLeg.rotation.x = Math.sin(t) * 0.35;
-          bot.mesh.userData.rightLeg.rotation.x = -Math.sin(t) * 0.35;
+          const movedNow = dist2D(bot.x, bot.z, bot._animX || bot.x, bot._animZ || bot.z);
+          bot._animX = bot.x; bot._animZ = bot.z;
+          const t = performance.now() * 0.009;
+          const swing = movedNow > 0.005 ? 0.42 : 0;
+          bot.mesh.userData.leftLeg.rotation.x = Math.sin(t) * swing;
+          bot.mesh.userData.rightLeg.rotation.x = -Math.sin(t) * swing;
         }
       }
     }
@@ -13000,23 +13466,36 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         me.mesh.updateMatrixWorld(true);
       }
 
-      // Camera positioning (First-Person OR Spectator when dead!)
-      let camActor = me;
+      // Camera positioning (First-Person OR Clean Spectator POV — hides spectated ally's head/visor on Layer 2!)
+      const camActor = this._getCamActor();
       const specEl = document.getElementById('valo-spec-banner');
-      if (!me.alive) {
-        const ally = Array.from(this.actors.values()).find((a) => a.alive && a.side === me.side);
-        if (ally) {
-          camActor = ally;
-          if (specEl) {
-            specEl.textContent = `👁 SPECTATEUR — ${ally.name} (${Math.ceil(ally.hp)} HP)`;
-            specEl.classList.remove('hidden');
+      if (!me.alive && camActor && camActor.id !== this.myId) {
+        if (this._spectatedId !== camActor.id) {
+          if (this._spectatedId) {
+            const prev = this.actors.get(this._spectatedId);
+            if (prev) this._setActorCameraHidden(prev, false);
           }
-        } else if (specEl) {
-          specEl.textContent = 'ÉLIMINÉ — MANCHE EN COURS…';
+          this._spectatedId = camActor.id;
+          this._setActorCameraHidden(camActor, true);
+        }
+        if (specEl) {
+          specEl.textContent = `👁 SPECTATEUR — ${camActor.name} (${Math.ceil(camActor.hp)} HP) • [Clic G] Suivant`;
           specEl.classList.remove('hidden');
         }
-      } else if (specEl) {
-        specEl.classList.add('hidden');
+      } else {
+        if (this._spectatedId) {
+          const prev = this.actors.get(this._spectatedId);
+          if (prev) this._setActorCameraHidden(prev, prev.id === this.myId);
+          this._spectatedId = null;
+        }
+        if (specEl) {
+          if (!me.alive) {
+            specEl.textContent = 'ÉLIMINÉ — MANCHE EN COURS…';
+            specEl.classList.remove('hidden');
+          } else {
+            specEl.classList.add('hidden');
+          }
+        }
       }
 
       const eyeH = camActor.crouching ? CROUCH_H : EYE_H;
@@ -13025,28 +13504,28 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.camera.rotation.y = camActor.yaw + (camActor.id === this.myId ? this.recoilYaw : 0);
       this.camera.rotation.x = clamp(camActor.pitch + (camActor.id === this.myId ? this.recoilPitch : 0), -1.48, 1.48);
 
-      // ADS & Sniper Scope FOV Zoom
-      const curWId = this._getActiveWeaponId(me);
-      if (curWId !== this._lastViewWeapon && !this.jettKnivesActive) {
+      // ADS & Sniper Scope FOV Zoom + Clean Spectator Weapon Viewmodel!
+      const curWId = this._getActiveWeaponId(camActor);
+      if (curWId !== this._lastViewWeapon && !(camActor.id === this.myId && this.jettKnivesActive)) {
         this._refreshViewmodel(curWId);
       }
       const curW = curWId !== 'spike' ? global.TBValoData.WEAPONS[curWId] : null;
-      const targetFov = this.adsActive && curW && curW.zoom > 1 ? 78 / curW.zoom : 78;
+      const targetFov = me.alive && this.adsActive && curW && curW.zoom > 1 ? 78 / curW.zoom : 78;
       this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 14);
       this.camera.updateProjectionMatrix();
 
       const showScope = Boolean(this.adsActive && curW && curW.sniperScope && me.alive);
       document.getElementById('valo-scope-fx')?.classList.toggle('hidden', !showScope);
       if (this.vmPivot) {
-        this.vmPivot.visible = me.alive && !showScope && this.phase !== 'AGENT_SELECT';
+        this.vmPivot.visible = camActor.alive && !showScope && this.phase !== 'AGENT_SELECT';
         const t = performance.now() * 0.008;
-        const bob = me.onGround ? Math.min(1, Math.hypot(me.vx, me.vz) / 6) * 0.012 : 0;
+        const bob = camActor.id === this.myId && me.onGround ? Math.min(1, Math.hypot(me.vx, me.vz) / 6) * 0.012 : 0;
         this.vmPivot.position.set(
-          (this.adsActive ? 0.08 : 0.24) + Math.cos(t) * bob,
-          (this.adsActive ? -0.17 : -0.22) - (this.reloadTimer > 0 ? 0.14 : 0) + Math.abs(Math.sin(t)) * bob,
-          -0.44 + this.recoilPitch * 0.55
+          (me.alive && this.adsActive ? 0.08 : 0.24) + Math.cos(t) * bob,
+          (me.alive && this.adsActive ? -0.17 : -0.22) - (me.alive && this.reloadTimer > 0 ? 0.14 : 0) + Math.abs(Math.sin(t)) * bob,
+          -0.44 + (me.alive ? this.recoilPitch * 0.55 : 0)
         );
-        this.vmPivot.rotation.x = this.recoilPitch * 2.2 - (this.reloadTimer > 0 ? 0.55 : 0);
+        this.vmPivot.rotation.x = me.alive ? (this.recoilPitch * 2.2 - (this.reloadTimer > 0 ? 0.55 : 0)) : 0;
       }
 
       // Dynamic Crosshair Bloom (tight when standing/crouched, opens on run/recoil!)
@@ -13086,14 +13565,29 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
     }
 
+    _setActorCameraHidden(actor, hidden) {
+      if (!actor || !actor.mesh) return;
+      const layer = hidden ? 2 : 0;
+      actor.mesh.traverse((o) => { if (o.layers) o.layers.set(layer); });
+    }
+
+    _getCamActor() {
+      const me = this.actors.get(this.myId);
+      if (!me) return null;
+      if (me.alive) return me;
+      const allies = Array.from(this.actors.values()).filter((a) => a.alive && a.side === me.side);
+      if (allies.length === 0) return me;
+      return allies[this._spectateIdx % allies.length];
+    }
+
     // Project Site A, Site B & Planted/Dropped Spike cleanly onto the 2D HUD!
     _updateWorldMarkers() {
       const wrap = document.getElementById('valo-canvas-wrap');
       if (!wrap || !this.camera || this.phase === 'AGENT_SELECT' || this.phase === 'MATCH_END') return;
       const W = wrap.clientWidth || window.innerWidth;
       const H = wrap.clientHeight || window.innerHeight;
-      const me = this.actors.get(this.myId);
-      if (!me) return;
+      const viewActor = this._getCamActor();
+      if (!viewActor) return;
 
       const projectEl = (elId, wx, wy, wz, show, labelOverride = null) => {
         const el = document.getElementById(elId);
@@ -13106,7 +13600,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) { el.classList.add('hidden'); return; }
         el.classList.remove('hidden');
         el.style.transform = `translate3d(${Math.round(sx)}px, ${Math.round(sy)}px, 0) translate(-50%, -50%)`;
-        const d = Math.round(dist2D(me.x, me.z, wx, wz));
+        const d = Math.round(dist2D(viewActor.x, viewActor.z, wx, wz));
         const dEl = el.querySelector('.vwm-dist');
         if (dEl) dEl.textContent = `${d}m`;
         if (labelOverride) {
@@ -13233,19 +13727,19 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           if (pr === this.activeSatchel) this.activeSatchel = null;
 
           if (pr.kind === 'raze_cluster') {
-            this._explodeAt(pr.pos, pr.owner, 4.8, 78, 'Grenade Raze', 0xf97316);
+            this._explodeAt(pr.pos, pr.owner, 4.6, 46, 'Grenade Raze', 0xf97316);
             for (let k = 0; k < 4; k++) {
               const ang = (k / 4) * Math.PI * 2 + Math.random() * 0.4;
               this._spawnProjectile('raze_sub', pr.owner, pr.pos.clone().add(new THREE.Vector3(0, 0.4, 0)), new THREE.Vector3(Math.cos(ang) * 5.2, 5.0, Math.sin(ang) * 5.2), 0xfacc15, 0.68);
             }
           } else if (pr.kind === 'raze_sub') {
-            this._explodeAt(pr.pos, pr.owner, 3.6, 55, 'Grenade Raze', 0xfacc15);
+            this._explodeAt(pr.pos, pr.owner, 3.4, 28, 'Grenade Raze', 0xfacc15);
           } else if (pr.kind === 'rocket') {
-            this._explodeAt(pr.pos, pr.owner, 7.2, 160, 'Bouquet Final', 0xef4444);
+            this._explodeAt(pr.pos, pr.owner, 6.8, 85, 'Bouquet Final', 0xef4444);
           } else if (pr.kind === 'boombot') {
-            this._explodeAt(pr.pos, pr.owner, 4.6, 95, 'Boum Bot', 0xf97316);
+            this._explodeAt(pr.pos, pr.owner, 4.4, 50, 'Boum Bot', 0xf97316);
           } else if (pr.kind === 'satchel') {
-            this._explodeAt(pr.pos, pr.owner, 4.2, 55, 'Pack Explosif', 0xf59e0b);
+            this._explodeAt(pr.pos, pr.owner, 4.2, 30, 'Pack Explosif', 0xf59e0b);
           }
         }
       }
@@ -13370,12 +13864,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         pDef.innerHTML = def.join('');
       }
 
-      // Vitals & Spike Status Badge
+      // Vitals & Spike Status Badge (displays spectated teammate's vitals/weapon cleanly when dead!)
+      const viewActor = this._getCamActor() || me;
       const hpEl = document.getElementById('valo-hp-val');
       const apEl = document.getElementById('valo-ap-val');
       const crEl = document.getElementById('valo-creds-val');
-      if (hpEl) hpEl.textContent = String(Math.ceil(me.hp));
-      if (apEl) apEl.textContent = String(Math.ceil(me.ap));
+      if (hpEl) hpEl.textContent = String(Math.ceil(viewActor.hp));
+      if (apEl) apEl.textContent = String(Math.ceil(viewActor.ap));
       if (crEl) crEl.textContent = String(me.creds);
 
       const buyHint = document.getElementById('valo-buy-hint');
@@ -13405,26 +13900,26 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
       }
 
-      const ag = global.TBValoData.AGENTS.find((a) => a.id === me.agentId) || global.TBValoData.AGENTS[0];
+      const ag = global.TBValoData.AGENTS.find((a) => a.id === viewActor.agentId) || global.TBValoData.AGENTS[0];
       const agBadge = document.getElementById('valo-agent-badge');
-      if (agBadge) agBadge.textContent = `${ag.icon} ${ag.name} (${me.side})`;
+      if (agBadge) agBadge.textContent = `${ag.icon} ${ag.name} (${viewActor.side})`;
 
-      const wId = this._getActiveWeaponId(me);
+      const wId = this._getActiveWeaponId(viewActor);
       const w = wId !== 'spike' ? (global.TBValoData.WEAPONS[wId] || global.TBValoData.WEAPONS.classic) : null;
       const wnEl = document.getElementById('valo-weapon-name');
       const magEl = document.getElementById('valo-ammo-mag');
       const resEl = document.getElementById('valo-ammo-res');
       if (wnEl) {
-        wnEl.textContent = this.jettKnivesActive
+        wnEl.textContent = viewActor.id === this.myId && this.jettKnivesActive
           ? 'TEMPÊTE DE LAMES'
           : wId === 'spike'
             ? '⚡ SPIKE (SITE A/B)'
-            : this.reloadTimer > 0
+            : viewActor.id === this.myId && this.reloadTimer > 0
               ? 'RECHARGEMENT...'
               : w.name.toUpperCase();
       }
-      if (magEl) magEl.textContent = this.jettKnivesActive ? String(this.jettKnivesCount) : (wId === 'spike' ? '⚡' : w.id === 'knife' ? '∞' : String(me.ammo[wId] || 0));
-      if (resEl) resEl.textContent = this.jettKnivesActive || wId === 'spike' || w.id === 'knife' ? '—' : String(me.reserve[wId] || 0);
+      if (magEl) magEl.textContent = viewActor.id === this.myId && this.jettKnivesActive ? String(this.jettKnivesCount) : (wId === 'spike' ? '⚡' : w.id === 'knife' ? '∞' : String(viewActor.ammo[wId] || 0));
+      if (resEl) resEl.textContent = (viewActor.id === this.myId && this.jettKnivesActive) || wId === 'spike' || w.id === 'knife' ? '—' : String(viewActor.reserve[wId] || 0);
 
       // Weapon Slots
       const s1 = document.getElementById('valo-slot-1');
@@ -22674,7 +23169,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '12.1.0';
+  const APP_VERSION = '12.2.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {
@@ -22689,12 +23184,19 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     resize();
     window.addEventListener('resize', resize);
 
-    const stars = Array.from({ length: 160 }, () => ({
-      x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.8, a: Math.random() * 6.28
+    const stars = Array.from({ length: 210 }, () => ({
+      x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 2.0, a: Math.random() * 6.28, sp: 1 + Math.random() * 2
     }));
+    const motes = Array.from({ length: 38 }, () => ({
+      x: Math.random(), y: Math.random(), vy: 0.00025 + Math.random() * 0.00055, r: 1.4 + Math.random() * 2.6, col: Math.random() < 0.5 ? 'rgba(56,189,248,' : 'rgba(204,255,0,'
+    }));
+    const meteors = [];
+    let lastMeteor = 0;
+
+    // 3D Holographic Earth Globe Lattice
     const pts = [];
-    for (let lat = -70; lat <= 70; lat += 14) {
-      for (let lon = 0; lon < 360; lon += 14) {
+    for (let lat = -72; lat <= 72; lat += 12) {
+      for (let lon = 0; lon < 360; lon += 12) {
         const p = ((90 - lat) * Math.PI) / 180;
         const t = (lon * Math.PI) / 180;
         pts.push({ x: Math.sin(p) * Math.cos(t), y: Math.cos(p), z: Math.sin(p) * Math.sin(t) });
@@ -22704,50 +23206,110 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     const frame = (now) => {
       if (!canvas._running) return;
       requestAnimationFrame(frame);
-      const t = now * 0.00055;
-      ctx.fillStyle = '#050811';
+      const t = now * 0.00048;
+
+      // Deep Cosmic Backdrop + Volumetric Drifting Aurora Nebulae
+      ctx.fillStyle = '#040711';
       ctx.fillRect(0, 0, W, H);
 
-      const cx = W * 0.5, cy = H * 0.5, R = Math.min(W, H) * 0.36;
-      const halo = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.65);
-      halo.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
-      halo.addColorStop(0.55, 'rgba(255, 70, 42, 0.08)');
-      halo.addColorStop(1, 'rgba(5, 8, 17, 0)');
-      ctx.fillStyle = halo;
+      const cx = W * 0.5, cy = H * 0.5, R = Math.min(W, H) * 0.40;
+      const aur1 = ctx.createRadialGradient(
+        cx + Math.cos(t * 0.9) * W * 0.22, cy + Math.sin(t * 0.7) * H * 0.16, R * 0.1,
+        cx, cy, R * 2.1
+      );
+      aur1.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+      aur1.addColorStop(0.45, 'rgba(45, 212, 191, 0.10)');
+      aur1.addColorStop(1, 'rgba(4, 7, 17, 0)');
+      ctx.fillStyle = aur1;
       ctx.fillRect(0, 0, W, H);
 
+      const aur2 = ctx.createRadialGradient(
+        cx - Math.sin(t * 0.8) * W * 0.24, cy - Math.cos(t * 0.6) * H * 0.18, R * 0.1,
+        cx, cy, R * 1.9
+      );
+      aur2.addColorStop(0, 'rgba(255, 70, 85, 0.16)');
+      aur2.addColorStop(0.5, 'rgba(204, 255, 0, 0.06)');
+      aur2.addColorStop(1, 'rgba(4, 7, 17, 0)');
+      ctx.fillStyle = aur2;
+      ctx.fillRect(0, 0, W, H);
+
+      // Twinkling Starfield
       for (const s of stars) {
-        const al = 0.25 + 0.5 * Math.sin(t * 2 + s.a);
-        ctx.fillStyle = 'rgba(220,235,255,' + al + ')';
+        const al = 0.22 + 0.58 * (0.5 + 0.5 * Math.sin(t * 2.4 * s.sp + s.a));
+        ctx.fillStyle = 'rgba(226, 240, 255,' + al + ')';
         ctx.fillRect(s.x * W, s.y * H, s.r, s.r);
       }
 
+      // Shooting Stars
+      if (now - lastMeteor > 2600 + Math.random() * 2200) {
+        lastMeteor = now;
+        meteors.push({ x: Math.random() * W * 0.9, y: Math.random() * H * 0.35, vx: 9 + Math.random() * 5, vy: 4 + Math.random() * 3, life: 1 });
+      }
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.x += m.vx; m.y += m.vy; m.life -= 0.025;
+        if (m.life <= 0) { meteors.splice(i, 1); continue; }
+        const g = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 11, m.y - m.vy * 11);
+        g.addColorStop(0, 'rgba(255, 255, 255,' + m.life + ')');
+        g.addColorStop(0.4, 'rgba(56, 189, 248,' + m.life * 0.65 + ')');
+        g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.strokeStyle = g; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - m.vx * 11, m.y - m.vy * 11); ctx.stroke();
+      }
+
+      // 3D Rotating Holographic Globe Lattice
       const cosY = Math.cos(t), sinY = Math.sin(t);
-      const cosX = Math.cos(0.32), sinX = Math.sin(0.32);
+      const cosX = Math.cos(0.30), sinX = Math.sin(0.30);
       for (const p of pts) {
         const x1 = p.x * cosY - p.z * sinY;
         const z1 = p.x * sinY + p.z * cosY;
         const y2 = p.y * cosX - z1 * sinX;
         const z2 = p.y * sinX + z1 * cosX;
-        if (z2 < -0.25) continue;
+        if (z2 < -0.22) continue;
         const depth = (z2 + 1) * 0.5;
-        ctx.fillStyle = z2 > 0.45 ? 'rgba(204,255,0,' + depth * 0.75 + ')' : 'rgba(56,189,248,' + depth * 0.45 + ')';
+        ctx.fillStyle = z2 > 0.52 ? 'rgba(204,255,0,' + (depth * 0.72) + ')' : 'rgba(56,189,248,' + (depth * 0.48) + ')';
         ctx.beginPath();
-        ctx.arc(cx + x1 * R, cy + y2 * R, 1.1 + depth * 1.6, 0, Math.PI * 2);
+        ctx.arc(cx + x1 * R, cy + y2 * R, 1.0 + depth * 1.7, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      for (let i = 0; i < 2; i++) {
+      // Triple Orbital Satellite Rings + Orbiting Glowing Beacons
+      const ringSpecs = [
+        { tilt: -0.32 + Math.sin(t) * 0.05, rMult: 1.24, speed: 1.6, col: 'rgba(204,255,0,0.48)', dot: '#ccff00' },
+        { tilt: 0.38 - Math.cos(t * 0.9) * 0.05, rMult: 1.40, speed: -1.25, col: 'rgba(56,189,248,0.46)', dot: '#38bdf8' },
+        { tilt: 0.08 + Math.sin(t * 1.3) * 0.04, rMult: 1.56, speed: 0.9, col: 'rgba(255,70,85,0.40)', dot: '#ff4655' }
+      ];
+      for (const rs of ringSpecs) {
         ctx.save();
         ctx.translate(cx, cy);
-        ctx.rotate(i === 0 ? -0.28 + Math.sin(t) * 0.04 : 0.35 - Math.cos(t) * 0.04);
-        ctx.scale(1, 0.32);
-        ctx.strokeStyle = i === 0 ? 'rgba(204,255,0,0.44)' : 'rgba(255,70,42,0.46)';
-        ctx.lineWidth = 2;
+        ctx.rotate(rs.tilt);
+        ctx.scale(1, 0.30);
+        const rad = R * rs.rMult;
+        const a0 = t * rs.speed;
+        ctx.strokeStyle = rs.col;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(0, 0, R * (1.28 + i * 0.14), t * (i === 0 ? 1.8 : -1.4), t * (i === 0 ? 1.8 : -1.4) + Math.PI * 1.35);
+        ctx.arc(0, 0, rad, a0, a0 + Math.PI * 1.38);
         ctx.stroke();
+        // Glowing Orbital Satellite Dot at leading tip
+        const bx = Math.cos(a0 + Math.PI * 1.38) * rad;
+        const by = Math.sin(a0 + Math.PI * 1.38) * rad;
+        ctx.fillStyle = rs.dot;
+        ctx.beginPath();
+        ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
+      }
+
+      // Gently Rising Luminous Ambience Motes
+      for (const m of motes) {
+        m.y -= m.vy;
+        if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
+        const al = 0.16 + 0.24 * Math.sin(t * 4 + m.x * 10);
+        ctx.fillStyle = m.col + al + ')';
+        ctx.beginPath();
+        ctx.arc(m.x * W, m.y * H, m.r, 0, Math.PI * 2);
+        ctx.fill();
       }
     };
     requestAnimationFrame(frame);
@@ -22765,6 +23327,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     const pctEl = document.getElementById('live-maint-pct');
     const barEl = document.getElementById('live-maint-bar');
     const fillEl = document.getElementById('live-maint-fill');
+    const stageEl = document.getElementById('live-maint-stage');
 
     const updateMaintProgress = (forceComplete = false) => {
       if (forceComplete) {
@@ -22772,6 +23335,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         if (metaEl) metaEl.classList.remove('hidden');
         if (pctEl) pctEl.textContent = '100%';
         if (fillEl) fillEl.style.width = '100%';
+        if (stageEl) stageEl.textContent = 'Mise à jour prête ! Reconnexion en cours…';
         return;
       }
       const elapsedMs = Math.max(0, Date.now() - localStartMs);
@@ -22782,10 +23346,18 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         if (metaEl) metaEl.classList.remove('hidden');
         if (pctEl) pctEl.textContent = `${pct}%`;
         if (fillEl) fillEl.style.width = `${pct}%`;
+        if (stageEl) {
+          stageEl.textContent =
+            pct < 25 ? 'Initialisation du déploiement orbital…' :
+            pct < 55 ? 'Synchronisation des cartes & modèles 3D…' :
+            pct < 82 ? 'Optimisation du moteur & de l\'audio…' :
+            'Finalisation et vérification des serveurs…';
+        }
       } else {
         // Reached 100% while still finishing: switch seamlessly to classic indeterminate bar (no %)
         if (metaEl) metaEl.classList.add('hidden');
         if (barEl) barEl.classList.add('indeterminate');
+        if (stageEl) stageEl.textContent = 'Finalisation imminente, reconnexion automatique…';
       }
     };
 

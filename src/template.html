@@ -476,18 +476,41 @@
     </div>
   </div>
 
-  <!-- Live Automatic Maintenance Overlay -->
+  <!-- Live Automatic Maintenance Overlay (Next-Gen Orbital Console) -->
   <div id="live-maintenance-overlay" class="live-maint-overlay hidden">
     <canvas id="live-maint-canvas" class="live-maint-canvas"></canvas>
+    <div class="live-maint-vignette"></div>
     <div class="live-maint-card">
-      <div class="live-maint-pill"><span class="live-maint-dot"></span> MAINTENANCE</div>
+      <div class="lm-card-aura"></div>
+      <div class="lm-corners" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+      <div class="lm-emblem" aria-hidden="true">
+        <div class="lm-ring lm-ring-1"></div>
+        <div class="lm-ring lm-ring-2"></div>
+        <div class="lm-ring lm-ring-3"></div>
+        <div class="lm-core"></div>
+      </div>
+
+      <div class="live-maint-pill">
+        <span class="live-maint-dot"></span>
+        <span>MISE À JOUR ORBITALE</span>
+      </div>
+
       <h1 class="live-maint-title">TERRA BREAKER <span>3D</span></h1>
-      <p class="live-maint-text">Maintenance en cours, veuillez patienter.</p>
+      <p id="live-maint-stage" class="live-maint-text">Déploiement d'une mise à jour en cours, veuillez patienter…</p>
+
       <div id="live-maint-prog-meta" class="live-maint-prog-meta">
+        <span class="lm-prog-lbl">PROGRESSION</span>
         <span id="live-maint-pct" class="live-maint-pct">0%</span>
       </div>
-      <div id="live-maint-bar" class="live-maint-bar"><div id="live-maint-fill" class="live-maint-fill"></div></div>
-      <div class="live-maint-sub">RECONNEXION AUTOMATIQUE DÈS LA FIN DE LA MAINTENANCE</div>
+      <div id="live-maint-bar" class="live-maint-bar">
+        <div id="live-maint-fill" class="live-maint-fill"><span class="lm-fill-flare"></span></div>
+      </div>
+
+      <div class="live-maint-foot">
+        <span class="live-maint-sub">RECONNEXION AUTOMATIQUE DÈS LA FIN</span>
+        <span class="lm-wave-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
     </div>
   </div>
 

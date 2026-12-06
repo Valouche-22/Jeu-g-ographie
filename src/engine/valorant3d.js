@@ -116,6 +116,8 @@
       this._hudAccum = 0;
       this._multiKill = 0;
       this._lastViewWeapon = null;
+      this._spectatedId = null;
+      this._spectateIdx = 0;
 
       this._ray = null;
       this._projVec = null;
@@ -492,6 +494,10 @@
         if (e.button === 0) {
           this.mouseDown = true;
           const me = this.actors.get(this.myId);
+          if (me && !me.alive) {
+            this._spectateIdx += 1;
+            return;
+          }
           // Holding left click while Spike is equipped plants instead of shooting!
           if (!(me && this._getActiveWeaponId(me) === 'spike')) {
             this._tryFire(false);
@@ -758,12 +764,34 @@
         }
       }
 
-      // Buy-Phase Barrier Walls
+      // Buy-Phase Impenetrable Holographic Energy Barriers (Real Valorant style!)
+      const makeBarrierTex = (hexStr) => {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = hexStr;
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+        ctx.lineWidth = 3;
+        for (let y = 0; y < 128; y += 32) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke();
+        }
+        for (let x = -128; x < 256; x += 32) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 128, 128); ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(22, 4);
+        return tex;
+      };
+      const atkBarTex = makeBarrierTex('rgba(56, 189, 248, 0.26)');
+      const defBarTex = makeBarrierTex('rgba(244, 63, 94, 0.26)');
       this.buyBarrierMeshes = this.mapDef.buyBarriers.map((b) => {
         const mat = new THREE.MeshBasicMaterial({
-          color: b.team === 'ATK' ? 0x38bdf8 : 0xf43f5e,
+          map: b.team === 'ATK' ? atkBarTex : defBarTex,
           transparent: true,
-          opacity: 0.28,
+          opacity: 0.72,
           side: THREE.DoubleSide,
           depthWrite: false
         });
@@ -1125,9 +1153,23 @@
           lane: 'MID',
           wpIdx: 0,
           botFireCd: 0,
+          botBurstCount: 0,
+          botBurstPause: 0,
           botStrafeDir: 1,
           botStrafeTimer: 0,
           botPlantTimer: 0,
+          botLastX: 0,
+          botLastZ: 0,
+          botStuckTimer: 0,
+          botAvoidAngle: 0,
+          botAvoidTimer: 0,
+          botAbilityCd: 4 + Math.random() * 5,
+          botScanPhase: Math.random() * 6.28,
+          alertTargetId: null,
+          alertTimer: 0,
+          lastKnownX: 0,
+          lastKnownZ: 0,
+          defHoldPt: null,
           mesh: null
         };
         this.actors.set(id, act);
@@ -1353,6 +1395,26 @@
             act.lane = lanes[idx % lanes.length];
             act.wpIdx = 0;
             act.botPlantTimer = 0;
+            act.botLastX = act.x;
+            act.botLastZ = act.z;
+            act.botStuckTimer = 0;
+            act.botAvoidTimer = 0;
+            act.botBurstCount = 0;
+            act.botBurstPause = 0;
+            act.botAbilityCd = 4 + Math.random() * 5;
+            act.alertTargetId = null;
+            act.alertTimer = 0;
+            // Smart DEF site-anchor positions overlooking Site A, Mid & Site B!
+            const sA = this.mapDef.sites[0];
+            const sB = this.mapDef.sites[1];
+            const defAnchors = [
+              { x: sA.x + 2, z: sA.z - 4, lookYaw: Math.PI },
+              { x: 0, z: -12, lookYaw: Math.PI },
+              { x: sB.x - 2, z: sB.z - 4, lookYaw: Math.PI },
+              { x: sA.x - 3, z: sA.z - 2, lookYaw: Math.PI },
+              { x: sB.x + 3, z: sB.z - 2, lookYaw: Math.PI }
+            ];
+            act.defHoldPt = defAnchors[idx % defAnchors.length];
             this._botAutoBuy(act);
           }
         }
@@ -1395,8 +1457,10 @@
           act.mesh.position.set(act.x, act.y, act.z);
           act.mesh.rotation.y = act.yaw;
           act.mesh.updateMatrixWorld(true);
+          this._setActorCameraHidden(act, act.id === this.myId);
         }
       }
+      this._spectatedId = null;
 
       const me = this.actors.get(this.myId);
       if (me) {
@@ -1895,7 +1959,7 @@
         this.jettKnivesCount -= 1;
         this.fireCooldown = 0.22;
         this._fireHitscan(me, {
-          id: 'knife', name: 'Tempête de lames', dmgHead: 150, dmgBody: 50, dmgLeg: 50, range: 140, spread: 0.0005, pellets: 1
+          id: 'knife', name: 'Tempête de lames', dmgHead: 48, dmgBody: 26, dmgLeg: 24, range: 140, spread: 0.0005, pellets: 1
         }, 0x38bdf8);
         if (this.sfx) this.sfx.playAbility('dash');
         if (this.jettKnivesCount <= 0) {
@@ -2048,6 +2112,26 @@
         hpDmg = Math.max(1, rawDmg - absorb);
       }
       victim.hp = Math.max(0, victim.hp - hpDmg);
+
+      // Tactical Bot Alert & Team Callout when hit (immediately turn toward attacker!)
+      if (attacker && victim.alive && victim.hp > 0) {
+        if (victim.isBot) {
+          victim.alertTargetId = attacker.id;
+          victim.alertTimer = 4.5;
+          victim.lastKnownX = attacker.x;
+          victim.lastKnownZ = attacker.z;
+        }
+        for (const ally of this.actors.values()) {
+          if (ally.isBot && ally.alive && ally.side === victim.side && ally.id !== victim.id) {
+            if (dist2D(ally.x, ally.z, victim.x, victim.z) < 22) {
+              ally.alertTargetId = attacker.id;
+              ally.alertTimer = 3.5;
+              ally.lastKnownX = attacker.x;
+              ally.lastKnownZ = attacker.z;
+            }
+          }
+        }
+      }
 
       let phoenixRebirthed = false;
       if (victim.hp <= 0) {
@@ -2252,12 +2336,14 @@
         this._showBanner('RAZE ULTIME', 'BOUQUET FINAL !', 1.4);
         if (this.sfx) this.sfx.playExplosion(0);
       } else if (sk.id === 'tp') {
+        if (this.phase === 'BUY') return;
         const pt = this._raycastWallPoint(eye, fwd, 18.0);
         me.x = clamp(pt.x - flatFwd.x * 0.8, this.mapDef.bounds.minX + 1, this.mapDef.bounds.maxX - 1);
         me.z = clamp(pt.z - flatFwd.z * 0.8, this.mapDef.bounds.minZ + 1, this.mapDef.bounds.maxZ - 1);
         me.y = Math.max(0, Math.min(3.1, pt.y - 0.8));
         if (this.sfx) this.sfx.playAbility('tp');
       } else if (sk.id === 'ult_tp') {
+        if (this.phase === 'BUY') return;
         const s0 = this.mapDef.sites[0];
         const s1 = this.mapDef.sites[1];
         const d0 = dist2D(me.x, me.z, s0.x, s0.z);
@@ -2496,8 +2582,13 @@
     }
 
     _resolveCollisions(actor, nx, nz) {
-      let x = clamp(nx, this.mapDef.bounds.minX + 0.6, this.mapDef.bounds.maxX - 0.6);
-      let z = clamp(nz, this.mapDef.bounds.minZ + 0.6, this.mapDef.bounds.maxZ - 0.6);
+      // Swept sub-stepping prevents tunneling through walls, ice walls or barriers during Jett Dash!
+      const totalD = dist2D(actor.x, actor.z, nx, nz);
+      const steps = Math.max(1, Math.min(8, Math.ceil(totalD / 0.28)));
+      let x = actor.x;
+      let z = actor.z;
+      const stepX = (nx - actor.x) / steps;
+      const stepZ = (nz - actor.z) / steps;
 
       const pushBox = (minX, maxX, minZ, maxZ, minY, maxY) => {
         if (actor.y + 1.6 < minY || actor.y + 0.58 >= maxY) return;
@@ -2522,13 +2613,27 @@
         }
       };
 
-      for (const sb of this.solidBoxes) pushBox(sb.minX, sb.maxX, sb.minZ, sb.maxZ, sb.minY, sb.maxY);
-      if (this.phase === 'BUY') {
-        for (const bb of this.buyBarrierMeshes) pushBox(bb.minX, bb.maxX, bb.minZ, bb.maxZ, 0, 8);
-      }
-      for (const iw of this.iceWalls) {
-        if (iw.hp <= 0) continue;
-        pushBox(iw.x - 0.72, iw.x + 0.72, iw.z - 0.72, iw.z + 0.72, 0, 3.2);
+      const atkLine = (this.mapDef.buyLineAtkZ != null ? this.mapDef.buyLineAtkZ : 17) + 0.72;
+      const defLine = (this.mapDef.buyLineDefZ != null ? this.mapDef.buyLineDefZ : -17) - 0.72;
+
+      for (let s = 0; s < steps; s++) {
+        x = clamp(x + stepX, this.mapDef.bounds.minX + 0.6, this.mapDef.bounds.maxX - 0.6);
+        z = clamp(z + stepZ, this.mapDef.bounds.minZ + 0.6, this.mapDef.bounds.maxZ - 0.6);
+
+        // HARD IMPENETRABLE BUY-PHASE BARRIER CLAMP (impossible to walk, jump, dash or clip past!)
+        if (this.phase === 'BUY') {
+          if (actor.side === 'ATK' && z < atkLine) z = atkLine;
+          if (actor.side === 'DEF' && z > defLine) z = defLine;
+        }
+
+        for (const sb of this.solidBoxes) pushBox(sb.minX, sb.maxX, sb.minZ, sb.maxZ, sb.minY, sb.maxY);
+        if (this.phase === 'BUY') {
+          for (const bb of this.buyBarrierMeshes) pushBox(bb.minX, bb.maxX, bb.minZ, bb.maxZ, 0, 14);
+        }
+        for (const iw of this.iceWalls) {
+          if (iw.hp <= 0) continue;
+          pushBox(iw.x - 0.78, iw.x + 0.78, iw.z - 0.78, iw.z + 0.78, 0, 3.4);
+        }
       }
       actor.x = x;
       actor.z = z;
@@ -2747,19 +2852,167 @@
       return this._ray.intersectObjects(blockers, false).length === 0;
     }
 
+    // ========================================================================
+    // SMART TACTICAL AI BOTS (OBSTACLE STEERING, ROLES, CALLOUTS & ABILITIES!)
+    // ========================================================================
+    _isPointBlocked(x, z, y = 0) {
+      if (x < this.mapDef.bounds.minX + 0.8 || x > this.mapDef.bounds.maxX - 0.8 || z < this.mapDef.bounds.minZ + 0.8 || z > this.mapDef.bounds.maxZ - 0.8) {
+        return true;
+      }
+      const pad = PLAYER_R + 0.22;
+      for (const sb of this.solidBoxes) {
+        if (y + 1.5 < sb.minY || y + 0.62 >= sb.maxY) continue;
+        if (x > sb.minX - pad && x < sb.maxX + pad && z > sb.minZ - pad && z < sb.maxZ + pad) return true;
+      }
+      for (const iw of this.iceWalls) {
+        if (iw.hp <= 0) continue;
+        if (Math.abs(x - iw.x) < 1.15 && Math.abs(z - iw.z) < 1.15) return true;
+      }
+      return false;
+    }
+
+    _turnToward(curYaw, targetYaw, maxStep) {
+      let diff = targetYaw - curYaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      return curYaw + clamp(diff, -maxStep, maxStep);
+    }
+
+    _steerBot(bot, goalX, goalZ, spd, dt) {
+      const dx = goalX - bot.x, dz = goalZ - bot.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.35) return;
+
+      let desiredAng = Math.atan2(dz, dx);
+
+      // Anti-stuck detection: check real displacement over 0.42s
+      bot.botStuckTimer += dt;
+      if (bot.botStuckTimer >= 0.42) {
+        const moved = dist2D(bot.x, bot.z, bot.botLastX, bot.botLastZ);
+        bot.botLastX = bot.x;
+        bot.botLastZ = bot.z;
+        bot.botStuckTimer = 0;
+        if (moved < 0.38) {
+          // Pick cleanest unobstructed sidestep tangent around the crate/corner!
+          const sideSign = Math.random() < 0.5 ? 1 : -1;
+          const tests = [sideSign * 1.1, -sideSign * 1.1, sideSign * 1.75, -sideSign * 1.75, Math.PI * 0.85];
+          for (const off of tests) {
+            const tx = bot.x + Math.cos(desiredAng + off) * 1.8;
+            const tz = bot.z + Math.sin(desiredAng + off) * 1.8;
+            if (!this._isPointBlocked(tx, tz, bot.y)) {
+              bot.botAvoidAngle = desiredAng + off;
+              bot.botAvoidTimer = 0.75;
+              break;
+            }
+          }
+        }
+      }
+
+      let moveAng = desiredAng;
+      if (bot.botAvoidTimer > 0) {
+        bot.botAvoidTimer -= dt;
+        moveAng = bot.botAvoidAngle;
+      } else {
+        // Proactive 3-whisker obstacle avoidance BEFORE hitting a crate or wall!
+        const probe = 1.45;
+        if (this._isPointBlocked(bot.x + Math.cos(desiredAng) * probe, bot.z + Math.sin(desiredAng) * probe, bot.y)) {
+          const offsets = [0.62, -0.62, 1.15, -1.15, 1.65, -1.65];
+          for (const off of offsets) {
+            const ang = desiredAng + off;
+            if (!this._isPointBlocked(bot.x + Math.cos(ang) * probe, bot.z + Math.sin(ang) * probe, bot.y)) {
+              moveAng = ang;
+              break;
+            }
+          }
+        }
+      }
+
+      const vx = Math.cos(moveAng) * spd;
+      const vz = Math.sin(moveAng) * spd;
+      const targetYaw = Math.atan2(-vx, -vz);
+      bot.yaw = this._turnToward(bot.yaw, targetYaw, dt * 8.5);
+      bot.pitch *= Math.pow(0.05, dt);
+      this._resolveCollisions(bot, bot.x + vx * dt, bot.z + vz * dt);
+    }
+
+    _botTryAbility(bot, enemy, dist) {
+      if (bot.botAbilityCd > 0) return;
+      if (bot.agentId === 'sage' && bot.hp < 58) {
+        bot.hp = Math.min(100, bot.hp + 38);
+        bot.botAbilityCd = 14;
+        if (this.sfx) this.sfx.playAbility('heal');
+        return;
+      }
+      if (!enemy) return;
+      if ((bot.agentId === 'omen' || bot.agentId === 'jett') && bot.hp < 72 && dist > 6) {
+        const mx = (bot.x + enemy.x) * 0.5;
+        const mz = (bot.z + enemy.z) * 0.5;
+        const hex = bot.agentId === 'omen' ? 0x312e81 : 0xcbd5e1;
+        this._spawnSmoke(mx, 2.0, mz, 3.2, 8.5, hex);
+        this._emitNet({ kind: 'ABILITY', ab: 'smoke', x: mx, y: 2.0, z: mz, r: 3.2, dur: 8.5, hex });
+        bot.botAbilityCd = 13;
+        return;
+      }
+      if (bot.agentId === 'raze' && dist > 7 && dist < 24) {
+        const start = new THREE.Vector3(bot.x, bot.y + 1.5, bot.z);
+        const dir = new THREE.Vector3(enemy.x - bot.x, 2.5, enemy.z - bot.z).normalize();
+        this._spawnProjectile('raze_cluster', bot, start, dir.multiplyScalar(14), 0xf97316, 1.35);
+        bot.botAbilityCd = 14;
+        return;
+      }
+      if (bot.agentId === 'phoenix' && dist < 18) {
+        this._spawnZone('fire', bot, enemy.x, enemy.z, 3.0, 0.45, 5.5, 0xf97316);
+        this._emitNet({ kind: 'ABILITY', ab: 'zone', zKind: 'fire', x: enemy.x, z: enemy.z, r: 3.0, h: 0.45, dur: 5.5, hex: 0xf97316 });
+        bot.botAbilityCd = 14;
+        return;
+      }
+      if (bot.agentId === 'sage' && dist < 20) {
+        this._spawnZone('slow', bot, enemy.x, enemy.z, 3.5, 0.16, 6.5, 0x2dd4bf);
+        this._emitNet({ kind: 'ABILITY', ab: 'zone', zKind: 'slow', x: enemy.x, z: enemy.z, r: 3.5, h: 0.16, dur: 6.5, hex: 0x2dd4bf });
+        bot.botAbilityCd = 13;
+      }
+    }
+
     _updateBots(dt) {
       if (this.phase !== 'LIVE' || !this.isHost) return;
-      const accScale = this.botDiff === 'radiant' ? 0.55 : this.botDiff === 'pro' ? 0.82 : 1.18;
-      const fireDelay = this.botDiff === 'radiant' ? 0.22 : this.botDiff === 'pro' ? 0.34 : 0.48;
+      // Tuned for the 5-6 bullet TTK so bots feel sharp, responsive, and genuinely impactful!
+      const accScale = this.botDiff === 'radiant' ? 0.36 : this.botDiff === 'pro' ? 0.56 : 0.80;
+      const burstFireDelay = this.botDiff === 'radiant' ? 0.11 : this.botDiff === 'pro' ? 0.15 : 0.21;
+      const turnRate = this.botDiff === 'radiant' ? 12.0 : this.botDiff === 'pro' ? 8.8 : 6.2;
+
+      // Determine which single ATK bot should recover a dropped Spike & which single DEF bot should defuse
+      let droppedPickerId = null;
+      if (this.spike.state === 'DROPPED') {
+        let bestD = Infinity;
+        for (const a of this.actors.values()) {
+          if (a.isBot && a.alive && a.side === 'ATK') {
+            const d = dist2D(a.x, a.z, this.spike.x, this.spike.z);
+            if (d < bestD) { bestD = d; droppedPickerId = a.id; }
+          }
+        }
+      }
+      let defuserBotId = null;
+      if (this.spike.state === 'PLANTED') {
+        let bestD = Infinity;
+        for (const a of this.actors.values()) {
+          if (a.isBot && a.alive && a.side === 'DEF') {
+            const d = dist2D(a.x, a.z, this.spike.x, this.spike.z);
+            if (d < bestD) { bestD = d; defuserBotId = a.id; }
+          }
+        }
+      }
 
       for (const bot of this.actors.values()) {
         if (!bot.isBot || !bot.alive) continue;
         if (bot.slowTimer > 0) bot.slowTimer -= dt;
         if (bot.blindTimer > 0) bot.blindTimer -= dt;
         if (bot.botFireCd > 0) bot.botFireCd -= dt;
+        if (bot.botBurstPause > 0) bot.botBurstPause -= dt;
+        if (bot.botAbilityCd > 0) bot.botAbilityCd -= dt;
+        if (bot.alertTimer > 0) bot.alertTimer -= dt;
 
-        // 1. Scan for visible enemies
-        let bestEnemy = null, bestDist = 54;
+        // 1. Scan for visible enemies (preferring closest threat!)
+        let bestEnemy = null, bestDist = 56;
         if (bot.blindTimer <= 0) {
           for (const other of this.actors.values()) {
             if (!other.alive || other.side === bot.side) continue;
@@ -2771,69 +3024,152 @@
           }
         }
 
-        // 2. Engage or navigate
+        // Self-heal Sage if low HP even out of combat
+        if (bot.agentId === 'sage' && bot.hp < 55) this._botTryAbility(bot, bestEnemy, bestDist);
+
+        // 2. Engage spotted enemy with realistic burst fire, counter-strafing & abilities!
         if (bestEnemy) {
           bot.botPlantTimer = 0;
-          const dx = bestEnemy.x - bot.x, dz = bestEnemy.z - bot.z;
-          bot.yaw = Math.atan2(-dx, -dz);
-          bot.pitch = Math.atan2((bestEnemy.y + (bestEnemy.crouching ? 0.9 : 1.32)) - (bot.y + 1.5), Math.max(0.5, bestDist));
+          bot.lastKnownX = bestEnemy.x;
+          bot.lastKnownZ = bestEnemy.z;
+          bot.alertTimer = 3.5;
 
+          const dx = bestEnemy.x - bot.x, dz = bestEnemy.z - bot.z;
+          const targetYaw = Math.atan2(-dx, -dz);
+          const targetPitch = Math.atan2((bestEnemy.y + (bestEnemy.crouching ? 0.9 : 1.26)) - (bot.y + 1.5), Math.max(0.5, bestDist));
+          bot.yaw = this._turnToward(bot.yaw, targetYaw, dt * turnRate);
+          bot.pitch += (targetPitch - bot.pitch) * Math.min(1, dt * 8);
+
+          // Try tactical agent ability!
+          this._botTryAbility(bot, bestEnemy, bestDist);
+
+          // Tactical counter-strafing (pause to shoot accurately during bursts, strafe between bursts!)
           bot.botStrafeTimer -= dt;
           if (bot.botStrafeTimer <= 0) {
-            bot.botStrafeTimer = 0.65 + Math.random() * 0.85;
+            bot.botStrafeTimer = 0.55 + Math.random() * 0.75;
             bot.botStrafeDir *= -1;
           }
-          const spd = bot.slowTimer > 0 ? 1.4 : 2.7;
-          this._resolveCollisions(bot, bot.x + Math.cos(bot.yaw) * bot.botStrafeDir * spd * dt, bot.z - Math.sin(bot.yaw) * bot.botStrafeDir * spd * dt);
+          const strafeSpd = (bot.slowTimer > 0 ? 1.2 : bot.botBurstPause > 0 ? 3.5 : 1.45);
+          const nx = bot.x + Math.cos(bot.yaw) * bot.botStrafeDir * strafeSpd * dt;
+          const nz = bot.z - Math.sin(bot.yaw) * bot.botStrafeDir * strafeSpd * dt;
+          if (!this._isPointBlocked(nx, nz, bot.y)) {
+            this._resolveCollisions(bot, nx, nz);
+          } else {
+            bot.botStrafeDir *= -1;
+          }
 
-          if (bot.botFireCd <= 0) {
-            bot.botFireCd = fireDelay + Math.random() * 0.22;
+          // Check aim alignment before firing so bots don't shoot sideways while turning
+          let yawErr = targetYaw - bot.yaw;
+          while (yawErr > Math.PI) yawErr -= Math.PI * 2;
+          while (yawErr < -Math.PI) yawErr += Math.PI * 2;
+
+          if (Math.abs(yawErr) < 0.38 && bot.botFireCd <= 0 && bot.botBurstPause <= 0) {
+            bot.botFireCd = burstFireDelay + Math.random() * 0.05;
+            bot.botBurstCount += 1;
+            if (bot.botBurstCount >= 4) {
+              bot.botBurstCount = 0;
+              bot.botBurstPause = this.botDiff === 'radiant' ? 0.20 : this.botDiff === 'pro' ? 0.30 : 0.44;
+            }
+            // Share spotted enemy location with all allied bots (real team comms!)
+            for (const ally of this.actors.values()) {
+              if (ally.isBot && ally.alive && ally.side === bot.side && ally.id !== bot.id && ally.alertTimer < 1.5) {
+                ally.alertTimer = 3.0;
+                ally.lastKnownX = bestEnemy.x;
+                ally.lastKnownZ = bestEnemy.z;
+              }
+            }
             const wId = this._getActiveWeaponId(bot);
             const w = global.TBValoData.WEAPONS[wId] || global.TBValoData.WEAPONS.classic;
-            this._fireHitscan(bot, { ...w, spread: (w.spread + 0.028) * accScale }, 0xffb48a);
+            this._fireHitscan(bot, { ...w, spread: (w.spread + 0.020) * accScale }, 0xffb48a);
             const me = this.actors.get(this.myId);
             if (this.sfx && me) this.sfx.playGunshot(wId, dist2D(bot.x, bot.z, me.x, me.z));
           }
         } else {
-          let goalX = 0, goalZ = 0;
+          // 3. Smart Role-Driven Objective Navigation!
+          const moveSpd = bot.slowTimer > 0 ? 2.4 : 5.1;
+
           if (bot.side === 'DEF' && this.spike.state === 'PLANTED') {
-            goalX = this.spike.x; goalZ = this.spike.z;
-            if (dist2D(bot.x, bot.z, goalX, goalZ) < 2.5) {
+            // ALL DEF bots rotate to the planted Spike; closest defuses, others cover!
+            const dSp = dist2D(bot.x, bot.z, this.spike.x, this.spike.z);
+            if (bot.id === defuserBotId && dSp < 2.6) {
+              bot.yaw = Math.atan2(-(this.spike.x - bot.x), -(this.spike.z - bot.z));
               this.spike.defuseProgress += dt;
               if (this.spike.defuseProgress >= 3.5) this.spike.halfDefused = true;
               if (this.spike.defuseProgress >= 7.0) {
                 this.spike.state = 'DEFUSED';
                 this._endRound('DEF', `${bot.name} A DÉSAMORCÉ LE SPIKE !`);
               }
-              continue;
+            } else if (dSp > (bot.id === defuserBotId ? 2.1 : 6.0)) {
+              this._steerBot(bot, this.spike.x, this.spike.z, moveSpd, dt);
+            } else {
+              // Cover the defuser by scanning angles!
+              bot.botScanPhase += dt * 1.4;
+              bot.yaw += Math.sin(bot.botScanPhase) * dt * 1.1;
             }
+          } else if (bot.side === 'ATK' && bot.id === droppedPickerId) {
+            // Nearest ATK bot sprints to recover the dropped Spike!
+            this._steerBot(bot, this.spike.x, this.spike.z, moveSpd * 1.05, dt);
           } else if (bot.side === 'ATK' && this.spike.state === 'CARRIED' && this.spike.carrierId === bot.id) {
+            // Spike carrier pushes lane smoothly to Site A or Site B and plants!
             const targetSite = bot.lane === 'B' ? this.mapDef.sites[1] : this.mapDef.sites[0];
-            goalX = targetSite.x; goalZ = targetSite.z;
-            if (dist2D(bot.x, bot.z, goalX, goalZ) < 4.5) {
+            const wps = this.mapDef.waypoints[bot.lane === 'B' ? 'B' : 'A'] || this.mapDef.waypoints.A;
+            if (dist2D(bot.x, bot.z, targetSite.x, targetSite.z) < 4.8) {
               bot.botPlantTimer += dt;
               if (bot.botPlantTimer >= 3.2) {
                 bot.botPlantTimer = 0;
                 this._completeSpikePlant(bot, targetSite);
               }
-              continue;
+            } else {
+              const wp = wps[Math.min(bot.wpIdx, wps.length - 2)];
+              if (dist2D(bot.x, bot.z, wp[0], wp[1]) < 3.2 && bot.wpIdx < wps.length - 2) {
+                bot.wpIdx += 1;
+              }
+              const nextGoal = bot.wpIdx >= wps.length - 2 ? [targetSite.x, targetSite.z] : wps[bot.wpIdx];
+              this._steerBot(bot, nextGoal[0], nextGoal[1], moveSpd, dt);
+            }
+          } else if (bot.side === 'ATK' && this.spike.state === 'PLANTED') {
+            // Post-plant: ALL ATK bots hold cover around the planted Spike!
+            const dSp = dist2D(bot.x, bot.z, this.spike.x, this.spike.z);
+            if (dSp > 9.5) {
+              this._steerBot(bot, this.spike.x, this.spike.z, moveSpd, dt);
+            } else {
+              bot.botScanPhase += dt * 1.2;
+              const faceOut = Math.atan2(bot.x - this.spike.x, bot.z - this.spike.z);
+              bot.yaw = this._turnToward(bot.yaw, faceOut + Math.sin(bot.botScanPhase) * 0.7, dt * 3.5);
+            }
+          } else if (bot.alertTimer > 0) {
+            // React to gunfire / teammate callout: investigate last known enemy location!
+            const dAl = dist2D(bot.x, bot.z, bot.lastKnownX, bot.lastKnownZ);
+            if (dAl > 5.0) {
+              this._steerBot(bot, bot.lastKnownX, bot.lastKnownZ, moveSpd * 0.95, dt);
+            } else {
+              const lookYaw = Math.atan2(-(bot.lastKnownX - bot.x), -(bot.lastKnownZ - bot.z));
+              bot.yaw = this._turnToward(bot.yaw, lookYaw, dt * turnRate);
+            }
+          } else if (bot.side === 'DEF' && bot.defHoldPt) {
+            // DEF Site Anchor: move to tactical defense spot & hold site entrance cleanly!
+            const dHold = dist2D(bot.x, bot.z, bot.defHoldPt.x, bot.defHoldPt.z);
+            if (dHold > 2.4) {
+              this._steerBot(bot, bot.defHoldPt.x, bot.defHoldPt.z, moveSpd, dt);
+            } else {
+              // Subtle realistic site-holding scan & micro-peek
+              bot.botScanPhase += dt * 1.1;
+              const scanYaw = bot.defHoldPt.lookYaw + Math.sin(bot.botScanPhase) * 0.65;
+              bot.yaw = this._turnToward(bot.yaw, scanYaw, dt * 3.2);
             }
           } else {
+            // ATK Escort: push lane to target site and clear defenders (never loop back to spawn!)
             const wps = this.mapDef.waypoints[bot.lane] || this.mapDef.waypoints.MID;
-            const ordered = bot.side === 'ATK' ? wps : [...wps].reverse();
-            const wp = ordered[Math.min(bot.wpIdx, ordered.length - 1)];
-            goalX = wp[0]; goalZ = wp[1];
-            if (dist2D(bot.x, bot.z, goalX, goalZ) < 2.8) {
-              bot.wpIdx = (bot.wpIdx + 1) % ordered.length;
+            const wp = wps[Math.min(bot.wpIdx, wps.length - 1)];
+            if (dist2D(bot.x, bot.z, wp[0], wp[1]) < 3.2) {
+              if (bot.wpIdx < wps.length - 1) bot.wpIdx += 1;
+              else {
+                // Reached far end of lane -> rotate toward active site or sweep Mid!
+                bot.lane = bot.lane === 'A' ? 'B' : bot.lane === 'B' ? 'A' : 'A';
+                bot.wpIdx = 2;
+              }
             }
-          }
-
-          const dx = goalX - bot.x, dz = goalZ - bot.z;
-          const d = Math.hypot(dx, dz);
-          if (d > 0.3) {
-            bot.yaw = Math.atan2(-dx, -dz);
-            const spd = bot.slowTimer > 0 ? 2.4 : 4.95;
-            this._resolveCollisions(bot, bot.x + (dx / d) * spd * dt, bot.z + (dz / d) * spd * dt);
+            this._steerBot(bot, wp[0], wp[1], moveSpd, dt);
           }
         }
 
@@ -2842,9 +3178,12 @@
           bot.mesh.position.set(bot.x, bot.y, bot.z);
           bot.mesh.rotation.y = bot.yaw;
           bot.mesh.updateMatrixWorld(true);
-          const t = performance.now() * 0.008;
-          bot.mesh.userData.leftLeg.rotation.x = Math.sin(t) * 0.35;
-          bot.mesh.userData.rightLeg.rotation.x = -Math.sin(t) * 0.35;
+          const movedNow = dist2D(bot.x, bot.z, bot._animX || bot.x, bot._animZ || bot.z);
+          bot._animX = bot.x; bot._animZ = bot.z;
+          const t = performance.now() * 0.009;
+          const swing = movedNow > 0.005 ? 0.42 : 0;
+          bot.mesh.userData.leftLeg.rotation.x = Math.sin(t) * swing;
+          bot.mesh.userData.rightLeg.rotation.x = -Math.sin(t) * swing;
         }
       }
     }
@@ -3067,23 +3406,36 @@
         me.mesh.updateMatrixWorld(true);
       }
 
-      // Camera positioning (First-Person OR Spectator when dead!)
-      let camActor = me;
+      // Camera positioning (First-Person OR Clean Spectator POV — hides spectated ally's head/visor on Layer 2!)
+      const camActor = this._getCamActor();
       const specEl = document.getElementById('valo-spec-banner');
-      if (!me.alive) {
-        const ally = Array.from(this.actors.values()).find((a) => a.alive && a.side === me.side);
-        if (ally) {
-          camActor = ally;
-          if (specEl) {
-            specEl.textContent = `👁 SPECTATEUR — ${ally.name} (${Math.ceil(ally.hp)} HP)`;
-            specEl.classList.remove('hidden');
+      if (!me.alive && camActor && camActor.id !== this.myId) {
+        if (this._spectatedId !== camActor.id) {
+          if (this._spectatedId) {
+            const prev = this.actors.get(this._spectatedId);
+            if (prev) this._setActorCameraHidden(prev, false);
           }
-        } else if (specEl) {
-          specEl.textContent = 'ÉLIMINÉ — MANCHE EN COURS…';
+          this._spectatedId = camActor.id;
+          this._setActorCameraHidden(camActor, true);
+        }
+        if (specEl) {
+          specEl.textContent = `👁 SPECTATEUR — ${camActor.name} (${Math.ceil(camActor.hp)} HP) • [Clic G] Suivant`;
           specEl.classList.remove('hidden');
         }
-      } else if (specEl) {
-        specEl.classList.add('hidden');
+      } else {
+        if (this._spectatedId) {
+          const prev = this.actors.get(this._spectatedId);
+          if (prev) this._setActorCameraHidden(prev, prev.id === this.myId);
+          this._spectatedId = null;
+        }
+        if (specEl) {
+          if (!me.alive) {
+            specEl.textContent = 'ÉLIMINÉ — MANCHE EN COURS…';
+            specEl.classList.remove('hidden');
+          } else {
+            specEl.classList.add('hidden');
+          }
+        }
       }
 
       const eyeH = camActor.crouching ? CROUCH_H : EYE_H;
@@ -3092,28 +3444,28 @@
       this.camera.rotation.y = camActor.yaw + (camActor.id === this.myId ? this.recoilYaw : 0);
       this.camera.rotation.x = clamp(camActor.pitch + (camActor.id === this.myId ? this.recoilPitch : 0), -1.48, 1.48);
 
-      // ADS & Sniper Scope FOV Zoom
-      const curWId = this._getActiveWeaponId(me);
-      if (curWId !== this._lastViewWeapon && !this.jettKnivesActive) {
+      // ADS & Sniper Scope FOV Zoom + Clean Spectator Weapon Viewmodel!
+      const curWId = this._getActiveWeaponId(camActor);
+      if (curWId !== this._lastViewWeapon && !(camActor.id === this.myId && this.jettKnivesActive)) {
         this._refreshViewmodel(curWId);
       }
       const curW = curWId !== 'spike' ? global.TBValoData.WEAPONS[curWId] : null;
-      const targetFov = this.adsActive && curW && curW.zoom > 1 ? 78 / curW.zoom : 78;
+      const targetFov = me.alive && this.adsActive && curW && curW.zoom > 1 ? 78 / curW.zoom : 78;
       this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 14);
       this.camera.updateProjectionMatrix();
 
       const showScope = Boolean(this.adsActive && curW && curW.sniperScope && me.alive);
       document.getElementById('valo-scope-fx')?.classList.toggle('hidden', !showScope);
       if (this.vmPivot) {
-        this.vmPivot.visible = me.alive && !showScope && this.phase !== 'AGENT_SELECT';
+        this.vmPivot.visible = camActor.alive && !showScope && this.phase !== 'AGENT_SELECT';
         const t = performance.now() * 0.008;
-        const bob = me.onGround ? Math.min(1, Math.hypot(me.vx, me.vz) / 6) * 0.012 : 0;
+        const bob = camActor.id === this.myId && me.onGround ? Math.min(1, Math.hypot(me.vx, me.vz) / 6) * 0.012 : 0;
         this.vmPivot.position.set(
-          (this.adsActive ? 0.08 : 0.24) + Math.cos(t) * bob,
-          (this.adsActive ? -0.17 : -0.22) - (this.reloadTimer > 0 ? 0.14 : 0) + Math.abs(Math.sin(t)) * bob,
-          -0.44 + this.recoilPitch * 0.55
+          (me.alive && this.adsActive ? 0.08 : 0.24) + Math.cos(t) * bob,
+          (me.alive && this.adsActive ? -0.17 : -0.22) - (me.alive && this.reloadTimer > 0 ? 0.14 : 0) + Math.abs(Math.sin(t)) * bob,
+          -0.44 + (me.alive ? this.recoilPitch * 0.55 : 0)
         );
-        this.vmPivot.rotation.x = this.recoilPitch * 2.2 - (this.reloadTimer > 0 ? 0.55 : 0);
+        this.vmPivot.rotation.x = me.alive ? (this.recoilPitch * 2.2 - (this.reloadTimer > 0 ? 0.55 : 0)) : 0;
       }
 
       // Dynamic Crosshair Bloom (tight when standing/crouched, opens on run/recoil!)
@@ -3153,14 +3505,29 @@
       }
     }
 
+    _setActorCameraHidden(actor, hidden) {
+      if (!actor || !actor.mesh) return;
+      const layer = hidden ? 2 : 0;
+      actor.mesh.traverse((o) => { if (o.layers) o.layers.set(layer); });
+    }
+
+    _getCamActor() {
+      const me = this.actors.get(this.myId);
+      if (!me) return null;
+      if (me.alive) return me;
+      const allies = Array.from(this.actors.values()).filter((a) => a.alive && a.side === me.side);
+      if (allies.length === 0) return me;
+      return allies[this._spectateIdx % allies.length];
+    }
+
     // Project Site A, Site B & Planted/Dropped Spike cleanly onto the 2D HUD!
     _updateWorldMarkers() {
       const wrap = document.getElementById('valo-canvas-wrap');
       if (!wrap || !this.camera || this.phase === 'AGENT_SELECT' || this.phase === 'MATCH_END') return;
       const W = wrap.clientWidth || window.innerWidth;
       const H = wrap.clientHeight || window.innerHeight;
-      const me = this.actors.get(this.myId);
-      if (!me) return;
+      const viewActor = this._getCamActor();
+      if (!viewActor) return;
 
       const projectEl = (elId, wx, wy, wz, show, labelOverride = null) => {
         const el = document.getElementById(elId);
@@ -3173,7 +3540,7 @@
         if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) { el.classList.add('hidden'); return; }
         el.classList.remove('hidden');
         el.style.transform = `translate3d(${Math.round(sx)}px, ${Math.round(sy)}px, 0) translate(-50%, -50%)`;
-        const d = Math.round(dist2D(me.x, me.z, wx, wz));
+        const d = Math.round(dist2D(viewActor.x, viewActor.z, wx, wz));
         const dEl = el.querySelector('.vwm-dist');
         if (dEl) dEl.textContent = `${d}m`;
         if (labelOverride) {
@@ -3300,19 +3667,19 @@
           if (pr === this.activeSatchel) this.activeSatchel = null;
 
           if (pr.kind === 'raze_cluster') {
-            this._explodeAt(pr.pos, pr.owner, 4.8, 78, 'Grenade Raze', 0xf97316);
+            this._explodeAt(pr.pos, pr.owner, 4.6, 46, 'Grenade Raze', 0xf97316);
             for (let k = 0; k < 4; k++) {
               const ang = (k / 4) * Math.PI * 2 + Math.random() * 0.4;
               this._spawnProjectile('raze_sub', pr.owner, pr.pos.clone().add(new THREE.Vector3(0, 0.4, 0)), new THREE.Vector3(Math.cos(ang) * 5.2, 5.0, Math.sin(ang) * 5.2), 0xfacc15, 0.68);
             }
           } else if (pr.kind === 'raze_sub') {
-            this._explodeAt(pr.pos, pr.owner, 3.6, 55, 'Grenade Raze', 0xfacc15);
+            this._explodeAt(pr.pos, pr.owner, 3.4, 28, 'Grenade Raze', 0xfacc15);
           } else if (pr.kind === 'rocket') {
-            this._explodeAt(pr.pos, pr.owner, 7.2, 160, 'Bouquet Final', 0xef4444);
+            this._explodeAt(pr.pos, pr.owner, 6.8, 85, 'Bouquet Final', 0xef4444);
           } else if (pr.kind === 'boombot') {
-            this._explodeAt(pr.pos, pr.owner, 4.6, 95, 'Boum Bot', 0xf97316);
+            this._explodeAt(pr.pos, pr.owner, 4.4, 50, 'Boum Bot', 0xf97316);
           } else if (pr.kind === 'satchel') {
-            this._explodeAt(pr.pos, pr.owner, 4.2, 55, 'Pack Explosif', 0xf59e0b);
+            this._explodeAt(pr.pos, pr.owner, 4.2, 30, 'Pack Explosif', 0xf59e0b);
           }
         }
       }
@@ -3437,12 +3804,13 @@
         pDef.innerHTML = def.join('');
       }
 
-      // Vitals & Spike Status Badge
+      // Vitals & Spike Status Badge (displays spectated teammate's vitals/weapon cleanly when dead!)
+      const viewActor = this._getCamActor() || me;
       const hpEl = document.getElementById('valo-hp-val');
       const apEl = document.getElementById('valo-ap-val');
       const crEl = document.getElementById('valo-creds-val');
-      if (hpEl) hpEl.textContent = String(Math.ceil(me.hp));
-      if (apEl) apEl.textContent = String(Math.ceil(me.ap));
+      if (hpEl) hpEl.textContent = String(Math.ceil(viewActor.hp));
+      if (apEl) apEl.textContent = String(Math.ceil(viewActor.ap));
       if (crEl) crEl.textContent = String(me.creds);
 
       const buyHint = document.getElementById('valo-buy-hint');
@@ -3472,26 +3840,26 @@
         }
       }
 
-      const ag = global.TBValoData.AGENTS.find((a) => a.id === me.agentId) || global.TBValoData.AGENTS[0];
+      const ag = global.TBValoData.AGENTS.find((a) => a.id === viewActor.agentId) || global.TBValoData.AGENTS[0];
       const agBadge = document.getElementById('valo-agent-badge');
-      if (agBadge) agBadge.textContent = `${ag.icon} ${ag.name} (${me.side})`;
+      if (agBadge) agBadge.textContent = `${ag.icon} ${ag.name} (${viewActor.side})`;
 
-      const wId = this._getActiveWeaponId(me);
+      const wId = this._getActiveWeaponId(viewActor);
       const w = wId !== 'spike' ? (global.TBValoData.WEAPONS[wId] || global.TBValoData.WEAPONS.classic) : null;
       const wnEl = document.getElementById('valo-weapon-name');
       const magEl = document.getElementById('valo-ammo-mag');
       const resEl = document.getElementById('valo-ammo-res');
       if (wnEl) {
-        wnEl.textContent = this.jettKnivesActive
+        wnEl.textContent = viewActor.id === this.myId && this.jettKnivesActive
           ? 'TEMPÊTE DE LAMES'
           : wId === 'spike'
             ? '⚡ SPIKE (SITE A/B)'
-            : this.reloadTimer > 0
+            : viewActor.id === this.myId && this.reloadTimer > 0
               ? 'RECHARGEMENT...'
               : w.name.toUpperCase();
       }
-      if (magEl) magEl.textContent = this.jettKnivesActive ? String(this.jettKnivesCount) : (wId === 'spike' ? '⚡' : w.id === 'knife' ? '∞' : String(me.ammo[wId] || 0));
-      if (resEl) resEl.textContent = this.jettKnivesActive || wId === 'spike' || w.id === 'knife' ? '—' : String(me.reserve[wId] || 0);
+      if (magEl) magEl.textContent = viewActor.id === this.myId && this.jettKnivesActive ? String(this.jettKnivesCount) : (wId === 'spike' ? '⚡' : w.id === 'knife' ? '∞' : String(viewActor.ammo[wId] || 0));
+      if (resEl) resEl.textContent = (viewActor.id === this.myId && this.jettKnivesActive) || wId === 'spike' || w.id === 'knife' ? '—' : String(viewActor.reserve[wId] || 0);
 
       // Weapon Slots
       const s1 = document.getElementById('valo-slot-1');

@@ -24,102 +24,102 @@
     maxCreds: 9000
   };
 
-  // Exact Valorant Weapon Arsenal & Stats
+  // Rebalanced Tactical Arsenal (5-6 body shots / 3-4 headshots — ZERO unfair 1-taps!)
   const WEAPONS = {
     knife: {
       id: 'knife', name: 'Couteau Tactique', cat: 'melee', slot: 3, cost: 0,
-      mag: 1, reserve: 0, rpm: 110, reloadSec: 0, auto: false,
-      dmgHead: 150, dmgBody: 50, dmgLeg: 50, range: 2.6, spread: 0, recoil: 0,
+      mag: 1, reserve: 0, rpm: 120, reloadSec: 0, auto: false,
+      dmgHead: 55, dmgBody: 35, dmgLeg: 30, range: 2.6, spread: 0, recoil: 0,
       moveMult: 1.15, zoom: 1.0, pellets: 1, silenced: false, color: 0x38bdf8
     },
     classic: {
       id: 'classic', name: 'Classic', cat: 'sidearm', slot: 2, cost: 0,
       mag: 12, reserve: 36, rpm: 405, reloadSec: 1.75, auto: false, burstAlt: true,
-      dmgHead: 78, dmgBody: 26, dmgLeg: 22, range: 110, spread: 0.008, recoil: 0.016,
+      dmgHead: 28, dmgBody: 16, dmgLeg: 13, range: 110, spread: 0.008, recoil: 0.014,
       moveMult: 1.02, zoom: 1.0, pellets: 1, silenced: false, color: 0x475569
     },
     ghost: {
       id: 'ghost', name: 'Ghost', cat: 'sidearm', slot: 2, cost: 500,
       mag: 15, reserve: 45, rpm: 405, reloadSec: 1.5, auto: false,
-      dmgHead: 105, dmgBody: 30, dmgLeg: 25, range: 120, spread: 0.005, recoil: 0.014,
+      dmgHead: 32, dmgBody: 18, dmgLeg: 15, range: 120, spread: 0.005, recoil: 0.012,
       moveMult: 1.02, zoom: 1.0, pellets: 1, silenced: true, color: 0x1e293b
     },
     sheriff: {
       id: 'sheriff', name: 'Sheriff', cat: 'sidearm', slot: 2, cost: 800,
       mag: 6, reserve: 24, rpm: 240, reloadSec: 2.25, auto: false,
-      dmgHead: 159, dmgBody: 55, dmgLeg: 46, range: 130, spread: 0.004, recoil: 0.042,
+      dmgHead: 48, dmgBody: 26, dmgLeg: 21, range: 130, spread: 0.004, recoil: 0.036,
       moveMult: 1.0, zoom: 1.0, pellets: 1, silenced: false, color: 0x94a3b8
     },
     stinger: {
       id: 'stinger', name: 'Stinger', cat: 'smg', slot: 1, cost: 1100,
-      mag: 20, reserve: 60, rpm: 960, reloadSec: 2.25, auto: true,
-      dmgHead: 67, dmgBody: 27, dmgLeg: 22, range: 85, spread: 0.024, recoil: 0.014,
+      mag: 20, reserve: 60, rpm: 920, reloadSec: 2.25, auto: true,
+      dmgHead: 24, dmgBody: 14, dmgLeg: 12, range: 85, spread: 0.022, recoil: 0.012,
       moveMult: 1.01, zoom: 1.15, pellets: 1, silenced: false, color: 0x334155
     },
     spectre: {
       id: 'spectre', name: 'Spectre', cat: 'smg', slot: 1, cost: 1600,
-      mag: 30, reserve: 90, rpm: 800, reloadSec: 2.25, auto: true,
-      dmgHead: 78, dmgBody: 26, dmgLeg: 22, range: 95, spread: 0.014, recoil: 0.012,
+      mag: 30, reserve: 90, rpm: 780, reloadSec: 2.25, auto: true,
+      dmgHead: 28, dmgBody: 16, dmgLeg: 14, range: 95, spread: 0.013, recoil: 0.011,
       moveMult: 1.0, zoom: 1.15, pellets: 1, silenced: true, color: 0x1e293b
     },
     bucky: {
       id: 'bucky', name: 'Bucky', cat: 'shotgun', slot: 1, cost: 850,
-      mag: 5, reserve: 15, rpm: 66, reloadSec: 2.4, auto: false,
-      dmgHead: 40, dmgBody: 20, dmgLeg: 17, range: 26, spread: 0.068, recoil: 0.052,
+      mag: 5, reserve: 15, rpm: 70, reloadSec: 2.4, auto: false,
+      dmgHead: 11, dmgBody: 7, dmgLeg: 5, range: 26, spread: 0.068, recoil: 0.048,
       moveMult: 0.96, zoom: 1.0, pellets: 10, silenced: false, color: 0x4b5563
     },
     judge: {
       id: 'judge', name: 'Judge', cat: 'shotgun', slot: 1, cost: 1850,
-      mag: 5, reserve: 15, rpm: 210, reloadSec: 2.2, auto: true,
-      dmgHead: 34, dmgBody: 17, dmgLeg: 14, range: 24, spread: 0.075, recoil: 0.044,
+      mag: 5, reserve: 15, rpm: 200, reloadSec: 2.2, auto: true,
+      dmgHead: 9, dmgBody: 6, dmgLeg: 5, range: 24, spread: 0.075, recoil: 0.040,
       moveMult: 0.95, zoom: 1.0, pellets: 9, silenced: false, color: 0x374151
     },
     bulldog: {
       id: 'bulldog', name: 'Bulldog', cat: 'rifle', slot: 1, cost: 2050,
-      mag: 24, reserve: 72, rpm: 600, reloadSec: 2.5, auto: true,
-      dmgHead: 115, dmgBody: 35, dmgLeg: 29, range: 135, spread: 0.008, recoil: 0.020,
+      mag: 24, reserve: 72, rpm: 580, reloadSec: 2.5, auto: true,
+      dmgHead: 32, dmgBody: 18, dmgLeg: 15, range: 135, spread: 0.008, recoil: 0.018,
       moveMult: 0.96, zoom: 1.25, pellets: 1, silenced: false, color: 0x475569
     },
     guardian: {
       id: 'guardian', name: 'Guardian', cat: 'rifle', slot: 1, cost: 2250,
       mag: 12, reserve: 36, rpm: 315, reloadSec: 2.5, auto: false,
-      dmgHead: 195, dmgBody: 65, dmgLeg: 49, range: 160, spread: 0.002, recoil: 0.032,
+      dmgHead: 46, dmgBody: 25, dmgLeg: 20, range: 160, spread: 0.002, recoil: 0.028,
       moveMult: 0.96, zoom: 1.5, pellets: 1, silenced: false, color: 0x64748b
     },
     phantom: {
       id: 'phantom', name: 'Phantom', cat: 'rifle', slot: 1, cost: 2900,
-      mag: 30, reserve: 90, rpm: 660, reloadSec: 2.5, auto: true,
-      dmgHead: 156, dmgBody: 39, dmgLeg: 33, range: 145, spread: 0.005, recoil: 0.017,
+      mag: 30, reserve: 90, rpm: 640, reloadSec: 2.5, auto: true,
+      dmgHead: 35, dmgBody: 19, dmgLeg: 16, range: 145, spread: 0.005, recoil: 0.015,
       moveMult: 0.96, zoom: 1.25, pellets: 1, silenced: true, color: 0x1e293b
     },
     vandal: {
       id: 'vandal', name: 'Vandal', cat: 'rifle', slot: 1, cost: 2900,
-      mag: 25, reserve: 75, rpm: 585, reloadSec: 2.5, auto: true,
-      dmgHead: 160, dmgBody: 40, dmgLeg: 34, range: 160, spread: 0.004, recoil: 0.022,
+      mag: 25, reserve: 75, rpm: 560, reloadSec: 2.5, auto: true,
+      dmgHead: 38, dmgBody: 20, dmgLeg: 17, range: 160, spread: 0.004, recoil: 0.019,
       moveMult: 0.96, zoom: 1.25, pellets: 1, silenced: false, color: 0x334155
     },
     marshal: {
       id: 'marshal', name: 'Marshal', cat: 'sniper', slot: 1, cost: 950,
-      mag: 5, reserve: 15, rpm: 90, reloadSec: 2.5, auto: false, sniperScope: true,
-      dmgHead: 202, dmgBody: 101, dmgLeg: 85, range: 200, spread: 0.001, recoil: 0.055,
+      mag: 5, reserve: 15, rpm: 92, reloadSec: 2.5, auto: false, sniperScope: true,
+      dmgHead: 68, dmgBody: 38, dmgLeg: 30, range: 200, spread: 0.001, recoil: 0.048,
       moveMult: 0.96, zoom: 2.6, pellets: 1, silenced: false, color: 0x78716c
     },
     operator: {
       id: 'operator', name: 'Operator', cat: 'sniper', slot: 1, cost: 4700,
-      mag: 5, reserve: 10, rpm: 45, reloadSec: 3.7, auto: false, sniperScope: true,
-      dmgHead: 255, dmgBody: 150, dmgLeg: 120, range: 220, spread: 0.0005, recoil: 0.085,
+      mag: 5, reserve: 10, rpm: 48, reloadSec: 3.7, auto: false, sniperScope: true,
+      dmgHead: 90, dmgBody: 55, dmgLeg: 42, range: 220, spread: 0.0005, recoil: 0.075,
       moveMult: 0.88, zoom: 3.4, pellets: 1, silenced: false, color: 0x0f172a
     },
     ares: {
       id: 'ares', name: 'Ares', cat: 'heavy', slot: 1, cost: 1600,
-      mag: 50, reserve: 100, rpm: 780, reloadSec: 3.25, auto: true,
-      dmgHead: 72, dmgBody: 30, dmgLeg: 25, range: 120, spread: 0.020, recoil: 0.015,
+      mag: 50, reserve: 100, rpm: 740, reloadSec: 3.25, auto: true,
+      dmgHead: 26, dmgBody: 15, dmgLeg: 12, range: 120, spread: 0.018, recoil: 0.014,
       moveMult: 0.90, zoom: 1.15, pellets: 1, silenced: false, color: 0x3f3f46
     },
     odin: {
       id: 'odin', name: 'Odin', cat: 'heavy', slot: 1, cost: 3200,
-      mag: 100, reserve: 200, rpm: 900, reloadSec: 5.0, auto: true,
-      dmgHead: 95, dmgBody: 38, dmgLeg: 32, range: 135, spread: 0.016, recoil: 0.016,
+      mag: 100, reserve: 200, rpm: 860, reloadSec: 5.0, auto: true,
+      dmgHead: 30, dmgBody: 17, dmgLeg: 14, range: 135, spread: 0.015, recoil: 0.014,
       moveMult: 0.87, zoom: 1.15, pellets: 1, silenced: false, color: 0x27272a
     }
   };
@@ -138,7 +138,7 @@
         c: { id: 'cloudburst', name: 'Averse', icon: '☁️', max: 2, start: 2, cost: 200, desc: 'Lance une sphère de fumée rapide (7s).' },
         q: { id: 'updraft', name: 'Courant ascendant', icon: '⬆️', max: 2, start: 2, cost: 150, desc: 'Propulsion verticale pour grimper sur les caisses/Heaven.' },
         e: { id: 'dash', name: 'Vent arrière (Dash)', icon: '💨', max: 1, start: 1, cost: 0, desc: 'Dash directionnel instantané à haute vitesse.' },
-        x: { id: 'knives', name: 'Tempête de lames', icon: '🗡️', ultPts: 6, desc: '5 couteaux précis (150 HS / 50 corps), recharge sur kill !' }
+        x: { id: 'knives', name: 'Tempête de lames', icon: '🗡️', ultPts: 6, desc: '5 couteaux précis (48 HS / 26 corps), recharge sur kill !' }
       }
     },
     {
@@ -383,15 +383,12 @@
         { id: 'A', x: -27, z: -14, r: 7.5, label: 'SITE A' },
         { id: 'B', x: 27, z: -14, r: 7.5, label: 'SITE B' }
       ],
+      buyLineAtkZ: 17,
+      buyLineDefZ: -17,
       buyBarriers: [
-        // Attacker barriers closing A Main, Mid Top, B Main during Buy Phase
-        { x: -27, y: 2.8, z: 14, w: 12, h: 5.6, d: 0.35, team: 'ATK' },
-        { x: 0, y: 2.8, z: 17, w: 18, h: 5.6, d: 0.35, team: 'ATK' },
-        { x: 27, y: 2.8, z: 14, w: 12, h: 5.6, d: 0.35, team: 'ATK' },
-        // Defender barriers closing Site A, Mid Market/Cat, Site B entries
-        { x: -27, y: 2.8, z: -22, w: 14, h: 5.6, d: 0.35, team: 'DEF' },
-        { x: 0, y: 2.8, z: -17, w: 18, h: 5.6, d: 0.35, team: 'DEF' },
-        { x: 27, y: 2.8, z: -22, w: 14, h: 5.6, d: 0.35, team: 'DEF' }
+        // Impenetrable full-width Buy-Phase energy barriers (ATK at Z=+17, DEF at Z=-17)
+        { x: 0, y: 5.5, z: 17, w: 82, h: 11.0, d: 0.7, team: 'ATK' },
+        { x: 0, y: 5.5, z: -17, w: 82, h: 11.0, d: 0.7, team: 'DEF' }
       ],
       teleporters: [],
 
@@ -502,13 +499,11 @@
         { id: 'A', x: -26, z: -12, r: 7.5, label: 'SITE A' },
         { id: 'B', x: 26, z: -12, r: 7.5, label: 'SITE B' }
       ],
+      buyLineAtkZ: 16,
+      buyLineDefZ: -19,
       buyBarriers: [
-        { x: -26, y: 2.8, z: 15, w: 14, h: 5.6, d: 0.35, team: 'ATK' },
-        { x: 0, y: 2.8, z: 16, w: 14, h: 5.6, d: 0.35, team: 'ATK' },
-        { x: 26, y: 2.8, z: 15, w: 14, h: 5.6, d: 0.35, team: 'ATK' },
-        { x: -26, y: 2.8, z: -21, w: 14, h: 5.6, d: 0.35, team: 'DEF' },
-        { x: 0, y: 2.8, z: -19, w: 14, h: 5.6, d: 0.35, team: 'DEF' },
-        { x: 26, y: 2.8, z: -21, w: 14, h: 5.6, d: 0.35, team: 'DEF' }
+        { x: 0, y: 5.5, z: 16, w: 82, h: 11.0, d: 0.7, team: 'ATK' },
+        { x: 0, y: 5.5, z: -19, w: 82, h: 11.0, d: 0.7, team: 'DEF' }
       ],
       // 2 WORKING ANCIENT BIND-STYLE ONE-WAY TELEPORTERS!
       teleporters: [
