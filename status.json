@@ -1,6 +1,4 @@
 {
-  "maintenance": true,
-  "version": "17.0.0",
-  "estimatedSec": 320,
-  "message": "Mise à jour majeure v17.0.0 — Refonte Graphique & Gameplay League of Legends 3D (Textures peintes Faille, Modèles 3D détaillés Ziggs/Champions/Dragon/Baron/Tourelles/Sbires, Dégâts flottants, Buissons & Buffs Jungle)"
+  "maintenance": false,
+  "version": "17.0.0"
 }

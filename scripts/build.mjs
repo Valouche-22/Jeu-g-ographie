@@ -24,6 +24,7 @@ const scriptOrder = [
   'src/engine/valo-agent-select3d.js',
   'src/engine/valorant3d.js',
   'src/engine/lol-data.js',
+  'src/engine/lol-models3d.js',
   'src/engine/lol3d.js',
   'src/engine/victory3d.js',
   'src/engine/globe3d.js',

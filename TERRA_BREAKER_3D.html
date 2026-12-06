@@ -1082,100 +1082,90 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 /* ============================================================================
    UTILITY OVERLAYS (Maintenance, EMP, Lightbox, Toasts, Emotes, Approval)
    ============================================================================ */
-.qf-maint-overlay {
-  position: fixed; inset: 0; z-index: 9999;
+.maint-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
   pointer-events: auto;
-  background: #060612;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  overflow: hidden;
+  background: #090e1a;
+  display: grid;
+  place-items: center;
   padding: 24px;
 }
-.qf-maint-canvas {
-  position: fixed; inset: 0; width: 100%; height: 100%;
-  cursor: crosshair;
+.maint-card {
+  width: min(440px, 94vw);
+  padding: 34px 30px;
+  border-radius: 14px;
+  background: #101726;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  text-align: center;
 }
-.qf-top-ribbon {
-  position: fixed; top: 20px; left: 24px; right: 24px; z-index: 3;
-  display: flex; align-items: center; justify-content: space-between;
-  pointer-events: none;
+.maint-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.10);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  color: #93c5fd;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
-.qf-brand-chip, .qf-mini-score {
-  display: inline-flex; align-items: center; gap: 10px;
-  padding: 8px 16px; border-radius: 999px;
-  background: rgba(12, 10, 26, 0.78);
-  border: 1px solid rgba(245, 158, 11, 0.42);
-  backdrop-filter: blur(12px);
-  font-family: var(--font-mono); font-size: 11.5px; font-weight: 800; letter-spacing: 0.12em;
-  color: #fde68a;
+.maint-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #38bdf8;
+  animation: maintDotPulse 1.4s ease-in-out infinite;
 }
-.qf-mini-score { border-color: rgba(56, 189, 248, 0.48); color: #e0f2fe; }
-.qf-mini-score strong { color: #facc15; font-size: 14px; }
-.qf-pulse-hex {
-  width: 10px; height: 10px; transform: rotate(45deg);
-  background: linear-gradient(135deg, #f59e0b, #ec4899);
-  box-shadow: 0 0 12px #f59e0b;
-  animation: qfHexPulse 1.5s ease-in-out infinite;
+@keyframes maintDotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
 }
-@keyframes qfHexPulse { 0%,100% { transform: rotate(45deg) scale(1); } 50% { transform: rotate(45deg) scale(1.35); } }
-
-.qf-panel {
-  position: relative; z-index: 2;
-  width: min(760px, 95vw);
-  display: grid; grid-template-columns: 200px 1fr; gap: 28px; align-items: center;
-  padding: 32px 34px;
-  background: linear-gradient(145deg, rgba(16, 12, 34, 0.86), rgba(8, 8, 20, 0.94));
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  border-radius: 20px;
-  backdrop-filter: blur(20px);
-  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.75), 0 0 50px rgba(236, 72, 153, 0.15);
+.maint-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #f8fafc;
+  margin: 16px 0 8px;
 }
-.qf-left { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.qf-ring-wrap { position: relative; width: 152px; height: 152px; display: grid; place-items: center; }
-.qf-ring-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.qf-ring-bg { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 9; }
-.qf-ring-arc {
-  fill: none; stroke: url(#qfGrad); stroke-width: 9; stroke-linecap: round;
-  stroke-dasharray: 364.4; stroke-dashoffset: 364.4;
-  transition: stroke-dashoffset 0.3s ease;
-  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.65));
+.maint-text {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #94a3b8;
+  margin: 0 0 22px;
 }
-.qf-ring-center { position: absolute; text-align: center; }
-.qf-pct-num { font-family: var(--font-display); font-weight: 900; font-size: 34px; color: #fff; line-height: 1; }
-.qf-eta-lbl { font-family: var(--font-mono); font-size: 10.5px; color: #f59e0b; margin-top: 4px; letter-spacing: 0.1em; }
-.qf-ver-tag {
-  padding: 4px 12px; border-radius: 6px;
-  background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45);
-  font-family: var(--font-mono); font-size: 11px; font-weight: 800; color: #fcd34d;
+.maint-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-.qf-kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; color: #ec4899; font-weight: 800; }
-.qf-title {
-  font-family: var(--font-display); font-weight: 900; font-size: 42px; line-height: 1.04;
-  margin: 6px 0 8px; color: #ffffff; letter-spacing: 0.03em;
+.maint-bar {
+  flex: 1;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
 }
-.qf-title span {
-  background: linear-gradient(90deg, #f59e0b, #ec4899, #38bdf8);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.qf-desc { font-size: 14px; color: #cbd5e1; margin: 0 0 18px; line-height: 1.45; }
-.qf-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
-.qf-step {
-  padding: 7px 8px; border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 11px; font-weight: 700; color: #64748b; text-align: center;
-}
-.qf-step span { display: block; font-family: var(--font-mono); font-size: 10px; opacity: 0.7; }
-.qf-step.active { color: #fef08a; border-color: #f59e0b; background: rgba(245, 158, 11, 0.14); }
-.qf-step.done { color: #34d399; border-color: rgba(52, 211, 153, 0.45); background: rgba(16, 185, 129, 0.12); }
-.qf-bar { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-bottom: 12px; }
-.qf-bar-fill {
-  height: 100%; width: 0%; border-radius: 99px;
-  background: linear-gradient(90deg, #f59e0b, #ec4899, #38bdf8);
+.maint-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: #38bdf8;
   transition: width 0.3s ease;
 }
-.qf-hint { font-size: 12px; color: #94a3b8; }
-@media (max-width: 680px) {
-  .qf-panel { grid-template-columns: 1fr; text-align: center; padding: 24px 20px; }
-  .qf-steps { grid-template-columns: repeat(2, 1fr); }
+.maint-pct {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  min-width: 38px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .emp-overlay {
@@ -3501,6 +3491,47 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .lsi-info small { color: #94a3b8; font-size: 11px; }
 .lsi-cost { font-weight: 900; color: #facc15; font-size: 13px; }
 
+/* ============================================================================
+   LEAGUE OF LEGENDS v17.0 — FLOATING 3D DAMAGE POPUPS & STEALTH BUSH BADGE
+   ============================================================================ */
+.lol-dmg-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 16;
+  overflow: hidden;
+}
+.lol-fpop {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 16px;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+}
+.lol-fpop.phys { color: #fb923c; }
+.lol-fpop.magic { color: #c084fc; }
+.lol-fpop.true { color: #f8fafc; font-size: 18px; }
+.lol-fpop.heal { color: #4ade80; }
+.lol-fpop.gold { color: #facc15; font-size: 15px; }
+
+.lol-stealth-pill {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 24;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(16, 46, 30, 0.88);
+  border: 1.5px solid #22c55e;
+  color: #86efac;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+
 </style>
 </head>
 <body>
@@ -3973,61 +4004,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     </div>
   </div>
 
-  <!-- Live Automatic Maintenance Overlay (v16.0 — Brand-New Quantum Forge & Interactive Mini-Game) -->
-  <div id="live-maintenance-overlay" class="qf-maint-overlay hidden">
-    <canvas id="live-maint-canvas" class="qf-maint-canvas"></canvas>
-
-    <div class="qf-top-ribbon">
-      <div class="qf-brand-chip">
-        <span class="qf-pulse-hex"></span>
-        <span>TERRA BREAKER • FORGE QUANTIQUE</span>
-      </div>
-      <div class="qf-mini-score" id="qf-mini-score" title="Cliquez sur les éclats lumineux en arrière-plan pour marquer des points !">
-        ⚡ ÉCLATS CAPTÉS : <strong id="qf-orb-score">0</strong>
+  <!-- Live Automatic Maintenance Overlay (Épuré & Classique) -->
+  <div id="live-maintenance-overlay" class="maint-overlay hidden">
+    <div class="maint-card">
+      <div class="maint-badge"><span class="maint-dot"></span><span>Maintenance en cours</span></div>
+      <h1 class="maint-title">TERRA BREAKER 3D</h1>
+      <p id="live-maint-stage" class="maint-text">Le jeu est momentanément indisponible pour maintenance. Reconnexion automatique dès la fin.</p>
+      <div class="maint-bar-wrap">
+        <div id="live-maint-bar" class="maint-bar"><div id="live-maint-fill" class="maint-bar-fill"></div></div>
+        <span id="live-maint-pct" class="maint-pct">0%</span>
       </div>
     </div>
-
-    <main class="qf-panel">
-      <div class="qf-left">
-        <div class="qf-ring-wrap">
-          <svg class="qf-ring-svg" viewBox="0 0 140 140">
-            <defs>
-              <linearGradient id="qfGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#f59e0b"/>
-                <stop offset="50%" stop-color="#ec4899"/>
-                <stop offset="100%" stop-color="#38bdf8"/>
-              </linearGradient>
-            </defs>
-            <circle class="qf-ring-bg" cx="70" cy="70" r="58"/>
-            <circle id="qf-ring-arc" class="qf-ring-arc" cx="70" cy="70" r="58"/>
-          </svg>
-          <div class="qf-ring-center">
-            <div id="live-maint-pct" class="qf-pct-num">0%</div>
-            <div id="qf-eta-lbl" class="qf-eta-lbl">SYNCHRO…</div>
-          </div>
-        </div>
-        <div class="qf-ver-tag" id="qf-ver-tag">VERSION EN COURS</div>
-      </div>
-
-      <div class="qf-right">
-        <div class="qf-kicker">MISE À JOUR SERVEUR EN DIRECT</div>
-        <h1 class="qf-title">FORGE <span>EN COURS</span></h1>
-        <p id="live-maint-stage" class="qf-desc">Déploiement de la nouvelle version, reconnexion automatique imminente…</p>
-
-        <div class="qf-steps" id="qf-steps">
-          <div class="qf-step active" data-st="0"><span>01</span> Compilation</div>
-          <div class="qf-step" data-st="1"><span>02</span> Scènes 3D</div>
-          <div class="qf-step" data-st="2"><span>03</span> Publication</div>
-          <div class="qf-step" data-st="3"><span>04</span> Reconnexion</div>
-        </div>
-
-        <div id="live-maint-bar" class="qf-bar">
-          <div id="live-maint-fill" class="qf-bar-fill"></div>
-        </div>
-
-        <div class="qf-hint">💡 Cliquez sur les éclats d'énergie autour de l'écran pour jouer pendant la mise à jour !</div>
-      </div>
-    </main>
   </div>
 
   <div id="emp-overlay" class="emp-overlay hidden">
@@ -17450,6 +17437,539 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>/* === src/engine/lol-models3d.js === */
+// ============================================================================
+// TERRA BREAKER 3D v17.0 — LEAGUE OF LEGENDS AAA 3D ART & MODEL FACTORY
+// Painterly 512x512 Summoner's Rift PBR Canvas Textures (Grass, Carved Stone
+// Lanes, Flowing River Water, Hextech Base Plazas) + High-Detail Sculpted 3D
+// Champions (ZIGGS, Yasuo, Lux, Jinx, Ahri, Garen, Zed), Flapping Dragon,
+// 3-Headed Baron Nashor, Blue/Red Jungle Buffs, Gothic Turrets, Crystal Nexus,
+// Inhibitors, Hooded/Armored/Cannon Minions & Swaying Bushes!
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  function makeCanvasTex(size, drawFn, repeatX = 1, repeatY = 1) {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = size;
+      cv.height = size;
+      const ctx = cv.getContext('2d');
+      if (!ctx) return null;
+      drawFn(ctx, size);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    } catch {
+      return null;
+    }
+  }
+
+  function createRiftTextures() {
+    // 1) Painterly Summoner's Rift Emerald Meadow Grass
+    const grassTex = makeCanvasTex(512, (ctx, S) => {
+      ctx.fillStyle = '#245238';
+      ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 65; i++) {
+        const x = Math.random() * S, y = Math.random() * S, r = 24 + Math.random() * 64;
+        const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+        g.addColorStop(0, i % 2 === 0 ? 'rgba(68, 138, 86, 0.30)' : 'rgba(18, 48, 32, 0.32)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      for (let i = 0; i < 900; i++) {
+        const x = Math.random() * S, y = Math.random() * S;
+        ctx.strokeStyle = i % 3 === 0 ? 'rgba(116, 194, 114, 0.32)' : 'rgba(20, 62, 38, 0.42)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (Math.random() - 0.5) * 6, y - 5 - Math.random() * 6); ctx.stroke();
+      }
+    }, 10, 10);
+
+    // 2) Hand-Carved Summoner's Rift Cobblestone Lane with Gold Rune Trim
+    const laneTex = makeCanvasTex(512, (ctx, S) => {
+      ctx.fillStyle = '#4c545e';
+      ctx.fillRect(0, 0, S, S);
+      const rows = 8, cols = 4;
+      const rh = S / rows, cw = S / cols;
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * (cw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          const x = c * cw + off, y = r * rh;
+          const shade = 74 + Math.floor(Math.random() * 24);
+          ctx.fillStyle = `rgb(${shade + 8}, ${shade + 12}, ${shade + 18})`;
+          ctx.fillRect(x + 3, y + 3, cw - 6, rh - 6);
+          ctx.strokeStyle = 'rgba(22, 28, 36, 0.65)';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 3, y + 3, cw - 6, rh - 6);
+          ctx.strokeStyle = 'rgba(218, 226, 236, 0.14)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(x + 5, y + rh - 5); ctx.lineTo(x + 5, y + 5); ctx.lineTo(x + cw - 5, y + 5); ctx.stroke();
+        }
+      }
+      ctx.fillStyle = 'rgba(200, 155, 60, 0.45)';
+      ctx.fillRect(0, 0, 14, S);
+      ctx.fillRect(S - 14, 0, 14, S);
+      for (let i = 0; i < 45; i++) {
+        ctx.fillStyle = 'rgba(42, 102, 58, 0.28)';
+        ctx.beginPath(); ctx.arc(Math.random() * S, Math.random() * S, 4 + Math.random() * 10, 0, Math.PI * 2); ctx.fill();
+      }
+    }, 1, 14);
+
+    // 3) Shimmering Animated River Water with Caustics
+    const waterTex = makeCanvasTex(512, (ctx, S) => {
+      const g = ctx.createLinearGradient(0, 0, S, 0);
+      g.addColorStop(0, '#0c4a6e');
+      g.addColorStop(0.5, '#0284c7');
+      g.addColorStop(1, '#0c4a6e');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 85; i++) {
+        const x = Math.random() * S, y = Math.random() * S;
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(186, 230, 253, 0.35)' : 'rgba(56, 189, 248, 0.25)';
+        ctx.lineWidth = 2 + Math.random() * 3;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.bezierCurveTo(x + 18, y + 14, x - 18, y + 36, x + 8, y + 54);
+        ctx.stroke();
+      }
+    }, 1, 10);
+
+    // 4) Ornate Circular Base Plaza Texture
+    const baseTex = makeCanvasTex(512, (ctx, S) => {
+      const c = S / 2;
+      ctx.fillStyle = '#253142';
+      ctx.fillRect(0, 0, S, S);
+      for (let r = 240; r >= 40; r -= 40) {
+        ctx.strokeStyle = r % 80 === 0 ? 'rgba(200, 155, 60, 0.52)' : 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = r % 80 === 0 ? 4 : 2;
+        ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2); ctx.stroke();
+      }
+      for (let a = 0; a < 12; a++) {
+        const ang = (a / 12) * Math.PI * 2;
+        ctx.strokeStyle = 'rgba(200, 155, 60, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(c + Math.cos(ang) * 245, c + Math.sin(ang) * 245); ctx.stroke();
+      }
+    }, 1, 1);
+
+    return { grassTex, laneTex, waterTex, baseTex };
+  }
+
+  // ==========================================================================
+  // SCULPTED GOTHIC HEXTECH TURRET, CRYSTAL NEXUS & INHIBITOR
+  // ==========================================================================
+  function buildTurretMesh(side) {
+    const isBlue = side === 'BLUE';
+    const hex = isBlue ? 0x38bdf8 : 0xff4655;
+    const g = new THREE.Group();
+    const stone = new THREE.MeshStandardMaterial({ color: isBlue ? 0x475569 : 0x4b3b42, roughness: 0.58, metalness: 0.28 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xc89b3c, metalness: 0.82, roughness: 0.24 });
+    const crystalMat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.85, roughness: 0.15, metalness: 0.35 });
+
+    const base1 = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 0.8, 8), stone);
+    base1.position.y = 0.4;
+    const base2 = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 2.1, 0.7, 8), gold);
+    base2.position.y = 1.1;
+
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.55, 4.6, 8), stone);
+    col.position.y = 3.5;
+    col.castShadow = true;
+
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 4.0, 0.7), stone);
+      b.position.set(Math.cos(a) * 1.28, 3.0, Math.sin(a) * 1.28);
+      b.rotation.y = -a;
+      g.add(b);
+    }
+
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.15, 0.65, 8), gold);
+    crown.position.y = 5.95;
+    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(1.05, 0), crystalMat);
+    orb.position.y = 7.45;
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.09, 8, 20), gold);
+    ring1.position.y = 7.45; ring1.rotation.x = 1.15;
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.07, 8, 20), new THREE.MeshBasicMaterial({ color: hex }));
+    ring2.position.y = 7.45; ring2.rotation.y = 0.8;
+
+    const rangeRing = new THREE.Mesh(
+      new THREE.RingGeometry(12.2, 12.6, 40),
+      new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+    );
+    rangeRing.rotation.x = -Math.PI / 2;
+    rangeRing.position.y = 0.08;
+
+    g.add(base1, base2, col, crown, orb, ring1, ring2, rangeRing);
+    g.userData = { orb, ring1, ring2 };
+    return g;
+  }
+
+  function buildNexusMesh(side) {
+    const isBlue = side === 'BLUE';
+    const hex = isBlue ? 0x38bdf8 : 0xff4655;
+    const g = new THREE.Group();
+    const stone = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.55, roughness: 0.35 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd4a43f, metalness: 0.85, roughness: 0.22 });
+    const crysMat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.9, roughness: 0.12, metalness: 0.35 });
+
+    const step1 = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.2, 0.7, 12), stone); step1.position.y = 0.35;
+    const step2 = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 4.0, 0.7, 12), gold); step2.position.y = 1.05;
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(2.5, 0), crysMat); crystal.position.y = 4.2;
+
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const pyl = new THREE.Mesh(new THREE.BoxGeometry(0.65, 3.8, 0.85), stone);
+      pyl.position.set(Math.cos(a) * 3.1, 2.5, Math.sin(a) * 3.1);
+      pyl.rotation.y = -a;
+      pyl.rotation.z = 0.25;
+      g.add(pyl);
+    }
+
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.16, 10, 28), gold);
+    ring.rotation.x = Math.PI / 2; ring.position.y = 3.6;
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.10, 8, 24), new THREE.MeshBasicMaterial({ color: hex }));
+    ring2.rotation.x = 0.75; ring2.position.y = 4.2;
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.7, 1.8, 14, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.14, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    beam.position.y = 7.0;
+
+    g.add(step1, step2, crystal, ring, ring2, beam);
+    g.userData = { crystal, ring, ring2 };
+    return g;
+  }
+
+  function buildInhibitorMesh(side) {
+    const hex = side === 'BLUE' ? 0x38bdf8 : 0xff4655;
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.0, 2.4, 0.8, 6),
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.4 })
+    );
+    base.position.y = 0.4;
+    const dome = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.35, 1),
+      new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.72, roughness: 0.2 })
+    );
+    dome.position.y = 1.65;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(1.85, 0.11, 8, 20),
+      new THREE.MeshStandardMaterial({ color: 0xc89b3c, metalness: 0.85, roughness: 0.25 })
+    );
+    ring.rotation.x = Math.PI / 2; ring.position.y = 1.0;
+    g.add(base, dome, ring);
+    g.userData = { dome };
+    return g;
+  }
+
+  // ==========================================================================
+  // SCULPTED FLAPPING DRAGON, 3-HEADED BARON NASHOR, JUNGLE BUFFS & MINIONS
+  // ==========================================================================
+  function buildDragonMesh() {
+    const g = new THREE.Group();
+    const scales = new THREE.MeshStandardMaterial({ color: 0xd9480f, emissive: 0x7c2d12, emissiveIntensity: 0.35, roughness: 0.42, metalness: 0.25 });
+    const belly = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 });
+    const wingMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.45, side: THREE.DoubleSide, roughness: 0.35 });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.25, 3.2, 8), scales);
+    body.rotation.x = Math.PI / 2; body.position.set(0, 2.8, 0);
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(1.15, 10, 8), belly);
+    chest.position.set(0, 2.7, 0.9);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.72, 2.1, 8), scales);
+    neck.position.set(0, 3.9, 1.85); neck.rotation.x = 0.55;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.82, 1.55), scales);
+    head.position.set(0, 4.7, 2.65);
+    const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.0, 6), belly); hornL.position.set(-0.38, 5.25, 2.25); hornL.rotation.x = -0.6;
+    const hornR = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.0, 6), belly); hornR.position.set(0.38, 5.25, 2.25); hornR.rotation.x = -0.6;
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 6), eyeMat); eyeL.position.set(-0.42, 4.82, 3.15);
+    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 6), eyeMat); eyeR.position.set(0.42, 4.82, 3.15);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.65, 3.8, 7), scales);
+    tail.rotation.x = -Math.PI / 2 - 0.15; tail.position.set(0, 2.5, -2.9);
+
+    const wingL = new THREE.Group(); wingL.position.set(-0.9, 3.3, 0.2);
+    const wlMesh = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 2.4), wingMat); wlMesh.position.set(-2.2, 0, -0.3);
+    wingL.add(wlMesh);
+    const wingR = new THREE.Group(); wingR.position.set(0.9, 3.3, 0.2);
+    const wrMesh = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 2.4), wingMat); wrMesh.position.set(2.2, 0, -0.3);
+    wingR.add(wrMesh);
+
+    g.add(body, chest, neck, head, hornL, hornR, eyeL, eyeR, tail, wingL, wingR);
+    g.userData = { wingL, wingR };
+    return g;
+  }
+
+  function buildBaronMesh() {
+    const g = new THREE.Group();
+    const voidMat = new THREE.MeshStandardMaterial({ color: 0x4c1d95, emissive: 0x3b0764, emissiveIntensity: 0.45, roughness: 0.38, metalness: 0.35 });
+    const armorMat = new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.32, metalness: 0.5 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xe879f9 });
+
+    for (let i = 0; i < 4; i++) {
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(1.3 - i * 0.14, 1.5 - i * 0.14, 1.6, 9), i % 2 === 0 ? voidMat : armorMat);
+      seg.position.set(0, 0.8 + i * 1.45, -i * 0.22);
+      g.add(seg);
+    }
+    const headOffsets = [[0, 6.2, 0.5, 1.15], [-1.35, 5.1, 0.7, 0.78], [1.35, 5.1, 0.7, 0.78]];
+    for (const [hx, hy, hz, sc] of headOffsets) {
+      const h = new THREE.Mesh(new THREE.BoxGeometry(1.1 * sc, 1.0 * sc, 1.5 * sc), armorMat);
+      h.position.set(hx, hy, hz);
+      const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.15 * sc, 6, 6), glowMat); e1.position.set(hx - 0.32 * sc, hy + 0.15, hz + 0.72 * sc);
+      const e2 = new THREE.Mesh(new THREE.SphereGeometry(0.15 * sc, 6, 6), glowMat); e2.position.set(hx + 0.32 * sc, hy + 0.15, hz + 0.72 * sc);
+      g.add(h, e1, e2);
+    }
+    return g;
+  }
+
+  function buildGolemMesh(kind) {
+    const isBlue = kind === 'blue_buff';
+    const g = new THREE.Group();
+    const bodyCol = isBlue ? 0x334155 : 0x5c3a21;
+    const coreCol = isBlue ? 0x38bdf8 : 0xf97316;
+    const bodyMat = new THREE.MeshStandardMaterial({ color: bodyCol, roughness: 0.82 });
+    const coreMat = new THREE.MeshBasicMaterial({ color: coreCol });
+    const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35, 0), bodyMat); torso.position.y = 1.9;
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), coreMat); core.position.set(0, 1.95, 1.05);
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.75, 0.65), bodyMat); armL.position.set(-1.45, 1.6, 0.2);
+    const armR = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.75, 0.65), bodyMat); armR.position.set(1.45, 1.6, 0.2);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.6, 1.9, 20), new THREE.MeshBasicMaterial({ color: coreCol, side: THREE.DoubleSide, transparent: true, opacity: 0.45 }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
+    g.add(torso, core, armL, armR, ring);
+    return g;
+  }
+
+  function buildMinionMesh(side, kind = 'melee', hasBaron = false) {
+    const g = new THREE.Group();
+    const col = hasBaron ? 0xa855f7 : side === 'BLUE' ? 0x2563eb : 0xdc2626;
+    const trim = hasBaron ? 0xe879f9 : side === 'BLUE' ? 0x7dd3fc : 0xfca5a5;
+    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.48, metalness: 0.22 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xc89b3c, metalness: 0.75, roughness: 0.3 });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+    if (kind === 'cannon') {
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.72, 1.45), mat); hull.position.y = 0.65;
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 1.35, 8), gold);
+      barrel.rotation.x = Math.PI / 2 - 0.15; barrel.position.set(0, 1.12, 0.45);
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+      for (const wx of [-0.62, 0.62]) for (const wz of [-0.42, 0.42]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 8), wheelMat);
+        w.rotation.z = Math.PI / 2; w.position.set(wx, 0.32, wz);
+        g.add(w);
+      }
+      g.add(hull, barrel);
+      return g;
+    }
+
+    const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.52, 1.15, 7), mat); cloak.position.y = 0.58;
+    const hood = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.56, 7), mat); hood.position.y = 1.28;
+    const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.12), eyeMat); eyes.position.set(0, 1.15, 0.24);
+    g.add(cloak, hood, eyes);
+    if (kind === 'caster') {
+      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.35, 6), gold); staff.position.set(0.48, 0.85, 0.15);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: trim })); orb.position.set(0.48, 1.56, 0.15);
+      g.add(staff, orb);
+    } else {
+      const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.10, 8), gold);
+      shield.rotation.x = Math.PI / 2; shield.position.set(-0.46, 0.72, 0.25);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.75, 0.12), gold); blade.position.set(0.46, 0.82, 0.22);
+      g.add(shield, blade);
+    }
+    return g;
+  }
+
+  // ==========================================================================
+  // 7 HIGH-DETAIL ARTICULATED SCULPTED 3D CHAMPIONS (ZIGGS & ROSTER!)
+  // ==========================================================================
+  function buildChampionMesh(def, side = 'BLUE') {
+    const g = new THREE.Group();
+    const id = def.id;
+    const col = new THREE.Color(def.color);
+    const col2 = new THREE.Color(def.accent2 || '#ffffff');
+    const teamHex = side === 'BLUE' ? 0x38bdf8 : 0xff4655;
+    const isYordle = id === 'ziggs';
+
+    const mat1 = new THREE.MeshStandardMaterial({ color: col, roughness: 0.38, metalness: 0.28 });
+    const mat2 = new THREE.MeshStandardMaterial({ color: col2, roughness: 0.32, metalness: 0.42 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd4a43f, metalness: 0.82, roughness: 0.24 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x162032, roughness: 0.55 });
+    const skin = new THREE.MeshStandardMaterial({ color: isYordle ? 0xd99b66 : 0xf2c9a0, roughness: 0.48 });
+
+    const bodyWrap = new THREE.Group();
+    if (isYordle) bodyWrap.scale.setScalar(0.84);
+
+    const legL = new THREE.Group(); legL.position.set(-0.20, 0.78, 0);
+    const lM = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.26), dark); lM.position.y = -0.36;
+    const lB = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.34), gold); lB.position.set(0, -0.66, 0.04);
+    legL.add(lM, lB);
+
+    const legR = new THREE.Group(); legR.position.set(0.20, 0.78, 0);
+    const rM = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.26), dark); rM.position.y = -0.36;
+    const rB = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.34), gold); rB.position.set(0, -0.66, 0.04);
+    legR.add(rM, rB);
+
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.46, 1.05, 10), mat1);
+    torso.position.y = 1.28; torso.castShadow = true;
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.48, 0.16, 10), gold);
+    belt.position.y = 0.85;
+
+    const armL = new THREE.Group(); armL.position.set(-0.48, 1.62, 0);
+    const aLM = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.62, 0.18), mat1); aLM.position.y = -0.28;
+    armL.add(aLM);
+
+    const armR = new THREE.Group(); armR.position.set(0.48, 1.62, 0);
+    const aRM = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.62, 0.18), mat1); aRM.position.y = -0.28;
+    armR.add(aRM);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(isYordle ? 0.46 : 0.34, 14, 12), skin);
+    head.position.y = 2.04; head.castShadow = true;
+
+    bodyWrap.add(legL, legR, torso, belt, armL, armR, head);
+
+    let tails = null;
+    if (id === 'ziggs') {
+      const lensMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      for (const sx of [-0.19, 0.19]) {
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.045, 8, 16), gold);
+        rim.position.set(sx, 2.08, 0.42);
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.15, 12), lensMat);
+        lens.position.set(sx, 2.08, 0.44);
+        bodyWrap.add(rim, lens);
+      }
+      const earL = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.62, 6), skin); earL.position.set(-0.52, 2.18, 0); earL.rotation.z = 0.95;
+      const earR = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.62, 6), skin); earR.position.set(0.52, 2.18, 0); earR.rotation.z = -0.95;
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.42, 6), mat1); tuft.position.set(0, 2.52, 0.05);
+      const megaBomb = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 12), dark); megaBomb.position.set(0, 1.48, -0.62);
+      const megaBand = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.06, 8, 18), mat1); megaBand.position.set(0, 1.48, -0.62);
+      const megaCap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.24, 8), gold); megaCap.position.set(0, 2.08, -0.62);
+      const megaSpark = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), lensMat); megaSpark.position.set(0, 2.32, -0.62);
+      const handBomb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), dark); handBomb.position.set(0.14, -0.45, 0.28);
+      const handSpark = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), lensMat); handSpark.position.set(0.14, -0.10, 0.28);
+      armR.add(handBomb, handSpark);
+      armR.rotation.x = -0.75;
+      bodyWrap.add(earL, earR, tuft, megaBomb, megaBand, megaCap, megaSpark);
+    } else if (id === 'yasuo') {
+      const hair = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.85, 6), dark); hair.position.set(0, 2.28, -0.32); hair.rotation.x = -0.82;
+      const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), mat2); pauldron.position.set(-0.50, 1.72, 0);
+      const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.95), mat1); scarf.position.set(0, 1.72, -0.42); scarf.rotation.x = 0.25;
+      const katana = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.10, 2.25), mat2); katana.position.set(0.06, -0.42, 0.95);
+      const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.28, 8), gold); hilt.rotation.x = Math.PI / 2; hilt.position.set(0.06, -0.42, -0.15);
+      armR.add(katana, hilt); armR.rotation.x = -0.45;
+      bodyWrap.add(hair, pauldron, scarf);
+    } else if (id === 'lux') {
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.37, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.4 })); hair.position.set(0, 2.12, -0.05);
+      const tiara = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.04, 6, 16), gold); tiara.rotation.x = Math.PI / 2; tiara.position.y = 2.34;
+      const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.68, 0.88, 10), mat2); skirt.position.y = 0.72;
+      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.6, 8), gold); staff.position.set(0.12, 0.15, 0.28);
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshBasicMaterial({ color: 0xfef08a })); star.position.set(0.12, 1.52, 0.28);
+      armR.add(staff, star);
+      bodyWrap.add(hair, tiara, skirt);
+    } else if (id === 'jinx') {
+      const braidMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.25, roughness: 0.4 });
+      const bL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.06, 1.65, 6), braidMat); bL.position.set(-0.32, 1.42, -0.28); bL.rotation.z = 0.15;
+      const bR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.06, 1.65, 6), braidMat); bR.position.set(0.32, 1.42, -0.28); bR.rotation.z = -0.15;
+      const baz = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 1.85, 10), mat1); baz.rotation.x = Math.PI / 2; baz.position.set(0.16, 0.02, 0.35);
+      const muzzle = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 8, 14), gold); muzzle.position.set(0.16, 0.02, 1.25);
+      armR.add(baz, muzzle); armR.rotation.x = -0.25;
+      bodyWrap.add(bL, bR);
+    } else if (id === 'ahri') {
+      const earL = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.38, 6), dark); earL.position.set(-0.22, 2.42, 0); earL.rotation.z = 0.25;
+      const earR = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.38, 6), dark); earR.position.set(0.22, 2.42, 0); earR.rotation.z = -0.25;
+      tails = new THREE.Group(); tails.position.set(0, 1.05, -0.45);
+      const tailMat = new THREE.MeshStandardMaterial({ color: 0xf5f3ff, emissive: 0xa855f7, emissiveIntensity: 0.35, roughness: 0.3 });
+      for (let t = -4; t <= 4; t++) {
+        const tl = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.35, 6), tailMat);
+        tl.position.set(t * 0.16, 0.18 + (4 - Math.abs(t)) * 0.06, -0.35);
+        tl.rotation.x = -1.05; tl.rotation.z = -t * 0.18;
+        tails.add(tl);
+      }
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
+      orb.position.set(0.16, -0.45, 0.35);
+      armR.add(orb); armR.rotation.x = -0.55;
+      bodyWrap.add(earL, earR, tails);
+    } else if (id === 'garen') {
+      const pL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.48, 0.56), gold); pL.position.set(-0.62, 1.72, 0);
+      const pR = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.48, 0.56), gold); pR.position.set(0.62, 1.72, 0);
+      const cape = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.25, 0.08), mat1); cape.position.set(0, 1.12, -0.46); cape.rotation.x = 0.14;
+      const sword = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 2.35), gold); sword.position.set(0.12, -0.38, 1.02);
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.16, 0.18), mat1); guard.position.set(0.12, -0.38, -0.05);
+      armR.add(sword, guard); armR.rotation.x = -0.45;
+      bodyWrap.add(pL, pR, cape);
+    } else if (id === 'zed') {
+      const helm = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.46, 0.50), dark); helm.position.y = 2.06;
+      const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0xff2d44 })); eyes.position.set(0, 2.08, 0.25);
+      const spL = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.55, 5), mat1); spL.position.set(-0.56, 1.82, 0); spL.rotation.z = 0.7;
+      const spR = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.55, 5), mat1); spR.position.set(0.56, 1.82, 0); spR.rotation.z = -0.7;
+      const blL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 1.35), mat1); blL.position.set(0, -0.42, 0.52);
+      const blR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 1.35), mat1); blR.position.set(0, -0.42, 0.52);
+      armL.add(blL); armR.add(blR); armL.rotation.x = -0.45; armR.rotation.x = -0.45;
+      bodyWrap.add(helm, eyes, spL, spR);
+    }
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.92, 1.16, 28),
+      new THREE.MeshBasicMaterial({ color: teamHex, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.09;
+
+    g.add(bodyWrap, ring);
+    g.userData = { bodyWrap, legL, legR, armL, armR, tails };
+    return g;
+  }
+
+  // ==========================================================================
+  // ENVIRONMENT: FANTASY TREES & SWAYING STEALTH BUSHES
+  // ==========================================================================
+  function buildFantasyTree() {
+    const g = new THREE.Group();
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.65, 2.8, 7),
+      new THREE.MeshStandardMaterial({ color: 0x4a2f1d, roughness: 0.92 })
+    );
+    trunk.position.y = 1.4;
+    const leaf1 = new THREE.Mesh(new THREE.ConeGeometry(2.8, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x165b33, roughness: 0.85 }));
+    leaf1.position.y = 4.0; leaf1.castShadow = true;
+    const leaf2 = new THREE.Mesh(new THREE.ConeGeometry(2.1, 3.5, 8), new THREE.MeshStandardMaterial({ color: 0x1e7a44, roughness: 0.85 }));
+    leaf2.position.y = 6.2;
+    g.add(trunk, leaf1, leaf2);
+    return g;
+  }
+
+  function buildBushMesh() {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color: 0x228b49, roughness: 0.88 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.1, 6), mat);
+      tuft.position.set(Math.cos(a) * 1.15, 0.95, Math.sin(a) * 1.15);
+      tuft.rotation.z = (Math.random() - 0.5) * 0.25;
+      g.add(tuft);
+    }
+    return g;
+  }
+
+  global.TBLolModels3D = {
+    createRiftTextures,
+    buildTurretMesh,
+    buildNexusMesh,
+    buildInhibitorMesh,
+    buildDragonMesh,
+    buildBaronMesh,
+    buildGolemMesh,
+    buildMinionMesh,
+    buildChampionMesh,
+    buildFantasyTree,
+    buildBushMesh
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script>/* === src/engine/lol3d.js === */
 // ============================================================================
 // TERRA BREAKER 3D v16.0 — LEAGUE OF LEGENDS PARTIE RAPIDE (QUICKPLAY) 3D MOBA
@@ -17521,12 +18041,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.champions = new Map();
       this.minions = [];
       this.turrets = [];
+      this.inhibitors = [];
       this.nexuses = {};
       this.bosses = [];
+      this.bushes = [];
       this.projectiles = [];
       this.delayedAoEs = [];
       this.mines = [];
       this.vfx = [];
+      this.floatTexts = [];
+      this.waterTex = null;
+      this.aimRing = null;
 
       this.keys = new Set();
       this.mouseNdc = { x: 0, y: 0 };
@@ -17606,12 +18131,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.champions.clear();
       this.minions = [];
       this.turrets = [];
+      this.inhibitors = [];
       this.nexuses = {};
       this.bosses = [];
+      this.bushes = [];
       this.projectiles = [];
       this.delayedAoEs = [];
       this.mines = [];
       this.vfx = [];
+      this.floatTexts = [];
+      this.waterTex = null;
+      this.aimRing = null;
       this.keys.clear();
     }
 
@@ -17622,6 +18152,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.container.innerHTML = `
         <div id="lol-canvas-wrap" class="lol-canvas-wrap"></div>
         <div id="lol-hp-layer" class="lol-hp-layer"></div>
+        <div id="lol-dmg-layer" class="lol-dmg-layer"></div>
+        <div id="lol-stealth-pill" class="lol-stealth-pill hidden">🌿 BUISSON (FURTIF)</div>
 
         <!-- Top Tactical Quickplay Scoreboard -->
         <header id="lol-top-hud" class="lol-top-hud hidden">
@@ -17808,16 +18340,19 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
 
     _buildSummonersRift() {
-      // Lush Summoner's Rift Forest Floor (196 x 196)
+      const tex = global.TBLolModels3D ? global.TBLolModels3D.createRiftTextures() : {};
+      this.waterTex = tex.waterTex || null;
+
+      // Lush Painterly Summoner's Rift Forest Floor (200 x 200)
       const grass = new THREE.Mesh(
         new THREE.PlaneGeometry(200, 200),
-        new THREE.MeshStandardMaterial({ color: 0x1d4a31, roughness: 0.9 })
+        new THREE.MeshStandardMaterial({ color: tex.grassTex ? 0xffffff : 0x1d4a31, map: tex.grassTex || null, roughness: 0.9 })
       );
       grass.rotation.x = -Math.PI / 2;
       grass.receiveShadow = true;
       this.scene.add(grass);
 
-      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x565f6b, roughness: 0.82 });
+      const stoneMat = new THREE.MeshStandardMaterial({ color: tex.laneTex ? 0xffffff : 0x565f6b, map: tex.laneTex || null, roughness: 0.8 });
       const addRoad = (w, l, x, z, rotY = 0) => {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), stoneMat);
         m.rotation.x = -Math.PI / 2;
@@ -17834,40 +18369,63 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       addRoad(14, 152, 74, 0, 0);           // BOT East vertical
       addRoad(14, 212, 0, 0, Math.PI / 4);  // MID Diagonal SW -> NE!
 
-      // Diagonal Glowing Summoner's Rift River (NW -> SE)
+      // Diagonal Shimmering Animated River (NW -> SE)
       const river = new THREE.Mesh(
         new THREE.PlaneGeometry(13, 198),
-        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.42, roughness: 0.2, metalness: 0.35 })
+        new THREE.MeshStandardMaterial({
+          color: tex.waterTex ? 0xe0f2fe : 0x0ea5e9,
+          map: tex.waterTex || null,
+          emissive: 0x0369a1, emissiveIntensity: 0.38, roughness: 0.18, metalness: 0.35
+        })
       );
       river.rotation.x = -Math.PI / 2;
       river.rotation.z = -Math.PI / 4;
       river.position.set(0, 0.025, 0);
       this.scene.add(river);
 
-      // Decorative Jungle Pine Trees & Bushes in the 4 Jungle Quadrants (keeping lanes & pits clear!)
-      const treeMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.85 });
-      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+      // Decorative Two-Tier Fantasy Pine Trees in the 4 Jungle Quadrants
       const treeCoords = [
         [-45, 18], [-36, 12], [-50, 5], [-44, -22], [-35, -45], [-16, -48],
         [45, -18], [36, -12], [50, -5], [44, 22], [35, 45], [16, 48],
         [-14, 46], [-48, -42], [14, -46], [48, 42], [-54, 34], [54, -34]
       ];
       for (const [tx, tz] of treeCoords) {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 2.4, 6), trunkMat);
-        trunk.position.set(tx, 1.2, tz);
-        const crown = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5.8, 7), treeMat);
-        crown.position.set(tx, 4.6, tz);
-        this.scene.add(trunk, crown);
+        const tree = global.TBLolModels3D.buildFantasyTree();
+        tree.position.set(tx, 0, tz);
+        tree.rotation.y = (tx + tz) * 0.3;
+        this.scene.add(tree);
       }
 
-      // Blue Base Platform (-72, +72) & Red Base Platform (+72, -72) + Fountains & Nexus!
+      // 10 Tactical Stealth Bushes along River & Lane Bends!
+      this.bushes = [];
+      const bushCoords = [
+        [-14, 14], [14, -14], [-34, 4], [34, -4], [-58, -14],
+        [58, 14], [-14, -58], [14, 58], [-64, 18], [64, -18]
+      ];
+      for (const [bx, bz] of bushCoords) {
+        const bm = global.TBLolModels3D.buildBushMesh();
+        bm.position.set(bx, 0, bz);
+        this.scene.add(bm);
+        this.bushes.push({ x: bx, z: bz, r: 3.4, mesh: bm });
+      }
+
+      // Ground Aiming / Cursor Reticle Ring
+      this.aimRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.45, 0.65, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+      );
+      this.aimRing.rotation.x = -Math.PI / 2;
+      this.aimRing.position.set(0, 0.14, 0);
+      this.scene.add(this.aimRing);
+
+      // Blue Base Platform (-72, +72) & Red Base Platform (+72, -72) + Fountains & Sculpted Nexus!
       this.nexuses = {};
       for (const side of ['BLUE', 'RED']) {
         const b = side === 'BLUE' ? BLUE_BASE : RED_BASE;
         const hex = side === 'BLUE' ? 0x38bdf8 : 0xff4655;
         const basePad = new THREE.Mesh(
-          new THREE.CircleGeometry(22, 24),
-          new THREE.MeshStandardMaterial({ color: 0x263244, roughness: 0.72 })
+          new THREE.CircleGeometry(22, 32),
+          new THREE.MeshStandardMaterial({ color: tex.baseTex ? 0xffffff : 0x263244, map: tex.baseTex || null, roughness: 0.7 })
         );
         basePad.rotation.x = -Math.PI / 2;
         basePad.position.set(b.x, 0.05, b.z);
@@ -17884,42 +18442,48 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         fPad.position.set(fX, 0.08, fZ);
         this.scene.add(fPad);
 
-        // Glowing Crystal Nexus
+        // Sculpted Crystal Nexus
         const nX = side === 'BLUE' ? -68 : 68;
         const nZ = side === 'BLUE' ? 68 : -68;
-        const g = new THREE.Group();
-        const ped = new THREE.Mesh(
-          new THREE.CylinderGeometry(3.4, 4.2, 1.2, 8),
-          new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.25 })
-        );
-        ped.position.y = 0.6;
-        const crystal = new THREE.Mesh(
-          new THREE.OctahedronGeometry(2.4, 0),
-          new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.8, metalness: 0.3, roughness: 0.15 })
-        );
-        crystal.position.y = 3.5;
-        const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(3.2, 0.16, 8, 24),
-          new THREE.MeshBasicMaterial({ color: hex })
-        );
-        ring.rotation.x = Math.PI / 2;
-        ring.position.y = 2.9;
-        g.add(ped, crystal, ring);
+        const g = global.TBLolModels3D.buildNexusMesh(side);
         g.position.set(nX, 0, nZ);
         this.scene.add(g);
 
         this.nexuses[side] = {
           id: 'nexus_' + side, side, x: nX, z: nZ,
           fountainX: fX, fountainZ: fZ,
-          hp: 2600, maxHp: 2600, alive: true, radius: 3.8,
-          mesh: g, crystal, ring
+          hp: 2600, maxHp: 2600, alive: true, radius: 4.0,
+          mesh: g, crystal: g.userData.crystal, ring: g.userData.ring, ring2: g.userData.ring2
         };
       }
 
-      // 14 CLASSIC SUMMONER'S RIFT TURRETS (TOP x2, MID x2, BOT x2 + 1 NEXUS TURRET per team!)
+      // 6 CLASSIC INHIBITORS (TOP / MID / BOT per team — respawn after 120s, spawn super-minions when destroyed!)
+      this.inhibitors = [];
+      const inhibDefs = [
+        { side: 'BLUE', lane: 'TOP', x: -72, z: 46 },
+        { side: 'BLUE', lane: 'MID', x: -54, z: 54 },
+        { side: 'BLUE', lane: 'BOT', x: -46, z: 72 },
+        { side: 'RED', lane: 'TOP', x: 46, z: -72 },
+        { side: 'RED', lane: 'MID', x: 54, z: -54 },
+        { side: 'RED', lane: 'BOT', x: 72, z: -46 }
+      ];
+      for (const inh of inhibDefs) {
+        const g = global.TBLolModels3D.buildInhibitorMesh(inh.side);
+        g.position.set(inh.x, 0, inh.z);
+        this.scene.add(g);
+        this.inhibitors.push({
+          id: `inhib_${inh.side}_${inh.lane}`,
+          isInhib: true, side: inh.side, lane: inh.lane,
+          x: inh.x, z: inh.z,
+          hp: 1800, maxHp: 1800, armor: 20, mr: 20,
+          alive: true, respawnTimer: 0, respawnSec: 120, radius: 2.3,
+          mesh: g, dome: g.userData.dome
+        });
+      }
+
+      // 14 CLASSIC SUMMONER'S RIFT GOTHIC TURRETS (TOP x2, MID x2, BOT x2 + NEXUS TURRET)
       this.turrets = [];
       const turretList = [
-        // BLUE TURRETS
         { side: 'BLUE', lane: 'TOP', x: -74, z: -6 },
         { side: 'BLUE', lane: 'TOP', x: -74, z: 34 },
         { side: 'BLUE', lane: 'MID', x: -24, z: 24 },
@@ -17927,7 +18491,6 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         { side: 'BLUE', lane: 'BOT', x: 6, z: 74 },
         { side: 'BLUE', lane: 'BOT', x: -34, z: 74 },
         { side: 'BLUE', lane: 'BASE', x: -60, z: 60 },
-        // RED TURRETS
         { side: 'RED', lane: 'TOP', x: -6, z: -74 },
         { side: 'RED', lane: 'TOP', x: 34, z: -74 },
         { side: 'RED', lane: 'MID', x: 24, z: -24 },
@@ -17938,26 +18501,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       ];
       for (let i = 0; i < turretList.length; i++) {
         const td = turretList[i];
-        const hex = td.side === 'BLUE' ? 0x38bdf8 : 0xff4655;
-        const g = new THREE.Group();
-        const tower = new THREE.Mesh(
-          new THREE.CylinderGeometry(1.15, 1.75, 5.6, 8),
-          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.42 })
-        );
-        tower.position.y = 2.8;
-        tower.castShadow = true;
-        const orb = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.95, 0),
-          new THREE.MeshBasicMaterial({ color: hex })
-        );
-        orb.position.y = 6.4;
-        const ring = new THREE.Mesh(
-          new THREE.RingGeometry(12.2, 12.6, 36),
-          new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
-        );
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.y = 0.08;
-        g.add(tower, orb, ring);
+        const g = global.TBLolModels3D.buildTurretMesh(td.side);
         g.position.set(td.x, 0, td.z);
         this.scene.add(g);
         this.turrets.push({
@@ -17965,42 +18509,35 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           isTurret: true, side: td.side, lane: td.lane,
           x: td.x, z: td.z,
           hp: 1500, maxHp: 1500, armor: 35, mr: 35,
-          alive: true, radius: 2.0, range: 12.5, atkCd: 0, mesh: g, orb
+          alive: true, radius: 2.2, range: 12.5, atkCd: 0,
+          mesh: g, orb: g.userData.orb, ring1: g.userData.ring1, ring2: g.userData.ring2
         });
       }
 
-      // EPIC RIVER BOSSES: DRAGON ÉLÉMENTAIRE (+26,+26) & BARON NASHOR (-26,-26)!
+      // 4 SCULPTED EPIC & JUNGLE BOSSES: DRAGON, BARON NASHOR, BLUE SENTINEL & RED BRAMBLEBACK!
       this.bosses = [];
       const bossDefs = [
-        { id: 'dragon', name: '🐉 DRAGON', x: 26, z: 26, hp: 2200, ad: 75, hex: 0xf97316, respawnSec: 95 },
-        { id: 'baron', name: '👾 BARON NASHOR', x: -26, z: -26, hp: 3600, ad: 115, hex: 0xa855f7, respawnSec: 120 }
+        { id: 'dragon', name: '🐉 DRAGON', x: 26, z: 26, hp: 2200, ad: 75, hex: 0xf97316, respawnSec: 95, build: () => global.TBLolModels3D.buildDragonMesh() },
+        { id: 'baron', name: '👾 BARON NASHOR', x: -26, z: -26, hp: 3600, ad: 115, hex: 0xa855f7, respawnSec: 120, build: () => global.TBLolModels3D.buildBaronMesh() },
+        { id: 'blue_buff', name: '🔵 SENTINELLE BLEUE', x: -32, z: 16, hp: 1350, ad: 48, hex: 0x38bdf8, respawnSec: 75, build: () => global.TBLolModels3D.buildGolemMesh('blue_buff') },
+        { id: 'red_buff', name: '🔴 RÔDEUR ROUGE', x: 32, z: -16, hp: 1350, ad: 48, hex: 0xff4655, respawnSec: 75, build: () => global.TBLolModels3D.buildGolemMesh('red_buff') }
       ];
       for (const bd of bossDefs) {
         const pit = new THREE.Mesh(
-          new THREE.RingGeometry(5.5, 6.2, 24),
-          new THREE.MeshBasicMaterial({ color: bd.hex, side: THREE.DoubleSide, transparent: true, opacity: 0.32 })
+          new THREE.RingGeometry(4.8, 5.5, 24),
+          new THREE.MeshBasicMaterial({ color: bd.hex, side: THREE.DoubleSide, transparent: true, opacity: 0.30 })
         );
         pit.rotation.x = -Math.PI / 2;
         pit.position.set(bd.x, 0.07, bd.z);
         this.scene.add(pit);
 
-        const g = new THREE.Group();
-        const body = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(2.0, 0),
-          new THREE.MeshStandardMaterial({ color: bd.hex, emissive: bd.hex, emissiveIntensity: 0.35, roughness: 0.4 })
-        );
-        body.position.y = 2.4;
-        const wingL = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 1.4), new THREE.MeshStandardMaterial({ color: bd.hex }));
-        wingL.position.set(-2.2, 3.0, 0); wingL.rotation.z = 0.35;
-        const wingR = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 1.4), new THREE.MeshStandardMaterial({ color: bd.hex }));
-        wingR.position.set(2.2, 3.0, 0); wingR.rotation.z = -0.35;
-        g.add(body, wingL, wingR);
+        const g = bd.build();
         g.position.set(bd.x, 0, bd.z);
         this.scene.add(g);
 
         this.bosses.push({
           id: bd.id, name: bd.name, isBoss: true, side: 'NEUTRAL',
-          x: bd.x, z: bd.z, hp: bd.hp, maxHp: bd.hp, ad: bd.ad, armor: 30, mr: 30,
+          x: bd.x, z: bd.z, hp: bd.hp, maxHp: bd.hp, ad: bd.ad, armor: 28, mr: 28,
           alive: true, respawnTimer: 0, respawnSec: bd.respawnSec, atkCd: 0, mesh: g
         });
       }
@@ -18048,6 +18585,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         alive: true, respawnTimer: 0, multiKill: 0, multiTimer: 0,
         stunTimer: 0, slowTimer: 0, slowAmt: 0, hasteTimer: 0, asBuffTimer: 0, asBuffAmt: 0,
         empowerTimer: 0, empowerSk: null,
+        blueBuffTimer: 0, redBuffTimer: 0, inBush: false,
         recallTimer: 0,
         atkCd: 0, cds: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0 },
         wpIdx: 1,
@@ -18078,16 +18616,18 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
       const dragBuff = (ch.side === 'BLUE' ? this.blueDragons : this.redDragons) * 0.12;
       const baronBonus = (ch.side === 'BLUE' ? this.blueBaronTimer : this.redBaronTimer) > 0 ? 35 : 0;
+      const redBonus = (ch.redBuffTimer || 0) > 0 ? 25 : 0;
+      const blueHaste = (ch.blueBuffTimer || 0) > 0 ? 25 : 0;
 
       ch.maxHp = Math.round(st.hp + lv * st.hpL + bonusHp);
       ch.maxMana = Math.round(st.mana + lv * st.manaL + bonusMana);
-      ch.ad = Math.round((st.ad + lv * st.adL + bonusAd + baronBonus) * (1 + dragBuff));
-      ch.ap = Math.round((bonusAp + baronBonus) * (1 + dragBuff));
+      ch.ad = Math.round((st.ad + lv * st.adL + bonusAd + baronBonus + redBonus) * (1 + dragBuff));
+      ch.ap = Math.round((bonusAp + baronBonus + redBonus) * (1 + dragBuff));
       ch.armor = Math.round(st.armor + lv * st.armorL + bonusAr);
       ch.mr = Math.round(st.mr + lv * st.mrL + bonusMr);
       ch.as = st.as * (1 + (lv * st.asL + bonusAs) / 100);
       ch.ms = st.ms + bonusMs + dragBuff * 1.2;
-      ch.haste = bonusHaste;
+      ch.haste = bonusHaste + blueHaste;
       ch.ls = bonusLs;
       if (fullHeal) {
         ch.hp = ch.maxHp;
@@ -18098,104 +18638,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
 
     _buildChampionMesh(ch) {
-      const g = new THREE.Group();
-      const id = ch.def.id;
-      const col = new THREE.Color(ch.def.color);
-      const col2 = new THREE.Color(ch.def.accent2 || '#ffffff');
-      const teamHex = ch.side === 'BLUE' ? 0x38bdf8 : 0xff4655;
-      const isYordle = id === 'ziggs';
-      const sc = isYordle ? 0.82 : 1.0;
-
-      const mat1 = new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.25 });
-      const mat2 = new THREE.MeshStandardMaterial({ color: col2, roughness: 0.35, metalness: 0.35 });
-      const dark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
-      const skin = new THREE.MeshStandardMaterial({ color: isYordle ? 0xd99b66 : 0xf1c7a0, roughness: 0.5 });
-
-      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.24), dark);
-      legL.position.set(-0.18, 0.32, 0);
-      const legR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.24), dark);
-      legR.position.set(0.18, 0.32, 0);
-
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.48, 1.05, 10), mat1);
-      torso.position.y = 1.05;
-      torso.castShadow = true;
-
-      const head = new THREE.Mesh(new THREE.SphereGeometry(isYordle ? 0.44 : 0.34, 14, 12), skin);
-      head.position.y = 1.80;
-
-      const bodyWrap = new THREE.Group();
-      bodyWrap.scale.setScalar(sc);
-      bodyWrap.add(legL, legR, torso, head);
-
-      // Unique Sculpted Silhouettes per Champion!
-      if (id === 'ziggs') {
-        // ZIGGS: Giant glowing goggles, furry Yordle ears, huge fiery bomb & bomb backpack!
-        const gogL = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 12), mat2);
-        gogL.rotation.x = Math.PI / 2; gogL.position.set(-0.17, 1.85, 0.36);
-        const gogR = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 12), mat2);
-        gogR.rotation.x = Math.PI / 2; gogR.position.set(0.17, 1.85, 0.36);
-        const earL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 6), skin);
-        earL.position.set(-0.46, 1.98, 0); earL.rotation.z = 0.85;
-        const earR = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 6), skin);
-        earR.position.set(0.46, 1.98, 0); earR.rotation.z = -0.85;
-        const bomb = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3, metalness: 0.7 }));
-        bomb.position.set(0.68, 1.25, 0.35);
-        const fuse = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
-        fuse.position.set(0.68, 1.65, 0.35);
-        const pack = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), mat1);
-        pack.position.set(0, 1.22, -0.52);
-        bodyWrap.add(gogL, gogR, earL, earR, bomb, fuse, pack);
-      } else if (id === 'yasuo') {
-        const hair = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.72, 6), dark);
-        hair.position.set(0, 2.02, -0.32); hair.rotation.x = -0.8;
-        const katana = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 1.85), mat2);
-        katana.position.set(0.55, 1.12, 0.65);
-        bodyWrap.add(hair, katana);
-      } else if (id === 'lux') {
-        const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 8), mat2);
-        staff.position.set(0.55, 1.35, 0.25); staff.rotation.x = 0.2;
-        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-        star.position.set(0.55, 2.45, 0.45);
-        bodyWrap.add(staff, star);
-      } else if (id === 'jinx') {
-        const bL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 1.15, 6), mat2);
-        bL.position.set(-0.32, 1.35, -0.25);
-        const bR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 1.15, 6), mat2);
-        bR.position.set(0.32, 1.35, -0.25);
-        const baz = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 1.45, 10), mat1);
-        baz.rotation.x = Math.PI / 2; baz.position.set(0.55, 1.45, 0.22);
-        bodyWrap.add(bL, bR, baz);
-      } else if (id === 'ahri') {
-        for (let t = -2; t <= 2; t++) {
-          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.05, 6), mat2);
-          tail.position.set(t * 0.22, 0.95, -0.58);
-          tail.rotation.x = -1.1; tail.rotation.z = -t * 0.22;
-          bodyWrap.add(tail);
-        }
-        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
-        orb.position.set(0.62, 1.35, 0.42);
-        bodyWrap.add(orb);
-      } else if (id === 'garen') {
-        const pL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.42, 0.48), mat2); pL.position.set(-0.56, 1.48, 0);
-        const pR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.42, 0.48), mat2); pR.position.set(0.56, 1.48, 0);
-        const sword = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 2.0), mat2); sword.position.set(0.62, 1.15, 0.72);
-        bodyWrap.add(pL, pR, sword);
-      } else if (id === 'zed') {
-        const mask = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.28, 0.42), dark); mask.position.set(0, 1.82, 0.08);
-        const blL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 1.15), mat1); blL.position.set(-0.55, 1.05, 0.45);
-        const blR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 1.15), mat1); blR.position.set(0.55, 1.05, 0.45);
-        bodyWrap.add(mask, blL, blR);
-      }
-
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.85, 1.08, 24),
-        new THREE.MeshBasicMaterial({ color: teamHex, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.09;
-
-      g.add(bodyWrap, ring);
-      g.userData = { legL, legR, bodyWrap };
+      const g = global.TBLolModels3D.buildChampionMesh(ch.def, ch.side);
       g.position.set(ch.x, 0, ch.z);
       this.scene.add(g);
       return g;
@@ -18402,6 +18845,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       ch.potions -= 1;
       ch.hp = Math.min(ch.maxHp, ch.hp + 180);
       this._spawnBurst(ch.x, 1.1, ch.z, 0x22c55e, 2.2);
+      this._spawnFloatText(ch.x, 2.4, ch.z, '+180 PV', 'heal');
       if (this.sfx) this.sfx.playAbility('heal');
       this._renderHUD();
     }
@@ -18422,10 +18866,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         me.cds.d = 35;
         if (this.sfx) this.sfx.playAbility('tp');
       } else if (key === 'f') {
-        me.hp = Math.min(me.maxHp, me.hp + 260 + me.level * 15);
+        const healAmt = 260 + me.level * 15;
+        me.hp = Math.min(me.maxHp, me.hp + healAmt);
         me.hasteTimer = 2.2;
         me.cds.f = 32;
         this._spawnBurst(me.x, 1.0, me.z, 0x22c55e, 3.0);
+        this._spawnFloatText(me.x, 2.5, me.z, `+${healAmt} PV`, 'heal');
         if (this.sfx) this.sfx.playAbility('heal');
       }
       this._renderHUD();
@@ -18704,29 +19150,29 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     // ========================================================================
     _spawnMinionWaves() {
       for (const side of ['BLUE', 'RED']) {
-        const hex = side === 'BLUE' ? 0x38bdf8 : 0xff4655;
+        const enemySide = side === 'BLUE' ? 'RED' : 'BLUE';
         const hasBaron = (side === 'BLUE' ? this.blueBaronTimer : this.redBaronTimer) > 0;
         for (const lane of ['TOP', 'MID', 'BOT']) {
           const path = LANE_PATHS[lane];
           const startPt = side === 'BLUE' ? path[0] : path[path.length - 1];
+          const enemyInhib = this.inhibitors.find((ih) => ih.side === enemySide && ih.lane === lane);
+          const superLane = Boolean(enemyInhib && !enemyInhib.alive);
           for (let i = 0; i < 3; i++) {
-            const isCannon = i === 2 && Math.floor(this.matchTime / 24) % 2 === 1;
-            const sz = isCannon ? 1.05 : 0.72;
-            const g = new THREE.Mesh(
-              new THREE.BoxGeometry(sz, sz * 1.25, sz),
-              new THREE.MeshStandardMaterial({ color: hasBaron ? 0xa855f7 : hex, roughness: 0.5 })
-            );
+            const isCannon = superLane || (i === 2 && Math.floor(this.matchTime / 24) % 2 === 1);
+            const kind = isCannon ? 'cannon' : i === 2 ? 'caster' : 'melee';
+            const g = global.TBLolModels3D.buildMinionMesh(side, kind, hasBaron || superLane);
             const x = startPt.x + (i - 1) * 1.6;
             const z = startPt.z + (i - 1) * 1.2;
-            g.position.set(x, sz * 0.62, z);
+            g.position.set(x, 0, z);
             this.scene.add(g);
-            const hp = Math.round((isCannon ? 420 : 220) + this.matchTime * 0.55) * (hasBaron ? 1.4 : 1);
+            const baseHp = isCannon ? (superLane ? 680 : 420) : 220;
+            const hp = Math.round((baseHp + this.matchTime * 0.55) * (hasBaron ? 1.4 : 1));
             this.minions.push({
               id: `min_${side}_${lane}_${Date.now()}_${i}`,
               isMinion: true, side, lane, x, z,
               wpIdx: side === 'BLUE' ? 1 : path.length - 2,
-              hp, maxHp: hp, ad: (isCannon ? 28 : 16) * (hasBaron ? 1.35 : 1),
-              armor: 10, mr: 10, range: i === 2 ? 7.5 : 2.5, speed: 5.2,
+              hp, maxHp: hp, ad: Math.round((isCannon ? (superLane ? 42 : 28) : 16) * (hasBaron ? 1.35 : 1)),
+              armor: 10, mr: 10, range: i === 2 && !superLane ? 7.5 : 2.5, speed: 5.2,
               goldVal: isCannon ? 65 : 28, atkCd: 0, alive: true, mesh: g
             });
           }
@@ -18739,6 +19185,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       for (const c of this.champions.values()) if (c.alive && c.side !== mySide) list.push(c);
       for (const m of this.minions) if (m.alive && m.side !== mySide) list.push(m);
       for (const t of this.turrets) if (t.alive && t.side !== mySide) list.push(t);
+      for (const ih of this.inhibitors) if (ih.alive && ih.side !== mySide) list.push(ih);
       for (const b of this.bosses) if (b.alive) list.push(b);
       const enN = this.nexuses[mySide === 'BLUE' ? 'RED' : 'BLUE'];
       if (enN && enN.alive) list.push(enN);
@@ -18804,15 +19251,20 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         dmg -= abs;
       }
       victim.hp = Math.max(0, victim.hp - dmg);
+      if (dmg >= 12 && (!attacker || attacker.id === this.myId || victim.id === this.myId)) {
+        this._spawnFloatText(victim.x, 2.2, victim.z, `-${dmg}`, dmgType);
+      }
       if (victim.hp > 0) return;
 
       victim.alive = false;
       if (victim.isMinion) {
         this.scene.remove(victim.mesh);
         if (attacker && attacker.gold !== undefined) {
-          attacker.gold += victim.goldVal || 28;
+          const gVal = victim.goldVal || 28;
+          attacker.gold += gVal;
           attacker.cs += 1;
           this._grantXP(attacker, 46);
+          if (attacker.id === this.myId) this._spawnFloatText(victim.x, 2.5, victim.z, `+${gVal} 🪙`, 'gold');
         }
       } else if (victim.isTurret) {
         this._spawnBurst(victim.x, 3.2, victim.z, 0xf97316, 7.5);
@@ -18822,6 +19274,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         }
         this._showBanner(attacker ? attacker.name : 'OBJECTIF', `TOURELLE ${victim.lane} DÉTRUITE !`, 2.6);
         if (this.sfx) this.sfx.playExplosion(0);
+      } else if (victim.isInhib) {
+        victim.respawnTimer = victim.respawnSec;
+        victim.mesh.visible = false;
+        this._spawnBurst(victim.x, 2.0, victim.z, 0x38bdf8, 5.5);
+        for (const c of this.champions.values()) {
+          if (attacker && c.side === attacker.side) c.gold += 150;
+        }
+        this._showBanner(attacker ? attacker.name : 'OBJECTIF', `INHIBITEUR ${victim.lane} DÉTRUIT ! (SUPER-SBIRES)`, 2.8);
+        if (this.sfx) this.sfx.playExplosion(0);
       } else if (victim.isBoss) {
         victim.respawnTimer = victim.respawnSec;
         victim.mesh.visible = false;
@@ -18830,13 +19291,23 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         if (victim.id === 'dragon') {
           if (winSide === 'BLUE') this.blueDragons += 1; else this.redDragons += 1;
           this._showBanner(`ÉQUIPE ${winSide === 'BLUE' ? 'BLEUE' : 'ROUGE'}`, '🐉 DRAGON ÉLÉMENTAIRE TUÉ ! (+12% AD/AP)', 3.0);
-        } else {
+        } else if (victim.id === 'baron') {
           if (winSide === 'BLUE') this.blueBaronTimer = 90; else this.redBaronTimer = 90;
           this._showBanner(`ÉQUIPE ${winSide === 'BLUE' ? 'BLEUE' : 'ROUGE'}`, '👾 BARON NASHOR TUÉ ! (MAIN DU BARON)', 3.2);
+        } else if (victim.id === 'blue_buff') {
+          if (attacker && attacker.def) { attacker.blueBuffTimer = 90; this._recalcStats(attacker, false); }
+          this._showBanner(attacker ? attacker.name : 'JUNGLE', '🔵 BUFF BLEU OBTENU ! (+25 Accél. & Mana)', 2.4);
+        } else if (victim.id === 'red_buff') {
+          if (attacker && attacker.def) { attacker.redBuffTimer = 90; this._recalcStats(attacker, false); }
+          this._showBanner(attacker ? attacker.name : 'JUNGLE', '🔴 BUFF ROUGE OBTENU ! (+25 AD/AP)', 2.4);
         }
+        const gReward = (victim.id === 'dragon' || victim.id === 'baron') ? 350 : 150;
         for (const c of this.champions.values()) {
-          if (c.side === winSide) { c.gold += 350; this._recalcStats(c, false); }
+          if (victim.id === 'dragon' || victim.id === 'baron') {
+            if (c.side === winSide) { c.gold += gReward; this._recalcStats(c, false); }
+          }
         }
+        if (victim.id !== 'dragon' && victim.id !== 'baron' && attacker && attacker.gold !== undefined) attacker.gold += gReward;
         if (this.sfx) this.sfx.playKill(4);
       } else if (victim.id && victim.id.startsWith('nexus_')) {
         this._spawnBurst(victim.x, 3.2, victim.z, 0x38bdf8, 11.0);
@@ -18905,6 +19376,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (this.sfx) this.sfx.playKill(won ? 5 : 1);
     }
 
+    _spawnFloatText(x, y, z, text, cls = 'phys') {
+      if (this.floatTexts.length >= 24) this.floatTexts.shift();
+      this.floatTexts.push({ x: x + (Math.random() - 0.5) * 0.8, y, z, text, cls, age: 0, maxAge: 0.95 });
+    }
+
     _spawnRipple(x, z, hex) {
       const m = new THREE.Mesh(
         new THREE.RingGeometry(0.3, 0.5, 18),
@@ -18971,9 +19447,23 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const dt = Math.min(0.05, Math.max(0.001, (now - this._lastTime) / 1000));
       this._lastTime = now;
 
+      if (this.waterTex) this.waterTex.offset.y += dt * 0.14;
+      if (this.aimRing) this.aimRing.position.set(this.cursorWorld.x, 0.14, this.cursorWorld.z);
+
       for (const side of ['BLUE', 'RED']) {
         const n = this.nexuses[side];
-        if (n && n.crystal) { n.crystal.rotation.y += dt * 1.4; n.ring.rotation.z -= dt * 1.2; }
+        if (n && n.crystal) {
+          n.crystal.rotation.y += dt * 1.4;
+          n.ring.rotation.z -= dt * 1.2;
+          if (n.ring2) n.ring2.rotation.y += dt * 1.6;
+        }
+      }
+      for (const inh of this.inhibitors) {
+        if (inh.alive && inh.dome) inh.dome.rotation.y += dt * 1.1;
+        else if (!inh.alive) {
+          inh.respawnTimer -= dt;
+          if (inh.respawnTimer <= 0) { inh.alive = true; inh.hp = inh.maxHp; inh.mesh.visible = true; }
+        }
       }
 
       if (this.phase === 'LIVE') {
@@ -19000,7 +19490,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           if (ch.asBuffTimer > 0) ch.asBuffTimer -= dt;
           if (ch.empowerTimer > 0) ch.empowerTimer -= dt;
           if (ch.multiTimer > 0) ch.multiTimer -= dt;
+          if (ch.blueBuffTimer > 0) { ch.blueBuffTimer = Math.max(0, ch.blueBuffTimer - dt); ch.mana = Math.min(ch.maxMana, ch.mana + 12 * dt); }
+          if (ch.redBuffTimer > 0) { ch.redBuffTimer = Math.max(0, ch.redBuffTimer - dt); }
           if (ch.shieldTimer > 0) { ch.shieldTimer -= dt; if (ch.shieldTimer <= 0) ch.shield = 0; }
+          ch.inBush = this.bushes.some((b) => dist2D(ch.x, ch.z, b.x, b.z) <= b.r);
 
           if (!ch.alive) {
             ch.respawnTimer -= dt;
@@ -19129,11 +19622,21 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           if (ch.mesh) {
             ch.mesh.position.set(ch.x, 0, ch.z);
             ch.mesh.rotation.y = ch.yaw;
-            if (ch.mesh.userData && ch.mesh.userData.legL) {
+            const ud = ch.mesh.userData;
+            if (ud && ud.legL) {
               const sw = moved ? Math.sin(walkT) * 0.55 : 0;
-              ch.mesh.userData.legL.rotation.x = sw;
-              ch.mesh.userData.legR.rotation.x = -sw;
+              ud.legL.rotation.x = sw;
+              ud.legR.rotation.x = -sw;
+              if (ud.armL) ud.armL.rotation.x = -sw * 0.5;
             }
+            if (ud && ud.tails) ud.tails.rotation.y = Math.sin(walkT * 0.65) * 0.22;
+            if (ud && ud.bodyWrap) {
+              const s = ch.def.id === 'ziggs' ? 0.84 : 1.0;
+              ud.bodyWrap.scale.setScalar(ch.inBush ? s * 0.94 : s);
+            }
+          }
+          if (ch.id === this.myId) {
+            document.getElementById('lol-stealth-pill')?.classList.toggle('hidden', !ch.inBush);
           }
         }
 
@@ -19168,6 +19671,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         for (const t of this.turrets) {
           if (!t.alive) continue;
           if (t.orb) t.orb.rotation.y += dt * 2.2;
+          if (t.ring1) t.ring1.rotation.z += dt * 1.4;
+          if (t.ring2) t.ring2.rotation.x -= dt * 1.1;
           if (t.atkCd > 0) { t.atkCd -= dt; continue; }
           let tgt = this.minions.find((m) => m.alive && m.side !== t.side && dist2D(t.x, t.z, m.x, m.z) <= t.range);
           if (!tgt) {
@@ -19189,7 +19694,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             if (b.respawnTimer <= 0) { b.alive = true; b.hp = b.maxHp; b.mesh.visible = true; }
             continue;
           }
-          b.mesh.rotation.y += dt * 0.9;
+          b.mesh.rotation.y += dt * 0.7;
+          if (b.id === 'dragon' && b.mesh.userData && b.mesh.userData.wingL) {
+            const flap = Math.sin(now * 0.0065) * 0.36;
+            b.mesh.userData.wingL.rotation.z = flap;
+            b.mesh.userData.wingR.rotation.z = -flap;
+          }
           if (b.atkCd > 0) b.atkCd -= dt;
           if (b.hp < b.maxHp && b.atkCd <= 0) {
             const aggro = this._findEnemyChampNear(b.x, b.z, 'NEUTRAL', 9.0);
@@ -19427,12 +19937,31 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
       for (const t of this.turrets) if (t.alive) addBar(t.x, 7.4, t.z, t.hp, t.maxHp, `TOURELLE ${t.lane}`, t.side === 'BLUE' ? 'ally' : 'enemy');
       for (const b of this.bosses) if (b.alive) addBar(b.x, 5.2, b.z, b.hp, b.maxHp, b.name, 'boss');
-      for (const side of ['BLUE', 'RED']) {
-        const n = this.nexuses[side];
-        if (n && n.alive) addBar(n.x, 5.8, n.z, n.hp, n.maxHp, 'NEXUS', side === 'BLUE' ? 'ally' : 'enemy');
+        for (const ih of this.inhibitors) if (ih.alive) addBar(ih.x, 3.6, ih.z, ih.hp, ih.maxHp, 'INHIB.', ih.side === 'BLUE' ? 'ally' : 'enemy');
+        for (const side of ['BLUE', 'RED']) {
+          const n = this.nexuses[side];
+          if (n && n.alive) addBar(n.x, 6.2, n.z, n.hp, n.maxHp, 'NEXUS', side === 'BLUE' ? 'ally' : 'enemy');
+        }
+        layer.innerHTML = bars.join('');
+
+        // Project 3D Floating Damage, Heal & Gold Popups!
+        const dmgLayer = document.getElementById('lol-dmg-layer');
+        if (dmgLayer) {
+          const pops = [];
+          for (let i = this.floatTexts.length - 1; i >= 0; i--) {
+            const ft = this.floatTexts[i];
+            ft.age += 0.08;
+            if (ft.age >= ft.maxAge) { this.floatTexts.splice(i, 1); continue; }
+            this._projVec.set(ft.x, ft.y + ft.age * 1.8, ft.z).project(this.camera);
+            if (this._projVec.z > 1) continue;
+            const sx = (this._projVec.x * 0.5 + 0.5) * W;
+            const sy = (-this._projVec.y * 0.5 + 0.5) * H;
+            const op = Math.max(0, 1 - ft.age / ft.maxAge);
+            pops.push(`<div class="lol-fpop ${ft.cls}" style="left:${Math.round(sx)}px;top:${Math.round(sy)}px;opacity:${op.toFixed(2)}">${esc(ft.text)}</div>`);
+          }
+          dmgLayer.innerHTML = pops.join('');
+        }
       }
-      layer.innerHTML = bars.join('');
-    }
 
     _renderMinimap() {
       const cv = document.getElementById('lol-minimap');
@@ -19455,8 +19984,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       for (const b of this.bosses) {
         if (!b.alive) continue;
         const p = toM(b.x, b.z);
-        ctx.fillStyle = b.id === 'dragon' ? '#f97316' : '#a855f7';
-        ctx.beginPath(); ctx.arc(p.mx, p.my, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = b.id === 'dragon' ? '#f97316' : b.id === 'baron' ? '#a855f7' : b.id === 'blue_buff' ? '#38bdf8' : '#ef4444';
+        ctx.beginPath(); ctx.arc(p.mx, p.my, (b.id === 'dragon' || b.id === 'baron') ? 4.5 : 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const ih of this.inhibitors) {
+        if (!ih.alive) continue;
+        const p = toM(ih.x, ih.z);
+        ctx.fillStyle = ih.side === 'BLUE' ? '#7dd3fc' : '#fca5a5';
+        ctx.fillRect(p.mx - 2, p.my - 2, 4, 4);
       }
       for (const t of this.turrets) {
         if (!t.alive) continue;
@@ -28502,136 +29037,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 </script>
 <script>/* === src/app.js === */
 // ============================================================================
-// TERRA BREAKER 3D v16.0 — Application Bootstrapper & Quantum Forge Maintenance
+// TERRA BREAKER 3D v17.0 — Application Bootstrapper & Simple Maintenance Watcher
 // ============================================================================
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '16.0.0';
+  const APP_VERSION = '17.0.0';
   const STATUS_URL = './status.json';
-
-  // Brand-new Maintenance Canvas from ZERO:
-  // 3D Perspective Hex-Warp Tunnel + Cursor Ripples + Click-to-Shatter Energy Orbs Mini-Game!
-  function startMaintenanceCanvas(canvas) {
-    if (!canvas || canvas._running) return;
-    canvas._running = true;
-    const ctx = canvas.getContext('2d');
-    let W = window.innerWidth, H = window.innerHeight;
-    const resize = () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; };
-    resize();
-    window.addEventListener('resize', resize);
-
-    let orbScore = 0;
-    const scoreEl = document.getElementById('qf-orb-score');
-    const palette = ['#f59e0b', '#ec4899', '#38bdf8', '#a855f7'];
-    const orbs = Array.from({ length: 14 }, (_, i) => ({
-      x: Math.random() * W, y: Math.random() * H,
-      vx: (Math.random() - 0.5) * 1.4, vy: (Math.random() - 0.5) * 1.4,
-      r: 14 + Math.random() * 14, col: palette[i % palette.length], ph: Math.random() * 6.28
-    }));
-    const bursts = [];
-    const ripples = [];
-
-    const onClick = (e) => {
-      if (!canvas._running) return;
-      const mx = e.clientX, my = e.clientY;
-      ripples.push({ x: mx, y: my, r: 8, a: 0.85 });
-      for (const o of orbs) {
-        if (Math.hypot(o.x - mx, o.y - my) <= o.r + 16) {
-          orbScore += 10;
-          if (scoreEl) scoreEl.textContent = String(orbScore);
-          for (let k = 0; k < 14; k++) {
-            const ang = (k / 14) * Math.PI * 2 + Math.random() * 0.3;
-            const sp = 2.5 + Math.random() * 4.5;
-            bursts.push({ x: o.x, y: o.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: 3 + Math.random() * 3, col: o.col, life: 1 });
-          }
-          // Respawn orb at edge
-          o.x = Math.random() < 0.5 ? 24 : W - 24;
-          o.y = Math.random() * H;
-          break;
-        }
-      }
-    };
-    window.addEventListener('pointerdown', onClick);
-
-    const drawHex = (cx, cy, rad, rot, stroke, lw) => {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(rot);
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = lw;
-      ctx.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.stroke();
-      ctx.restore();
-    };
-
-    const frame = (now) => {
-      if (!canvas._running) { window.removeEventListener('pointerdown', onClick); return; }
-      requestAnimationFrame(frame);
-      const t = now * 0.001;
-      const cx = W * 0.5, cy = H * 0.5;
-
-      // Deep Obsidian-Violet Forge Gradient
-      const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, Math.max(W, H) * 0.78);
-      bg.addColorStop(0, '#1a1030');
-      bg.addColorStop(0.5, '#0b0a1a');
-      bg.addColorStop(1, '#04050c');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-
-      // Infinite 3D Perspective Hexagonal Warp Tunnel
-      const layers = 14;
-      for (let i = 0; i < layers; i++) {
-        const z = ((i / layers) + (t * 0.24)) % 1;
-        const rad = 36 + Math.pow(z, 2.1) * Math.max(W, H) * 0.78;
-        const al = Math.sin(z * Math.PI) * 0.34;
-        const col = i % 3 === 0 ? `rgba(245,158,11,${al})` : i % 3 === 1 ? `rgba(236,72,153,${al})` : `rgba(56,189,248,${al})`;
-        drawHex(cx, cy, rad, t * 0.22 + z * 0.8, col, 1.2 + z * 1.8);
-      }
-
-      // Click Ripples
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        const rp = ripples[i];
-        rp.r += 5.5; rp.a -= 0.032;
-        if (rp.a <= 0) { ripples.splice(i, 1); continue; }
-        ctx.strokeStyle = `rgba(245,158,11,${rp.a})`;
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
-      }
-
-      // Interactive Floating Energy Orbs (Click to Shatter!)
-      for (const o of orbs) {
-        o.x += o.vx; o.y += o.vy;
-        if (o.x < 16 || o.x > W - 16) o.vx *= -1;
-        if (o.y < 16 || o.y > H - 16) o.vy *= -1;
-        const pulse = o.r + Math.sin(t * 4 + o.ph) * 2.5;
-        const gr = ctx.createRadialGradient(o.x, o.y, 2, o.x, o.y, pulse * 1.9);
-        gr.addColorStop(0, '#ffffff');
-        gr.addColorStop(0.35, o.col);
-        gr.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = gr;
-        ctx.beginPath(); ctx.arc(o.x, o.y, pulse * 1.9, 0, Math.PI * 2); ctx.fill();
-      }
-
-      // Shatter Particles
-      for (let i = bursts.length - 1; i >= 0; i--) {
-        const b = bursts[i];
-        b.x += b.vx; b.y += b.vy; b.vx *= 0.96; b.vy *= 0.96; b.life -= 0.03;
-        if (b.life <= 0) { bursts.splice(i, 1); continue; }
-        ctx.globalAlpha = b.life;
-        ctx.fillStyle = b.col;
-        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 1;
-      }
-    };
-    requestAnimationFrame(frame);
-  }
 
   function startLiveMaintenanceWatcher() {
     if (!location.hostname || !location.hostname.includes('github.io')) return;
@@ -28640,43 +29052,16 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     let localDurMs = 90000;
     let maintProgTimer = null;
     const overlay = document.getElementById('live-maintenance-overlay');
-    const canvas = document.getElementById('live-maint-canvas');
     const pctEl = document.getElementById('live-maint-pct');
-    const etaEl = document.getElementById('qf-eta-lbl');
-    const verEl = document.getElementById('qf-ver-tag');
-    const ringEl = document.getElementById('qf-ring-arc');
     const fillEl = document.getElementById('live-maint-fill');
     const stageEl = document.getElementById('live-maint-stage');
-    const stepEls = Array.from(document.querySelectorAll('#qf-steps .qf-step'));
-    const CIRC = 2 * Math.PI * 58;
 
-    const setStep = (idx) => {
-      stepEls.forEach((el, i) => {
-        el.classList.toggle('done', i < idx);
-        el.classList.toggle('active', i === idx);
-      });
-    };
-
-    const updateMaintProgress = (forceComplete = false, customMsg = '') => {
+    const updateMaintProgress = (forceComplete = false) => {
       const pct = forceComplete ? 100 : Math.min(99, Math.max(0, Math.floor(((Date.now() - localStartMs) / Math.max(1000, localDurMs)) * 100)));
       if (pctEl) pctEl.textContent = `${pct}%`;
       if (fillEl) fillEl.style.width = `${pct}%`;
-      if (ringEl) {
-        ringEl.style.strokeDasharray = String(CIRC);
-        ringEl.style.strokeDashoffset = String(CIRC * (1 - pct / 100));
-      }
-      if (etaEl) {
-        if (forceComplete) etaEl.textContent = 'PRÊT ✓';
-        else {
-          const rem = Math.max(0, Math.ceil((localDurMs - (Date.now() - localStartMs)) / 1000));
-          const m = Math.floor(rem / 60), s = rem % 60;
-          etaEl.textContent = rem > 0 ? `~${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : 'FINALISATION';
-        }
-      }
-      setStep(forceComplete ? 4 : pct < 25 ? 0 : pct < 55 ? 1 : pct < 85 ? 2 : 3);
-      if (stageEl) {
-        if (forceComplete) stageEl.textContent = 'Mise à jour prête ! Reconnexion automatique…';
-        else if (customMsg) stageEl.textContent = customMsg;
+      if (stageEl && forceComplete) {
+        stageEl.textContent = 'Maintenance terminée. Reconnexion en cours…';
       }
     };
 
@@ -28688,18 +29073,16 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         if (!data) return;
 
         if (data.maintenance === true) {
-          if (verEl && data.version) verEl.textContent = `MISE À JOUR v${data.version}`;
           if (!inMaint && overlay) {
             inMaint = true;
             localStartMs = Date.now();
             localDurMs = Math.max(15, Number(data.estimatedSec) || 90) * 1000;
             overlay.classList.remove('hidden');
-            startMaintenanceCanvas(canvas);
-            updateMaintProgress(false, data.message || '');
+            updateMaintProgress(false);
             clearInterval(maintProgTimer);
-            maintProgTimer = setInterval(() => updateMaintProgress(false, data.message || ''), 250);
+            maintProgTimer = setInterval(() => updateMaintProgress(false), 300);
           } else {
-            updateMaintProgress(false, data.message || '');
+            updateMaintProgress(false);
           }
         } else if (data.maintenance === false) {
           clearInterval(maintProgTimer);
@@ -28721,7 +29104,6 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             if (inMaint && overlay) {
               inMaint = false;
               overlay.classList.add('hidden');
-              if (canvas) canvas._running = false;
             }
           }
         }

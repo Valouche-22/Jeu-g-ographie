@@ -68,12 +68,17 @@
       this.champions = new Map();
       this.minions = [];
       this.turrets = [];
+      this.inhibitors = [];
       this.nexuses = {};
       this.bosses = [];
+      this.bushes = [];
       this.projectiles = [];
       this.delayedAoEs = [];
       this.mines = [];
       this.vfx = [];
+      this.floatTexts = [];
+      this.waterTex = null;
+      this.aimRing = null;
 
       this.keys = new Set();
       this.mouseNdc = { x: 0, y: 0 };
@@ -153,12 +158,17 @@
       this.champions.clear();
       this.minions = [];
       this.turrets = [];
+      this.inhibitors = [];
       this.nexuses = {};
       this.bosses = [];
+      this.bushes = [];
       this.projectiles = [];
       this.delayedAoEs = [];
       this.mines = [];
       this.vfx = [];
+      this.floatTexts = [];
+      this.waterTex = null;
+      this.aimRing = null;
       this.keys.clear();
     }
 
@@ -169,6 +179,8 @@
       this.container.innerHTML = `
         <div id="lol-canvas-wrap" class="lol-canvas-wrap"></div>
         <div id="lol-hp-layer" class="lol-hp-layer"></div>
+        <div id="lol-dmg-layer" class="lol-dmg-layer"></div>
+        <div id="lol-stealth-pill" class="lol-stealth-pill hidden">🌿 BUISSON (FURTIF)</div>
 
         <!-- Top Tactical Quickplay Scoreboard -->
         <header id="lol-top-hud" class="lol-top-hud hidden">
@@ -355,16 +367,19 @@
     }
 
     _buildSummonersRift() {
-      // Lush Summoner's Rift Forest Floor (196 x 196)
+      const tex = global.TBLolModels3D ? global.TBLolModels3D.createRiftTextures() : {};
+      this.waterTex = tex.waterTex || null;
+
+      // Lush Painterly Summoner's Rift Forest Floor (200 x 200)
       const grass = new THREE.Mesh(
         new THREE.PlaneGeometry(200, 200),
-        new THREE.MeshStandardMaterial({ color: 0x1d4a31, roughness: 0.9 })
+        new THREE.MeshStandardMaterial({ color: tex.grassTex ? 0xffffff : 0x1d4a31, map: tex.grassTex || null, roughness: 0.9 })
       );
       grass.rotation.x = -Math.PI / 2;
       grass.receiveShadow = true;
       this.scene.add(grass);
 
-      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x565f6b, roughness: 0.82 });
+      const stoneMat = new THREE.MeshStandardMaterial({ color: tex.laneTex ? 0xffffff : 0x565f6b, map: tex.laneTex || null, roughness: 0.8 });
       const addRoad = (w, l, x, z, rotY = 0) => {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), stoneMat);
         m.rotation.x = -Math.PI / 2;
@@ -381,40 +396,63 @@
       addRoad(14, 152, 74, 0, 0);           // BOT East vertical
       addRoad(14, 212, 0, 0, Math.PI / 4);  // MID Diagonal SW -> NE!
 
-      // Diagonal Glowing Summoner's Rift River (NW -> SE)
+      // Diagonal Shimmering Animated River (NW -> SE)
       const river = new THREE.Mesh(
         new THREE.PlaneGeometry(13, 198),
-        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.42, roughness: 0.2, metalness: 0.35 })
+        new THREE.MeshStandardMaterial({
+          color: tex.waterTex ? 0xe0f2fe : 0x0ea5e9,
+          map: tex.waterTex || null,
+          emissive: 0x0369a1, emissiveIntensity: 0.38, roughness: 0.18, metalness: 0.35
+        })
       );
       river.rotation.x = -Math.PI / 2;
       river.rotation.z = -Math.PI / 4;
       river.position.set(0, 0.025, 0);
       this.scene.add(river);
 
-      // Decorative Jungle Pine Trees & Bushes in the 4 Jungle Quadrants (keeping lanes & pits clear!)
-      const treeMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.85 });
-      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+      // Decorative Two-Tier Fantasy Pine Trees in the 4 Jungle Quadrants
       const treeCoords = [
         [-45, 18], [-36, 12], [-50, 5], [-44, -22], [-35, -45], [-16, -48],
         [45, -18], [36, -12], [50, -5], [44, 22], [35, 45], [16, 48],
         [-14, 46], [-48, -42], [14, -46], [48, 42], [-54, 34], [54, -34]
       ];
       for (const [tx, tz] of treeCoords) {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 2.4, 6), trunkMat);
-        trunk.position.set(tx, 1.2, tz);
-        const crown = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5.8, 7), treeMat);
-        crown.position.set(tx, 4.6, tz);
-        this.scene.add(trunk, crown);
+        const tree = global.TBLolModels3D.buildFantasyTree();
+        tree.position.set(tx, 0, tz);
+        tree.rotation.y = (tx + tz) * 0.3;
+        this.scene.add(tree);
       }
 
-      // Blue Base Platform (-72, +72) & Red Base Platform (+72, -72) + Fountains & Nexus!
+      // 10 Tactical Stealth Bushes along River & Lane Bends!
+      this.bushes = [];
+      const bushCoords = [
+        [-14, 14], [14, -14], [-34, 4], [34, -4], [-58, -14],
+        [58, 14], [-14, -58], [14, 58], [-64, 18], [64, -18]
+      ];
+      for (const [bx, bz] of bushCoords) {
+        const bm = global.TBLolModels3D.buildBushMesh();
+        bm.position.set(bx, 0, bz);
+        this.scene.add(bm);
+        this.bushes.push({ x: bx, z: bz, r: 3.4, mesh: bm });
+      }
+
+      // Ground Aiming / Cursor Reticle Ring
+      this.aimRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.45, 0.65, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+      );
+      this.aimRing.rotation.x = -Math.PI / 2;
+      this.aimRing.position.set(0, 0.14, 0);
+      this.scene.add(this.aimRing);
+
+      // Blue Base Platform (-72, +72) & Red Base Platform (+72, -72) + Fountains & Sculpted Nexus!
       this.nexuses = {};
       for (const side of ['BLUE', 'RED']) {
         const b = side === 'BLUE' ? BLUE_BASE : RED_BASE;
         const hex = side === 'BLUE' ? 0x38bdf8 : 0xff4655;
         const basePad = new THREE.Mesh(
-          new THREE.CircleGeometry(22, 24),
-          new THREE.MeshStandardMaterial({ color: 0x263244, roughness: 0.72 })
+          new THREE.CircleGeometry(22, 32),
+          new THREE.MeshStandardMaterial({ color: tex.baseTex ? 0xffffff : 0x263244, map: tex.baseTex || null, roughness: 0.7 })
         );
         basePad.rotation.x = -Math.PI / 2;
         basePad.position.set(b.x, 0.05, b.z);
@@ -431,42 +469,48 @@
         fPad.position.set(fX, 0.08, fZ);
         this.scene.add(fPad);
 
-        // Glowing Crystal Nexus
+        // Sculpted Crystal Nexus
         const nX = side === 'BLUE' ? -68 : 68;
         const nZ = side === 'BLUE' ? 68 : -68;
-        const g = new THREE.Group();
-        const ped = new THREE.Mesh(
-          new THREE.CylinderGeometry(3.4, 4.2, 1.2, 8),
-          new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.25 })
-        );
-        ped.position.y = 0.6;
-        const crystal = new THREE.Mesh(
-          new THREE.OctahedronGeometry(2.4, 0),
-          new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.8, metalness: 0.3, roughness: 0.15 })
-        );
-        crystal.position.y = 3.5;
-        const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(3.2, 0.16, 8, 24),
-          new THREE.MeshBasicMaterial({ color: hex })
-        );
-        ring.rotation.x = Math.PI / 2;
-        ring.position.y = 2.9;
-        g.add(ped, crystal, ring);
+        const g = global.TBLolModels3D.buildNexusMesh(side);
         g.position.set(nX, 0, nZ);
         this.scene.add(g);
 
         this.nexuses[side] = {
           id: 'nexus_' + side, side, x: nX, z: nZ,
           fountainX: fX, fountainZ: fZ,
-          hp: 2600, maxHp: 2600, alive: true, radius: 3.8,
-          mesh: g, crystal, ring
+          hp: 2600, maxHp: 2600, alive: true, radius: 4.0,
+          mesh: g, crystal: g.userData.crystal, ring: g.userData.ring, ring2: g.userData.ring2
         };
       }
 
-      // 14 CLASSIC SUMMONER'S RIFT TURRETS (TOP x2, MID x2, BOT x2 + 1 NEXUS TURRET per team!)
+      // 6 CLASSIC INHIBITORS (TOP / MID / BOT per team — respawn after 120s, spawn super-minions when destroyed!)
+      this.inhibitors = [];
+      const inhibDefs = [
+        { side: 'BLUE', lane: 'TOP', x: -72, z: 46 },
+        { side: 'BLUE', lane: 'MID', x: -54, z: 54 },
+        { side: 'BLUE', lane: 'BOT', x: -46, z: 72 },
+        { side: 'RED', lane: 'TOP', x: 46, z: -72 },
+        { side: 'RED', lane: 'MID', x: 54, z: -54 },
+        { side: 'RED', lane: 'BOT', x: 72, z: -46 }
+      ];
+      for (const inh of inhibDefs) {
+        const g = global.TBLolModels3D.buildInhibitorMesh(inh.side);
+        g.position.set(inh.x, 0, inh.z);
+        this.scene.add(g);
+        this.inhibitors.push({
+          id: `inhib_${inh.side}_${inh.lane}`,
+          isInhib: true, side: inh.side, lane: inh.lane,
+          x: inh.x, z: inh.z,
+          hp: 1800, maxHp: 1800, armor: 20, mr: 20,
+          alive: true, respawnTimer: 0, respawnSec: 120, radius: 2.3,
+          mesh: g, dome: g.userData.dome
+        });
+      }
+
+      // 14 CLASSIC SUMMONER'S RIFT GOTHIC TURRETS (TOP x2, MID x2, BOT x2 + NEXUS TURRET)
       this.turrets = [];
       const turretList = [
-        // BLUE TURRETS
         { side: 'BLUE', lane: 'TOP', x: -74, z: -6 },
         { side: 'BLUE', lane: 'TOP', x: -74, z: 34 },
         { side: 'BLUE', lane: 'MID', x: -24, z: 24 },
@@ -474,7 +518,6 @@
         { side: 'BLUE', lane: 'BOT', x: 6, z: 74 },
         { side: 'BLUE', lane: 'BOT', x: -34, z: 74 },
         { side: 'BLUE', lane: 'BASE', x: -60, z: 60 },
-        // RED TURRETS
         { side: 'RED', lane: 'TOP', x: -6, z: -74 },
         { side: 'RED', lane: 'TOP', x: 34, z: -74 },
         { side: 'RED', lane: 'MID', x: 24, z: -24 },
@@ -485,26 +528,7 @@
       ];
       for (let i = 0; i < turretList.length; i++) {
         const td = turretList[i];
-        const hex = td.side === 'BLUE' ? 0x38bdf8 : 0xff4655;
-        const g = new THREE.Group();
-        const tower = new THREE.Mesh(
-          new THREE.CylinderGeometry(1.15, 1.75, 5.6, 8),
-          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.42 })
-        );
-        tower.position.y = 2.8;
-        tower.castShadow = true;
-        const orb = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.95, 0),
-          new THREE.MeshBasicMaterial({ color: hex })
-        );
-        orb.position.y = 6.4;
-        const ring = new THREE.Mesh(
-          new THREE.RingGeometry(12.2, 12.6, 36),
-          new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
-        );
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.y = 0.08;
-        g.add(tower, orb, ring);
+        const g = global.TBLolModels3D.buildTurretMesh(td.side);
         g.position.set(td.x, 0, td.z);
         this.scene.add(g);
         this.turrets.push({
@@ -512,42 +536,35 @@
           isTurret: true, side: td.side, lane: td.lane,
           x: td.x, z: td.z,
           hp: 1500, maxHp: 1500, armor: 35, mr: 35,
-          alive: true, radius: 2.0, range: 12.5, atkCd: 0, mesh: g, orb
+          alive: true, radius: 2.2, range: 12.5, atkCd: 0,
+          mesh: g, orb: g.userData.orb, ring1: g.userData.ring1, ring2: g.userData.ring2
         });
       }
 
-      // EPIC RIVER BOSSES: DRAGON ÉLÉMENTAIRE (+26,+26) & BARON NASHOR (-26,-26)!
+      // 4 SCULPTED EPIC & JUNGLE BOSSES: DRAGON, BARON NASHOR, BLUE SENTINEL & RED BRAMBLEBACK!
       this.bosses = [];
       const bossDefs = [
-        { id: 'dragon', name: '🐉 DRAGON', x: 26, z: 26, hp: 2200, ad: 75, hex: 0xf97316, respawnSec: 95 },
-        { id: 'baron', name: '👾 BARON NASHOR', x: -26, z: -26, hp: 3600, ad: 115, hex: 0xa855f7, respawnSec: 120 }
+        { id: 'dragon', name: '🐉 DRAGON', x: 26, z: 26, hp: 2200, ad: 75, hex: 0xf97316, respawnSec: 95, build: () => global.TBLolModels3D.buildDragonMesh() },
+        { id: 'baron', name: '👾 BARON NASHOR', x: -26, z: -26, hp: 3600, ad: 115, hex: 0xa855f7, respawnSec: 120, build: () => global.TBLolModels3D.buildBaronMesh() },
+        { id: 'blue_buff', name: '🔵 SENTINELLE BLEUE', x: -32, z: 16, hp: 1350, ad: 48, hex: 0x38bdf8, respawnSec: 75, build: () => global.TBLolModels3D.buildGolemMesh('blue_buff') },
+        { id: 'red_buff', name: '🔴 RÔDEUR ROUGE', x: 32, z: -16, hp: 1350, ad: 48, hex: 0xff4655, respawnSec: 75, build: () => global.TBLolModels3D.buildGolemMesh('red_buff') }
       ];
       for (const bd of bossDefs) {
         const pit = new THREE.Mesh(
-          new THREE.RingGeometry(5.5, 6.2, 24),
-          new THREE.MeshBasicMaterial({ color: bd.hex, side: THREE.DoubleSide, transparent: true, opacity: 0.32 })
+          new THREE.RingGeometry(4.8, 5.5, 24),
+          new THREE.MeshBasicMaterial({ color: bd.hex, side: THREE.DoubleSide, transparent: true, opacity: 0.30 })
         );
         pit.rotation.x = -Math.PI / 2;
         pit.position.set(bd.x, 0.07, bd.z);
         this.scene.add(pit);
 
-        const g = new THREE.Group();
-        const body = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(2.0, 0),
-          new THREE.MeshStandardMaterial({ color: bd.hex, emissive: bd.hex, emissiveIntensity: 0.35, roughness: 0.4 })
-        );
-        body.position.y = 2.4;
-        const wingL = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 1.4), new THREE.MeshStandardMaterial({ color: bd.hex }));
-        wingL.position.set(-2.2, 3.0, 0); wingL.rotation.z = 0.35;
-        const wingR = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 1.4), new THREE.MeshStandardMaterial({ color: bd.hex }));
-        wingR.position.set(2.2, 3.0, 0); wingR.rotation.z = -0.35;
-        g.add(body, wingL, wingR);
+        const g = bd.build();
         g.position.set(bd.x, 0, bd.z);
         this.scene.add(g);
 
         this.bosses.push({
           id: bd.id, name: bd.name, isBoss: true, side: 'NEUTRAL',
-          x: bd.x, z: bd.z, hp: bd.hp, maxHp: bd.hp, ad: bd.ad, armor: 30, mr: 30,
+          x: bd.x, z: bd.z, hp: bd.hp, maxHp: bd.hp, ad: bd.ad, armor: 28, mr: 28,
           alive: true, respawnTimer: 0, respawnSec: bd.respawnSec, atkCd: 0, mesh: g
         });
       }
@@ -595,6 +612,7 @@
         alive: true, respawnTimer: 0, multiKill: 0, multiTimer: 0,
         stunTimer: 0, slowTimer: 0, slowAmt: 0, hasteTimer: 0, asBuffTimer: 0, asBuffAmt: 0,
         empowerTimer: 0, empowerSk: null,
+        blueBuffTimer: 0, redBuffTimer: 0, inBush: false,
         recallTimer: 0,
         atkCd: 0, cds: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0 },
         wpIdx: 1,
@@ -625,16 +643,18 @@
       }
       const dragBuff = (ch.side === 'BLUE' ? this.blueDragons : this.redDragons) * 0.12;
       const baronBonus = (ch.side === 'BLUE' ? this.blueBaronTimer : this.redBaronTimer) > 0 ? 35 : 0;
+      const redBonus = (ch.redBuffTimer || 0) > 0 ? 25 : 0;
+      const blueHaste = (ch.blueBuffTimer || 0) > 0 ? 25 : 0;
 
       ch.maxHp = Math.round(st.hp + lv * st.hpL + bonusHp);
       ch.maxMana = Math.round(st.mana + lv * st.manaL + bonusMana);
-      ch.ad = Math.round((st.ad + lv * st.adL + bonusAd + baronBonus) * (1 + dragBuff));
-      ch.ap = Math.round((bonusAp + baronBonus) * (1 + dragBuff));
+      ch.ad = Math.round((st.ad + lv * st.adL + bonusAd + baronBonus + redBonus) * (1 + dragBuff));
+      ch.ap = Math.round((bonusAp + baronBonus + redBonus) * (1 + dragBuff));
       ch.armor = Math.round(st.armor + lv * st.armorL + bonusAr);
       ch.mr = Math.round(st.mr + lv * st.mrL + bonusMr);
       ch.as = st.as * (1 + (lv * st.asL + bonusAs) / 100);
       ch.ms = st.ms + bonusMs + dragBuff * 1.2;
-      ch.haste = bonusHaste;
+      ch.haste = bonusHaste + blueHaste;
       ch.ls = bonusLs;
       if (fullHeal) {
         ch.hp = ch.maxHp;
@@ -645,104 +665,7 @@
     }
 
     _buildChampionMesh(ch) {
-      const g = new THREE.Group();
-      const id = ch.def.id;
-      const col = new THREE.Color(ch.def.color);
-      const col2 = new THREE.Color(ch.def.accent2 || '#ffffff');
-      const teamHex = ch.side === 'BLUE' ? 0x38bdf8 : 0xff4655;
-      const isYordle = id === 'ziggs';
-      const sc = isYordle ? 0.82 : 1.0;
-
-      const mat1 = new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.25 });
-      const mat2 = new THREE.MeshStandardMaterial({ color: col2, roughness: 0.35, metalness: 0.35 });
-      const dark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
-      const skin = new THREE.MeshStandardMaterial({ color: isYordle ? 0xd99b66 : 0xf1c7a0, roughness: 0.5 });
-
-      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.24), dark);
-      legL.position.set(-0.18, 0.32, 0);
-      const legR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.24), dark);
-      legR.position.set(0.18, 0.32, 0);
-
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.48, 1.05, 10), mat1);
-      torso.position.y = 1.05;
-      torso.castShadow = true;
-
-      const head = new THREE.Mesh(new THREE.SphereGeometry(isYordle ? 0.44 : 0.34, 14, 12), skin);
-      head.position.y = 1.80;
-
-      const bodyWrap = new THREE.Group();
-      bodyWrap.scale.setScalar(sc);
-      bodyWrap.add(legL, legR, torso, head);
-
-      // Unique Sculpted Silhouettes per Champion!
-      if (id === 'ziggs') {
-        // ZIGGS: Giant glowing goggles, furry Yordle ears, huge fiery bomb & bomb backpack!
-        const gogL = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 12), mat2);
-        gogL.rotation.x = Math.PI / 2; gogL.position.set(-0.17, 1.85, 0.36);
-        const gogR = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 12), mat2);
-        gogR.rotation.x = Math.PI / 2; gogR.position.set(0.17, 1.85, 0.36);
-        const earL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 6), skin);
-        earL.position.set(-0.46, 1.98, 0); earL.rotation.z = 0.85;
-        const earR = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 6), skin);
-        earR.position.set(0.46, 1.98, 0); earR.rotation.z = -0.85;
-        const bomb = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3, metalness: 0.7 }));
-        bomb.position.set(0.68, 1.25, 0.35);
-        const fuse = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
-        fuse.position.set(0.68, 1.65, 0.35);
-        const pack = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), mat1);
-        pack.position.set(0, 1.22, -0.52);
-        bodyWrap.add(gogL, gogR, earL, earR, bomb, fuse, pack);
-      } else if (id === 'yasuo') {
-        const hair = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.72, 6), dark);
-        hair.position.set(0, 2.02, -0.32); hair.rotation.x = -0.8;
-        const katana = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 1.85), mat2);
-        katana.position.set(0.55, 1.12, 0.65);
-        bodyWrap.add(hair, katana);
-      } else if (id === 'lux') {
-        const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 8), mat2);
-        staff.position.set(0.55, 1.35, 0.25); staff.rotation.x = 0.2;
-        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-        star.position.set(0.55, 2.45, 0.45);
-        bodyWrap.add(staff, star);
-      } else if (id === 'jinx') {
-        const bL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 1.15, 6), mat2);
-        bL.position.set(-0.32, 1.35, -0.25);
-        const bR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 1.15, 6), mat2);
-        bR.position.set(0.32, 1.35, -0.25);
-        const baz = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 1.45, 10), mat1);
-        baz.rotation.x = Math.PI / 2; baz.position.set(0.55, 1.45, 0.22);
-        bodyWrap.add(bL, bR, baz);
-      } else if (id === 'ahri') {
-        for (let t = -2; t <= 2; t++) {
-          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.05, 6), mat2);
-          tail.position.set(t * 0.22, 0.95, -0.58);
-          tail.rotation.x = -1.1; tail.rotation.z = -t * 0.22;
-          bodyWrap.add(tail);
-        }
-        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
-        orb.position.set(0.62, 1.35, 0.42);
-        bodyWrap.add(orb);
-      } else if (id === 'garen') {
-        const pL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.42, 0.48), mat2); pL.position.set(-0.56, 1.48, 0);
-        const pR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.42, 0.48), mat2); pR.position.set(0.56, 1.48, 0);
-        const sword = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 2.0), mat2); sword.position.set(0.62, 1.15, 0.72);
-        bodyWrap.add(pL, pR, sword);
-      } else if (id === 'zed') {
-        const mask = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.28, 0.42), dark); mask.position.set(0, 1.82, 0.08);
-        const blL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 1.15), mat1); blL.position.set(-0.55, 1.05, 0.45);
-        const blR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 1.15), mat1); blR.position.set(0.55, 1.05, 0.45);
-        bodyWrap.add(mask, blL, blR);
-      }
-
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.85, 1.08, 24),
-        new THREE.MeshBasicMaterial({ color: teamHex, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.09;
-
-      g.add(bodyWrap, ring);
-      g.userData = { legL, legR, bodyWrap };
+      const g = global.TBLolModels3D.buildChampionMesh(ch.def, ch.side);
       g.position.set(ch.x, 0, ch.z);
       this.scene.add(g);
       return g;
@@ -949,6 +872,7 @@
       ch.potions -= 1;
       ch.hp = Math.min(ch.maxHp, ch.hp + 180);
       this._spawnBurst(ch.x, 1.1, ch.z, 0x22c55e, 2.2);
+      this._spawnFloatText(ch.x, 2.4, ch.z, '+180 PV', 'heal');
       if (this.sfx) this.sfx.playAbility('heal');
       this._renderHUD();
     }
@@ -969,10 +893,12 @@
         me.cds.d = 35;
         if (this.sfx) this.sfx.playAbility('tp');
       } else if (key === 'f') {
-        me.hp = Math.min(me.maxHp, me.hp + 260 + me.level * 15);
+        const healAmt = 260 + me.level * 15;
+        me.hp = Math.min(me.maxHp, me.hp + healAmt);
         me.hasteTimer = 2.2;
         me.cds.f = 32;
         this._spawnBurst(me.x, 1.0, me.z, 0x22c55e, 3.0);
+        this._spawnFloatText(me.x, 2.5, me.z, `+${healAmt} PV`, 'heal');
         if (this.sfx) this.sfx.playAbility('heal');
       }
       this._renderHUD();
@@ -1251,29 +1177,29 @@
     // ========================================================================
     _spawnMinionWaves() {
       for (const side of ['BLUE', 'RED']) {
-        const hex = side === 'BLUE' ? 0x38bdf8 : 0xff4655;
+        const enemySide = side === 'BLUE' ? 'RED' : 'BLUE';
         const hasBaron = (side === 'BLUE' ? this.blueBaronTimer : this.redBaronTimer) > 0;
         for (const lane of ['TOP', 'MID', 'BOT']) {
           const path = LANE_PATHS[lane];
           const startPt = side === 'BLUE' ? path[0] : path[path.length - 1];
+          const enemyInhib = this.inhibitors.find((ih) => ih.side === enemySide && ih.lane === lane);
+          const superLane = Boolean(enemyInhib && !enemyInhib.alive);
           for (let i = 0; i < 3; i++) {
-            const isCannon = i === 2 && Math.floor(this.matchTime / 24) % 2 === 1;
-            const sz = isCannon ? 1.05 : 0.72;
-            const g = new THREE.Mesh(
-              new THREE.BoxGeometry(sz, sz * 1.25, sz),
-              new THREE.MeshStandardMaterial({ color: hasBaron ? 0xa855f7 : hex, roughness: 0.5 })
-            );
+            const isCannon = superLane || (i === 2 && Math.floor(this.matchTime / 24) % 2 === 1);
+            const kind = isCannon ? 'cannon' : i === 2 ? 'caster' : 'melee';
+            const g = global.TBLolModels3D.buildMinionMesh(side, kind, hasBaron || superLane);
             const x = startPt.x + (i - 1) * 1.6;
             const z = startPt.z + (i - 1) * 1.2;
-            g.position.set(x, sz * 0.62, z);
+            g.position.set(x, 0, z);
             this.scene.add(g);
-            const hp = Math.round((isCannon ? 420 : 220) + this.matchTime * 0.55) * (hasBaron ? 1.4 : 1);
+            const baseHp = isCannon ? (superLane ? 680 : 420) : 220;
+            const hp = Math.round((baseHp + this.matchTime * 0.55) * (hasBaron ? 1.4 : 1));
             this.minions.push({
               id: `min_${side}_${lane}_${Date.now()}_${i}`,
               isMinion: true, side, lane, x, z,
               wpIdx: side === 'BLUE' ? 1 : path.length - 2,
-              hp, maxHp: hp, ad: (isCannon ? 28 : 16) * (hasBaron ? 1.35 : 1),
-              armor: 10, mr: 10, range: i === 2 ? 7.5 : 2.5, speed: 5.2,
+              hp, maxHp: hp, ad: Math.round((isCannon ? (superLane ? 42 : 28) : 16) * (hasBaron ? 1.35 : 1)),
+              armor: 10, mr: 10, range: i === 2 && !superLane ? 7.5 : 2.5, speed: 5.2,
               goldVal: isCannon ? 65 : 28, atkCd: 0, alive: true, mesh: g
             });
           }
@@ -1286,6 +1212,7 @@
       for (const c of this.champions.values()) if (c.alive && c.side !== mySide) list.push(c);
       for (const m of this.minions) if (m.alive && m.side !== mySide) list.push(m);
       for (const t of this.turrets) if (t.alive && t.side !== mySide) list.push(t);
+      for (const ih of this.inhibitors) if (ih.alive && ih.side !== mySide) list.push(ih);
       for (const b of this.bosses) if (b.alive) list.push(b);
       const enN = this.nexuses[mySide === 'BLUE' ? 'RED' : 'BLUE'];
       if (enN && enN.alive) list.push(enN);
@@ -1351,15 +1278,20 @@
         dmg -= abs;
       }
       victim.hp = Math.max(0, victim.hp - dmg);
+      if (dmg >= 12 && (!attacker || attacker.id === this.myId || victim.id === this.myId)) {
+        this._spawnFloatText(victim.x, 2.2, victim.z, `-${dmg}`, dmgType);
+      }
       if (victim.hp > 0) return;
 
       victim.alive = false;
       if (victim.isMinion) {
         this.scene.remove(victim.mesh);
         if (attacker && attacker.gold !== undefined) {
-          attacker.gold += victim.goldVal || 28;
+          const gVal = victim.goldVal || 28;
+          attacker.gold += gVal;
           attacker.cs += 1;
           this._grantXP(attacker, 46);
+          if (attacker.id === this.myId) this._spawnFloatText(victim.x, 2.5, victim.z, `+${gVal} 🪙`, 'gold');
         }
       } else if (victim.isTurret) {
         this._spawnBurst(victim.x, 3.2, victim.z, 0xf97316, 7.5);
@@ -1369,6 +1301,15 @@
         }
         this._showBanner(attacker ? attacker.name : 'OBJECTIF', `TOURELLE ${victim.lane} DÉTRUITE !`, 2.6);
         if (this.sfx) this.sfx.playExplosion(0);
+      } else if (victim.isInhib) {
+        victim.respawnTimer = victim.respawnSec;
+        victim.mesh.visible = false;
+        this._spawnBurst(victim.x, 2.0, victim.z, 0x38bdf8, 5.5);
+        for (const c of this.champions.values()) {
+          if (attacker && c.side === attacker.side) c.gold += 150;
+        }
+        this._showBanner(attacker ? attacker.name : 'OBJECTIF', `INHIBITEUR ${victim.lane} DÉTRUIT ! (SUPER-SBIRES)`, 2.8);
+        if (this.sfx) this.sfx.playExplosion(0);
       } else if (victim.isBoss) {
         victim.respawnTimer = victim.respawnSec;
         victim.mesh.visible = false;
@@ -1377,13 +1318,23 @@
         if (victim.id === 'dragon') {
           if (winSide === 'BLUE') this.blueDragons += 1; else this.redDragons += 1;
           this._showBanner(`ÉQUIPE ${winSide === 'BLUE' ? 'BLEUE' : 'ROUGE'}`, '🐉 DRAGON ÉLÉMENTAIRE TUÉ ! (+12% AD/AP)', 3.0);
-        } else {
+        } else if (victim.id === 'baron') {
           if (winSide === 'BLUE') this.blueBaronTimer = 90; else this.redBaronTimer = 90;
           this._showBanner(`ÉQUIPE ${winSide === 'BLUE' ? 'BLEUE' : 'ROUGE'}`, '👾 BARON NASHOR TUÉ ! (MAIN DU BARON)', 3.2);
+        } else if (victim.id === 'blue_buff') {
+          if (attacker && attacker.def) { attacker.blueBuffTimer = 90; this._recalcStats(attacker, false); }
+          this._showBanner(attacker ? attacker.name : 'JUNGLE', '🔵 BUFF BLEU OBTENU ! (+25 Accél. & Mana)', 2.4);
+        } else if (victim.id === 'red_buff') {
+          if (attacker && attacker.def) { attacker.redBuffTimer = 90; this._recalcStats(attacker, false); }
+          this._showBanner(attacker ? attacker.name : 'JUNGLE', '🔴 BUFF ROUGE OBTENU ! (+25 AD/AP)', 2.4);
         }
+        const gReward = (victim.id === 'dragon' || victim.id === 'baron') ? 350 : 150;
         for (const c of this.champions.values()) {
-          if (c.side === winSide) { c.gold += 350; this._recalcStats(c, false); }
+          if (victim.id === 'dragon' || victim.id === 'baron') {
+            if (c.side === winSide) { c.gold += gReward; this._recalcStats(c, false); }
+          }
         }
+        if (victim.id !== 'dragon' && victim.id !== 'baron' && attacker && attacker.gold !== undefined) attacker.gold += gReward;
         if (this.sfx) this.sfx.playKill(4);
       } else if (victim.id && victim.id.startsWith('nexus_')) {
         this._spawnBurst(victim.x, 3.2, victim.z, 0x38bdf8, 11.0);
@@ -1452,6 +1403,11 @@
       if (this.sfx) this.sfx.playKill(won ? 5 : 1);
     }
 
+    _spawnFloatText(x, y, z, text, cls = 'phys') {
+      if (this.floatTexts.length >= 24) this.floatTexts.shift();
+      this.floatTexts.push({ x: x + (Math.random() - 0.5) * 0.8, y, z, text, cls, age: 0, maxAge: 0.95 });
+    }
+
     _spawnRipple(x, z, hex) {
       const m = new THREE.Mesh(
         new THREE.RingGeometry(0.3, 0.5, 18),
@@ -1518,9 +1474,23 @@
       const dt = Math.min(0.05, Math.max(0.001, (now - this._lastTime) / 1000));
       this._lastTime = now;
 
+      if (this.waterTex) this.waterTex.offset.y += dt * 0.14;
+      if (this.aimRing) this.aimRing.position.set(this.cursorWorld.x, 0.14, this.cursorWorld.z);
+
       for (const side of ['BLUE', 'RED']) {
         const n = this.nexuses[side];
-        if (n && n.crystal) { n.crystal.rotation.y += dt * 1.4; n.ring.rotation.z -= dt * 1.2; }
+        if (n && n.crystal) {
+          n.crystal.rotation.y += dt * 1.4;
+          n.ring.rotation.z -= dt * 1.2;
+          if (n.ring2) n.ring2.rotation.y += dt * 1.6;
+        }
+      }
+      for (const inh of this.inhibitors) {
+        if (inh.alive && inh.dome) inh.dome.rotation.y += dt * 1.1;
+        else if (!inh.alive) {
+          inh.respawnTimer -= dt;
+          if (inh.respawnTimer <= 0) { inh.alive = true; inh.hp = inh.maxHp; inh.mesh.visible = true; }
+        }
       }
 
       if (this.phase === 'LIVE') {
@@ -1547,7 +1517,10 @@
           if (ch.asBuffTimer > 0) ch.asBuffTimer -= dt;
           if (ch.empowerTimer > 0) ch.empowerTimer -= dt;
           if (ch.multiTimer > 0) ch.multiTimer -= dt;
+          if (ch.blueBuffTimer > 0) { ch.blueBuffTimer = Math.max(0, ch.blueBuffTimer - dt); ch.mana = Math.min(ch.maxMana, ch.mana + 12 * dt); }
+          if (ch.redBuffTimer > 0) { ch.redBuffTimer = Math.max(0, ch.redBuffTimer - dt); }
           if (ch.shieldTimer > 0) { ch.shieldTimer -= dt; if (ch.shieldTimer <= 0) ch.shield = 0; }
+          ch.inBush = this.bushes.some((b) => dist2D(ch.x, ch.z, b.x, b.z) <= b.r);
 
           if (!ch.alive) {
             ch.respawnTimer -= dt;
@@ -1676,11 +1649,21 @@
           if (ch.mesh) {
             ch.mesh.position.set(ch.x, 0, ch.z);
             ch.mesh.rotation.y = ch.yaw;
-            if (ch.mesh.userData && ch.mesh.userData.legL) {
+            const ud = ch.mesh.userData;
+            if (ud && ud.legL) {
               const sw = moved ? Math.sin(walkT) * 0.55 : 0;
-              ch.mesh.userData.legL.rotation.x = sw;
-              ch.mesh.userData.legR.rotation.x = -sw;
+              ud.legL.rotation.x = sw;
+              ud.legR.rotation.x = -sw;
+              if (ud.armL) ud.armL.rotation.x = -sw * 0.5;
             }
+            if (ud && ud.tails) ud.tails.rotation.y = Math.sin(walkT * 0.65) * 0.22;
+            if (ud && ud.bodyWrap) {
+              const s = ch.def.id === 'ziggs' ? 0.84 : 1.0;
+              ud.bodyWrap.scale.setScalar(ch.inBush ? s * 0.94 : s);
+            }
+          }
+          if (ch.id === this.myId) {
+            document.getElementById('lol-stealth-pill')?.classList.toggle('hidden', !ch.inBush);
           }
         }
 
@@ -1715,6 +1698,8 @@
         for (const t of this.turrets) {
           if (!t.alive) continue;
           if (t.orb) t.orb.rotation.y += dt * 2.2;
+          if (t.ring1) t.ring1.rotation.z += dt * 1.4;
+          if (t.ring2) t.ring2.rotation.x -= dt * 1.1;
           if (t.atkCd > 0) { t.atkCd -= dt; continue; }
           let tgt = this.minions.find((m) => m.alive && m.side !== t.side && dist2D(t.x, t.z, m.x, m.z) <= t.range);
           if (!tgt) {
@@ -1736,7 +1721,12 @@
             if (b.respawnTimer <= 0) { b.alive = true; b.hp = b.maxHp; b.mesh.visible = true; }
             continue;
           }
-          b.mesh.rotation.y += dt * 0.9;
+          b.mesh.rotation.y += dt * 0.7;
+          if (b.id === 'dragon' && b.mesh.userData && b.mesh.userData.wingL) {
+            const flap = Math.sin(now * 0.0065) * 0.36;
+            b.mesh.userData.wingL.rotation.z = flap;
+            b.mesh.userData.wingR.rotation.z = -flap;
+          }
           if (b.atkCd > 0) b.atkCd -= dt;
           if (b.hp < b.maxHp && b.atkCd <= 0) {
             const aggro = this._findEnemyChampNear(b.x, b.z, 'NEUTRAL', 9.0);
@@ -1974,12 +1964,31 @@
       }
       for (const t of this.turrets) if (t.alive) addBar(t.x, 7.4, t.z, t.hp, t.maxHp, `TOURELLE ${t.lane}`, t.side === 'BLUE' ? 'ally' : 'enemy');
       for (const b of this.bosses) if (b.alive) addBar(b.x, 5.2, b.z, b.hp, b.maxHp, b.name, 'boss');
-      for (const side of ['BLUE', 'RED']) {
-        const n = this.nexuses[side];
-        if (n && n.alive) addBar(n.x, 5.8, n.z, n.hp, n.maxHp, 'NEXUS', side === 'BLUE' ? 'ally' : 'enemy');
+        for (const ih of this.inhibitors) if (ih.alive) addBar(ih.x, 3.6, ih.z, ih.hp, ih.maxHp, 'INHIB.', ih.side === 'BLUE' ? 'ally' : 'enemy');
+        for (const side of ['BLUE', 'RED']) {
+          const n = this.nexuses[side];
+          if (n && n.alive) addBar(n.x, 6.2, n.z, n.hp, n.maxHp, 'NEXUS', side === 'BLUE' ? 'ally' : 'enemy');
+        }
+        layer.innerHTML = bars.join('');
+
+        // Project 3D Floating Damage, Heal & Gold Popups!
+        const dmgLayer = document.getElementById('lol-dmg-layer');
+        if (dmgLayer) {
+          const pops = [];
+          for (let i = this.floatTexts.length - 1; i >= 0; i--) {
+            const ft = this.floatTexts[i];
+            ft.age += 0.08;
+            if (ft.age >= ft.maxAge) { this.floatTexts.splice(i, 1); continue; }
+            this._projVec.set(ft.x, ft.y + ft.age * 1.8, ft.z).project(this.camera);
+            if (this._projVec.z > 1) continue;
+            const sx = (this._projVec.x * 0.5 + 0.5) * W;
+            const sy = (-this._projVec.y * 0.5 + 0.5) * H;
+            const op = Math.max(0, 1 - ft.age / ft.maxAge);
+            pops.push(`<div class="lol-fpop ${ft.cls}" style="left:${Math.round(sx)}px;top:${Math.round(sy)}px;opacity:${op.toFixed(2)}">${esc(ft.text)}</div>`);
+          }
+          dmgLayer.innerHTML = pops.join('');
+        }
       }
-      layer.innerHTML = bars.join('');
-    }
 
     _renderMinimap() {
       const cv = document.getElementById('lol-minimap');
@@ -2002,8 +2011,14 @@
       for (const b of this.bosses) {
         if (!b.alive) continue;
         const p = toM(b.x, b.z);
-        ctx.fillStyle = b.id === 'dragon' ? '#f97316' : '#a855f7';
-        ctx.beginPath(); ctx.arc(p.mx, p.my, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = b.id === 'dragon' ? '#f97316' : b.id === 'baron' ? '#a855f7' : b.id === 'blue_buff' ? '#38bdf8' : '#ef4444';
+        ctx.beginPath(); ctx.arc(p.mx, p.my, (b.id === 'dragon' || b.id === 'baron') ? 4.5 : 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const ih of this.inhibitors) {
+        if (!ih.alive) continue;
+        const p = toM(ih.x, ih.z);
+        ctx.fillStyle = ih.side === 'BLUE' ? '#7dd3fc' : '#fca5a5';
+        ctx.fillRect(p.mx - 2, p.my - 2, 4, 4);
       }
       for (const t of this.turrets) {
         if (!t.alive) continue;

@@ -479,61 +479,17 @@
     </div>
   </div>
 
-  <!-- Live Automatic Maintenance Overlay (v16.0 — Brand-New Quantum Forge & Interactive Mini-Game) -->
-  <div id="live-maintenance-overlay" class="qf-maint-overlay hidden">
-    <canvas id="live-maint-canvas" class="qf-maint-canvas"></canvas>
-
-    <div class="qf-top-ribbon">
-      <div class="qf-brand-chip">
-        <span class="qf-pulse-hex"></span>
-        <span>TERRA BREAKER • FORGE QUANTIQUE</span>
-      </div>
-      <div class="qf-mini-score" id="qf-mini-score" title="Cliquez sur les éclats lumineux en arrière-plan pour marquer des points !">
-        ⚡ ÉCLATS CAPTÉS : <strong id="qf-orb-score">0</strong>
+  <!-- Live Automatic Maintenance Overlay (Épuré & Classique) -->
+  <div id="live-maintenance-overlay" class="maint-overlay hidden">
+    <div class="maint-card">
+      <div class="maint-badge"><span class="maint-dot"></span><span>Maintenance en cours</span></div>
+      <h1 class="maint-title">TERRA BREAKER 3D</h1>
+      <p id="live-maint-stage" class="maint-text">Le jeu est momentanément indisponible pour maintenance. Reconnexion automatique dès la fin.</p>
+      <div class="maint-bar-wrap">
+        <div id="live-maint-bar" class="maint-bar"><div id="live-maint-fill" class="maint-bar-fill"></div></div>
+        <span id="live-maint-pct" class="maint-pct">0%</span>
       </div>
     </div>
-
-    <main class="qf-panel">
-      <div class="qf-left">
-        <div class="qf-ring-wrap">
-          <svg class="qf-ring-svg" viewBox="0 0 140 140">
-            <defs>
-              <linearGradient id="qfGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#f59e0b"/>
-                <stop offset="50%" stop-color="#ec4899"/>
-                <stop offset="100%" stop-color="#38bdf8"/>
-              </linearGradient>
-            </defs>
-            <circle class="qf-ring-bg" cx="70" cy="70" r="58"/>
-            <circle id="qf-ring-arc" class="qf-ring-arc" cx="70" cy="70" r="58"/>
-          </svg>
-          <div class="qf-ring-center">
-            <div id="live-maint-pct" class="qf-pct-num">0%</div>
-            <div id="qf-eta-lbl" class="qf-eta-lbl">SYNCHRO…</div>
-          </div>
-        </div>
-        <div class="qf-ver-tag" id="qf-ver-tag">VERSION EN COURS</div>
-      </div>
-
-      <div class="qf-right">
-        <div class="qf-kicker">MISE À JOUR SERVEUR EN DIRECT</div>
-        <h1 class="qf-title">FORGE <span>EN COURS</span></h1>
-        <p id="live-maint-stage" class="qf-desc">Déploiement de la nouvelle version, reconnexion automatique imminente…</p>
-
-        <div class="qf-steps" id="qf-steps">
-          <div class="qf-step active" data-st="0"><span>01</span> Compilation</div>
-          <div class="qf-step" data-st="1"><span>02</span> Scènes 3D</div>
-          <div class="qf-step" data-st="2"><span>03</span> Publication</div>
-          <div class="qf-step" data-st="3"><span>04</span> Reconnexion</div>
-        </div>
-
-        <div id="live-maint-bar" class="qf-bar">
-          <div id="live-maint-fill" class="qf-bar-fill"></div>
-        </div>
-
-        <div class="qf-hint">💡 Cliquez sur les éclats d'énergie autour de l'écran pour jouer pendant la mise à jour !</div>
-      </div>
-    </main>
   </div>
 
   <div id="emp-overlay" class="emp-overlay hidden">
