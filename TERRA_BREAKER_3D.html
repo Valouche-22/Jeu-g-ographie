@@ -1074,15 +1074,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 .live-maint-title span { color: var(--accent); }
 .live-maint-text { font-size: 16px; color: var(--ink-soft); }
 .live-maint-prog-meta {
-  display: flex; align-items: baseline; justify-content: space-between;
-  margin: 22px 0 8px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 20px 0 8px;
 }
-.live-maint-eta { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-soft); }
 .live-maint-pct {
   font-family: var(--font-display); font-weight: 900; font-style: italic;
   font-size: 26px; line-height: 1; color: var(--lime);
 }
 .live-maint-bar { position: relative; height: 8px; border-radius: 99px; margin: 0 0 14px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
+.live-maint-bar.indeterminate { margin-top: 22px; }
 .live-maint-fill {
   position: relative; height: 100%; width: 0%; border-radius: 99px;
   background: linear-gradient(90deg, var(--sky), var(--lime));
@@ -1095,7 +1095,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
   animation: maintSlide 1.6s ease-in-out infinite;
 }
+.live-maint-bar.indeterminate .live-maint-fill {
+  width: 38% !important;
+  transition: none;
+  animation: maintIndet 1.45s ease-in-out infinite;
+}
+.live-maint-bar.indeterminate .live-maint-fill::after { display: none; }
 @keyframes maintSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(300%); } }
+@keyframes maintIndet { 0% { transform: translateX(-110%); } 100% { transform: translateX(310%); } }
 .live-maint-sub { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em; color: var(--ink-dim); }
 
 .emp-overlay {
@@ -1564,11 +1571,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       <div class="live-maint-pill"><span class="live-maint-dot"></span> MAINTENANCE</div>
       <h1 class="live-maint-title">TERRA BREAKER <span>3D</span></h1>
       <p class="live-maint-text">Maintenance en cours, veuillez patienter.</p>
-      <div class="live-maint-prog-meta">
-        <span id="live-maint-eta" class="live-maint-eta">Durée moyenne : ~1 min 20 s</span>
+      <div id="live-maint-prog-meta" class="live-maint-prog-meta">
         <span id="live-maint-pct" class="live-maint-pct">0%</span>
       </div>
-      <div class="live-maint-bar"><div id="live-maint-fill" class="live-maint-fill"></div></div>
+      <div id="live-maint-bar" class="live-maint-bar"><div id="live-maint-fill" class="live-maint-fill"></div></div>
       <div class="live-maint-sub">RECONNEXION AUTOMATIQUE DÈS LA FIN DE LA MAINTENANCE</div>
     </div>
   </div>
@@ -13870,7 +13876,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '10.3.0';
+  const APP_VERSION = '10.3.1';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {
@@ -13957,43 +13963,33 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     let maintProgTimer = null;
     const overlay = document.getElementById('live-maintenance-overlay');
     const canvas = document.getElementById('live-maint-canvas');
+    const metaEl = document.getElementById('live-maint-prog-meta');
     const pctEl = document.getElementById('live-maint-pct');
+    const barEl = document.getElementById('live-maint-bar');
     const fillEl = document.getElementById('live-maint-fill');
-    const etaEl = document.getElementById('live-maint-eta');
-
-    const formatEta = (sec) => {
-      const s = Math.max(0, Math.ceil(sec));
-      if (s <= 3) return 'Finalisation imminente…';
-      if (s >= 60) {
-        const m = Math.floor(s / 60);
-        const r = s % 60;
-        return `~${m} min ${r < 10 ? '0' : ''}${r} s restantes en moyenne`;
-      }
-      return `~${s} s restantes en moyenne`;
-    };
 
     const updateMaintProgress = (forceComplete = false) => {
       if (forceComplete) {
+        if (barEl) barEl.classList.remove('indeterminate');
+        if (metaEl) metaEl.classList.remove('hidden');
         if (pctEl) pctEl.textContent = '100%';
         if (fillEl) fillEl.style.width = '100%';
-        if (etaEl) etaEl.textContent = 'Maintenance terminée !';
         return;
       }
       const elapsedSec = Math.max(0, (Date.now() - maintStartedAt) / 1000);
       const est = Math.max(20, maintEstSec || 80);
-      // Smoothly rises 0 -> 94% across estimatedSec, then gently approaches 99% if build runs slightly longer
-      let pct;
-      if (elapsedSec <= est) {
-        pct = Math.round((elapsedSec / est) * 94);
+      const rawPct = Math.floor((elapsedSec / est) * 100);
+      if (rawPct < 100) {
+        const pct = Math.max(0, rawPct);
+        if (barEl) barEl.classList.remove('indeterminate');
+        if (metaEl) metaEl.classList.remove('hidden');
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (fillEl) fillEl.style.width = `${pct}%`;
       } else {
-        const over = elapsedSec - est;
-        pct = Math.min(99, 94 + Math.floor(5 * (1 - Math.exp(-over / 30))));
+        // Reached 100% while still finishing: switch seamlessly to classic indeterminate bar (no %)
+        if (metaEl) metaEl.classList.add('hidden');
+        if (barEl) barEl.classList.add('indeterminate');
       }
-      pct = Math.max(1, Math.min(99, pct));
-      const remain = Math.max(0, est - elapsedSec);
-      if (pctEl) pctEl.textContent = `${pct}%`;
-      if (fillEl) fillEl.style.width = `${pct}%`;
-      if (etaEl) etaEl.textContent = formatEta(remain);
     };
 
     const checkStatus = async () => {

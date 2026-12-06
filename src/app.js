@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '10.3.0';
+  const APP_VERSION = '10.3.1';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {
@@ -91,43 +91,33 @@
     let maintProgTimer = null;
     const overlay = document.getElementById('live-maintenance-overlay');
     const canvas = document.getElementById('live-maint-canvas');
+    const metaEl = document.getElementById('live-maint-prog-meta');
     const pctEl = document.getElementById('live-maint-pct');
+    const barEl = document.getElementById('live-maint-bar');
     const fillEl = document.getElementById('live-maint-fill');
-    const etaEl = document.getElementById('live-maint-eta');
-
-    const formatEta = (sec) => {
-      const s = Math.max(0, Math.ceil(sec));
-      if (s <= 3) return 'Finalisation imminente…';
-      if (s >= 60) {
-        const m = Math.floor(s / 60);
-        const r = s % 60;
-        return `~${m} min ${r < 10 ? '0' : ''}${r} s restantes en moyenne`;
-      }
-      return `~${s} s restantes en moyenne`;
-    };
 
     const updateMaintProgress = (forceComplete = false) => {
       if (forceComplete) {
+        if (barEl) barEl.classList.remove('indeterminate');
+        if (metaEl) metaEl.classList.remove('hidden');
         if (pctEl) pctEl.textContent = '100%';
         if (fillEl) fillEl.style.width = '100%';
-        if (etaEl) etaEl.textContent = 'Maintenance terminée !';
         return;
       }
       const elapsedSec = Math.max(0, (Date.now() - maintStartedAt) / 1000);
       const est = Math.max(20, maintEstSec || 80);
-      // Smoothly rises 0 -> 94% across estimatedSec, then gently approaches 99% if build runs slightly longer
-      let pct;
-      if (elapsedSec <= est) {
-        pct = Math.round((elapsedSec / est) * 94);
+      const rawPct = Math.floor((elapsedSec / est) * 100);
+      if (rawPct < 100) {
+        const pct = Math.max(0, rawPct);
+        if (barEl) barEl.classList.remove('indeterminate');
+        if (metaEl) metaEl.classList.remove('hidden');
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (fillEl) fillEl.style.width = `${pct}%`;
       } else {
-        const over = elapsedSec - est;
-        pct = Math.min(99, 94 + Math.floor(5 * (1 - Math.exp(-over / 30))));
+        // Reached 100% while still finishing: switch seamlessly to classic indeterminate bar (no %)
+        if (metaEl) metaEl.classList.add('hidden');
+        if (barEl) barEl.classList.add('indeterminate');
       }
-      pct = Math.max(1, Math.min(99, pct));
-      const remain = Math.max(0, est - elapsedSec);
-      if (pctEl) pctEl.textContent = `${pct}%`;
-      if (fillEl) fillEl.style.width = `${pct}%`;
-      if (etaEl) etaEl.textContent = formatEta(remain);
     };
 
     const checkStatus = async () => {
