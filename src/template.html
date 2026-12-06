@@ -97,7 +97,7 @@
           </div>
 
           <button type="button" id="btn-open-hangar-home" class="pilot-change-btn">
-            <span>✦ Changer de vaisseau 3D</span>
+            <span>✦ Casier Pilote &amp; Vaisseau 3D</span>
             <span class="pilot-arrow">→</span>
           </button>
         </div>
@@ -148,78 +148,155 @@
     </div>
   </section>
 
-  <!-- 360° 3D HANGAR & PROFILE MODAL -->
+  <!-- 360° 3D CASIER (PILOTE + ACCESSOIRES + VAISSEAU) MODAL -->
   <div id="hangar-modal-backdrop" class="modal-backdrop hidden">
-    <div id="hangar-modal-card" class="hangar-modal">
-      <div class="sheet-head" style="margin-bottom:16px">
+    <div id="hangar-modal-card" class="hangar-modal casier-modal">
+      <div class="sheet-head" style="margin-bottom:14px">
         <div>
-          <h2 class="sheet-title">Hangar 3D &amp; Profil</h2>
-          <div class="sheet-subtitle">Choisissez votre vaisseau orbital, votre couleur et votre pseudo</div>
+          <h2 class="sheet-title">Casier 3D &amp; Hangar</h2>
+          <div class="sheet-subtitle">Personnalisez votre pilote 3D, ses accessoires et son vaisseau orbital</div>
         </div>
-        <button type="button" id="btn-close-hangar" class="nav-pill">Fermer ✕</button>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button type="button" id="btn-random-pilot" class="nav-pill">🎲 Aléatoire</button>
+          <button type="button" id="btn-close-hangar" class="nav-pill">Fermer ✕</button>
+        </div>
       </div>
-      <div class="hangar-grid">
-        <div id="avatar-preview-stage" class="avatar-stage">
-          <span id="avatar-stage-label" class="avatar-stage-label">VALKYRIE X-9</span>
-          <span class="avatar-stage-hint">Glissez pour tourner à 360°</span>
+
+      <div class="hangar-grid casier-grid">
+        <div class="casier-stage-col">
+          <div id="avatar-preview-stage" class="avatar-stage casier-stage">
+            <span id="avatar-stage-label" class="avatar-stage-label">SPATIONAUTE</span>
+            <span class="avatar-stage-hint">Glissez pour tourner à 360°</span>
+          </div>
+          <div class="casier-stage-bar">
+            <button type="button" id="btn-stage-pilot" class="casier-view-pill active">👤 Pilote 3D</button>
+            <button type="button" id="btn-stage-ship" class="casier-view-pill">🚀 Dans le Vaisseau</button>
+            <button type="button" id="btn-stage-dance" class="casier-view-pill">🕺 Danse</button>
+          </div>
         </div>
-        <div class="hangar-controls">
-          <div>
-            <label class="set-label" for="player-name-input">Pseudo (sauvegardé)</label>
-            <input id="player-name-input" class="text-input" type="text" maxlength="18" placeholder="Votre pseudo…" autocomplete="off" />
+
+        <div class="hangar-controls casier-controls">
+          <div class="casier-tabs">
+            <button type="button" id="casier-tab-pilot" class="casier-tab active" data-casier-tab="pilot">👤 Pilote</button>
+            <button type="button" id="casier-tab-acc" class="casier-tab" data-casier-tab="acc">🎩 Accessoires</button>
+            <button type="button" id="casier-tab-ship" class="casier-tab" data-casier-tab="ship">🚀 Vaisseau</button>
           </div>
 
-          <div>
-            <span class="set-label">Modèle de vaisseau 3D</span>
-            <div id="avatar-chips" class="ship-select-grid"></div>
-            <div id="avatar-desc" class="avatar-desc"></div>
+          <div id="casier-panel-pilot" class="casier-panel">
+            <div>
+              <label class="set-label" for="player-name-input">Pseudo (sauvegardé)</label>
+              <input id="player-name-input" class="text-input" type="text" maxlength="18" placeholder="Votre pseudo…" autocomplete="off" />
+            </div>
+            <div>
+              <span class="set-label">Personnage Pilote 3D (10 skins)</span>
+              <div id="pilot-skins-grid" class="casier-opt-grid"></div>
+            </div>
+            <div>
+              <span class="set-label">Couleur d'équipe</span>
+              <div id="color-swatches" class="color-row"></div>
+            </div>
           </div>
 
-          <div>
-            <span class="set-label">Couleur d'équipe</span>
-            <div id="color-swatches" class="color-row"></div>
+          <div id="casier-panel-acc" class="casier-panel hidden">
+            <div>
+              <span class="set-label">Chapeau / Couvre-chef</span>
+              <div id="pilot-hats-grid" class="casier-opt-grid casier-opt-compact"></div>
+            </div>
+            <div>
+              <span class="set-label">Lunettes / Visage</span>
+              <div id="pilot-glasses-grid" class="casier-opt-grid casier-opt-compact"></div>
+            </div>
+            <div>
+              <span class="set-label">Accessoire de dos</span>
+              <div id="pilot-backs-grid" class="casier-opt-grid casier-opt-compact"></div>
+            </div>
+          </div>
+
+          <div id="casier-panel-ship" class="casier-panel hidden">
+            <div>
+              <span class="set-label">Modèle de vaisseau 3D (votre pilote monte dedans !)</span>
+              <div id="avatar-chips" class="ship-select-grid"></div>
+              <div id="avatar-desc" class="avatar-desc"></div>
+            </div>
           </div>
         </div>
       </div>
       <div class="hangar-footer">
-        <button type="button" id="btn-save-hangar" class="btn-lime">Valider mon vaisseau ✓</button>
+        <button type="button" id="btn-save-hangar" class="btn-lime">Équiper &amp; Valider ✓</button>
       </div>
     </div>
   </div>
 
-  <!-- SCREEN 2 : CLEAN CENTERED LOBBY -->
-  <section id="screen-lobby" class="screen-layer hidden">
-    <div class="centered-sheet-wrap">
-      <div class="lobby-sheet">
-        <div class="lobby-top anim-stagger">
-          <div class="lobby-code-group">
-            <div>
-              <div class="set-label" style="margin-bottom:2px">Code du salon</div>
-              <div id="lobby-room-code" class="lobby-code-val">G001</div>
-            </div>
-            <button type="button" id="btn-copy-code" class="btn-lime btn-sm">Copier</button>
+  <!-- SCREEN 2 : FORTNITE-STYLE 3D SQUAD LOBBY -->
+  <section id="screen-lobby" class="screen-layer fn-lobby hidden">
+    <!-- Fullscreen Live 3D Orbital Squad Stage -->
+    <div id="lobby-3d-stage" class="fn-lobby-3d"></div>
+    <div class="fn-lobby-vignette"></div>
+
+    <!-- Top Fortnite Navigation Bar -->
+    <header class="fn-topbar">
+      <div class="fn-code-pill">
+        <span class="fn-code-lbl">SALON</span>
+        <span id="lobby-room-code" class="fn-code-val">G001</span>
+        <button type="button" id="btn-copy-code" class="btn-lime btn-xs">Copier</button>
+      </div>
+
+      <nav class="fn-nav-tabs">
+        <button type="button" id="lobby-tab-play" class="fn-nav-tab active">JOUER</button>
+        <button type="button" id="btn-lobby-hangar" class="fn-nav-tab">CASIER 3D</button>
+        <button type="button" id="lobby-tab-modes" class="fn-nav-tab">MODES &amp; RÈGLES</button>
+      </nav>
+
+      <div class="fn-top-right">
+        <button type="button" id="btn-leave-lobby" class="nav-pill danger">Quitter</button>
+      </div>
+    </header>
+
+    <!-- Floating Compact Squad Strip (Top-Left under bar) -->
+    <div class="fn-squad-bar">
+      <div class="fn-squad-title">ESCOUADE EN LIGNE</div>
+      <div id="lobby-roster" class="fn-roster-chips"></div>
+    </div>
+
+    <!-- Floating Bottom-Left Mode Preview & Emote Bar -->
+    <div class="fn-bottom-left">
+      <div id="lobby-emote-bar" class="fn-emote-bar">
+        <button type="button" class="fn-emote-btn" data-lobby-emote="dance">🕺 Danse</button>
+        <button type="button" class="fn-emote-btn" data-lobby-emote="wave">👋 Salut</button>
+        <button type="button" class="fn-emote-btn" data-lobby-emote="cheer">🎉 Victoire</button>
+      </div>
+      <div class="fn-mode-card">
+        <div class="fn-mode-kicker">MODE SÉLECTIONNÉ</div>
+        <div id="lobby-cur-mode-name" class="fn-mode-name">DUEL ESPORT</div>
+        <div id="lobby-cur-mode-rules" class="fn-mode-rules">7 manches • 15s • Monde</div>
+        <button type="button" id="btn-open-modes-drawer" class="fn-mode-change-btn">⚙ Changer le mode / règles</button>
+      </div>
+    </div>
+
+    <!-- Floating Bottom-Right Iconic Fortnite PLAY Button -->
+    <div class="fn-bottom-right">
+      <button type="button" id="btn-start-match" class="fn-play-btn">
+        <span class="fn-play-sub">PRÊT AU DÉCOLLAGE</span>
+        <span class="fn-play-main">LANCER LA PARTIE</span>
+      </button>
+      <div id="lobby-guest-wait" class="fn-guest-wait hidden">
+        En attente du lancement par l'hôte…
+      </div>
+    </div>
+
+    <!-- Slide-Over Floating Drawer for 12 Game Modes & Rules (keeps 3D stage clean!) -->
+    <div id="lobby-modes-drawer" class="fn-drawer hidden">
+      <div class="fn-drawer-card">
+        <div class="sheet-head" style="margin-bottom:12px">
+          <div>
+            <h3 class="sheet-title" style="font-size:28px">Modes de jeu &amp; Règles</h3>
+            <div class="sheet-subtitle">Choisissez parmi les 12 modes et ajustez les règles du salon</div>
           </div>
-          <div class="lobby-top-right">
-            <button type="button" id="btn-lobby-hangar" class="nav-pill">✦ Mon vaisseau</button>
-            <button type="button" id="btn-leave-lobby" class="nav-pill danger">Quitter</button>
-          </div>
+          <button type="button" id="btn-close-modes-drawer" class="nav-pill">Fermer ✕</button>
         </div>
-
-        <div id="lobby-roster" class="roster-row anim-stagger"></div>
-
-        <div class="anim-stagger">
-          <div id="lobby-mode-tabs" class="mode-tabs"></div>
-          <div id="lobby-modes-grid" class="modes-grid"></div>
-        </div>
-
-        <div id="lobby-settings-grid" class="rules-bar anim-stagger"></div>
-
-        <div class="anim-stagger">
-          <button type="button" id="btn-start-match" class="btn-primary btn-full">Lancer la partie</button>
-          <div id="lobby-guest-wait" class="guest-wait-box hidden">
-            En attente du lancement par l'hôte…
-          </div>
-        </div>
+        <div id="lobby-mode-tabs" class="mode-tabs"></div>
+        <div id="lobby-modes-grid" class="modes-grid"></div>
+        <div id="lobby-settings-grid" class="rules-bar" style="margin-top:14px"></div>
       </div>
     </div>
   </section>

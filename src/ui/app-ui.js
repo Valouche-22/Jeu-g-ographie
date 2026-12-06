@@ -66,6 +66,12 @@
         );
       }
 
+      if (global.TBLobby3D && global.TBLobby3D.LobbyStage3D) {
+        this.lobby3d = new global.TBLobby3D.LobbyStage3D(document.getElementById('lobby-3d-stage'));
+      }
+      this.casierViewMode = 'pilot';
+      this.casierTab = 'pilot';
+
       if (global.TBShips && global.TBShips.StudioShipViewer) {
         const homeStage = document.getElementById('home-ship-stage');
         if (homeStage) {
@@ -78,7 +84,7 @@
         const hangarStage = document.getElementById('avatar-preview-stage');
         if (hangarStage) {
           this.hangarViewer = new global.TBShips.StudioShipViewer(hangarStage, {
-            size: 256,
+            size: 300,
             interactive: true,
             pedestal: true
           });
@@ -103,8 +109,10 @@
 
     _syncViewerPower() {
       const onHome = this.lastPhase === 'MENU' && !this.inJoinView && !this.hangarOpen && !this.demoVictoryActive;
+      const inLobby3D = this.lastPhase === 'LOBBY' && !this.hangarOpen && !this.demoVictoryActive;
       if (this.homeShipViewer) this.homeShipViewer.setPaused(!onHome);
       if (this.hangarViewer) this.hangarViewer.setPaused(!this.hangarOpen || this.demoVictoryActive);
+      if (this.lobby3d) this.lobby3d.setPaused(!inLobby3D);
     }
 
     _syncGlobeHomeFraming(immediateDist = false) {
@@ -194,7 +202,7 @@
           const holder = document.getElementById(`vs-ship-${idx}`);
           if (!holder) return;
           const viewer = new global.TBShips.StudioShipViewer(holder, { size: 66, interactive: false, pedestal: false });
-          viewer.setShip(p.avatar || 'interceptor', p.color || '#CCFF00');
+          viewer.setShip(p.avatar || 'interceptor', p.color || '#CCFF00', p);
           this._vsViewers.push(viewer);
         });
       }
@@ -209,7 +217,7 @@
     }
 
     // =========================================================================
-    // 1-CLICK PILOT & 3D SHIP CUSTOMIZERS (HOME CARD + 360° HANGAR MODAL)
+    // 1-CLICK PILOT, 3D ACCESSORIES & SHIP CASIER (HOME + 360° CASIER + LOBBY)
     // =========================================================================
     _renderPilotCustomizers() {
       const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
@@ -222,11 +230,92 @@
         avRow.querySelectorAll('[data-avatar]').forEach((btn) => {
           btn.addEventListener('click', () => {
             this.sound.playClick();
+            this.casierViewMode = 'ship';
             this.game.updateProfile({ avatar: btn.dataset.avatar });
             this.syncProfileInputs(this.game.profile);
           });
         });
       }
+
+      // 10 Sculpted 3D Pilot Skins + 22 Custom 3D Accessories
+      if (global.TBPilots) {
+        const bindOptGrid = (elId, items, field) => {
+          const el = document.getElementById(elId);
+          if (!el) return;
+          el.innerHTML = items
+            .map(
+              (it) => `
+              <button type="button" class="casier-opt-btn" data-${field}="${it.id}" title="${escHtml(it.desc || it.name)}">
+                <span class="casier-opt-ico">${it.icon}</span>
+                <span>${escHtml(it.name)}</span>
+              </button>`
+            )
+            .join('');
+          el.querySelectorAll(`[data-${field}]`).forEach((btn) => {
+            btn.addEventListener('click', () => {
+              this.sound.playClick();
+              this.casierViewMode = 'pilot';
+              this.game.updateProfile({ [field]: btn.dataset[field] });
+              this.syncProfileInputs(this.game.profile);
+            });
+          });
+        };
+
+        bindOptGrid('pilot-skins-grid', global.TBPilots.PILOT_SKINS, 'pilot');
+        bindOptGrid('pilot-hats-grid', global.TBPilots.PILOT_HATS, 'hat');
+        bindOptGrid('pilot-glasses-grid', global.TBPilots.PILOT_GLASSES, 'glasses');
+        bindOptGrid('pilot-backs-grid', global.TBPilots.PILOT_BACKS, 'back');
+      }
+
+      // Casier Category Tabs (Pilote / Accessoires / Vaisseau)
+      document.querySelectorAll('[data-casier-tab]').forEach((tabBtn) => {
+        tabBtn.addEventListener('click', () => {
+          this.sound.playClick();
+          this._setCasierTab(tabBtn.dataset.casierTab);
+        });
+      });
+
+      // 360° Preview Mode Pills (Pilote 3D / Dans le Vaisseau / Danse)
+      document.getElementById('btn-stage-pilot')?.addEventListener('click', () => {
+        this.sound.playClick();
+        this.casierViewMode = 'pilot';
+        this.syncProfileInputs(this.game.profile);
+      });
+      document.getElementById('btn-stage-ship')?.addEventListener('click', () => {
+        this.sound.playClick();
+        this.casierViewMode = 'ship';
+        this.syncProfileInputs(this.game.profile);
+      });
+      document.getElementById('btn-stage-dance')?.addEventListener('click', () => {
+        this.sound.playClick();
+        if (this.casierViewMode !== 'pilot') {
+          this.casierViewMode = 'pilot';
+          this.syncProfileInputs(this.game.profile);
+        }
+        if (this.hangarViewer && this.hangarViewer.triggerPilotEmote) {
+          this.hangarViewer.triggerPilotEmote('dance');
+        }
+      });
+
+      // Fun Random Combo Generator!
+      document.getElementById('btn-random-pilot')?.addEventListener('click', () => {
+        if (!global.TBPilots) return;
+        this.sound.playClick();
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        this.casierViewMode = 'pilot';
+        this.game.updateProfile({
+          pilot: pick(global.TBPilots.PILOT_SKINS).id,
+          hat: pick(global.TBPilots.PILOT_HATS).id,
+          glasses: pick(global.TBPilots.PILOT_GLASSES).id,
+          back: pick(global.TBPilots.PILOT_BACKS).id,
+          avatar: pick(models).id,
+          color: pick(global.TBGlobe.PLAYER_COLORS).hex
+        });
+        this.syncProfileInputs(this.game.profile);
+        if (this.hangarViewer && this.hangarViewer.triggerPilotEmote) {
+          this.hangarViewer.triggerPilotEmote('cheer');
+        }
+      });
 
       const bindSwatches = (containerId, cls) => {
         const el = document.getElementById(containerId);
@@ -247,6 +336,18 @@
       bindSwatches('home-color-swatches', 'mini-swatch');
     }
 
+    _setCasierTab(tabId) {
+      this.casierTab = tabId || 'pilot';
+      document.querySelectorAll('[data-casier-tab]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.casierTab === this.casierTab);
+      });
+      ['pilot', 'acc', 'ship'].forEach((k) => {
+        document.getElementById(`casier-panel-${k}`)?.classList.toggle('hidden', k !== this.casierTab);
+      });
+      this.casierViewMode = this.casierTab === 'ship' ? 'ship' : 'pilot';
+      this.syncProfileInputs(this.game.profile);
+    }
+
     syncProfileInputs(profile) {
       const modalName = document.getElementById('player-name-input');
       const homeName = document.getElementById('home-name-input');
@@ -255,6 +356,8 @@
 
       const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
       const avObj = models.find((a) => a.id === profile.avatar) || models[0];
+      const skins = (global.TBPilots && global.TBPilots.PILOT_SKINS) || [];
+      const skinObj = skins.find((s) => s.id === (profile.pilot || 'astronaut')) || skins[0];
       const displayName = profile.name && profile.name.trim() ? profile.name.trim() : 'Pilote';
       const color = profile.color || '#CCFF00';
 
@@ -264,22 +367,61 @@
       if (navDot) navDot.style.background = color;
 
       const homeShipName = document.getElementById('home-ship-name');
-      if (homeShipName) homeShipName.textContent = avObj.name;
+      if (homeShipName) {
+        homeShipName.textContent = skinObj ? `${skinObj.icon} ${skinObj.name} • ${avObj.name}` : avObj.name;
+      }
 
       document.querySelectorAll('#avatar-chips [data-avatar]').forEach((b) => {
         b.classList.toggle('active', b.dataset.avatar === profile.avatar);
+      });
+      document.querySelectorAll('#pilot-skins-grid [data-pilot]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.pilot === (profile.pilot || 'astronaut'));
+      });
+      document.querySelectorAll('#pilot-hats-grid [data-hat]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.hat === (profile.hat || 'none'));
+      });
+      document.querySelectorAll('#pilot-glasses-grid [data-glasses]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.glasses === (profile.glasses || 'none'));
+      });
+      document.querySelectorAll('#pilot-backs-grid [data-back]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.back === (profile.back || 'none'));
       });
       document.querySelectorAll('#color-swatches [data-color], #home-color-swatches [data-color]').forEach((b) => {
         b.classList.toggle('active', b.dataset.color === color);
       });
 
+      document.getElementById('btn-stage-pilot')?.classList.toggle('active', this.casierViewMode === 'pilot');
+      document.getElementById('btn-stage-ship')?.classList.toggle('active', this.casierViewMode === 'ship');
+
       const avLabel = document.getElementById('avatar-stage-label');
       const avDesc = document.getElementById('avatar-desc');
-      if (avLabel) avLabel.textContent = avObj.name;
+      if (avLabel) {
+        avLabel.textContent =
+          this.casierViewMode === 'pilot' && skinObj
+            ? `${skinObj.icon} ${skinObj.name}`
+            : avObj.name;
+      }
       if (avDesc) avDesc.textContent = avObj.desc || '';
 
-      if (this.homeShipViewer) this.homeShipViewer.setShip(profile.avatar || 'interceptor', color);
-      if (this.hangarViewer) this.hangarViewer.setShip(profile.avatar || 'interceptor', color);
+      const pilotCfg = {
+        pilot: profile.pilot || 'astronaut',
+        hat: profile.hat || 'none',
+        glasses: profile.glasses || 'none',
+        back: profile.back || 'none',
+        color
+      };
+      if (this.homeShipViewer) this.homeShipViewer.setShip(profile.avatar || 'interceptor', color, pilotCfg);
+      if (this.hangarViewer) {
+        if (this.casierViewMode === 'pilot' && this.hangarViewer.setPilot) {
+          this.hangarViewer.setPilot(pilotCfg);
+        } else {
+          this.hangarViewer.setShip(profile.avatar || 'interceptor', color, pilotCfg);
+        }
+      }
+      // Refresh 3D Fortnite Lobby immediately if player edits their pilot inside the Lobby!
+      if (this.lastPhase === 'LOBBY' && this.game && this.game.state && this.lobby3d) {
+        this.lobby3d.syncSquad(this.game.state.players, this.game.net.myId);
+      }
     }
 
     _openHangar() {
@@ -447,7 +589,37 @@
       });
 
       document.getElementById('btn-start-match')?.addEventListener('click', () => this.game.startMatch());
-      document.getElementById('btn-leave-lobby')?.addEventListener('click', () => this.game.leaveCurrentRoom());
+      document.getElementById('btn-leave-lobby')?.addEventListener('click', () => {
+        document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
+        this.game.leaveCurrentRoom();
+      });
+
+      // Fortnite 3D Lobby Tabs, Modes Drawer & Live 3D Dance/Emote Bar
+      const openModesDrawer = () => {
+        this.sound.playClick();
+        document.getElementById('lobby-modes-drawer')?.classList.remove('hidden');
+        document.getElementById('lobby-tab-play')?.classList.remove('active');
+        document.getElementById('lobby-tab-modes')?.classList.add('active');
+      };
+      const closeModesDrawer = () => {
+        this.sound.playClick();
+        document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
+        document.getElementById('lobby-tab-modes')?.classList.remove('active');
+        document.getElementById('lobby-tab-play')?.classList.add('active');
+      };
+      document.getElementById('lobby-tab-play')?.addEventListener('click', closeModesDrawer);
+      document.getElementById('lobby-tab-modes')?.addEventListener('click', openModesDrawer);
+      document.getElementById('btn-open-modes-drawer')?.addEventListener('click', openModesDrawer);
+      document.getElementById('btn-close-modes-drawer')?.addEventListener('click', closeModesDrawer);
+      document.getElementById('lobby-modes-drawer')?.addEventListener('click', (e) => {
+        if (e.target.id === 'lobby-modes-drawer') closeModesDrawer();
+      });
+      document.querySelectorAll('[data-lobby-emote]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.sound.playClick();
+          if (this.lobby3d) this.lobby3d.triggerMyEmote(btn.dataset.lobbyEmote);
+        });
+      });
       document.getElementById('btn-leave-hud')?.addEventListener('click', () => this.game.leaveCurrentRoom());
       document.getElementById('btn-reset-cam')?.addEventListener('click', () => { this.sound.playClick(); this.globe.resetOverview(); });
 
@@ -562,6 +734,10 @@
             id: 'demo_p1',
             name: myName,
             avatar: myAvatar,
+            pilot: prof.pilot || 'astronaut',
+            hat: prof.hat || 'none',
+            glasses: prof.glasses || 'none',
+            back: prof.back || 'none',
             color: myColor,
             score: 10480,
             roundWins: 5,
@@ -574,6 +750,10 @@
             id: 'demo_p2',
             name: 'NOVA',
             avatar: rivalAvatar,
+            pilot: prof.pilot === 'unicorn' ? 'alien' : 'unicorn',
+            hat: 'crown',
+            glasses: 'visor',
+            back: 'cyberwings',
             color: rivalColor,
             score: 8920,
             roundWins: 3,
@@ -738,12 +918,16 @@
         show('screen-gameover', inGameOver);
         show('boss-border-pulse', nextPhase === 'PLAYING' && state.isBoss);
         show('btn-leave-hud', inMatch);
-        show('btn-open-hangar', inMenu || inLobby);
+        show('btn-open-hangar', inMenu);
+        document.querySelector('.topbar')?.classList.toggle('hidden', inLobby);
+        if (!inLobby) document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
 
         this._syncGlobeHomeFraming();
         this._syncViewerPower();
+        if (this.globe && this.globe.setPaused) {
+          this.globe.setPaused(inGameOver || inLobby);
+        }
         if (nextPhase !== 'GAMEOVER') {
-          if (this.globe && this.globe.setPaused) this.globe.setPaused(false);
           if (this.sound && this.sound.bgmSuspended && this.sound.resumeBgm) {
             this.sound.resumeBgm(700);
           }
@@ -754,7 +938,6 @@
 
         if (prevPhase !== nextPhase && this.motion) {
           if (inMenu && !this.inJoinView) this.motion.animatePanelIn(document.getElementById('screen-menu'));
-          else if (inLobby) this.motion.animatePanelIn(document.getElementById('screen-lobby'));
         }
       };
 
@@ -780,20 +963,46 @@
       if (!isHost && currentModeObj) this.activeModeTab = currentModeObj.category;
 
       const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
+      const skins = (global.TBPilots && global.TBPilots.PILOT_SKINS) || [];
       const rosterEl = document.getElementById('lobby-roster');
       const tiles = state.players.map((p) => {
         const avName = (models.find((m) => m.id === p.avatar) || models[0]).name;
+        const sk = skins.find((s) => s.id === (p.pilot || 'astronaut')) || skins[0];
+        const ico = sk ? sk.icon : '👨‍🚀';
         return `
-          <div class="roster-tile" style="--slot-color:${escHtml(p.color)}">
-            <div class="roster-name">${escHtml(p.name)} ${p.isHost ? '<span style="color:var(--lime);font-size:11px">★</span>' : ''}</div>
-            <div class="roster-sub">${escHtml(avName)}</div>
+          <div class="fn-roster-chip" style="--slot-color:${escHtml(p.color)}">
+            <span class="fn-roster-icon">${ico}</span>
+            <div class="fn-roster-meta">
+              <div class="fn-roster-name">${escHtml(p.name)} ${p.isHost ? '<span style="color:var(--lime);font-size:11px">★</span>' : ''}</div>
+              <div class="fn-roster-sub">${escHtml(sk ? sk.name : 'Pilote')} • ${escHtml(avName)}</div>
+            </div>
           </div>`;
       });
-      const maxSlots = Math.max(state.players.length, state.settings.maxPlayers);
-      for (let i = state.players.length; i < maxSlots; i++) {
-        tiles.push(`<div class="roster-tile empty">Libre</div>`);
-      }
       rosterEl.innerHTML = tiles.join('');
+
+      // Update floating Fortnite "Mode Actuel" summary card
+      const modeNameEl = document.getElementById('lobby-cur-mode-name');
+      const modeRulesEl = document.getElementById('lobby-cur-mode-rules');
+      if (modeNameEl && currentModeObj) modeNameEl.textContent = currentModeObj.name;
+      if (modeRulesEl && currentModeObj) {
+        const goalLbl =
+          currentModeObj.ruleType === 'survival'
+            ? `${state.settings.startHp} HP`
+            : currentModeObj.ruleType === 'duel'
+              ? `Premier à ${state.settings.targetWins} victoires`
+              : `${state.settings.totalRounds} manches`;
+        const regLbl = (global.TBDeck.REGION_FILTERS.find((r) => r.id === state.settings.region) || { label: 'Monde' }).label;
+        modeRulesEl.textContent = `${goalLbl} • ${state.settings.roundDurationSec}s • ${regLbl}`;
+      }
+      const changeModeBtn = document.getElementById('btn-open-modes-drawer');
+      if (changeModeBtn) {
+        changeModeBtn.textContent = isHost ? '⚙ Changer le mode / règles' : '👁 Voir le mode & les règles';
+      }
+
+      // Sync the live 3D Fortnite Squad Stage with all players' pilots, accessories & ships!
+      if (this.lobby3d) {
+        this.lobby3d.syncSquad(state.players, myId);
+      }
 
       const tabsEl = document.getElementById('lobby-mode-tabs');
       tabsEl.innerHTML = global.TBDeck.MODE_CATEGORIES.map(
@@ -1206,8 +1415,9 @@
       // Fade out background music cleanly when the Victory Cinematic launches!
       if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(500);
 
-      // Pause ALL background 3D WebGL renderers (Earth + Home/Hangar Ship Showcases) so 100% of GPU goes to 60 FPS Victory!
+      // Pause ALL background 3D WebGL renderers (Earth + Lobby 3D + Home/Hangar Ship Showcases) so 100% of GPU goes to 60 FPS Victory!
       if (this.globe && this.globe.setPaused) this.globe.setPaused(true);
+      if (this.lobby3d && this.lobby3d.setPaused) this.lobby3d.setPaused(true);
       if (this.homeShipViewer && this.homeShipViewer.setPaused) this.homeShipViewer.setPaused(true);
       if (this.hangarViewer && this.hangarViewer.setPaused) this.hangarViewer.setPaused(true);
 

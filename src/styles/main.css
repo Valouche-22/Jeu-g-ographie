@@ -1198,3 +1198,223 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   background: var(--lime); border: 2px solid #0b1222;
   box-shadow: 0 0 10px rgba(204, 255, 0, 0.55); cursor: pointer;
 }
+
+
+/* ============================================================================
+   FORTNITE-STYLE 3D SQUAD LOBBY & 3D PILOT/ACCESSORIES CASIER (v11.0.0)
+   ============================================================================ */
+.fn-lobby {
+  position: fixed; inset: 0; z-index: 16; overflow: hidden;
+  pointer-events: auto;
+}
+.fn-lobby-3d {
+  position: absolute; inset: 0; z-index: 1;
+}
+.fn-lobby-3d canvas { display: block; width: 100%; height: 100%; }
+.fn-lobby-vignette {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(5, 9, 20, 0.72) 0%, rgba(5, 9, 20, 0.0) 18%, rgba(5, 9, 20, 0.0) 72%, rgba(5, 9, 20, 0.78) 100%),
+    radial-gradient(circle at 50% 50%, transparent 45%, rgba(4, 7, 16, 0.55) 100%);
+}
+
+.fn-topbar {
+  position: fixed; top: 14px; left: 20px; right: 20px; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  pointer-events: none;
+}
+.fn-topbar > * { pointer-events: auto; }
+.fn-code-pill {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 7px 12px 7px 16px; border-radius: 999px;
+  background: rgba(9, 14, 28, 0.82); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.fn-code-lbl { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; color: var(--ink-dim); }
+.fn-code-val {
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 22px; letter-spacing: 0.08em; color: var(--lime); line-height: 1;
+}
+.btn-xs { height: 28px; padding: 0 12px; font-size: 12px; border-radius: 999px; }
+
+.fn-nav-tabs {
+  display: flex; align-items: center; gap: 6px; padding: 5px;
+  border-radius: 999px; background: rgba(9, 14, 28, 0.80); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+}
+.fn-nav-tab {
+  height: 38px; padding: 0 22px; border: none; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--ink-soft);
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 17px; letter-spacing: 0.06em; text-transform: uppercase;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.14s ease;
+}
+.fn-nav-tab:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
+.fn-nav-tab.active {
+  background: linear-gradient(135deg, var(--sky), #6366f1);
+  color: #ffffff; box-shadow: 0 4px 18px rgba(56, 189, 248, 0.40);
+}
+
+.fn-squad-bar {
+  position: fixed; top: 76px; left: 22px; z-index: 8;
+  display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+  max-width: 260px;
+}
+.fn-squad-title {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.18em; color: var(--ink-dim);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+.fn-roster-chips { display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+.fn-roster-chip {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 12px; border-radius: 10px;
+  background: rgba(9, 14, 28, 0.74); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 3.5px solid var(--slot-color, var(--lime));
+}
+.fn-roster-icon { font-size: 18px; line-height: 1; }
+.fn-roster-meta { display: flex; flex-direction: column; min-width: 0; }
+.fn-roster-name {
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 16px; color: #ffffff; line-height: 1.05;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fn-roster-sub { font-family: var(--font-mono); font-size: 10px; color: var(--ink-soft); }
+
+.fn-bottom-left {
+  position: fixed; bottom: 22px; left: 22px; z-index: 9;
+  display: flex; flex-direction: column; gap: 10px; max-width: 340px;
+}
+.fn-emote-bar { display: flex; gap: 7px; flex-wrap: wrap; }
+.fn-emote-btn {
+  height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  background: rgba(11, 18, 34, 0.80); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.16); color: #ffffff;
+  font-family: var(--font-body); font-size: 13px; font-weight: 700;
+  transition: transform 0.14s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.fn-emote-btn:hover {
+  transform: translateY(-2px); border-color: var(--lime);
+  background: rgba(204, 255, 0, 0.14);
+}
+.fn-mode-card {
+  padding: 14px 18px; border-radius: 14px;
+  background: rgba(9, 14, 28, 0.84); backdrop-filter: blur(14px);
+  border: 1px solid rgba(56, 189, 248, 0.30);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+.fn-mode-kicker { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; color: var(--sky); }
+.fn-mode-name {
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 26px; line-height: 1.05; text-transform: uppercase; color: #ffffff; margin: 3px 0;
+}
+.fn-mode-rules { font-size: 12.5px; color: var(--ink-soft); margin-bottom: 10px; }
+.fn-mode-change-btn {
+  width: 100%; height: 34px; border-radius: 9px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff; font-size: 12.5px; font-weight: 700;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.fn-mode-change-btn:hover { background: rgba(56, 189, 248, 0.20); border-color: var(--sky); }
+
+.fn-bottom-right {
+  position: fixed; bottom: 22px; right: 24px; z-index: 9;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+.fn-play-btn {
+  min-width: 268px; padding: 14px 32px; border: none; border-radius: 14px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #facc15 0%, #ccff00 100%);
+  color: #091020;
+  box-shadow: 0 14px 40px rgba(204, 255, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+.fn-play-btn:hover {
+  transform: translateY(-3px) scale(1.025);
+  box-shadow: 0 20px 52px rgba(204, 255, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.fn-play-sub { font-family: var(--font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.2em; opacity: 0.72; }
+.fn-play-main {
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 32px; line-height: 1.02; letter-spacing: 0.04em;
+}
+.fn-guest-wait {
+  padding: 14px 24px; border-radius: 12px;
+  background: rgba(9, 14, 28, 0.85); backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  font-family: var(--font-mono); font-size: 12px; color: var(--sky);
+}
+
+.fn-drawer {
+  position: fixed; inset: 0; z-index: 20;
+  display: grid; place-items: center; padding: 24px;
+  background: rgba(4, 8, 18, 0.64); backdrop-filter: blur(8px);
+}
+.fn-drawer-card {
+  width: min(860px, 94vw); max-height: 86vh; overflow-y: auto;
+  padding: 22px 24px; border-radius: 18px;
+  background: rgba(10, 16, 30, 0.96);
+  border: 1px solid rgba(186, 230, 253, 0.24);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+}
+
+/* ---- 3D CASIER MODAL UPGRADES ---- */
+.casier-modal { width: min(880px, 95vw) !important; max-height: 90vh; overflow-y: auto; }
+.casier-grid { grid-template-columns: 300px 1fr !important; gap: 20px !important; }
+.casier-stage-col { display: flex; flex-direction: column; gap: 10px; }
+.casier-stage { width: 300px !important; height: 310px !important; }
+.casier-stage-bar { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.casier-view-pill {
+  height: 32px; padding: 0 11px; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--ink-soft); font-size: 12px; font-weight: 700;
+  transition: all 0.16s ease;
+}
+.casier-view-pill:hover { color: #ffffff; border-color: rgba(255, 255, 255, 0.35); }
+.casier-view-pill.active {
+  background: rgba(56, 189, 248, 0.22); border-color: var(--sky); color: #ffffff;
+}
+.casier-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.casier-tab {
+  flex: 1; height: 36px; border-radius: 10px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--ink-soft); font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase;
+  transition: all 0.16s ease;
+}
+.casier-tab.active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(99, 102, 241, 0.32));
+  border-color: var(--sky); color: #ffffff;
+}
+.casier-panel { display: flex; flex-direction: column; gap: 12px; }
+.casier-opt-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 7px;
+}
+.casier-opt-compact {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+.casier-opt-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 10px; border-radius: 10px; cursor: pointer; text-align: left;
+  background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.11);
+  color: var(--ink-soft); font-size: 12px; font-weight: 700;
+  transition: all 0.14s ease;
+}
+.casier-opt-btn:hover { background: rgba(255, 255, 255, 0.10); color: #ffffff; }
+.casier-opt-btn.active {
+  background: rgba(204, 255, 0, 0.16); border-color: var(--lime); color: #ffffff;
+  box-shadow: 0 0 14px rgba(204, 255, 0, 0.22);
+}
+.casier-opt-ico { font-size: 16px; line-height: 1; flex-shrink: 0; }
+
+@media (max-width: 960px) {
+  .fn-topbar { flex-wrap: wrap; gap: 8px; }
+  .fn-squad-bar { display: none; }
+  .fn-bottom-left { left: 12px; right: 12px; bottom: 96px; max-width: none; }
+  .fn-bottom-right { left: 12px; right: 12px; bottom: 14px; align-items: stretch; }
+  .fn-play-btn { width: 100%; }
+  .casier-grid { grid-template-columns: 1fr !important; }
+  .casier-stage { width: 100% !important; height: 240px !important; }
+}

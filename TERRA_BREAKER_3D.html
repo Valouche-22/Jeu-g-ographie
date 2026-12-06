@@ -1209,6 +1209,226 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   box-shadow: 0 0 10px rgba(204, 255, 0, 0.55); cursor: pointer;
 }
 
+
+/* ============================================================================
+   FORTNITE-STYLE 3D SQUAD LOBBY & 3D PILOT/ACCESSORIES CASIER (v11.0.0)
+   ============================================================================ */
+.fn-lobby {
+  position: fixed; inset: 0; z-index: 16; overflow: hidden;
+  pointer-events: auto;
+}
+.fn-lobby-3d {
+  position: absolute; inset: 0; z-index: 1;
+}
+.fn-lobby-3d canvas { display: block; width: 100%; height: 100%; }
+.fn-lobby-vignette {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(5, 9, 20, 0.72) 0%, rgba(5, 9, 20, 0.0) 18%, rgba(5, 9, 20, 0.0) 72%, rgba(5, 9, 20, 0.78) 100%),
+    radial-gradient(circle at 50% 50%, transparent 45%, rgba(4, 7, 16, 0.55) 100%);
+}
+
+.fn-topbar {
+  position: fixed; top: 14px; left: 20px; right: 20px; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  pointer-events: none;
+}
+.fn-topbar > * { pointer-events: auto; }
+.fn-code-pill {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 7px 12px 7px 16px; border-radius: 999px;
+  background: rgba(9, 14, 28, 0.82); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.fn-code-lbl { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; color: var(--ink-dim); }
+.fn-code-val {
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 22px; letter-spacing: 0.08em; color: var(--lime); line-height: 1;
+}
+.btn-xs { height: 28px; padding: 0 12px; font-size: 12px; border-radius: 999px; }
+
+.fn-nav-tabs {
+  display: flex; align-items: center; gap: 6px; padding: 5px;
+  border-radius: 999px; background: rgba(9, 14, 28, 0.80); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+}
+.fn-nav-tab {
+  height: 38px; padding: 0 22px; border: none; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--ink-soft);
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 17px; letter-spacing: 0.06em; text-transform: uppercase;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.14s ease;
+}
+.fn-nav-tab:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
+.fn-nav-tab.active {
+  background: linear-gradient(135deg, var(--sky), #6366f1);
+  color: #ffffff; box-shadow: 0 4px 18px rgba(56, 189, 248, 0.40);
+}
+
+.fn-squad-bar {
+  position: fixed; top: 76px; left: 22px; z-index: 8;
+  display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+  max-width: 260px;
+}
+.fn-squad-title {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.18em; color: var(--ink-dim);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+.fn-roster-chips { display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+.fn-roster-chip {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 12px; border-radius: 10px;
+  background: rgba(9, 14, 28, 0.74); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 3.5px solid var(--slot-color, var(--lime));
+}
+.fn-roster-icon { font-size: 18px; line-height: 1; }
+.fn-roster-meta { display: flex; flex-direction: column; min-width: 0; }
+.fn-roster-name {
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 16px; color: #ffffff; line-height: 1.05;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fn-roster-sub { font-family: var(--font-mono); font-size: 10px; color: var(--ink-soft); }
+
+.fn-bottom-left {
+  position: fixed; bottom: 22px; left: 22px; z-index: 9;
+  display: flex; flex-direction: column; gap: 10px; max-width: 340px;
+}
+.fn-emote-bar { display: flex; gap: 7px; flex-wrap: wrap; }
+.fn-emote-btn {
+  height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  background: rgba(11, 18, 34, 0.80); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.16); color: #ffffff;
+  font-family: var(--font-body); font-size: 13px; font-weight: 700;
+  transition: transform 0.14s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.fn-emote-btn:hover {
+  transform: translateY(-2px); border-color: var(--lime);
+  background: rgba(204, 255, 0, 0.14);
+}
+.fn-mode-card {
+  padding: 14px 18px; border-radius: 14px;
+  background: rgba(9, 14, 28, 0.84); backdrop-filter: blur(14px);
+  border: 1px solid rgba(56, 189, 248, 0.30);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+.fn-mode-kicker { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; color: var(--sky); }
+.fn-mode-name {
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 26px; line-height: 1.05; text-transform: uppercase; color: #ffffff; margin: 3px 0;
+}
+.fn-mode-rules { font-size: 12.5px; color: var(--ink-soft); margin-bottom: 10px; }
+.fn-mode-change-btn {
+  width: 100%; height: 34px; border-radius: 9px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff; font-size: 12.5px; font-weight: 700;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.fn-mode-change-btn:hover { background: rgba(56, 189, 248, 0.20); border-color: var(--sky); }
+
+.fn-bottom-right {
+  position: fixed; bottom: 22px; right: 24px; z-index: 9;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+.fn-play-btn {
+  min-width: 268px; padding: 14px 32px; border: none; border-radius: 14px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #facc15 0%, #ccff00 100%);
+  color: #091020;
+  box-shadow: 0 14px 40px rgba(204, 255, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+.fn-play-btn:hover {
+  transform: translateY(-3px) scale(1.025);
+  box-shadow: 0 20px 52px rgba(204, 255, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.fn-play-sub { font-family: var(--font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.2em; opacity: 0.72; }
+.fn-play-main {
+  font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 32px; line-height: 1.02; letter-spacing: 0.04em;
+}
+.fn-guest-wait {
+  padding: 14px 24px; border-radius: 12px;
+  background: rgba(9, 14, 28, 0.85); backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  font-family: var(--font-mono); font-size: 12px; color: var(--sky);
+}
+
+.fn-drawer {
+  position: fixed; inset: 0; z-index: 20;
+  display: grid; place-items: center; padding: 24px;
+  background: rgba(4, 8, 18, 0.64); backdrop-filter: blur(8px);
+}
+.fn-drawer-card {
+  width: min(860px, 94vw); max-height: 86vh; overflow-y: auto;
+  padding: 22px 24px; border-radius: 18px;
+  background: rgba(10, 16, 30, 0.96);
+  border: 1px solid rgba(186, 230, 253, 0.24);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+}
+
+/* ---- 3D CASIER MODAL UPGRADES ---- */
+.casier-modal { width: min(880px, 95vw) !important; max-height: 90vh; overflow-y: auto; }
+.casier-grid { grid-template-columns: 300px 1fr !important; gap: 20px !important; }
+.casier-stage-col { display: flex; flex-direction: column; gap: 10px; }
+.casier-stage { width: 300px !important; height: 310px !important; }
+.casier-stage-bar { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.casier-view-pill {
+  height: 32px; padding: 0 11px; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--ink-soft); font-size: 12px; font-weight: 700;
+  transition: all 0.16s ease;
+}
+.casier-view-pill:hover { color: #ffffff; border-color: rgba(255, 255, 255, 0.35); }
+.casier-view-pill.active {
+  background: rgba(56, 189, 248, 0.22); border-color: var(--sky); color: #ffffff;
+}
+.casier-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.casier-tab {
+  flex: 1; height: 36px; border-radius: 10px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--ink-soft); font-family: var(--font-display); font-weight: 900; font-style: italic;
+  font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase;
+  transition: all 0.16s ease;
+}
+.casier-tab.active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(99, 102, 241, 0.32));
+  border-color: var(--sky); color: #ffffff;
+}
+.casier-panel { display: flex; flex-direction: column; gap: 12px; }
+.casier-opt-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 7px;
+}
+.casier-opt-compact {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+.casier-opt-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 10px; border-radius: 10px; cursor: pointer; text-align: left;
+  background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.11);
+  color: var(--ink-soft); font-size: 12px; font-weight: 700;
+  transition: all 0.14s ease;
+}
+.casier-opt-btn:hover { background: rgba(255, 255, 255, 0.10); color: #ffffff; }
+.casier-opt-btn.active {
+  background: rgba(204, 255, 0, 0.16); border-color: var(--lime); color: #ffffff;
+  box-shadow: 0 0 14px rgba(204, 255, 0, 0.22);
+}
+.casier-opt-ico { font-size: 16px; line-height: 1; flex-shrink: 0; }
+
+@media (max-width: 960px) {
+  .fn-topbar { flex-wrap: wrap; gap: 8px; }
+  .fn-squad-bar { display: none; }
+  .fn-bottom-left { left: 12px; right: 12px; bottom: 96px; max-width: none; }
+  .fn-bottom-right { left: 12px; right: 12px; bottom: 14px; align-items: stretch; }
+  .fn-play-btn { width: 100%; }
+  .casier-grid { grid-template-columns: 1fr !important; }
+  .casier-stage { width: 100% !important; height: 240px !important; }
+}
+
 </style>
 </head>
 <body>
@@ -1299,7 +1519,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           </div>
 
           <button type="button" id="btn-open-hangar-home" class="pilot-change-btn">
-            <span>✦ Changer de vaisseau 3D</span>
+            <span>✦ Casier Pilote &amp; Vaisseau 3D</span>
             <span class="pilot-arrow">→</span>
           </button>
         </div>
@@ -1350,78 +1570,155 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     </div>
   </section>
 
-  <!-- 360° 3D HANGAR & PROFILE MODAL -->
+  <!-- 360° 3D CASIER (PILOTE + ACCESSOIRES + VAISSEAU) MODAL -->
   <div id="hangar-modal-backdrop" class="modal-backdrop hidden">
-    <div id="hangar-modal-card" class="hangar-modal">
-      <div class="sheet-head" style="margin-bottom:16px">
+    <div id="hangar-modal-card" class="hangar-modal casier-modal">
+      <div class="sheet-head" style="margin-bottom:14px">
         <div>
-          <h2 class="sheet-title">Hangar 3D &amp; Profil</h2>
-          <div class="sheet-subtitle">Choisissez votre vaisseau orbital, votre couleur et votre pseudo</div>
+          <h2 class="sheet-title">Casier 3D &amp; Hangar</h2>
+          <div class="sheet-subtitle">Personnalisez votre pilote 3D, ses accessoires et son vaisseau orbital</div>
         </div>
-        <button type="button" id="btn-close-hangar" class="nav-pill">Fermer ✕</button>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button type="button" id="btn-random-pilot" class="nav-pill">🎲 Aléatoire</button>
+          <button type="button" id="btn-close-hangar" class="nav-pill">Fermer ✕</button>
+        </div>
       </div>
-      <div class="hangar-grid">
-        <div id="avatar-preview-stage" class="avatar-stage">
-          <span id="avatar-stage-label" class="avatar-stage-label">VALKYRIE X-9</span>
-          <span class="avatar-stage-hint">Glissez pour tourner à 360°</span>
+
+      <div class="hangar-grid casier-grid">
+        <div class="casier-stage-col">
+          <div id="avatar-preview-stage" class="avatar-stage casier-stage">
+            <span id="avatar-stage-label" class="avatar-stage-label">SPATIONAUTE</span>
+            <span class="avatar-stage-hint">Glissez pour tourner à 360°</span>
+          </div>
+          <div class="casier-stage-bar">
+            <button type="button" id="btn-stage-pilot" class="casier-view-pill active">👤 Pilote 3D</button>
+            <button type="button" id="btn-stage-ship" class="casier-view-pill">🚀 Dans le Vaisseau</button>
+            <button type="button" id="btn-stage-dance" class="casier-view-pill">🕺 Danse</button>
+          </div>
         </div>
-        <div class="hangar-controls">
-          <div>
-            <label class="set-label" for="player-name-input">Pseudo (sauvegardé)</label>
-            <input id="player-name-input" class="text-input" type="text" maxlength="18" placeholder="Votre pseudo…" autocomplete="off" />
+
+        <div class="hangar-controls casier-controls">
+          <div class="casier-tabs">
+            <button type="button" id="casier-tab-pilot" class="casier-tab active" data-casier-tab="pilot">👤 Pilote</button>
+            <button type="button" id="casier-tab-acc" class="casier-tab" data-casier-tab="acc">🎩 Accessoires</button>
+            <button type="button" id="casier-tab-ship" class="casier-tab" data-casier-tab="ship">🚀 Vaisseau</button>
           </div>
 
-          <div>
-            <span class="set-label">Modèle de vaisseau 3D</span>
-            <div id="avatar-chips" class="ship-select-grid"></div>
-            <div id="avatar-desc" class="avatar-desc"></div>
+          <div id="casier-panel-pilot" class="casier-panel">
+            <div>
+              <label class="set-label" for="player-name-input">Pseudo (sauvegardé)</label>
+              <input id="player-name-input" class="text-input" type="text" maxlength="18" placeholder="Votre pseudo…" autocomplete="off" />
+            </div>
+            <div>
+              <span class="set-label">Personnage Pilote 3D (10 skins)</span>
+              <div id="pilot-skins-grid" class="casier-opt-grid"></div>
+            </div>
+            <div>
+              <span class="set-label">Couleur d'équipe</span>
+              <div id="color-swatches" class="color-row"></div>
+            </div>
           </div>
 
-          <div>
-            <span class="set-label">Couleur d'équipe</span>
-            <div id="color-swatches" class="color-row"></div>
+          <div id="casier-panel-acc" class="casier-panel hidden">
+            <div>
+              <span class="set-label">Chapeau / Couvre-chef</span>
+              <div id="pilot-hats-grid" class="casier-opt-grid casier-opt-compact"></div>
+            </div>
+            <div>
+              <span class="set-label">Lunettes / Visage</span>
+              <div id="pilot-glasses-grid" class="casier-opt-grid casier-opt-compact"></div>
+            </div>
+            <div>
+              <span class="set-label">Accessoire de dos</span>
+              <div id="pilot-backs-grid" class="casier-opt-grid casier-opt-compact"></div>
+            </div>
+          </div>
+
+          <div id="casier-panel-ship" class="casier-panel hidden">
+            <div>
+              <span class="set-label">Modèle de vaisseau 3D (votre pilote monte dedans !)</span>
+              <div id="avatar-chips" class="ship-select-grid"></div>
+              <div id="avatar-desc" class="avatar-desc"></div>
+            </div>
           </div>
         </div>
       </div>
       <div class="hangar-footer">
-        <button type="button" id="btn-save-hangar" class="btn-lime">Valider mon vaisseau ✓</button>
+        <button type="button" id="btn-save-hangar" class="btn-lime">Équiper &amp; Valider ✓</button>
       </div>
     </div>
   </div>
 
-  <!-- SCREEN 2 : CLEAN CENTERED LOBBY -->
-  <section id="screen-lobby" class="screen-layer hidden">
-    <div class="centered-sheet-wrap">
-      <div class="lobby-sheet">
-        <div class="lobby-top anim-stagger">
-          <div class="lobby-code-group">
-            <div>
-              <div class="set-label" style="margin-bottom:2px">Code du salon</div>
-              <div id="lobby-room-code" class="lobby-code-val">G001</div>
-            </div>
-            <button type="button" id="btn-copy-code" class="btn-lime btn-sm">Copier</button>
+  <!-- SCREEN 2 : FORTNITE-STYLE 3D SQUAD LOBBY -->
+  <section id="screen-lobby" class="screen-layer fn-lobby hidden">
+    <!-- Fullscreen Live 3D Orbital Squad Stage -->
+    <div id="lobby-3d-stage" class="fn-lobby-3d"></div>
+    <div class="fn-lobby-vignette"></div>
+
+    <!-- Top Fortnite Navigation Bar -->
+    <header class="fn-topbar">
+      <div class="fn-code-pill">
+        <span class="fn-code-lbl">SALON</span>
+        <span id="lobby-room-code" class="fn-code-val">G001</span>
+        <button type="button" id="btn-copy-code" class="btn-lime btn-xs">Copier</button>
+      </div>
+
+      <nav class="fn-nav-tabs">
+        <button type="button" id="lobby-tab-play" class="fn-nav-tab active">JOUER</button>
+        <button type="button" id="btn-lobby-hangar" class="fn-nav-tab">CASIER 3D</button>
+        <button type="button" id="lobby-tab-modes" class="fn-nav-tab">MODES &amp; RÈGLES</button>
+      </nav>
+
+      <div class="fn-top-right">
+        <button type="button" id="btn-leave-lobby" class="nav-pill danger">Quitter</button>
+      </div>
+    </header>
+
+    <!-- Floating Compact Squad Strip (Top-Left under bar) -->
+    <div class="fn-squad-bar">
+      <div class="fn-squad-title">ESCOUADE EN LIGNE</div>
+      <div id="lobby-roster" class="fn-roster-chips"></div>
+    </div>
+
+    <!-- Floating Bottom-Left Mode Preview & Emote Bar -->
+    <div class="fn-bottom-left">
+      <div id="lobby-emote-bar" class="fn-emote-bar">
+        <button type="button" class="fn-emote-btn" data-lobby-emote="dance">🕺 Danse</button>
+        <button type="button" class="fn-emote-btn" data-lobby-emote="wave">👋 Salut</button>
+        <button type="button" class="fn-emote-btn" data-lobby-emote="cheer">🎉 Victoire</button>
+      </div>
+      <div class="fn-mode-card">
+        <div class="fn-mode-kicker">MODE SÉLECTIONNÉ</div>
+        <div id="lobby-cur-mode-name" class="fn-mode-name">DUEL ESPORT</div>
+        <div id="lobby-cur-mode-rules" class="fn-mode-rules">7 manches • 15s • Monde</div>
+        <button type="button" id="btn-open-modes-drawer" class="fn-mode-change-btn">⚙ Changer le mode / règles</button>
+      </div>
+    </div>
+
+    <!-- Floating Bottom-Right Iconic Fortnite PLAY Button -->
+    <div class="fn-bottom-right">
+      <button type="button" id="btn-start-match" class="fn-play-btn">
+        <span class="fn-play-sub">PRÊT AU DÉCOLLAGE</span>
+        <span class="fn-play-main">LANCER LA PARTIE</span>
+      </button>
+      <div id="lobby-guest-wait" class="fn-guest-wait hidden">
+        En attente du lancement par l'hôte…
+      </div>
+    </div>
+
+    <!-- Slide-Over Floating Drawer for 12 Game Modes & Rules (keeps 3D stage clean!) -->
+    <div id="lobby-modes-drawer" class="fn-drawer hidden">
+      <div class="fn-drawer-card">
+        <div class="sheet-head" style="margin-bottom:12px">
+          <div>
+            <h3 class="sheet-title" style="font-size:28px">Modes de jeu &amp; Règles</h3>
+            <div class="sheet-subtitle">Choisissez parmi les 12 modes et ajustez les règles du salon</div>
           </div>
-          <div class="lobby-top-right">
-            <button type="button" id="btn-lobby-hangar" class="nav-pill">✦ Mon vaisseau</button>
-            <button type="button" id="btn-leave-lobby" class="nav-pill danger">Quitter</button>
-          </div>
+          <button type="button" id="btn-close-modes-drawer" class="nav-pill">Fermer ✕</button>
         </div>
-
-        <div id="lobby-roster" class="roster-row anim-stagger"></div>
-
-        <div class="anim-stagger">
-          <div id="lobby-mode-tabs" class="mode-tabs"></div>
-          <div id="lobby-modes-grid" class="modes-grid"></div>
-        </div>
-
-        <div id="lobby-settings-grid" class="rules-bar anim-stagger"></div>
-
-        <div class="anim-stagger">
-          <button type="button" id="btn-start-match" class="btn-primary btn-full">Lancer la partie</button>
-          <div id="lobby-guest-wait" class="guest-wait-box hidden">
-            En attente du lancement par l'hôte…
-          </div>
-        </div>
+        <div id="lobby-mode-tabs" class="mode-tabs"></div>
+        <div id="lobby-modes-grid" class="modes-grid"></div>
+        <div id="lobby-settings-grid" class="rules-bar" style="margin-top:14px"></div>
       </div>
     </div>
   </section>
@@ -5341,6 +5638,862 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>/* === src/engine/pilots3d.js === */
+// ============================================================================
+// TERRA BREAKER 3D v11.0 — Stylized PBR 3D Pilots & Accessories Forge
+// 10 Expressive Playable 3D Characters (Humans, Alien, Standing Unicorn,
+// Banana Royale, Cyber-Bot, Astro-Cat, Space T-Rex, Galactic Duck, Knight)
+// + 22 Custom 3D Accessories (9 Hats, 6 Glasses/Face, 7 Backpacks/Wings/Capes)
+// Works full-body in the Fortnite 3D Lobby, 360° Casier, Seated Inside ALL 5
+// 3D Spacecrafts' Glass Cockpits, and Celebrating on the Victory Podium!
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  const PILOT_SKINS = [
+    { id: 'astronaut', name: 'Spationaute', icon: '👨‍🚀', desc: 'Combinaison orbitale blanche & visière or miroir' },
+    { id: 'human', name: 'Explorateur', icon: '🧑‍✈️', desc: 'Pilote d’élite en blouson tactique & lunettes aviateur' },
+    { id: 'alien', name: 'Zorg Alien', icon: '👽', desc: 'Extraterrestre émeraude à antennes bioluminescentes' },
+    { id: 'unicorn', name: 'Licorne Debout', icon: '🦄', desc: 'Licorne cosmique debout, crinière arc-en-ciel & corne d’or' },
+    { id: 'banana', name: 'Banane Royale', icon: '🍌', desc: 'Banane géante épluchée en collerette — 100% culte' },
+    { id: 'robot', name: 'Cyber-Bot', icon: '🤖', desc: 'Droïde titane & chrome avec écran facial LED' },
+    { id: 'cat', name: 'Chat Astro', icon: '🐱', desc: 'Félin galactique mignon avec oreilles & queue animée' },
+    { id: 'dino', name: 'T-Rex Astro', icon: '🦖', desc: 'Dinosaure cosmonaute à crêtes dorsales & grand sourire' },
+    { id: 'duck', name: 'Canard Galactique', icon: '🦆', desc: 'Canard intrépide à gros bec orange & ailes battantes' },
+    { id: 'knight', name: 'Chevalier Solaire', icon: '🛡️', desc: 'Armure obsidienne & or avec visière lumineuse' }
+  ];
+
+  const PILOT_HATS = [
+    { id: 'none', name: 'Aucun', icon: '✕' },
+    { id: 'crown', name: 'Couronne', icon: '👑' },
+    { id: 'tophat', name: 'Haut-de-forme', icon: '🎩' },
+    { id: 'cap', name: 'Casquette', icon: '🧢' },
+    { id: 'viking', name: 'Viking', icon: '⚔️' },
+    { id: 'sombrero', name: 'Sombrero', icon: '🌮' },
+    { id: 'halo', name: 'Auréole', icon: '😇' },
+    { id: 'party', name: 'Fête', icon: '🎉' },
+    { id: 'headphones', name: 'Casque RGB', icon: '🎧' }
+  ];
+
+  const PILOT_GLASSES = [
+    { id: 'none', name: 'Aucunes', icon: '✕' },
+    { id: 'shades', name: 'Solaires', icon: '🕶️' },
+    { id: 'visor', name: 'Visière Cyber', icon: '🥽' },
+    { id: 'monocle', name: 'Monocle Or', icon: '🧐' },
+    { id: 'star', name: 'Étoiles', icon: '⭐' },
+    { id: 'mustache', name: 'Moustache', icon: '🥸' }
+  ];
+
+  const PILOT_BACKS = [
+    { id: 'none', name: 'Aucun', icon: '✕' },
+    { id: 'jetpack', name: 'Jetpack', icon: '🚀' },
+    { id: 'cape', name: 'Cape Héros', icon: '🦸' },
+    { id: 'wings', name: 'Ailes Ange', icon: '👼' },
+    { id: 'cyberwings', name: 'Ailes Néon', icon: '⚡' },
+    { id: 'katana', name: 'Katanas', icon: '⚔️' },
+    { id: 'guitar', name: 'Guitare', icon: '🎸' }
+  ];
+
+  function makeMat(hex, opts = {}) {
+    const MatClass = opts.physical && THREE.MeshPhysicalMaterial
+      ? THREE.MeshPhysicalMaterial
+      : THREE.MeshStandardMaterial;
+    return new MatClass({
+      color: new THREE.Color(hex),
+      roughness: opts.roughness != null ? opts.roughness : 0.42,
+      metalness: opts.metalness != null ? opts.metalness : 0.14,
+      emissive: opts.emissive != null ? new THREE.Color(opts.emissive) : new THREE.Color(0x000000),
+      emissiveIntensity: opts.emissiveIntensity || 0,
+      clearcoat: opts.clearcoat || 0,
+      clearcoatRoughness: opts.clearcoatRoughness != null ? opts.clearcoatRoughness : 0.18,
+      side: opts.doubleSide ? THREE.DoubleSide : THREE.FrontSide
+    });
+  }
+
+  function addCuteEyes(parent, y, z, sep = 0.115, scale = 1.0, eyeHex = 0x0b1020) {
+    const eyeMat = makeMat(eyeHex, { roughness: 0.08, metalness: 0.25, physical: true, clearcoat: 1.0 });
+    const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    for (const s of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055 * scale, 14, 12), eyeMat);
+      eye.position.set(s * sep, y, z);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.019 * scale, 8, 8), glintMat);
+      glint.position.set(s * sep + 0.018 * scale, y + 0.02 * scale, z + 0.044 * scale);
+      parent.add(eye, glint);
+    }
+  }
+
+  function addHat(headGroup, hatId, teamHex, hatY, anim) {
+    if (!hatId || hatId === 'none') return;
+    const g = new THREE.Group();
+    g.position.set(0, hatY, 0);
+
+    const goldMat = makeMat(0xf5c84c, { metalness: 0.9, roughness: 0.18, emissive: 0x6b4808, emissiveIntensity: 0.18, physical: true, clearcoat: 0.8 });
+    const teamMat = makeMat(teamHex, { metalness: 0.35, roughness: 0.3, emissive: teamHex, emissiveIntensity: 0.32 });
+    const darkMat = makeMat(0x141a29, { metalness: 0.25, roughness: 0.55 });
+    const rubyMat = makeMat(0xff3366, { emissive: 0xff2255, emissiveIntensity: 0.85, roughness: 0.15 });
+
+    if (hatId === 'crown') {
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.12, 16), goldMat);
+      band.position.y = 0.06;
+      g.add(band);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.17, 6), goldMat);
+        spike.position.set(Math.cos(a) * 0.20, 0.18, Math.sin(a) * 0.20);
+        g.add(spike);
+        if (i % 2 === 0) {
+          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 0), rubyMat);
+          gem.position.set(Math.cos(a) * 0.24, 0.07, Math.sin(a) * 0.24);
+          g.add(gem);
+        }
+      }
+    } else if (hatId === 'tophat') {
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.035, 22), darkMat);
+      brim.position.y = 0.02;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.36, 20), darkMat);
+      body.position.y = 0.20;
+      const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(0.222, 0.218, 0.065, 20), goldMat);
+      ribbon.position.y = 0.07;
+      g.add(brim, body, ribbon);
+    } else if (hatId === 'cap') {
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), teamMat);
+      dome.position.y = -0.04;
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.035, 0.26), darkMat);
+      visor.position.set(0, 0.01, 0.24);
+      visor.rotation.x = 0.14;
+      const badge = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.07, 0.03), goldMat);
+      badge.position.set(0, 0.11, 0.25);
+      g.add(dome, visor, badge);
+    } else if (hatId === 'viking') {
+      const steel = makeMat(0x7c8aa6, { metalness: 0.85, roughness: 0.26 });
+      const hornMat = makeMat(0xf4ecd8, { roughness: 0.45, metalness: 0.05 });
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.54), steel);
+      dome.position.y = -0.04;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.275, 0.032, 10, 22), goldMat);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.0;
+      g.add(dome, rim);
+      for (const s of [-1, 1]) {
+        const h1 = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.28, 10), hornMat);
+        h1.position.set(s * 0.30, 0.13, 0);
+        h1.rotation.z = -s * 0.85;
+        const h2 = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.18, 8), hornMat);
+        h2.position.set(s * 0.41, 0.24, 0);
+        h2.rotation.z = -s * 0.22;
+        g.add(h1, h2);
+      }
+    } else if (hatId === 'sombrero') {
+      const straw = makeMat(0xeab852, { roughness: 0.62, metalness: 0.05 });
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.52, 0.045, 24), straw);
+      brim.position.y = 0.02;
+      const trim = new THREE.Mesh(new THREE.TorusGeometry(0.49, 0.028, 8, 24), teamMat);
+      trim.rotation.x = Math.PI / 2;
+      trim.position.y = 0.04;
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.30, 16), straw);
+      cone.position.y = 0.17;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.23, 0.06, 16), rubyMat);
+      band.position.y = 0.07;
+      g.add(brim, trim, cone, band);
+    } else if (hatId === 'halo') {
+      const haloRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.24, 0.032, 12, 32),
+        makeMat(0xffe066, { emissive: 0xffcc22, emissiveIntensity: 1.15, metalness: 0.8, roughness: 0.15 })
+      );
+      haloRing.rotation.x = Math.PI / 2;
+      haloRing.position.y = 0.22;
+      g.add(haloRing);
+      anim.floaters.push({ obj: haloRing, baseY: 0.22, amp: 0.035, speed: 3.2 });
+    } else if (hatId === 'party') {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.40, 14), teamMat);
+      cone.position.y = 0.20;
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), goldMat);
+      pom.position.y = 0.41;
+      const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.018, 8, 18), goldMat);
+      stripe.rotation.x = Math.PI / 2;
+      stripe.position.y = 0.14;
+      g.add(cone, pom, stripe);
+    } else if (hatId === 'headphones') {
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.032, 10, 24, Math.PI), darkMat);
+      arch.position.y = -0.14;
+      g.add(arch);
+      const glowRingMat = makeMat(teamHex, { emissive: teamHex, emissiveIntensity: 1.2, roughness: 0.2 });
+      for (const s of [-1, 1]) {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.075, 16), darkMat);
+        cup.rotation.z = Math.PI / 2;
+        cup.position.set(s * 0.30, -0.17, 0);
+        const led = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.014, 8, 18), glowRingMat);
+        led.rotation.y = Math.PI / 2;
+        led.position.set(s * 0.34, -0.17, 0);
+        g.add(cup, led);
+      }
+    }
+
+    headGroup.add(g);
+  }
+
+  function addGlasses(headGroup, glassesId, teamHex, eyeY, faceZ) {
+    if (!glassesId || glassesId === 'none') return;
+    const g = new THREE.Group();
+    g.position.set(0, eyeY, faceZ);
+
+    const blackGloss = makeMat(0x090d18, { roughness: 0.08, metalness: 0.7, physical: true, clearcoat: 1.0 });
+    const goldMat = makeMat(0xf5c84c, { metalness: 0.92, roughness: 0.16 });
+    const cyberMat = makeMat(teamHex, { emissive: teamHex, emissiveIntensity: 1.15, roughness: 0.1, metalness: 0.4 });
+
+    if (glassesId === 'shades') {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.035, 0.035), blackGloss);
+      frame.position.set(0, 0.03, 0.015);
+      for (const s of [-1, 1]) {
+        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.095, 0.03), blackGloss);
+        lens.position.set(s * 0.105, 0, 0.02);
+        const sheen = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.034), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        sheen.position.set(s * 0.105 - 0.03, 0.01, 0.022);
+        sheen.rotation.z = 0.4;
+        g.add(lens, sheen);
+      }
+      g.add(frame);
+    } else if (glassesId === 'visor') {
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.285, 0.285, 0.11, 22, 1, true, -Math.PI * 0.36, Math.PI * 0.72), cyberMat);
+      band.position.set(0, 0, -faceZ + 0.02);
+      g.add(band);
+    } else if (glassesId === 'monocle') {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.014, 10, 22), goldMat);
+      ring.position.set(0.115, 0, 0.025);
+      const glass = new THREE.Mesh(
+        new THREE.CircleGeometry(0.066, 18),
+        new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.32, side: THREE.DoubleSide })
+      );
+      glass.position.set(0.115, 0, 0.024);
+      const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.18, 6), goldMat);
+      chain.position.set(0.185, -0.09, 0.01);
+      chain.rotation.z = 0.22;
+      g.add(ring, glass, chain);
+    } else if (glassesId === 'star') {
+      for (const s of [-1, 1]) {
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.088, 0), goldMat);
+        star.scale.set(1.05, 1.05, 0.28);
+        star.position.set(s * 0.115, 0, 0.022);
+        star.rotation.z = Math.PI / 4;
+        g.add(star);
+      }
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.02, 0.02), goldMat);
+      bridge.position.set(0, 0.01, 0.022);
+      g.add(bridge);
+    } else if (glassesId === 'mustache') {
+      const hairMat = makeMat(0x2a1b12, { roughness: 0.72, metalness: 0.05 });
+      for (const s of [-1, 1]) {
+        const wing = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.19, 10), hairMat);
+        wing.position.set(s * 0.088, -0.09, 0.03);
+        wing.rotation.z = -s * 1.32;
+        wing.rotation.y = s * 0.22;
+        g.add(wing);
+      }
+    }
+
+    headGroup.add(g);
+  }
+
+  function addBackAccessory(torsoGroup, backId, teamHex, anim) {
+    if (!backId || backId === 'none') return;
+    const g = new THREE.Group();
+    g.position.set(0, 0.04, -0.25);
+
+    const metalMat = makeMat(0x9aa8c2, { metalness: 0.85, roughness: 0.24 });
+    const darkMat = makeMat(0x182034, { metalness: 0.55, roughness: 0.35 });
+    const teamMat = makeMat(teamHex, { metalness: 0.35, roughness: 0.30, emissive: teamHex, emissiveIntensity: 0.35, doubleSide: true });
+    const goldMat = makeMat(0xf5c84c, { metalness: 0.90, roughness: 0.18 });
+    const whiteMat = makeMat(0xf8fafc, { roughness: 0.32, metalness: 0.08, emissive: 0xdbeafe, emissiveIntensity: 0.18 });
+
+    if (backId === 'jetpack') {
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.14), darkMat);
+      g.add(pack);
+      const flameMat = makeMat(teamHex, { emissive: teamHex, emissiveIntensity: 1.4, roughness: 0.1 });
+      for (const s of [-1, 1]) {
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.082, 0.40, 14), metalMat);
+        tank.position.set(s * 0.13, 0.02, -0.04);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), goldMat);
+        cap.position.set(s * 0.13, 0.22, -0.04);
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 10), flameMat);
+        flame.rotation.x = Math.PI;
+        flame.position.set(s * 0.13, -0.27, -0.04);
+        g.add(tank, cap, flame);
+        anim.pulseY.push({ obj: flame, base: 1.0, amp: 0.32, speed: 24, phase: s });
+      }
+    } else if (backId === 'cape') {
+      const capePivot = new THREE.Group();
+      capePivot.position.set(0, 0.20, 0.03);
+      const capeMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.88, 2, 4), teamMat);
+      capeMesh.position.set(0, -0.44, -0.04);
+      capeMesh.rotation.x = 0.16;
+      const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.06), goldMat);
+      capePivot.add(capeMesh, clasp);
+      g.add(capePivot);
+      anim.swayX.push({ obj: capePivot, base: 0.12, amp: 0.10, speed: 3.4 });
+    } else if (backId === 'wings' || backId === 'cyberwings') {
+      const isCyber = backId === 'cyberwings';
+      const wMat = isCyber
+        ? makeMat(teamHex, { emissive: teamHex, emissiveIntensity: 1.1, roughness: 0.15, doubleSide: true })
+        : whiteMat;
+      for (const s of [-1, 1]) {
+        const wPivot = new THREE.Group();
+        wPivot.position.set(s * 0.10, 0.10, -0.02);
+        for (let f = 0; f < 3; f++) {
+          const feather = new THREE.Mesh(
+            new THREE.BoxGeometry(0.46 - f * 0.08, 0.13 - f * 0.015, 0.032),
+            f === 0 && !isCyber ? goldMat : wMat
+          );
+          feather.position.set(s * (0.26 - f * 0.04), 0.14 - f * 0.13, -0.04);
+          feather.rotation.z = s * (0.34 - f * 0.24);
+          wPivot.add(feather);
+        }
+        g.add(wPivot);
+        anim.wings.push({ obj: wPivot, side: s, speed: isCyber ? 5.2 : 3.6 });
+      }
+    } else if (backId === 'katana') {
+      const bladeMat = makeMat(0xe2e8f0, { metalness: 0.94, roughness: 0.14 });
+      for (const s of [-1, 1]) {
+        const sword = new THREE.Group();
+        const scabbard = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.88, 0.035), darkMat);
+        const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.22, 8), teamMat);
+        hilt.position.y = 0.54;
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.024, 0.06), goldMat);
+        guard.position.y = 0.43;
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, 4), bladeMat);
+        tip.rotation.x = Math.PI;
+        tip.position.y = -0.47;
+        sword.add(scabbard, hilt, guard, tip);
+        sword.position.set(0, 0.06, -0.03);
+        sword.rotation.z = s * 0.56;
+        g.add(sword);
+      }
+    } else if (backId === 'guitar') {
+      const gtr = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.36, 0.07), teamMat);
+      body.position.y = -0.18;
+      const bodyCut = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), teamMat);
+      bodyCut.scale.set(1.0, 0.9, 0.26);
+      bodyCut.position.y = -0.26;
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.56, 0.04), darkMat);
+      neck.position.y = 0.24;
+      const headstock = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.045), goldMat);
+      headstock.position.y = 0.56;
+      gtr.add(body, bodyCut, neck, headstock);
+      gtr.position.set(0.04, 0.08, -0.04);
+      gtr.rotation.z = -0.52;
+      g.add(gtr);
+    }
+
+    torsoGroup.add(g);
+  }
+
+  /**
+   * Build a full sculpted 3D Pilot character with accessories!
+   * @param {object} config { pilot, hat, glasses, back, color }
+   * @param {object} opts { seated: false, scale: 1.0 }
+   */
+  function buildPilotMesh(config = {}, opts = {}) {
+    const skinId = config.pilot || 'astronaut';
+    const hatId = config.hat || 'none';
+    const glassesId = config.glasses || 'none';
+    const backId = config.back || 'none';
+    const teamHex = config.color || '#38BDF8';
+    const seated = Boolean(opts.seated);
+    const targetScale = opts.scale != null ? opts.scale : 1.0;
+
+    const root = new THREE.Group();
+    const bodyRig = new THREE.Group();
+    root.add(bodyRig);
+
+    const anim = {
+      bodyRig,
+      head: null,
+      leftArm: null,
+      rightArm: null,
+      leftLeg: null,
+      rightLeg: null,
+      floaters: [],
+      pulseY: [],
+      swayX: [],
+      wings: [],
+      spinY: [],
+      wags: [],
+      seated,
+      emote: 'idle',
+      emoteUntil: 0
+    };
+
+    const teamMat = makeMat(teamHex, { metalness: 0.35, roughness: 0.32, emissive: teamHex, emissiveIntensity: 0.26 });
+    const whiteSuit = makeMat(0xeef4ff, { roughness: 0.28, metalness: 0.22, physical: true, clearcoat: 0.45 });
+    const darkArmor = makeMat(0x151e34, { roughness: 0.34, metalness: 0.62 });
+    const goldMat = makeMat(0xf5c84c, { metalness: 0.90, roughness: 0.18, physical: true, clearcoat: 0.75 });
+
+    // Palette & material presets per skin
+    let suitMat = whiteSuit;
+    let limbMat = darkArmor;
+    let bootMat = darkArmor;
+    if (skinId === 'human') {
+      suitMat = makeMat(0x1f355e, { roughness: 0.52, metalness: 0.15 });
+      limbMat = makeMat(0x283f6b, { roughness: 0.52 });
+      bootMat = makeMat(0x1b1f2b, { roughness: 0.6 });
+    } else if (skinId === 'alien') {
+      suitMat = makeMat(0x1b2744, { roughness: 0.36, metalness: 0.45 });
+      limbMat = makeMat(0x4ade80, { roughness: 0.38, metalness: 0.08 });
+      bootMat = makeMat(0x1e293b, { roughness: 0.4, metalness: 0.5 });
+    } else if (skinId === 'unicorn') {
+      suitMat = makeMat(0xfef7ff, { roughness: 0.38, metalness: 0.06, physical: true, clearcoat: 0.3 });
+      limbMat = makeMat(0xfdf2ff, { roughness: 0.40 });
+      bootMat = makeMat(0xf472b6, { roughness: 0.32, metalness: 0.25 });
+    } else if (skinId === 'banana') {
+      suitMat = makeMat(0xfacc15, { roughness: 0.34, metalness: 0.08, physical: true, clearcoat: 0.35 });
+      limbMat = makeMat(0xfde047, { roughness: 0.4 });
+      bootMat = makeMat(0x713f12, { roughness: 0.6 });
+    } else if (skinId === 'robot') {
+      suitMat = makeMat(0x94a3b8, { roughness: 0.22, metalness: 0.88, physical: true, clearcoat: 0.6 });
+      limbMat = makeMat(0x475569, { roughness: 0.28, metalness: 0.85 });
+      bootMat = makeMat(0x1e293b, { roughness: 0.25, metalness: 0.85 });
+    } else if (skinId === 'cat') {
+      suitMat = makeMat(0xf59e0b, { roughness: 0.55, metalness: 0.05 });
+      limbMat = makeMat(0xfbbf24, { roughness: 0.55 });
+      bootMat = makeMat(0xfffbeb, { roughness: 0.5 });
+    } else if (skinId === 'dino') {
+      suitMat = makeMat(0x22c55e, { roughness: 0.52, metalness: 0.06 });
+      limbMat = makeMat(0x16a34a, { roughness: 0.52 });
+      bootMat = makeMat(0x14532d, { roughness: 0.55 });
+    } else if (skinId === 'duck') {
+      suitMat = makeMat(0xfde047, { roughness: 0.48, metalness: 0.05 });
+      limbMat = makeMat(0xfef08a, { roughness: 0.48 });
+      bootMat = makeMat(0xf97316, { roughness: 0.42 });
+    } else if (skinId === 'knight') {
+      suitMat = makeMat(0x1e2638, { roughness: 0.24, metalness: 0.90, physical: true, clearcoat: 0.65 });
+      limbMat = makeMat(0x334155, { roughness: 0.26, metalness: 0.88 });
+      bootMat = goldMat;
+    }
+
+    // ---- TORSO ----
+    const torso = new THREE.Group();
+    torso.position.y = seated ? 0.42 : 0.92;
+    bodyRig.add(torso);
+
+    if (skinId === 'banana') {
+      // Iconic full tall curved banana body!
+      const bBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.92, 16), suitMat);
+      bBody.position.y = 0.16;
+      const bTop = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.30, 16), suitMat);
+      bTop.position.y = 0.77;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.055, 0.12, 8), makeMat(0x5c3a14, { roughness: 0.8 }));
+      stem.position.y = 0.94;
+      const bBot = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), suitMat);
+      bBot.position.y = -0.30;
+      // Peeled collar petals around waist
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.4;
+        const peel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.04), makeMat(0xfef9c3, { roughness: 0.5 }));
+        peel.position.set(Math.cos(a) * 0.26, -0.14, Math.sin(a) * 0.26);
+        peel.lookAt(0, -0.14, 0);
+        peel.rotateX(-0.55);
+        torso.add(peel);
+      }
+      torso.add(bBody, bTop, stem, bBot);
+    } else {
+      const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.22, 0.58, 16), suitMat);
+      chest.scale.set(1.06, 1, 0.82);
+      torso.add(chest);
+
+      // Stylized chest emblem / belt in team color
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.235, 0.08, 16), darkArmor);
+      belt.scale.set(1.06, 1, 0.84);
+      belt.position.y = -0.22;
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.075, 0.05), teamMat);
+      buckle.position.set(0, -0.22, 0.20);
+      const badge = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), teamMat);
+      badge.scale.set(1.1, 1.1, 0.35);
+      badge.position.set(0, 0.09, 0.21);
+      torso.add(belt, buckle, badge);
+
+      // Cute belly patches for animals
+      if (skinId === 'cat' || skinId === 'dino') {
+        const belly = new THREE.Mesh(
+          new THREE.SphereGeometry(0.17, 14, 12),
+          makeMat(skinId === 'cat' ? 0xfff7ed : 0xbef264, { roughness: 0.55 })
+        );
+        belly.scale.set(0.95, 1.3, 0.45);
+        belly.position.set(0, -0.02, 0.16);
+        torso.add(belly);
+      }
+      if (skinId === 'knight') {
+        for (const s of [-1, 1]) {
+          const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), goldMat);
+          pauldron.position.set(s * 0.31, 0.20, 0);
+          torso.add(pauldron);
+        }
+      }
+      // Animated tail for Unicorn, Cat, Dino!
+      if (skinId === 'cat' || skinId === 'unicorn' || skinId === 'dino') {
+        const tailPivot = new THREE.Group();
+        tailPivot.position.set(0, -0.22, -0.20);
+        const tailCol = skinId === 'unicorn' ? 0xf472b6 : skinId === 'cat' ? 0xf59e0b : 0x16a34a;
+        const tail = new THREE.Mesh(
+          new THREE.ConeGeometry(skinId === 'dino' ? 0.11 : 0.055, skinId === 'dino' ? 0.52 : 0.42, 10),
+          makeMat(tailCol, { roughness: 0.48 })
+        );
+        tail.position.set(0, 0.04, -0.20);
+        tail.rotation.x = -Math.PI * 0.36;
+        tailPivot.add(tail);
+        torso.add(tailPivot);
+        anim.wags.push({ obj: tailPivot, speed: 4.5, amp: 0.26 });
+      }
+    }
+
+    // ---- ARMS ----
+    const armY = skinId === 'banana' ? 0.12 : 0.20;
+    const armX = skinId === 'banana' ? 0.30 : 0.33;
+    const makeArm = (side) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * armX, armY, 0);
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.062, 0.42, 12), limbMat);
+      upper.position.y = -0.19;
+      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 10), skinId === 'duck' ? bootMat : teamMat);
+      glove.position.y = -0.41;
+      pivot.add(upper, glove);
+      if (seated) {
+        pivot.rotation.x = -0.95;
+        pivot.rotation.z = side * -0.18;
+      } else {
+        pivot.rotation.z = side * 0.16;
+      }
+      torso.add(pivot);
+      return pivot;
+    };
+    anim.leftArm = makeArm(-1);
+    anim.rightArm = makeArm(1);
+
+    // ---- LEGS (tucked cleanly when seated in cockpit, full standing in Lobby/Hangar/Podium!) ----
+    if (!seated) {
+      const makeLeg = (side) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * 0.135, 0.58, 0);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.076, 0.44, 12), limbMat);
+        leg.position.y = -0.22;
+        const boot = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.12, 0.24), bootMat);
+        boot.position.set(0, -0.48, 0.04);
+        pivot.add(leg, boot);
+        bodyRig.add(pivot);
+        return pivot;
+      };
+      anim.leftLeg = makeLeg(-1);
+      anim.rightLeg = makeLeg(1);
+    }
+
+    // ---- HEAD ----
+    const head = new THREE.Group();
+    head.position.y = skinId === 'banana' ? 0.46 : 0.56;
+    torso.add(head);
+    anim.head = head;
+
+    let hatY = 0.27;
+    let eyeY = 0.03;
+    let faceZ = 0.26;
+
+    if (skinId === 'astronaut') {
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.295, 22, 18), whiteSuit);
+      const visor = new THREE.Mesh(
+        new THREE.SphereGeometry(0.255, 20, 16, -Math.PI * 0.38, Math.PI * 0.76, Math.PI * 0.22, Math.PI * 0.52),
+        makeMat(0xf5b82e, { metalness: 0.96, roughness: 0.08, emissive: 0x5c3d04, emissiveIntensity: 0.22, physical: true, clearcoat: 1.0 })
+      );
+      visor.rotation.y = Math.PI / 2;
+      visor.position.z = 0.065;
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 10, 20), teamMat);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = -0.23;
+      head.add(helmet, visor, collar);
+      hatY = 0.28; faceZ = 0.295;
+    } else if (skinId === 'human') {
+      const skinMat = makeMat(0xf1c29b, { roughness: 0.52 });
+      const hairMat = makeMat(0x2a1c14, { roughness: 0.68 });
+      const face = new THREE.Mesh(new THREE.SphereGeometry(0.265, 20, 16), skinMat);
+      const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.275, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+      hairTop.position.set(0, 0.02, -0.02);
+      const quiff = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.11, 0.16), hairMat);
+      quiff.position.set(0, 0.24, 0.11);
+      quiff.rotation.x = -0.28;
+      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 8, 16, Math.PI), makeMat(0x7c2d12, { roughness: 0.6 }));
+      smile.rotation.z = Math.PI;
+      smile.position.set(0, -0.07, 0.24);
+      head.add(face, hairTop, quiff, smile);
+      addCuteEyes(head, 0.03, 0.23, 0.095, 0.92);
+      hatY = 0.28; faceZ = 0.265;
+    } else if (skinId === 'alien') {
+      const alienMat = makeMat(0x4ade80, { roughness: 0.34, metalness: 0.1, physical: true, clearcoat: 0.35 });
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.275, 20, 16), alienMat);
+      skull.scale.set(1.10, 1.05, 0.95);
+      head.add(skull);
+      // Giant glossy alien eyes
+      const aEyeMat = makeMat(0x050814, { roughness: 0.05, metalness: 0.6, physical: true, clearcoat: 1.0 });
+      for (const s of [-1, 1]) {
+        const ae = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), aEyeMat);
+        ae.scale.set(0.85, 1.25, 0.55);
+        ae.position.set(s * 0.125, 0.02, 0.22);
+        ae.rotation.z = -s * 0.26;
+        head.add(ae);
+      }
+      // 2 Glowing bobbing antennas
+      const orbMat = makeMat(teamHex, { emissive: teamHex, emissiveIntensity: 1.3 });
+      for (const s of [-1, 1]) {
+        const antPivot = new THREE.Group();
+        antPivot.position.set(s * 0.13, 0.25, 0);
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.22, 8), alienMat);
+        stalk.position.y = 0.11;
+        stalk.rotation.z = -s * 0.28;
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), orbMat);
+        orb.position.set(s * 0.06, 0.22, 0);
+        antPivot.add(stalk, orb);
+        head.add(antPivot);
+        anim.wags.push({ obj: antPivot, speed: 4.8, amp: 0.14 });
+      }
+      hatY = 0.29; faceZ = 0.27;
+    } else if (skinId === 'unicorn') {
+      const uniWhite = makeMat(0xffffff, { roughness: 0.35, physical: true, clearcoat: 0.3 });
+      const pinkMat = makeMat(0xf472b6, { roughness: 0.42 });
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.255, 20, 16), uniWhite);
+      const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.24, 14), pinkMat);
+      snout.rotation.x = Math.PI / 2;
+      snout.position.set(0, -0.05, 0.23);
+      // Iconic spiraling golden unicorn horn!
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.34, 12), goldMat);
+      horn.position.set(0, 0.26, 0.15);
+      horn.rotation.x = 0.48;
+      // Cute pointed ears
+      for (const s of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.18, 8), uniWhite);
+        ear.position.set(s * 0.17, 0.22, -0.02);
+        ear.rotation.z = -s * 0.38;
+        head.add(ear);
+      }
+      // Rainbow pastel mane tufts down the back of the head!
+      const rainbow = [0xf43f5e, 0xf59e0b, 0x38bdf8, 0xa855f7];
+      rainbow.forEach((hex, idx) => {
+        const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), makeMat(hex, { roughness: 0.4, emissive: hex, emissiveIntensity: 0.2 }));
+        tuft.position.set(0, 0.20 - idx * 0.10, -0.22 - idx * 0.01);
+        head.add(tuft);
+      });
+      head.add(skull, snout, horn);
+      addCuteEyes(head, 0.05, 0.21, 0.115, 0.95);
+      hatY = 0.28; faceZ = 0.28;
+    } else if (skinId === 'banana') {
+      // Face painted directly on upper banana torso!
+      addCuteEyes(head, 0.04, 0.22, 0.095, 1.05);
+      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.014, 8, 16, Math.PI), makeMat(0x5c3a14, { roughness: 0.6 }));
+      smile.rotation.z = Math.PI;
+      smile.position.set(0, -0.06, 0.24);
+      head.add(smile);
+      hatY = 0.44; faceZ = 0.255;
+    } else if (skinId === 'robot') {
+      const botMetal = makeMat(0x94a3b8, { metalness: 0.9, roughness: 0.2, physical: true, clearcoat: 0.7 });
+      const boxHead = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.38, 0.40), botMetal);
+      const screen = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.04), makeMat(0x071224, { roughness: 0.1 }));
+      screen.position.set(0, 0.01, 0.195);
+      const ledMat = makeMat(teamHex, { emissive: teamHex, emissiveIntensity: 1.5 });
+      for (const s of [-1, 1]) {
+        const ledEye = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.055, 0.03), ledMat);
+        ledEye.position.set(s * 0.095, 0.03, 0.21);
+        head.add(ledEye);
+      }
+      const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 8), goldMat);
+      dish.position.y = 0.27;
+      const radarTop = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), ledMat);
+      radarTop.position.y = 0.36;
+      head.add(boxHead, screen, dish, radarTop);
+      anim.spinY.push({ obj: radarTop, speed: 3.5 });
+      hatY = 0.21; faceZ = 0.22;
+    } else if (skinId === 'cat') {
+      const furMat = makeMat(0xf59e0b, { roughness: 0.55 });
+      const innerEar = makeMat(0xfda4af, { roughness: 0.5 });
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.265, 20, 16), furMat);
+      skull.scale.set(1.08, 0.95, 0.96);
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.045, 3), innerEar);
+      nose.rotation.x = Math.PI / 2;
+      nose.position.set(0, -0.02, 0.26);
+      for (const s of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.20, 4), furMat);
+        ear.position.set(s * 0.17, 0.24, 0);
+        ear.rotation.z = -s * 0.28;
+        const whisk = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.012, 0.012), whiteSuit);
+        whisk.position.set(s * 0.18, -0.04, 0.22);
+        whisk.rotation.z = -s * 0.14;
+        head.add(ear, whisk);
+      }
+      head.add(skull, nose);
+      addCuteEyes(head, 0.05, 0.22, 0.11, 1.0);
+      hatY = 0.26; faceZ = 0.265;
+    } else if (skinId === 'dino') {
+      const dGreen = makeMat(0x22c55e, { roughness: 0.5 });
+      const skull = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.30, 0.34), dGreen);
+      const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.22, 0.28), dGreen);
+      jaw.position.set(0, -0.03, 0.24);
+      // Cute smiling white fangs
+      for (const s of [-1, 1]) {
+        const fang = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.07, 6), whiteSuit);
+        fang.rotation.x = Math.PI;
+        fang.position.set(s * 0.095, -0.14, 0.33);
+        head.add(fang);
+      }
+      // Yellow dorsal spikes
+      for (let i = 0; i < 3; i++) {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.12, 6), goldMat);
+        sp.position.set(0, 0.18 - i * 0.10, -0.16 - i * 0.04);
+        sp.rotation.x = -0.6;
+        head.add(sp);
+      }
+      head.add(skull, jaw);
+      addCuteEyes(head, 0.08, 0.19, 0.135, 1.0);
+      hatY = 0.17; faceZ = 0.28;
+    } else if (skinId === 'duck') {
+      const duckY = makeMat(0xfde047, { roughness: 0.45 });
+      const beakMat = makeMat(0xf97316, { roughness: 0.38 });
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.265, 20, 16), duckY);
+      const beak = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.085, 0.24), beakMat);
+      beak.position.set(0, -0.05, 0.27);
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 8), duckY);
+      tuft.position.set(0, 0.29, 0.02);
+      tuft.rotation.x = -0.25;
+      head.add(skull, beak, tuft);
+      addCuteEyes(head, 0.06, 0.22, 0.115, 1.0);
+      hatY = 0.27; faceZ = 0.27;
+    } else if (skinId === 'knight') {
+      const helm = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.42, 14), suitMat);
+      const slit = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.07, 0.06),
+        makeMat(teamHex, { emissive: teamHex, emissiveIntensity: 1.45 })
+      );
+      slit.position.set(0, 0.02, 0.25);
+      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.22, 0.36), teamMat);
+      crest.position.set(0, 0.26, -0.02);
+      const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.42, 0.06), goldMat);
+      goldTrim.position.set(0, 0, 0.26);
+      head.add(helm, slit, crest, goldTrim);
+      hatY = 0.23; faceZ = 0.28;
+    }
+
+    // Mount all 3D custom accessories!
+    addHat(head, hatId, teamHex, hatY, anim);
+    addGlasses(head, glassesId, teamHex, eyeY, faceZ);
+    if (!seated) addBackAccessory(torso, backId, teamHex, anim);
+
+    root.scale.setScalar(targetScale);
+    root.traverse((obj) => {
+      if (obj.isMesh && obj.material && !obj.material.transparent) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
+    root.userData.pilotAnim = anim;
+    return root;
+  }
+
+  function triggerPilotEmote(pilotGroup, emote = 'dance', durationSec = 3.2) {
+    const anim = pilotGroup && pilotGroup.userData && pilotGroup.userData.pilotAnim;
+    if (!anim) return;
+    anim.emote = emote;
+    anim.emoteUntil = performance.now() * 0.001 + durationSec;
+  }
+
+  function animatePilot(pilotGroup, timeSec, phaseOffset = 0) {
+    const anim = pilotGroup && pilotGroup.userData && pilotGroup.userData.pilotAnim;
+    if (!anim) return;
+    const t = timeSec + phaseOffset;
+
+    if (anim.emote !== 'idle' && performance.now() * 0.001 > anim.emoteUntil) {
+      anim.emote = 'idle';
+    }
+
+    if (anim.seated) {
+      // Lively seated pilot inside cockpit glass!
+      if (anim.head) {
+        anim.head.rotation.y = Math.sin(t * 2.1) * 0.22;
+        anim.head.rotation.x = Math.sin(t * 3.4) * 0.08;
+      }
+      if (anim.bodyRig) anim.bodyRig.position.y = Math.sin(t * 4.5) * 0.015;
+    } else if (anim.emote === 'dance') {
+      // HILARIOUS FORTNITE VICTORY DANCE!
+      anim.bodyRig.position.y = Math.abs(Math.sin(t * 7.5)) * 0.18;
+      anim.bodyRig.rotation.y = Math.sin(t * 3.75) * 0.38;
+      if (anim.head) {
+        anim.head.rotation.z = Math.sin(t * 7.5) * 0.16;
+        anim.head.rotation.y = Math.cos(t * 3.75) * 0.22;
+      }
+      if (anim.leftArm) {
+        anim.leftArm.rotation.z = -2.35 + Math.sin(t * 7.5) * 0.55;
+        anim.leftArm.rotation.x = Math.cos(t * 7.5) * 0.45;
+      }
+      if (anim.rightArm) {
+        anim.rightArm.rotation.z = 2.35 + Math.sin(t * 7.5) * 0.55;
+        anim.rightArm.rotation.x = -Math.cos(t * 7.5) * 0.45;
+      }
+      if (anim.leftLeg) anim.leftLeg.rotation.x = Math.sin(t * 7.5) * 0.42;
+      if (anim.rightLeg) anim.rightLeg.rotation.x = -Math.sin(t * 7.5) * 0.42;
+    } else if (anim.emote === 'wave') {
+      anim.bodyRig.position.y = Math.sin(t * 3.2) * 0.03;
+      anim.bodyRig.rotation.y = Math.sin(t * 2.0) * 0.08;
+      if (anim.head) {
+        anim.head.rotation.z = 0.10;
+        anim.head.rotation.y = Math.sin(t * 2.4) * 0.12;
+      }
+      if (anim.rightArm) {
+        anim.rightArm.rotation.z = 2.55 + Math.sin(t * 12.0) * 0.32;
+        anim.rightArm.rotation.x = 0;
+      }
+      if (anim.leftArm) { anim.leftArm.rotation.z = -0.22; anim.leftArm.rotation.x = 0; }
+      if (anim.leftLeg) anim.leftLeg.rotation.x = 0;
+      if (anim.rightLeg) anim.rightLeg.rotation.x = 0;
+    } else if (anim.emote === 'cheer') {
+      anim.bodyRig.position.y = Math.abs(Math.sin(t * 6.0)) * 0.24;
+      anim.bodyRig.rotation.y = Math.sin(t * 6.0) * 0.14;
+      if (anim.head) { anim.head.rotation.z = 0; anim.head.rotation.x = -0.14; }
+      if (anim.leftArm) { anim.leftArm.rotation.z = -2.65; anim.leftArm.rotation.x = 0; }
+      if (anim.rightArm) { anim.rightArm.rotation.z = 2.65; anim.rightArm.rotation.x = 0; }
+      if (anim.leftLeg) anim.leftLeg.rotation.x = -Math.abs(Math.sin(t * 6.0)) * 0.22;
+      if (anim.rightLeg) anim.rightLeg.rotation.x = -Math.abs(Math.sin(t * 6.0)) * 0.22;
+    } else {
+      // Relaxed confident Fortnite lobby idle!
+      anim.bodyRig.position.y = Math.sin(t * 2.4) * 0.028;
+      anim.bodyRig.rotation.y = Math.sin(t * 0.9) * 0.09;
+      if (anim.head) {
+        anim.head.rotation.y = Math.sin(t * 1.3) * 0.16;
+        anim.head.rotation.z = Math.sin(t * 0.8) * 0.045;
+        anim.head.rotation.x = Math.sin(t * 2.4) * 0.03;
+      }
+      if (anim.leftArm) {
+        anim.leftArm.rotation.z = -0.18 + Math.sin(t * 2.4) * 0.06;
+        anim.leftArm.rotation.x = Math.sin(t * 1.4) * 0.08;
+      }
+      if (anim.rightArm) {
+        anim.rightArm.rotation.z = 0.18 - Math.sin(t * 2.4) * 0.06;
+        anim.rightArm.rotation.x = -Math.sin(t * 1.4) * 0.08;
+      }
+      if (anim.leftLeg) anim.leftLeg.rotation.x = 0;
+      if (anim.rightLeg) anim.rightLeg.rotation.x = 0;
+    }
+
+    for (const fl of anim.floaters) fl.obj.position.y = fl.baseY + Math.sin(t * fl.speed) * fl.amp;
+    for (const py of anim.pulseY) py.obj.scale.y = py.base + Math.sin(t * py.speed + py.phase) * py.amp;
+    for (const sx of anim.swayX) sx.obj.rotation.x = sx.base + Math.sin(t * sx.speed) * sx.amp;
+    for (const w of anim.wings) w.obj.rotation.y = -w.side * (0.28 + Math.sin(t * w.speed) * 0.24);
+    for (const sp of anim.spinY) sp.obj.rotation.y = t * sp.speed;
+    for (const wg of anim.wags) wg.obj.rotation.y = Math.sin(t * wg.speed) * wg.amp;
+  }
+
+  global.TBPilots = {
+    PILOT_SKINS,
+    PILOT_HATS,
+    PILOT_GLASSES,
+    PILOT_BACKS,
+    buildPilotMesh,
+    animatePilot,
+    triggerPilotEmote
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script>/* === src/engine/ships3d.js === */
 // ============================================================================
 // TERRA BREAKER 3D v5 PRIME — High-Detail Procedural 3D Spacecraft Forge
@@ -5392,12 +6545,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     const glass = new MatClass({
       color: 0x071526,
       emissive: col,
-      emissiveIntensity: 0.16,
-      metalness: 0.90,
-      roughness: 0.08,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.06,
-      envMapIntensity: 1.15
+      emissiveIntensity: 0.14,
+      metalness: 0.25,
+      roughness: 0.06,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      envMapIntensity: 1.25
     });
 
     if (pbrTex) {
@@ -5910,15 +7066,24 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     return g;
   }
 
+  const COCKPIT_SEATS = {
+    interceptor: [0, 0.015, 0.09, 0.23],
+    satellite:   [0, 0.085, 0.05, 0.24],
+    prism:       [0, 0.055, 0.06, 0.23],
+    valkyrie:    [0, 0.050, 0.15, 0.24],
+    crown:       [0, 0.068, 0.16, 0.24]
+  };
+
   /**
-   * Build a high-detail 3D spacecraft scaled neatly for either the Globe Orbit or Studio Showcase!
+   * Build a high-detail 3D spacecraft with the player's customized 3D Pilot visibly seated inside!
    * @param {string} type 'interceptor' | 'satellite' | 'prism' | 'valkyrie' | 'crown'
    * @param {string} colorHex team accent hex
    * @param {number} targetScale default 0.22 for globe orbit; ~1.15 for Hangar/VS showcase
+   * @param {object} pilotCfg optional { pilot, hat, glasses, back, color }
    */
-  function buildShipMesh(type, colorHex, targetScale = 0.24) {
+  function buildShipMesh(type, colorHex, targetScale = 0.24, pilotCfg = null) {
     const mats = createMaterials(colorHex);
-    const anim = { flames: [], spinY: [], spinX: [], spinZ: [], floaters: [] };
+    const anim = { flames: [], spinY: [], spinX: [], spinZ: [], floaters: [], pilot: null };
 
     let ship;
     if (type === 'satellite') ship = buildAegisSatellite(mats, anim);
@@ -5926,6 +7091,25 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     else if (type === 'valkyrie') ship = buildCorsairCruiser(mats, anim);
     else if (type === 'crown') ship = buildSovereignTitan(mats, anim);
     else ship = buildValkyrieX9(mats, anim);
+
+    // Mount the customized 3D Pilot directly inside the ship's clear glass cockpit!
+    if (global.TBPilots && targetScale >= 0.45) {
+      const seat = COCKPIT_SEATS[type] || COCKPIT_SEATS.interceptor;
+      const cfg = pilotCfg
+        ? { ...pilotCfg, color: pilotCfg.color || colorHex }
+        : { pilot: 'astronaut', hat: 'none', glasses: 'none', back: 'none', color: colorHex };
+      const pilotMesh = global.TBPilots.buildPilotMesh(cfg, { seated: true, scale: seat[3] });
+      pilotMesh.position.set(seat[0], seat[1], seat[2]);
+      // Sleek clear bubble cockpit dome framing the pilot
+      const bubble = new THREE.Mesh(
+        new THREE.SphereGeometry(0.145, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        mats.glass
+      );
+      bubble.position.set(seat[0], seat[1] + 0.08, seat[2] + 0.01);
+      bubble.scale.set(0.95, 1.05, 1.25);
+      ship.add(pilotMesh, bubble);
+      anim.pilot = pilotMesh;
+    }
 
     ship.scale.setScalar(targetScale);
     ship.traverse((obj) => {
@@ -5939,7 +7123,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   }
 
   /**
-   * Tick live thruster flame flicker, rotating dishes/gyros, and floating petals!
+   * Tick live thruster flame flicker, rotating dishes/gyros, floating petals, and seated cockpit pilot!
    */
   function animateShip(shipGroup, timeSec) {
     const anim = shipGroup && shipGroup.userData && shipGroup.userData.shipAnim;
@@ -5956,6 +7140,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     for (const s of anim.spinZ) s.obj.rotation.z = timeSec * s.speed;
     for (const fl of anim.floaters) {
       fl.obj.position.y = fl.baseY + Math.sin(timeSec * 2.4 + fl.phase) * fl.amp;
+    }
+    if (anim.pilot && global.TBPilots) {
+      global.TBPilots.animatePilot(anim.pilot, timeSec);
     }
   }
 
@@ -6119,15 +7306,44 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
 
       this.ship = null;
+      this.pilotPreview = null;
+      this.viewMode = 'ship';
       this._tick();
     }
 
-    setShip(type, colorHex) {
+    setShip(type, colorHex, pilotCfg = null) {
       if (!this.scene) return;
+      this.viewMode = 'ship';
+      if (this.pilotPreview) { this.scene.remove(this.pilotPreview); this.pilotPreview = null; }
       if (this.ship) this.scene.remove(this.ship);
-      this.ship = buildShipMesh(type, colorHex, 1.05);
+      this.ship = buildShipMesh(type, colorHex, 1.05, pilotCfg);
       this.scene.add(this.ship);
+      if (this.camera) {
+        this.camera.position.set(0, 0.45, 2.35);
+        this.camera.lookAt(0, 0, 0);
+      }
       if (this.accentLight) this.accentLight.color.set(colorHex || '#CCFF00');
+    }
+
+    setPilot(pilotCfg = {}) {
+      if (!this.scene || !global.TBPilots) return;
+      this.viewMode = 'pilot';
+      if (this.ship) { this.scene.remove(this.ship); this.ship = null; }
+      if (this.pilotPreview) this.scene.remove(this.pilotPreview);
+      this.pilotPreview = global.TBPilots.buildPilotMesh(pilotCfg, { seated: false, scale: 0.72 });
+      this.pilotPreview.position.y = -0.58;
+      this.scene.add(this.pilotPreview);
+      if (this.camera) {
+        this.camera.position.set(0, 0.30, 2.45);
+        this.camera.lookAt(0, 0.10, 0);
+      }
+      if (this.accentLight) this.accentLight.color.set(pilotCfg.color || '#CCFF00');
+    }
+
+    triggerPilotEmote(emote = 'dance') {
+      if (this.pilotPreview && global.TBPilots) {
+        global.TBPilots.triggerPilotEmote(this.pilotPreview, emote, 3.2);
+      }
     }
 
     setPaused(paused) {
@@ -6160,6 +7376,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.ship.position.y = Math.sin(t * 2.1) * 0.04;
         animateShip(this.ship, t);
       }
+      if (this.pilotPreview) {
+        if (!this.isDragging) this.dragRotY += 0.008;
+        this.pilotPreview.rotation.y = this.dragRotY;
+        if (global.TBPilots) global.TBPilots.animatePilot(this.pilotPreview, t);
+      }
       if (this.pedestalGroup) {
         this.pedestalGroup.rotation.y = -t * 0.35;
       }
@@ -6178,6 +7399,401 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     animateShip,
     StudioShipViewer
   };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>/* === src/engine/lobby3d.js === */
+// ============================================================================
+// TERRA BREAKER 3D v11.0 — Fortnite-Style 3D Squad Lobby Stage
+// Fullscreen interactive 3D Orbital Squad Bay:
+//  - 5 V-Formation Holographic Pads (Center Hero = YOU, Flanks = Squadmates!)
+//  - Real-time 3D Pilots with all custom Hats, Glasses & Backpacks/Wings
+//  - Each player's custom 3D Spaceship hovering heroically behind their pad!
+//  - Drag-to-spin 360° on your center pilot + Live Lobby Emotes (Dance/Wave/Cheer)
+//  - Automatically pauses outside LOBBY so 0% GPU is wasted during gameplay!
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  const SLOT_COORDS = [
+    { x: 0.0, z: 0.95, rotY: 0.0, shipX: 2.35, shipY: 2.15, shipZ: -2.0, shipRotY: -0.55, isHero: true },
+    { x: -2.35, z: -0.55, rotY: 0.24, shipX: -3.5, shipY: 2.55, shipZ: -3.4, shipRotY: 0.42 },
+    { x: 2.35, z: -0.55, rotY: -0.24, shipX: 3.7, shipY: 2.65, shipZ: -3.5, shipRotY: -0.42 },
+    { x: -4.25, z: -2.15, rotY: 0.36, shipX: -5.3, shipY: 2.95, shipZ: -4.8, shipRotY: 0.48 },
+    { x: 4.25, z: -2.15, rotY: -0.36, shipX: 5.3, shipY: 2.95, shipZ: -4.8, shipRotY: -0.48 }
+  ];
+
+  function makeNameplateSprite(name, colorHex, isHost) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 112;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 512, 112);
+
+    // Glass pill backdrop
+    const w = 440, h = 76, x = 36, y = 18, r = 38;
+    ctx.fillStyle = 'rgba(7, 12, 24, 0.80)';
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = colorHex || '#38BDF8';
+    ctx.stroke();
+
+    const label = `${isHost ? '★ ' : ''}${(name || 'PILOTE').toUpperCase().slice(0, 15)}`;
+    ctx.font = 'italic 900 36px "Barlow Condensed", Impact, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(label, 256, 58);
+
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(2.35, 0.52, 1);
+    return sp;
+  }
+
+  class LobbyStage3D {
+    constructor(container) {
+      this.container = container;
+      this.paused = true;
+      this.initialized = false;
+      this.disposed = false;
+      this._rafId = null;
+      this._lastSig = '';
+      this.slots = [];
+      this.heroRotY = 0;
+      this.isDragging = false;
+      this.lastX = 0;
+      this._pendingPlayers = null;
+      this._pendingMyId = null;
+    }
+
+    _ensureInit() {
+      if (this.initialized || !this.container || typeof THREE === 'undefined') return;
+      this.initialized = true;
+
+      const w = this.container.clientWidth || window.innerWidth;
+      const h = this.container.clientHeight || window.innerHeight;
+
+      this.scene = new THREE.Scene();
+      this.scene.fog = new THREE.FogExp2(0x060b19, 0.028);
+
+      this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 240);
+      this.camera.position.set(0.0, 2.35, 6.75);
+      this.camera.lookAt(0, 1.25, -0.4);
+
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      this.renderer.setSize(w, h);
+      this.renderer.setClearColor(0x060b19, 1);
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.08;
+      this.container.innerHTML = '';
+      this.container.appendChild(this.renderer.domElement);
+
+      // Studio HDRI reflections
+      this.envWrap = global.TBAssets3D && global.TBAssets3D.createStudioEnvMap
+        ? global.TBAssets3D.createStudioEnvMap(this.renderer, 'studio')
+        : null;
+      if (this.envWrap) this.scene.environment = this.envWrap.envMap;
+
+      // Sky Dome & Twinkling Stars
+      this.skyDome = global.TBAssets3D && global.TBAssets3D.createDeepSpaceSkyDome
+        ? global.TBAssets3D.createDeepSpaceSkyDome(140)
+        : null;
+      if (this.skyDome) this.scene.add(this.skyDome.mesh);
+
+      this.stars = global.TBAssets3D && global.TBAssets3D.createTwinklingStarfield
+        ? global.TBAssets3D.createTwinklingStarfield(950, 22, 95)
+        : null;
+      if (this.stars) this.scene.add(this.stars.points);
+
+      // Studio 3-Point + Hero Rim Lighting
+      this.scene.add(new THREE.AmbientLight(0xa5c0e8, 0.72));
+      const key = new THREE.DirectionalLight(0xfff6e5, 1.55);
+      key.position.set(6, 12, 8);
+      key.castShadow = true;
+      key.shadow.mapSize.width = 1024;
+      key.shadow.mapSize.height = 1024;
+      key.shadow.camera.near = 2;
+      key.shadow.camera.far = 32;
+      key.shadow.camera.left = -8;
+      key.shadow.camera.right = 8;
+      key.shadow.camera.top = 8;
+      key.shadow.camera.bottom = -8;
+      key.shadow.bias = -0.0012;
+      this.scene.add(key);
+
+      const cyanRim = new THREE.DirectionalLight(0x38bdf8, 1.15);
+      cyanRim.position.set(-9, 6, -6);
+      this.scene.add(cyanRim);
+
+      const goldRim = new THREE.DirectionalLight(0xf5c84c, 0.85);
+      goldRim.position.set(9, 5, -7);
+      this.scene.add(goldRim);
+
+      // ---- FORTNITE-STYLE ORBITAL SQUAD PLATFORM ----
+      const deckTex = global.TBAssets3D && global.TBAssets3D.getStadiumDeckTextures
+        ? global.TBAssets3D.getStadiumDeckTextures()
+        : null;
+      const MatClass = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
+      const floorMat = new MatClass({
+        color: 0x101c36,
+        metalness: 0.72,
+        roughness: 0.34,
+        clearcoat: 0.4,
+        envMapIntensity: 0.85
+      });
+      if (deckTex) {
+        floorMat.map = deckTex.map;
+        floorMat.normalMap = deckTex.normalMap;
+        floorMat.normalScale = new THREE.Vector2(0.28, 0.28);
+      }
+      const mainDeck = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 9.4, 0.45, 48), floorMat);
+      mainDeck.position.set(0, -0.225, -1.0);
+      mainDeck.receiveShadow = true;
+      this.scene.add(mainDeck);
+
+      // Glowing Orbital Backdrop Portal Ring behind the Squad!
+      this.backdropRing = new THREE.Group();
+      this.backdropRing.position.set(0, 3.2, -7.8);
+      const outerArc = new THREE.Mesh(
+        new THREE.TorusGeometry(6.8, 0.12, 14, 72),
+        new MatClass({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.65, metalness: 0.8, roughness: 0.2 })
+      );
+      const innerArc = new THREE.Mesh(
+        new THREE.TorusGeometry(5.9, 0.055, 10, 64),
+        new THREE.MeshBasicMaterial({ color: 0xf5c84c, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending })
+      );
+      this.backdropRing.add(outerArc, innerArc);
+      this.scene.add(this.backdropRing);
+
+      // 5 V-Formation Glowing Hexagonal Pads
+      this.slots = SLOT_COORDS.map((cfg) => {
+        const padGroup = new THREE.Group();
+        padGroup.position.set(cfg.x, 0, cfg.z);
+
+        const padBase = new THREE.Mesh(
+          new THREE.CylinderGeometry(cfg.isHero ? 0.96 : 0.78, cfg.isHero ? 1.08 : 0.88, 0.12, 6),
+          new THREE.MeshStandardMaterial({ color: 0x16223d, metalness: 0.82, roughness: 0.25 })
+        );
+        padBase.position.y = 0.06;
+        padBase.receiveShadow = true;
+
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: cfg.isHero ? 0xccff00 : 0x38bdf8,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: cfg.isHero ? 0.72 : 0.22,
+          blending: THREE.AdditiveBlending
+        });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(cfg.isHero ? 0.88 : 0.72, cfg.isHero ? 1.0 : 0.82, 6), ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.13;
+
+        const pilotHolder = new THREE.Group();
+        pilotHolder.position.y = 0.12;
+        pilotHolder.rotation.y = cfg.rotY;
+
+        padGroup.add(padBase, ring, pilotHolder);
+        this.scene.add(padGroup);
+
+        const shipHolder = new THREE.Group();
+        shipHolder.position.set(cfg.shipX, cfg.shipY, cfg.shipZ);
+        shipHolder.rotation.y = cfg.shipRotY;
+        this.scene.add(shipHolder);
+
+        return { cfg, padGroup, ringMat, pilotHolder, shipHolder, pilotMesh: null, shipMesh: null, nameSprite: null };
+      });
+
+      // Drag-to-rotate 360° on the canvas for your center Hero Pilot!
+      const el = this.renderer.domElement;
+      el.style.cursor = 'grab';
+      const onDown = (e) => {
+        this.isDragging = true;
+        this.lastX = e.touches ? e.touches[0].clientX : e.clientX;
+        el.style.cursor = 'grabbing';
+      };
+      const onMove = (e) => {
+        if (!this.isDragging) return;
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        this.heroRotY += (cx - this.lastX) * 0.011;
+        this.lastX = cx;
+      };
+      const onUp = () => {
+        this.isDragging = false;
+        el.style.cursor = 'grab';
+      };
+      el.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      el.addEventListener('touchstart', onDown, { passive: true });
+      window.addEventListener('touchmove', onMove, { passive: true });
+      window.addEventListener('touchend', onUp);
+
+      this._onResize = () => {
+        if (!this.renderer || !this.camera || !this.container) return;
+        const nw = this.container.clientWidth || window.innerWidth;
+        const nh = this.container.clientHeight || window.innerHeight;
+        this.camera.aspect = nw / nh;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(nw, nh);
+      };
+      window.addEventListener('resize', this._onResize);
+
+      if (this._pendingPlayers) {
+        this.syncSquad(this._pendingPlayers, this._pendingMyId);
+      }
+    }
+
+    syncSquad(players = [], myId = null) {
+      this._pendingPlayers = players;
+      this._pendingMyId = myId;
+      if (!this.initialized) return;
+
+      // Put local player in Center Hero Slot 0, others on flanks!
+      const me = players.find((p) => p.id === myId) || players[0];
+      const others = players.filter((p) => !me || p.id !== me.id).slice(0, 4);
+      const ordered = me ? [me, ...others] : [];
+
+      const sig = ordered
+        .map((p) => `${p.id}|${p.name}|${p.color}|${p.avatar}|${p.pilot || 'astronaut'}|${p.hat || 'none'}|${p.glasses || 'none'}|${p.back || 'none'}|${p.isHost ? 1 : 0}`)
+        .join('||');
+      if (sig === this._lastSig) return;
+      this._lastSig = sig;
+
+      this.slots.forEach((slot, idx) => {
+        const p = ordered[idx] || null;
+        // Clear previous meshes cleanly
+        while (slot.pilotHolder.children.length) slot.pilotHolder.remove(slot.pilotHolder.children[0]);
+        while (slot.shipHolder.children.length) slot.shipHolder.remove(slot.shipHolder.children[0]);
+        if (slot.nameSprite) {
+          slot.padGroup.remove(slot.nameSprite);
+          if (slot.nameSprite.material.map) slot.nameSprite.material.map.dispose();
+          slot.nameSprite.material.dispose();
+          slot.nameSprite = null;
+        }
+        slot.pilotMesh = null;
+        slot.shipMesh = null;
+
+        if (!p) {
+          slot.ringMat.color.setHex(0x38bdf8);
+          slot.ringMat.opacity = 0.16;
+          return;
+        }
+
+        slot.ringMat.color.set(p.color || '#38BDF8');
+        slot.ringMat.opacity = slot.cfg.isHero ? 0.85 : 0.58;
+
+        const pilotCfg = {
+          pilot: p.pilot || 'astronaut',
+          hat: p.hat || 'none',
+          glasses: p.glasses || 'none',
+          back: p.back || 'none',
+          color: p.color || '#38BDF8'
+        };
+
+        if (global.TBPilots) {
+          const pm = global.TBPilots.buildPilotMesh(pilotCfg, {
+            seated: false,
+            scale: slot.cfg.isHero ? 1.12 : 0.94
+          });
+          slot.pilotHolder.add(pm);
+          slot.pilotMesh = pm;
+        }
+
+        if (global.TBShips) {
+          const sm = global.TBShips.buildShipMesh(
+            p.avatar || 'interceptor',
+            p.color || '#38BDF8',
+            slot.cfg.isHero ? 1.45 : 1.05,
+            pilotCfg
+          );
+          slot.shipHolder.add(sm);
+          slot.shipMesh = sm;
+        }
+
+        const sp = makeNameplateSprite(p.name, p.color, p.isHost);
+        sp.position.set(0, slot.cfg.isHero ? 2.48 : 2.15, 0);
+        slot.padGroup.add(sp);
+        slot.nameSprite = sp;
+      });
+    }
+
+    triggerMyEmote(emote = 'dance') {
+      const heroSlot = this.slots[0];
+      if (heroSlot && heroSlot.pilotMesh && global.TBPilots) {
+        global.TBPilots.triggerPilotEmote(heroSlot.pilotMesh, emote, 3.6);
+      }
+    }
+
+    setPaused(paused) {
+      const next = Boolean(paused);
+      if (!next) {
+        this._ensureInit();
+        if (this._onResize) this._onResize();
+      }
+      if (this.paused === next) return;
+      this.paused = next;
+      if (!this.paused && !this.disposed && this.initialized) {
+        this._tick();
+      } else if (this._rafId) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = null;
+      }
+    }
+
+    _tick() {
+      if (this.paused || this.disposed) return;
+      this._rafId = requestAnimationFrame(() => this._tick());
+
+      const t = performance.now() * 0.001;
+
+      if (this.skyDome) this.skyDome.uniforms.uTime.value = t;
+      if (this.stars) this.stars.uniforms.uTime.value = t;
+      if (this.backdropRing) {
+        this.backdropRing.children[0].rotation.z = t * 0.14;
+        this.backdropRing.children[1].rotation.z = -t * 0.26;
+      }
+
+      // Subtle living Fortnite lobby camera breathing
+      this.camera.position.x = Math.sin(t * 0.32) * 0.24;
+      this.camera.position.y = 2.35 + Math.sin(t * 0.45) * 0.08;
+      this.camera.lookAt(0, 1.24, -0.4);
+
+      this.slots.forEach((slot, idx) => {
+        if (slot.pilotMesh) {
+          if (slot.cfg.isHero) {
+            slot.pilotHolder.rotation.y += (this.heroRotY - slot.pilotHolder.rotation.y) * 0.14;
+          }
+          if (global.TBPilots) global.TBPilots.animatePilot(slot.pilotMesh, t, idx * 1.3);
+        }
+        if (slot.shipMesh) {
+          slot.shipHolder.position.y = slot.cfg.shipY + Math.sin(t * 1.9 + idx) * 0.12;
+          slot.shipHolder.rotation.z = Math.sin(t * 1.1 + idx) * 0.05;
+          if (global.TBShips) global.TBShips.animateShip(slot.shipMesh, t + idx * 0.7);
+        }
+      });
+
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
+
+  global.TBLobby3D = { LobbyStage3D };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -6875,6 +8491,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       warmShard.material.dispose();
       warmRing.material.dispose();
       if (this.crown3D) this.crown3D.visible = false;
+      if (this.winnerPilot3D) this.winnerPilot3D.visible = false;
       if (this.tunnelMesh) this.tunnelMesh.visible = false;
       if (this.dropWave) this.dropWave.visible = false;
       if (this.podiumEmbers) {
@@ -7551,7 +9168,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     _buildShips() {
       this.winnerShipPivot = new THREE.Group();
       this.winnerShip = global.TBShips
-        ? global.TBShips.buildShipMesh(this.winner.avatar || 'crown', this.winner.color || '#38BDF8', 1.52)
+        ? global.TBShips.buildShipMesh(this.winner.avatar || 'crown', this.winner.color || '#38BDF8', 1.52, this.winner)
         : new THREE.Group();
       this.winnerShipPivot.add(this.winnerShip);
       this.scene.add(this.winnerShipPivot);
@@ -7568,7 +9185,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (this.runnersUp.length >= 1 && global.TBShips) {
         const r2 = this.runnersUp[0];
         this.rivalShipPivot = new THREE.Group();
-        this.rivalShip = global.TBShips.buildShipMesh(r2.avatar || 'valkyrie', r2.color || '#F43F8E', 1.24);
+        this.rivalShip = global.TBShips.buildShipMesh(r2.avatar || 'valkyrie', r2.color || '#F43F8E', 1.24, r2);
         this.rivalShipPivot.add(this.rivalShip);
         this.scene.add(this.rivalShipPivot);
       }
@@ -7795,12 +9412,23 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         const h3 = makePedestal(4.6, -1.4, 0.9, 0xd98a2b, 0.07, '#3', '#E89B3C');
         const p3 = this.runnersUp[1];
         if (global.TBShips) {
-          const s3 = global.TBShips.buildShipMesh(p3.avatar || 'satellite', p3.color || '#F59E0B', 1.15);
+          const s3 = global.TBShips.buildShipMesh(p3.avatar || 'satellite', p3.color || '#F59E0B', 1.15, p3);
           s3.position.set(4.6, h3 + 0.9, -1.4);
           s3.rotation.y = -0.32;
           arena.add(s3);
           this.podiumShips.push({ mesh: s3, baseY: h3 + 0.9, phase: 2.4 });
         }
+      }
+
+      // Winner's Customized 3D Pilot celebrating with a Fortnite Victory Dance beside the #1 Pedestal!
+      this.winnerPilot3D = null;
+      if (global.TBPilots) {
+        this.winnerPilot3D = global.TBPilots.buildPilotMesh(this.winner, { seated: false, scale: 1.05 });
+        this.winnerPilot3D.position.set(1.65, 0.12, 2.35);
+        this.winnerPilot3D.rotation.y = -0.28;
+        this.winnerPilot3D.visible = true;
+        global.TBPilots.triggerPilotEmote(this.winnerPilot3D, 'dance', 180);
+        arena.add(this.winnerPilot3D);
       }
 
       // High-Poly Sculpted .glb Championship Trophy & Crown + Orbiting Stardust Halo above #1!
@@ -8204,6 +9832,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.rivalShipPivot.rotation.set(0, 0.32, 0);
       }
 
+      if (this.winnerPilot3D) {
+        this.winnerPilot3D.visible = true;
+        if (global.TBPilots) global.TBPilots.triggerPilotEmote(this.winnerPilot3D, 'dance', 180);
+      }
       if (this.crown3D) {
         this.crown3D.visible = true;
         this.crown3D.position.set(0, 8.2, 0);
@@ -8621,6 +10253,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.winnerShipPivot.rotation.set(Math.sin(postT * 1.2) * 0.05, Math.sin(postT * 0.55) * 0.44, 0);
         if (global.TBShips) global.TBShips.animateShip(this.winnerShip, t);
 
+        if (this.winnerPilot3D && global.TBPilots) {
+          global.TBPilots.animatePilot(this.winnerPilot3D, t);
+        }
         if (this.rivalShipPivot) {
           this.rivalShipPivot.position.set(
             this.podiumCenter.x - 4.6,
@@ -11205,6 +12840,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     const fallback = {
       name: '',
       avatar: 'interceptor',
+      pilot: 'astronaut',
+      hat: 'none',
+      glasses: 'none',
+      back: 'none',
       color: '#CCFF00',
       callsign: 'CARTOGRAPHE'
     };
@@ -11411,6 +13050,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         id,
         name: (prof.name || 'PILOTE').slice(0, 18),
         avatar: prof.avatar || 'interceptor',
+        pilot: prof.pilot || 'astronaut',
+        hat: prof.hat || 'none',
+        glasses: prof.glasses || 'none',
+        back: prof.back || 'none',
         color,
         callsign: prof.callsign || 'CARTOGRAPHE',
         isHost: Boolean(isHost),
@@ -11614,6 +13257,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         if (p && msg.profile) {
           p.name = (msg.profile.name || p.name).slice(0, 18);
           p.avatar = msg.profile.avatar || p.avatar;
+          p.pilot = msg.profile.pilot || p.pilot || 'astronaut';
+          p.hat = msg.profile.hat != null ? msg.profile.hat : (p.hat || 'none');
+          p.glasses = msg.profile.glasses != null ? msg.profile.glasses : (p.glasses || 'none');
+          p.back = msg.profile.back != null ? msg.profile.back : (p.back || 'none');
           p.color = msg.profile.color || p.color;
           this._syncStateEverywhere();
         }
@@ -11944,6 +13591,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
               name: p.name,
               color: p.color,
               avatar: p.avatar,
+              pilot: p.pilot || 'astronaut',
+              hat: p.hat || 'none',
+              glasses: p.glasses || 'none',
+              back: p.back || 'none',
               score: p.score,
               roundWins: p.roundWins,
               hp: p.hp,
@@ -13208,6 +14859,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         );
       }
 
+      if (global.TBLobby3D && global.TBLobby3D.LobbyStage3D) {
+        this.lobby3d = new global.TBLobby3D.LobbyStage3D(document.getElementById('lobby-3d-stage'));
+      }
+      this.casierViewMode = 'pilot';
+      this.casierTab = 'pilot';
+
       if (global.TBShips && global.TBShips.StudioShipViewer) {
         const homeStage = document.getElementById('home-ship-stage');
         if (homeStage) {
@@ -13220,7 +14877,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         const hangarStage = document.getElementById('avatar-preview-stage');
         if (hangarStage) {
           this.hangarViewer = new global.TBShips.StudioShipViewer(hangarStage, {
-            size: 256,
+            size: 300,
             interactive: true,
             pedestal: true
           });
@@ -13245,8 +14902,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
     _syncViewerPower() {
       const onHome = this.lastPhase === 'MENU' && !this.inJoinView && !this.hangarOpen && !this.demoVictoryActive;
+      const inLobby3D = this.lastPhase === 'LOBBY' && !this.hangarOpen && !this.demoVictoryActive;
       if (this.homeShipViewer) this.homeShipViewer.setPaused(!onHome);
       if (this.hangarViewer) this.hangarViewer.setPaused(!this.hangarOpen || this.demoVictoryActive);
+      if (this.lobby3d) this.lobby3d.setPaused(!inLobby3D);
     }
 
     _syncGlobeHomeFraming(immediateDist = false) {
@@ -13336,7 +14995,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           const holder = document.getElementById(`vs-ship-${idx}`);
           if (!holder) return;
           const viewer = new global.TBShips.StudioShipViewer(holder, { size: 66, interactive: false, pedestal: false });
-          viewer.setShip(p.avatar || 'interceptor', p.color || '#CCFF00');
+          viewer.setShip(p.avatar || 'interceptor', p.color || '#CCFF00', p);
           this._vsViewers.push(viewer);
         });
       }
@@ -13351,7 +15010,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
 
     // =========================================================================
-    // 1-CLICK PILOT & 3D SHIP CUSTOMIZERS (HOME CARD + 360° HANGAR MODAL)
+    // 1-CLICK PILOT, 3D ACCESSORIES & SHIP CASIER (HOME + 360° CASIER + LOBBY)
     // =========================================================================
     _renderPilotCustomizers() {
       const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
@@ -13364,11 +15023,92 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         avRow.querySelectorAll('[data-avatar]').forEach((btn) => {
           btn.addEventListener('click', () => {
             this.sound.playClick();
+            this.casierViewMode = 'ship';
             this.game.updateProfile({ avatar: btn.dataset.avatar });
             this.syncProfileInputs(this.game.profile);
           });
         });
       }
+
+      // 10 Sculpted 3D Pilot Skins + 22 Custom 3D Accessories
+      if (global.TBPilots) {
+        const bindOptGrid = (elId, items, field) => {
+          const el = document.getElementById(elId);
+          if (!el) return;
+          el.innerHTML = items
+            .map(
+              (it) => `
+              <button type="button" class="casier-opt-btn" data-${field}="${it.id}" title="${escHtml(it.desc || it.name)}">
+                <span class="casier-opt-ico">${it.icon}</span>
+                <span>${escHtml(it.name)}</span>
+              </button>`
+            )
+            .join('');
+          el.querySelectorAll(`[data-${field}]`).forEach((btn) => {
+            btn.addEventListener('click', () => {
+              this.sound.playClick();
+              this.casierViewMode = 'pilot';
+              this.game.updateProfile({ [field]: btn.dataset[field] });
+              this.syncProfileInputs(this.game.profile);
+            });
+          });
+        };
+
+        bindOptGrid('pilot-skins-grid', global.TBPilots.PILOT_SKINS, 'pilot');
+        bindOptGrid('pilot-hats-grid', global.TBPilots.PILOT_HATS, 'hat');
+        bindOptGrid('pilot-glasses-grid', global.TBPilots.PILOT_GLASSES, 'glasses');
+        bindOptGrid('pilot-backs-grid', global.TBPilots.PILOT_BACKS, 'back');
+      }
+
+      // Casier Category Tabs (Pilote / Accessoires / Vaisseau)
+      document.querySelectorAll('[data-casier-tab]').forEach((tabBtn) => {
+        tabBtn.addEventListener('click', () => {
+          this.sound.playClick();
+          this._setCasierTab(tabBtn.dataset.casierTab);
+        });
+      });
+
+      // 360° Preview Mode Pills (Pilote 3D / Dans le Vaisseau / Danse)
+      document.getElementById('btn-stage-pilot')?.addEventListener('click', () => {
+        this.sound.playClick();
+        this.casierViewMode = 'pilot';
+        this.syncProfileInputs(this.game.profile);
+      });
+      document.getElementById('btn-stage-ship')?.addEventListener('click', () => {
+        this.sound.playClick();
+        this.casierViewMode = 'ship';
+        this.syncProfileInputs(this.game.profile);
+      });
+      document.getElementById('btn-stage-dance')?.addEventListener('click', () => {
+        this.sound.playClick();
+        if (this.casierViewMode !== 'pilot') {
+          this.casierViewMode = 'pilot';
+          this.syncProfileInputs(this.game.profile);
+        }
+        if (this.hangarViewer && this.hangarViewer.triggerPilotEmote) {
+          this.hangarViewer.triggerPilotEmote('dance');
+        }
+      });
+
+      // Fun Random Combo Generator!
+      document.getElementById('btn-random-pilot')?.addEventListener('click', () => {
+        if (!global.TBPilots) return;
+        this.sound.playClick();
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        this.casierViewMode = 'pilot';
+        this.game.updateProfile({
+          pilot: pick(global.TBPilots.PILOT_SKINS).id,
+          hat: pick(global.TBPilots.PILOT_HATS).id,
+          glasses: pick(global.TBPilots.PILOT_GLASSES).id,
+          back: pick(global.TBPilots.PILOT_BACKS).id,
+          avatar: pick(models).id,
+          color: pick(global.TBGlobe.PLAYER_COLORS).hex
+        });
+        this.syncProfileInputs(this.game.profile);
+        if (this.hangarViewer && this.hangarViewer.triggerPilotEmote) {
+          this.hangarViewer.triggerPilotEmote('cheer');
+        }
+      });
 
       const bindSwatches = (containerId, cls) => {
         const el = document.getElementById(containerId);
@@ -13389,6 +15129,18 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       bindSwatches('home-color-swatches', 'mini-swatch');
     }
 
+    _setCasierTab(tabId) {
+      this.casierTab = tabId || 'pilot';
+      document.querySelectorAll('[data-casier-tab]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.casierTab === this.casierTab);
+      });
+      ['pilot', 'acc', 'ship'].forEach((k) => {
+        document.getElementById(`casier-panel-${k}`)?.classList.toggle('hidden', k !== this.casierTab);
+      });
+      this.casierViewMode = this.casierTab === 'ship' ? 'ship' : 'pilot';
+      this.syncProfileInputs(this.game.profile);
+    }
+
     syncProfileInputs(profile) {
       const modalName = document.getElementById('player-name-input');
       const homeName = document.getElementById('home-name-input');
@@ -13397,6 +15149,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
       const avObj = models.find((a) => a.id === profile.avatar) || models[0];
+      const skins = (global.TBPilots && global.TBPilots.PILOT_SKINS) || [];
+      const skinObj = skins.find((s) => s.id === (profile.pilot || 'astronaut')) || skins[0];
       const displayName = profile.name && profile.name.trim() ? profile.name.trim() : 'Pilote';
       const color = profile.color || '#CCFF00';
 
@@ -13406,22 +15160,61 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (navDot) navDot.style.background = color;
 
       const homeShipName = document.getElementById('home-ship-name');
-      if (homeShipName) homeShipName.textContent = avObj.name;
+      if (homeShipName) {
+        homeShipName.textContent = skinObj ? `${skinObj.icon} ${skinObj.name} • ${avObj.name}` : avObj.name;
+      }
 
       document.querySelectorAll('#avatar-chips [data-avatar]').forEach((b) => {
         b.classList.toggle('active', b.dataset.avatar === profile.avatar);
+      });
+      document.querySelectorAll('#pilot-skins-grid [data-pilot]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.pilot === (profile.pilot || 'astronaut'));
+      });
+      document.querySelectorAll('#pilot-hats-grid [data-hat]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.hat === (profile.hat || 'none'));
+      });
+      document.querySelectorAll('#pilot-glasses-grid [data-glasses]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.glasses === (profile.glasses || 'none'));
+      });
+      document.querySelectorAll('#pilot-backs-grid [data-back]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.back === (profile.back || 'none'));
       });
       document.querySelectorAll('#color-swatches [data-color], #home-color-swatches [data-color]').forEach((b) => {
         b.classList.toggle('active', b.dataset.color === color);
       });
 
+      document.getElementById('btn-stage-pilot')?.classList.toggle('active', this.casierViewMode === 'pilot');
+      document.getElementById('btn-stage-ship')?.classList.toggle('active', this.casierViewMode === 'ship');
+
       const avLabel = document.getElementById('avatar-stage-label');
       const avDesc = document.getElementById('avatar-desc');
-      if (avLabel) avLabel.textContent = avObj.name;
+      if (avLabel) {
+        avLabel.textContent =
+          this.casierViewMode === 'pilot' && skinObj
+            ? `${skinObj.icon} ${skinObj.name}`
+            : avObj.name;
+      }
       if (avDesc) avDesc.textContent = avObj.desc || '';
 
-      if (this.homeShipViewer) this.homeShipViewer.setShip(profile.avatar || 'interceptor', color);
-      if (this.hangarViewer) this.hangarViewer.setShip(profile.avatar || 'interceptor', color);
+      const pilotCfg = {
+        pilot: profile.pilot || 'astronaut',
+        hat: profile.hat || 'none',
+        glasses: profile.glasses || 'none',
+        back: profile.back || 'none',
+        color
+      };
+      if (this.homeShipViewer) this.homeShipViewer.setShip(profile.avatar || 'interceptor', color, pilotCfg);
+      if (this.hangarViewer) {
+        if (this.casierViewMode === 'pilot' && this.hangarViewer.setPilot) {
+          this.hangarViewer.setPilot(pilotCfg);
+        } else {
+          this.hangarViewer.setShip(profile.avatar || 'interceptor', color, pilotCfg);
+        }
+      }
+      // Refresh 3D Fortnite Lobby immediately if player edits their pilot inside the Lobby!
+      if (this.lastPhase === 'LOBBY' && this.game && this.game.state && this.lobby3d) {
+        this.lobby3d.syncSquad(this.game.state.players, this.game.net.myId);
+      }
     }
 
     _openHangar() {
@@ -13589,7 +15382,37 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       });
 
       document.getElementById('btn-start-match')?.addEventListener('click', () => this.game.startMatch());
-      document.getElementById('btn-leave-lobby')?.addEventListener('click', () => this.game.leaveCurrentRoom());
+      document.getElementById('btn-leave-lobby')?.addEventListener('click', () => {
+        document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
+        this.game.leaveCurrentRoom();
+      });
+
+      // Fortnite 3D Lobby Tabs, Modes Drawer & Live 3D Dance/Emote Bar
+      const openModesDrawer = () => {
+        this.sound.playClick();
+        document.getElementById('lobby-modes-drawer')?.classList.remove('hidden');
+        document.getElementById('lobby-tab-play')?.classList.remove('active');
+        document.getElementById('lobby-tab-modes')?.classList.add('active');
+      };
+      const closeModesDrawer = () => {
+        this.sound.playClick();
+        document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
+        document.getElementById('lobby-tab-modes')?.classList.remove('active');
+        document.getElementById('lobby-tab-play')?.classList.add('active');
+      };
+      document.getElementById('lobby-tab-play')?.addEventListener('click', closeModesDrawer);
+      document.getElementById('lobby-tab-modes')?.addEventListener('click', openModesDrawer);
+      document.getElementById('btn-open-modes-drawer')?.addEventListener('click', openModesDrawer);
+      document.getElementById('btn-close-modes-drawer')?.addEventListener('click', closeModesDrawer);
+      document.getElementById('lobby-modes-drawer')?.addEventListener('click', (e) => {
+        if (e.target.id === 'lobby-modes-drawer') closeModesDrawer();
+      });
+      document.querySelectorAll('[data-lobby-emote]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.sound.playClick();
+          if (this.lobby3d) this.lobby3d.triggerMyEmote(btn.dataset.lobbyEmote);
+        });
+      });
       document.getElementById('btn-leave-hud')?.addEventListener('click', () => this.game.leaveCurrentRoom());
       document.getElementById('btn-reset-cam')?.addEventListener('click', () => { this.sound.playClick(); this.globe.resetOverview(); });
 
@@ -13704,6 +15527,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             id: 'demo_p1',
             name: myName,
             avatar: myAvatar,
+            pilot: prof.pilot || 'astronaut',
+            hat: prof.hat || 'none',
+            glasses: prof.glasses || 'none',
+            back: prof.back || 'none',
             color: myColor,
             score: 10480,
             roundWins: 5,
@@ -13716,6 +15543,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             id: 'demo_p2',
             name: 'NOVA',
             avatar: rivalAvatar,
+            pilot: prof.pilot === 'unicorn' ? 'alien' : 'unicorn',
+            hat: 'crown',
+            glasses: 'visor',
+            back: 'cyberwings',
             color: rivalColor,
             score: 8920,
             roundWins: 3,
@@ -13880,12 +15711,16 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         show('screen-gameover', inGameOver);
         show('boss-border-pulse', nextPhase === 'PLAYING' && state.isBoss);
         show('btn-leave-hud', inMatch);
-        show('btn-open-hangar', inMenu || inLobby);
+        show('btn-open-hangar', inMenu);
+        document.querySelector('.topbar')?.classList.toggle('hidden', inLobby);
+        if (!inLobby) document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
 
         this._syncGlobeHomeFraming();
         this._syncViewerPower();
+        if (this.globe && this.globe.setPaused) {
+          this.globe.setPaused(inGameOver || inLobby);
+        }
         if (nextPhase !== 'GAMEOVER') {
-          if (this.globe && this.globe.setPaused) this.globe.setPaused(false);
           if (this.sound && this.sound.bgmSuspended && this.sound.resumeBgm) {
             this.sound.resumeBgm(700);
           }
@@ -13896,7 +15731,6 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
         if (prevPhase !== nextPhase && this.motion) {
           if (inMenu && !this.inJoinView) this.motion.animatePanelIn(document.getElementById('screen-menu'));
-          else if (inLobby) this.motion.animatePanelIn(document.getElementById('screen-lobby'));
         }
       };
 
@@ -13922,20 +15756,46 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (!isHost && currentModeObj) this.activeModeTab = currentModeObj.category;
 
       const models = (global.TBShips && global.TBShips.AVATAR_MODELS) || global.TBGlobe.AVATAR_MODELS;
+      const skins = (global.TBPilots && global.TBPilots.PILOT_SKINS) || [];
       const rosterEl = document.getElementById('lobby-roster');
       const tiles = state.players.map((p) => {
         const avName = (models.find((m) => m.id === p.avatar) || models[0]).name;
+        const sk = skins.find((s) => s.id === (p.pilot || 'astronaut')) || skins[0];
+        const ico = sk ? sk.icon : '👨‍🚀';
         return `
-          <div class="roster-tile" style="--slot-color:${escHtml(p.color)}">
-            <div class="roster-name">${escHtml(p.name)} ${p.isHost ? '<span style="color:var(--lime);font-size:11px">★</span>' : ''}</div>
-            <div class="roster-sub">${escHtml(avName)}</div>
+          <div class="fn-roster-chip" style="--slot-color:${escHtml(p.color)}">
+            <span class="fn-roster-icon">${ico}</span>
+            <div class="fn-roster-meta">
+              <div class="fn-roster-name">${escHtml(p.name)} ${p.isHost ? '<span style="color:var(--lime);font-size:11px">★</span>' : ''}</div>
+              <div class="fn-roster-sub">${escHtml(sk ? sk.name : 'Pilote')} • ${escHtml(avName)}</div>
+            </div>
           </div>`;
       });
-      const maxSlots = Math.max(state.players.length, state.settings.maxPlayers);
-      for (let i = state.players.length; i < maxSlots; i++) {
-        tiles.push(`<div class="roster-tile empty">Libre</div>`);
-      }
       rosterEl.innerHTML = tiles.join('');
+
+      // Update floating Fortnite "Mode Actuel" summary card
+      const modeNameEl = document.getElementById('lobby-cur-mode-name');
+      const modeRulesEl = document.getElementById('lobby-cur-mode-rules');
+      if (modeNameEl && currentModeObj) modeNameEl.textContent = currentModeObj.name;
+      if (modeRulesEl && currentModeObj) {
+        const goalLbl =
+          currentModeObj.ruleType === 'survival'
+            ? `${state.settings.startHp} HP`
+            : currentModeObj.ruleType === 'duel'
+              ? `Premier à ${state.settings.targetWins} victoires`
+              : `${state.settings.totalRounds} manches`;
+        const regLbl = (global.TBDeck.REGION_FILTERS.find((r) => r.id === state.settings.region) || { label: 'Monde' }).label;
+        modeRulesEl.textContent = `${goalLbl} • ${state.settings.roundDurationSec}s • ${regLbl}`;
+      }
+      const changeModeBtn = document.getElementById('btn-open-modes-drawer');
+      if (changeModeBtn) {
+        changeModeBtn.textContent = isHost ? '⚙ Changer le mode / règles' : '👁 Voir le mode & les règles';
+      }
+
+      // Sync the live 3D Fortnite Squad Stage with all players' pilots, accessories & ships!
+      if (this.lobby3d) {
+        this.lobby3d.syncSquad(state.players, myId);
+      }
 
       const tabsEl = document.getElementById('lobby-mode-tabs');
       tabsEl.innerHTML = global.TBDeck.MODE_CATEGORIES.map(
@@ -14348,8 +16208,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       // Fade out background music cleanly when the Victory Cinematic launches!
       if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(500);
 
-      // Pause ALL background 3D WebGL renderers (Earth + Home/Hangar Ship Showcases) so 100% of GPU goes to 60 FPS Victory!
+      // Pause ALL background 3D WebGL renderers (Earth + Lobby 3D + Home/Hangar Ship Showcases) so 100% of GPU goes to 60 FPS Victory!
       if (this.globe && this.globe.setPaused) this.globe.setPaused(true);
+      if (this.lobby3d && this.lobby3d.setPaused) this.lobby3d.setPaused(true);
       if (this.homeShipViewer && this.homeShipViewer.setPaused) this.homeShipViewer.setPaused(true);
       if (this.hangarViewer && this.hangarViewer.setPaused) this.hangarViewer.setPaused(true);
 
@@ -14473,7 +16334,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '10.7.1';
+  const APP_VERSION = '11.0.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {

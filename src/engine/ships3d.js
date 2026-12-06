@@ -48,12 +48,15 @@
     const glass = new MatClass({
       color: 0x071526,
       emissive: col,
-      emissiveIntensity: 0.16,
-      metalness: 0.90,
-      roughness: 0.08,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.06,
-      envMapIntensity: 1.15
+      emissiveIntensity: 0.14,
+      metalness: 0.25,
+      roughness: 0.06,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      envMapIntensity: 1.25
     });
 
     if (pbrTex) {
@@ -566,15 +569,24 @@
     return g;
   }
 
+  const COCKPIT_SEATS = {
+    interceptor: [0, 0.015, 0.09, 0.23],
+    satellite:   [0, 0.085, 0.05, 0.24],
+    prism:       [0, 0.055, 0.06, 0.23],
+    valkyrie:    [0, 0.050, 0.15, 0.24],
+    crown:       [0, 0.068, 0.16, 0.24]
+  };
+
   /**
-   * Build a high-detail 3D spacecraft scaled neatly for either the Globe Orbit or Studio Showcase!
+   * Build a high-detail 3D spacecraft with the player's customized 3D Pilot visibly seated inside!
    * @param {string} type 'interceptor' | 'satellite' | 'prism' | 'valkyrie' | 'crown'
    * @param {string} colorHex team accent hex
    * @param {number} targetScale default 0.22 for globe orbit; ~1.15 for Hangar/VS showcase
+   * @param {object} pilotCfg optional { pilot, hat, glasses, back, color }
    */
-  function buildShipMesh(type, colorHex, targetScale = 0.24) {
+  function buildShipMesh(type, colorHex, targetScale = 0.24, pilotCfg = null) {
     const mats = createMaterials(colorHex);
-    const anim = { flames: [], spinY: [], spinX: [], spinZ: [], floaters: [] };
+    const anim = { flames: [], spinY: [], spinX: [], spinZ: [], floaters: [], pilot: null };
 
     let ship;
     if (type === 'satellite') ship = buildAegisSatellite(mats, anim);
@@ -582,6 +594,25 @@
     else if (type === 'valkyrie') ship = buildCorsairCruiser(mats, anim);
     else if (type === 'crown') ship = buildSovereignTitan(mats, anim);
     else ship = buildValkyrieX9(mats, anim);
+
+    // Mount the customized 3D Pilot directly inside the ship's clear glass cockpit!
+    if (global.TBPilots && targetScale >= 0.45) {
+      const seat = COCKPIT_SEATS[type] || COCKPIT_SEATS.interceptor;
+      const cfg = pilotCfg
+        ? { ...pilotCfg, color: pilotCfg.color || colorHex }
+        : { pilot: 'astronaut', hat: 'none', glasses: 'none', back: 'none', color: colorHex };
+      const pilotMesh = global.TBPilots.buildPilotMesh(cfg, { seated: true, scale: seat[3] });
+      pilotMesh.position.set(seat[0], seat[1], seat[2]);
+      // Sleek clear bubble cockpit dome framing the pilot
+      const bubble = new THREE.Mesh(
+        new THREE.SphereGeometry(0.145, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        mats.glass
+      );
+      bubble.position.set(seat[0], seat[1] + 0.08, seat[2] + 0.01);
+      bubble.scale.set(0.95, 1.05, 1.25);
+      ship.add(pilotMesh, bubble);
+      anim.pilot = pilotMesh;
+    }
 
     ship.scale.setScalar(targetScale);
     ship.traverse((obj) => {
@@ -595,7 +626,7 @@
   }
 
   /**
-   * Tick live thruster flame flicker, rotating dishes/gyros, and floating petals!
+   * Tick live thruster flame flicker, rotating dishes/gyros, floating petals, and seated cockpit pilot!
    */
   function animateShip(shipGroup, timeSec) {
     const anim = shipGroup && shipGroup.userData && shipGroup.userData.shipAnim;
@@ -612,6 +643,9 @@
     for (const s of anim.spinZ) s.obj.rotation.z = timeSec * s.speed;
     for (const fl of anim.floaters) {
       fl.obj.position.y = fl.baseY + Math.sin(timeSec * 2.4 + fl.phase) * fl.amp;
+    }
+    if (anim.pilot && global.TBPilots) {
+      global.TBPilots.animatePilot(anim.pilot, timeSec);
     }
   }
 
@@ -775,15 +809,44 @@
       }
 
       this.ship = null;
+      this.pilotPreview = null;
+      this.viewMode = 'ship';
       this._tick();
     }
 
-    setShip(type, colorHex) {
+    setShip(type, colorHex, pilotCfg = null) {
       if (!this.scene) return;
+      this.viewMode = 'ship';
+      if (this.pilotPreview) { this.scene.remove(this.pilotPreview); this.pilotPreview = null; }
       if (this.ship) this.scene.remove(this.ship);
-      this.ship = buildShipMesh(type, colorHex, 1.05);
+      this.ship = buildShipMesh(type, colorHex, 1.05, pilotCfg);
       this.scene.add(this.ship);
+      if (this.camera) {
+        this.camera.position.set(0, 0.45, 2.35);
+        this.camera.lookAt(0, 0, 0);
+      }
       if (this.accentLight) this.accentLight.color.set(colorHex || '#CCFF00');
+    }
+
+    setPilot(pilotCfg = {}) {
+      if (!this.scene || !global.TBPilots) return;
+      this.viewMode = 'pilot';
+      if (this.ship) { this.scene.remove(this.ship); this.ship = null; }
+      if (this.pilotPreview) this.scene.remove(this.pilotPreview);
+      this.pilotPreview = global.TBPilots.buildPilotMesh(pilotCfg, { seated: false, scale: 0.72 });
+      this.pilotPreview.position.y = -0.58;
+      this.scene.add(this.pilotPreview);
+      if (this.camera) {
+        this.camera.position.set(0, 0.30, 2.45);
+        this.camera.lookAt(0, 0.10, 0);
+      }
+      if (this.accentLight) this.accentLight.color.set(pilotCfg.color || '#CCFF00');
+    }
+
+    triggerPilotEmote(emote = 'dance') {
+      if (this.pilotPreview && global.TBPilots) {
+        global.TBPilots.triggerPilotEmote(this.pilotPreview, emote, 3.2);
+      }
     }
 
     setPaused(paused) {
@@ -815,6 +878,11 @@
         this.ship.rotation.x = this.dragRotX + Math.sin(t * 1.4) * 0.08;
         this.ship.position.y = Math.sin(t * 2.1) * 0.04;
         animateShip(this.ship, t);
+      }
+      if (this.pilotPreview) {
+        if (!this.isDragging) this.dragRotY += 0.008;
+        this.pilotPreview.rotation.y = this.dragRotY;
+        if (global.TBPilots) global.TBPilots.animatePilot(this.pilotPreview, t);
       }
       if (this.pedestalGroup) {
         this.pedestalGroup.rotation.y = -t * 0.35;

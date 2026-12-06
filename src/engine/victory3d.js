@@ -691,6 +691,7 @@
       warmShard.material.dispose();
       warmRing.material.dispose();
       if (this.crown3D) this.crown3D.visible = false;
+      if (this.winnerPilot3D) this.winnerPilot3D.visible = false;
       if (this.tunnelMesh) this.tunnelMesh.visible = false;
       if (this.dropWave) this.dropWave.visible = false;
       if (this.podiumEmbers) {
@@ -1367,7 +1368,7 @@
     _buildShips() {
       this.winnerShipPivot = new THREE.Group();
       this.winnerShip = global.TBShips
-        ? global.TBShips.buildShipMesh(this.winner.avatar || 'crown', this.winner.color || '#38BDF8', 1.52)
+        ? global.TBShips.buildShipMesh(this.winner.avatar || 'crown', this.winner.color || '#38BDF8', 1.52, this.winner)
         : new THREE.Group();
       this.winnerShipPivot.add(this.winnerShip);
       this.scene.add(this.winnerShipPivot);
@@ -1384,7 +1385,7 @@
       if (this.runnersUp.length >= 1 && global.TBShips) {
         const r2 = this.runnersUp[0];
         this.rivalShipPivot = new THREE.Group();
-        this.rivalShip = global.TBShips.buildShipMesh(r2.avatar || 'valkyrie', r2.color || '#F43F8E', 1.24);
+        this.rivalShip = global.TBShips.buildShipMesh(r2.avatar || 'valkyrie', r2.color || '#F43F8E', 1.24, r2);
         this.rivalShipPivot.add(this.rivalShip);
         this.scene.add(this.rivalShipPivot);
       }
@@ -1611,12 +1612,23 @@
         const h3 = makePedestal(4.6, -1.4, 0.9, 0xd98a2b, 0.07, '#3', '#E89B3C');
         const p3 = this.runnersUp[1];
         if (global.TBShips) {
-          const s3 = global.TBShips.buildShipMesh(p3.avatar || 'satellite', p3.color || '#F59E0B', 1.15);
+          const s3 = global.TBShips.buildShipMesh(p3.avatar || 'satellite', p3.color || '#F59E0B', 1.15, p3);
           s3.position.set(4.6, h3 + 0.9, -1.4);
           s3.rotation.y = -0.32;
           arena.add(s3);
           this.podiumShips.push({ mesh: s3, baseY: h3 + 0.9, phase: 2.4 });
         }
+      }
+
+      // Winner's Customized 3D Pilot celebrating with a Fortnite Victory Dance beside the #1 Pedestal!
+      this.winnerPilot3D = null;
+      if (global.TBPilots) {
+        this.winnerPilot3D = global.TBPilots.buildPilotMesh(this.winner, { seated: false, scale: 1.05 });
+        this.winnerPilot3D.position.set(1.65, 0.12, 2.35);
+        this.winnerPilot3D.rotation.y = -0.28;
+        this.winnerPilot3D.visible = true;
+        global.TBPilots.triggerPilotEmote(this.winnerPilot3D, 'dance', 180);
+        arena.add(this.winnerPilot3D);
       }
 
       // High-Poly Sculpted .glb Championship Trophy & Crown + Orbiting Stardust Halo above #1!
@@ -2020,6 +2032,10 @@
         this.rivalShipPivot.rotation.set(0, 0.32, 0);
       }
 
+      if (this.winnerPilot3D) {
+        this.winnerPilot3D.visible = true;
+        if (global.TBPilots) global.TBPilots.triggerPilotEmote(this.winnerPilot3D, 'dance', 180);
+      }
       if (this.crown3D) {
         this.crown3D.visible = true;
         this.crown3D.position.set(0, 8.2, 0);
@@ -2437,6 +2453,9 @@
         this.winnerShipPivot.rotation.set(Math.sin(postT * 1.2) * 0.05, Math.sin(postT * 0.55) * 0.44, 0);
         if (global.TBShips) global.TBShips.animateShip(this.winnerShip, t);
 
+        if (this.winnerPilot3D && global.TBPilots) {
+          global.TBPilots.animatePilot(this.winnerPilot3D, t);
+        }
         if (this.rivalShipPivot) {
           this.rivalShipPivot.position.set(
             this.podiumCenter.x - 4.6,

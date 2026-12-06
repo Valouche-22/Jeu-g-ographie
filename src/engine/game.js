@@ -23,6 +23,10 @@
     const fallback = {
       name: '',
       avatar: 'interceptor',
+      pilot: 'astronaut',
+      hat: 'none',
+      glasses: 'none',
+      back: 'none',
       color: '#CCFF00',
       callsign: 'CARTOGRAPHE'
     };
@@ -229,6 +233,10 @@
         id,
         name: (prof.name || 'PILOTE').slice(0, 18),
         avatar: prof.avatar || 'interceptor',
+        pilot: prof.pilot || 'astronaut',
+        hat: prof.hat || 'none',
+        glasses: prof.glasses || 'none',
+        back: prof.back || 'none',
         color,
         callsign: prof.callsign || 'CARTOGRAPHE',
         isHost: Boolean(isHost),
@@ -432,6 +440,10 @@
         if (p && msg.profile) {
           p.name = (msg.profile.name || p.name).slice(0, 18);
           p.avatar = msg.profile.avatar || p.avatar;
+          p.pilot = msg.profile.pilot || p.pilot || 'astronaut';
+          p.hat = msg.profile.hat != null ? msg.profile.hat : (p.hat || 'none');
+          p.glasses = msg.profile.glasses != null ? msg.profile.glasses : (p.glasses || 'none');
+          p.back = msg.profile.back != null ? msg.profile.back : (p.back || 'none');
           p.color = msg.profile.color || p.color;
           this._syncStateEverywhere();
         }
@@ -762,6 +774,10 @@
               name: p.name,
               color: p.color,
               avatar: p.avatar,
+              pilot: p.pilot || 'astronaut',
+              hat: p.hat || 'none',
+              glasses: p.glasses || 'none',
+              back: p.back || 'none',
               score: p.score,
               roundWins: p.roundWins,
               hp: p.hp,
