@@ -300,8 +300,9 @@
 
     _bakeWorldTextures(themeKey) {
       const t = THEMES[themeKey] || THEMES.tactical;
-      const W = 4096;
-      const H = 2048;
+      const isNarrowMobile = typeof window !== 'undefined' && window.innerWidth <= 768 && global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice();
+      const W = isNarrowMobile ? 2048 : 4096;
+      const H = isNarrowMobile ? 1024 : 2048;
 
       const mapCanvas = document.createElement('canvas');
       mapCanvas.width = W;
@@ -665,24 +666,62 @@
 
     _initInput() {
       const dom = this.renderer.domElement;
+      dom.style.touchAction = 'none';
+      const activePointers = new Map(); // pointerId -> { x, y, type }
+      let lastPinchDist = 0;
+      let hadMultiTouch = false;
+
       const updateNDC = (clientX, clientY) => {
         const rect = dom.getBoundingClientRect();
         this.mouseNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
         this.mouseNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       };
 
+      const getPinchDist = () => {
+        const pts = Array.from(activePointers.values());
+        if (pts.length < 2) return 0;
+        return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      };
+
       dom.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
-        this.isDragging = true;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
         this.autoSpin = false;
         this.camEaseSpeed = 9.0;
-        this.lastPointerPos = { x: e.clientX, y: e.clientY };
-        this.dragDistAccum = 0;
-        updateNDC(e.clientX, e.clientY);
-        dom.setPointerCapture(e.pointerId);
+        try { dom.setPointerCapture(e.pointerId); } catch {}
+
+        if (activePointers.size === 1) {
+          this.isDragging = true;
+          hadMultiTouch = false;
+          this.lastPointerPos = { x: e.clientX, y: e.clientY };
+          this.dragDistAccum = 0;
+          updateNDC(e.clientX, e.clientY);
+        } else if (activePointers.size === 2) {
+          // Enter smooth 2-finger pinch-to-zoom on mobile!
+          hadMultiTouch = true;
+          this.isDragging = false;
+          this.velLat = 0;
+          this.velLon = 0;
+          lastPinchDist = getPinchDist();
+        }
       });
 
       dom.addEventListener('pointermove', (e) => {
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+        }
+
+        if (activePointers.size >= 2) {
+          const curDist = getPinchDist();
+          if (lastPinchDist > 8 && curDist > 8) {
+            const deltaRatio = lastPinchDist - curDist;
+            this.camEaseSpeed = 9.5;
+            this.targetCamDist = Math.max(2.38, Math.min(9.4, this.targetCamDist + deltaRatio * 0.012));
+          }
+          lastPinchDist = curDist;
+          return;
+        }
+
         updateNDC(e.clientX, e.clientY);
         if (this.isDragging) {
           const dx = e.clientX - this.lastPointerPos.x;
@@ -691,32 +730,55 @@
           this.dragDistAccum += Math.hypot(dx, dy);
 
           const zoomScale = Math.max(0.12, (this.camDist - GLOBE_RADIUS) / 3.6);
-          const dLon = -dx * 0.24 * zoomScale;
-          const dLat = dy * 0.22 * zoomScale;
+          const touchBoost = e.pointerType === 'touch' ? 1.18 : 1.0;
+          const dLon = -dx * 0.24 * zoomScale * touchBoost;
+          const dLat = dy * 0.22 * zoomScale * touchBoost;
           this.targetCamLon += dLon;
           this.targetCamLat = Math.max(-83, Math.min(83, this.targetCamLat + dLat));
           this.velLon = dLon * 0.42;
           this.velLat = dLat * 0.42;
         }
-        this._updateHoverRaycast();
-      });
-
-      dom.addEventListener('pointerup', (e) => {
-        if (!this.isDragging) return;
-        this.isDragging = false;
-        try { dom.releasePointerCapture(e.pointerId); } catch {}
-        updateNDC(e.clientX, e.clientY);
-        if (this.dragDistAccum < 7 && this.interactive) {
-          const hit = this._raycastGlobe();
-          if (hit && this.callbacks.onGlobeClick) {
-            this.callbacks.onGlobeClick(hit.lat, hit.lon);
-          }
+        if (e.pointerType !== 'touch') {
+          this._updateHoverRaycast();
         }
       });
 
-      dom.addEventListener('pointerleave', () => {
-        this.reticleGroup.visible = false;
-        this._clearHoverHighlight();
+      const handlePointerEnd = (e, cancelled = false) => {
+        activePointers.delete(e.pointerId);
+        try { dom.releasePointerCapture(e.pointerId); } catch {}
+
+        if (activePointers.size === 1) {
+          const rem = Array.from(activePointers.values())[0];
+          this.lastPointerPos = { x: rem.x, y: rem.y };
+          lastPinchDist = 0;
+          return;
+        }
+
+        const wasDragging = this.isDragging;
+        this.isDragging = false;
+        lastPinchDist = 0;
+
+        if (!cancelled && wasDragging && !hadMultiTouch && this.interactive) {
+          const tapTol = e.pointerType === 'touch' ? 12 : 7;
+          updateNDC(e.clientX, e.clientY);
+          if (this.dragDistAccum < tapTol) {
+            const hit = this._raycastGlobe();
+            if (hit && this.callbacks.onGlobeClick) {
+              this.callbacks.onGlobeClick(hit.lat, hit.lon);
+            }
+          }
+        }
+        if (activePointers.size === 0) hadMultiTouch = false;
+      };
+
+      dom.addEventListener('pointerup', (e) => handlePointerEnd(e, false));
+      dom.addEventListener('pointercancel', (e) => handlePointerEnd(e, true));
+
+      dom.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'mouse') {
+          this.reticleGroup.visible = false;
+          this._clearHoverHighlight();
+        }
       });
 
       dom.addEventListener(

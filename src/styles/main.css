@@ -5387,3 +5387,579 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .mb-beat-text { font-size: 18px; white-space: normal; text-align: center; max-width: 90vw; }
   .msl-pure-keys { display: none; }
 }
+
+/* ============================================================================
+   TERRA BREAKER 3D v22.0 — MINI-VILLAGE TARGET PINS & DEDICATED MOBILE VERSION
+   (STRICTLY ISOLATED: PC desktop > 900px with mouse remains 100% untouched!)
+   ============================================================================ */
+
+/* Per-building spaced-out Mini-Village target markers (both PC & Mobile) */
+.msl-bldg-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  overflow: hidden;
+}
+.msl-bldg-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  margin-left: -34px;
+  margin-top: -14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.76);
+  border: 1px solid rgba(239, 68, 68, 0.72);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  will-change: transform;
+}
+.msl-bldg-pin .mbp-ico { font-size: 12px; line-height: 1; }
+.msl-bldg-pin .mbp-lbl { color: #fca5a5; letter-spacing: 0.04em; }
+
+/* Missile 3D Touch Controls: ALWAYS HIDDEN ON PC DESKTOP! */
+.msl-touch-controls {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 16;
+  padding: 0 max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.msl-touch-stick {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.34) 0%, rgba(15, 23, 42, 0.72) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+.msl-touch-stick.active {
+  border-color: var(--lime);
+  box-shadow: 0 0 24px rgba(204, 255, 0, 0.32);
+}
+.msl-stick-ring {
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+}
+.msl-stick-arrow {
+  position: absolute;
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.38);
+  line-height: 1;
+}
+.msl-stick-arrow.up { top: 4px; left: 50%; transform: translateX(-50%); }
+.msl-stick-arrow.dn { bottom: 4px; left: 50%; transform: translateX(-50%); }
+.msl-stick-arrow.lt { left: 5px; top: 50%; transform: translateY(-50%); }
+.msl-stick-arrow.rt { right: 5px; top: 50%; transform: translateY(-50%); }
+.msl-stick-knob {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #eaff80 0%, #ccff00 55%, #84cc16 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 14px rgba(204, 255, 0, 0.45);
+  pointer-events: none;
+  will-change: transform;
+}
+.msl-touch-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: auto;
+}
+.msl-touch-util-row {
+  display: flex;
+  gap: 8px;
+}
+.msl-touch-mini {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(9, 14, 28, 0.78);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.msl-touch-mini.danger {
+  border-color: rgba(255, 70, 85, 0.55);
+  color: #ff6b78;
+}
+.msl-touch-thr-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+.msl-touch-act {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  background: rgba(9, 14, 28, 0.76);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: none;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  transition: transform 0.08s ease, background 0.1s ease;
+}
+.msl-touch-act span { font-size: 20px; line-height: 1; }
+.msl-touch-act small { font-size: 9px; letter-spacing: 0.08em; }
+.msl-touch-act.turbo {
+  width: 82px;
+  height: 82px;
+  border-color: rgba(255, 138, 61, 0.8);
+  background: linear-gradient(145deg, rgba(249, 115, 22, 0.42), rgba(234, 88, 12, 0.78));
+}
+.msl-touch-act.brake {
+  border-color: rgba(56, 189, 248, 0.7);
+  background: linear-gradient(145deg, rgba(14, 165, 233, 0.34), rgba(2, 132, 199, 0.72));
+}
+.msl-touch-act.pressed {
+  transform: scale(0.92);
+  filter: brightness(1.25);
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.45);
+}
+
+/* Enable Missile Touch Controls on touch phones (both Portrait AND Landscape!) */
+@media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1024px) {
+  .missile-screen { touch-action: none; }
+  .msl-pure-footer { display: none !important; }
+  .msl-touch-controls { display: flex !important; }
+}
+
+/* ============================================================================
+   DEDICATED MOBILE PHONE LAYOUT (<= 900px) — PC > 900px 100% UNTOUCHED!
+   ============================================================================ */
+@media (max-width: 900px) {
+  html, body {
+    height: 100dvh;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Prevent iOS Safari auto-zoom when focusing inputs */
+  input, select, textarea { font-size: 16px !important; }
+
+  /* 1. COMPACT SINGLE-ROW MOBILE TOP BAR */
+  .top-bar {
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+    gap: 6px;
+    background: linear-gradient(180deg, rgba(5, 9, 20, 0.88) 0%, rgba(5, 9, 20, 0.45) 75%, transparent 100%);
+  }
+  .brand-wordmark {
+    font-size: 18px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .top-actions {
+    gap: 5px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .top-actions::-webkit-scrollbar { display: none; }
+  .top-actions .nav-pill {
+    height: 34px;
+    padding: 0 9px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .top-actions .nav-pill-tag,
+  #nav-player-name {
+    display: none;
+  }
+
+  /* 2. SCROLLABLE ERGONOMIC HOME SCREEN ON PHONE */
+  .home-stage {
+    position: fixed;
+    inset: 0;
+    height: 100dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    align-items: flex-start;
+    justify-content: center;
+    padding: calc(58px + env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+  }
+  .home-panel {
+    width: 100%;
+    max-width: 460px;
+    gap: 12px;
+    padding: 16px 14px;
+    border-radius: 18px;
+    background: rgba(7, 12, 24, 0.80);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .home-kicker { font-size: 9.5px; letter-spacing: 0.14em; }
+  .home-title { font-size: clamp(34px, 10vw, 46px); line-height: 0.96; }
+  .home-sub { font-size: 12.5px; line-height: 1.4; }
+
+  .pilot-card {
+    padding: 10px;
+    gap: 10px;
+  }
+  .pilot-ship-box {
+    width: 78px;
+    height: 78px;
+    flex-shrink: 0;
+  }
+  .pilot-name-input {
+    height: 38px;
+    padding: 0 10px;
+  }
+  .pilot-change-btn {
+    min-height: 34px;
+    font-size: 11.5px;
+  }
+
+  .home-primary-row {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 8px;
+  }
+  .home-primary-row .btn-primary,
+  .home-primary-row .btn-secondary,
+  .btn-join-full {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .home-feature-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .feature-tile {
+    padding: 10px;
+  }
+  .ft-title { font-size: 14px; }
+  .ft-sub { font-size: 10.5px; }
+
+  /* 3. JOIN SCREEN SHEET ON PHONE */
+  #screen-join .centered-sheet-wrap {
+    padding: calc(60px + env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
+    height: 100dvh;
+    overflow-y: auto;
+    align-items: flex-start;
+  }
+  #screen-join .sheet-card {
+    width: 100%;
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+  .join-code-row {
+    gap: 8px;
+  }
+  .join-code-row .code-input {
+    height: 46px;
+    letter-spacing: 0.14em;
+  }
+  .join-code-row .btn-lime {
+    height: 46px;
+    padding: 0 16px;
+  }
+
+  /* 4. FORTNITE 3D LOBBY ADAPTED FOR PHONE */
+  .fn-lobby {
+    height: 100dvh;
+  }
+  .fn-topbar {
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: max(8px, env(safe-area-inset-top)) 10px 6px;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    background: linear-gradient(180deg, rgba(6, 10, 22, 0.90) 0%, rgba(6, 10, 22, 0.55) 75%, transparent 100%);
+  }
+  .fn-code-pill {
+    padding: 4px 8px 4px 10px;
+    gap: 6px;
+    max-width: 100%;
+  }
+  .fn-code-lbl { display: none; }
+  .fn-code-val { font-size: 18px; }
+  .fn-code-pill .btn-xs {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  .fn-top-right {
+    gap: 5px !important;
+  }
+  .fn-xp-badge { display: none; }
+  .fn-top-right .nav-pill {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .fn-nav-tabs {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding: 3px;
+    gap: 4px;
+    scrollbar-width: none;
+  }
+  .fn-nav-tabs::-webkit-scrollbar { display: none; }
+  .fn-nav-tab {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  /* Restore Squad Strip on Mobile as Sleek Horizontal Pill Bar (so host sees players & can transfer/kick!) */
+  .fn-squad-bar {
+    display: flex !important;
+    top: calc(96px + env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .fn-squad-title { display: none; }
+  .fn-roster-chips {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .fn-roster-chips::-webkit-scrollbar { display: none; }
+  .fn-roster-chip {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    gap: 7px;
+  }
+  .fn-roster-name { font-size: 14px; }
+  .fn-roster-sub { font-size: 9.5px; }
+
+  .fn-bottom-left {
+    left: 10px;
+    right: 10px;
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .fn-emote-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 5px;
+  }
+  .fn-emote-bar::-webkit-scrollbar { display: none; }
+  .fn-emote-btn {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    flex-shrink: 0;
+  }
+  .fn-mode-card {
+    padding: 9px 12px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 10px;
+  }
+  .fn-mode-kicker { grid-column: 1; font-size: 9px; }
+  .fn-mode-name { grid-column: 1; font-size: 18px; margin: 1px 0; }
+  .fn-mode-rules { grid-column: 1; font-size: 11px; margin-bottom: 0; }
+  .fn-mode-change-btn {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    width: auto;
+    height: 38px;
+    padding: 0 12px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .fn-bottom-right {
+    left: 10px;
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    align-items: stretch;
+  }
+  .fn-play-btn {
+    padding: 10px 18px;
+    border-radius: 12px;
+  }
+  .fn-play-sub { font-size: 9px; }
+  .fn-play-main { font-size: 23px; }
+  .fn-guest-wait {
+    text-align: center;
+    padding: 12px 14px;
+    font-size: 11.5px;
+  }
+
+  /* 5. FULL-SCREEN MOBILE SHEETS (Modes, Casier, Passport, Social) */
+  .fn-drawer,
+  .modal-backdrop {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .fn-drawer-card,
+  .casier-modal,
+  .passport-modal,
+  .social-drawer {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    max-height: 90dvh !important;
+    border-radius: 20px 20px 0 0 !important;
+    padding: 16px 14px max(18px, env(safe-area-inset-bottom)) !important;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modes-grid-6 {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  .rules-bar {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+
+  /* 6. IN-GAME 3D GLOBE HUD ON PHONE (MAX GLOBE VISIBILITY!) */
+  .question-dock {
+    top: calc(50px + env(safe-area-inset-top));
+    width: calc(100vw - 16px);
+    border-radius: 14px;
+  }
+  .q-head { padding: 7px 10px 4px; }
+  .q-meta { font-size: 10px; }
+  .q-timer { font-size: 18px; }
+  .q-body { padding: 4px 10px 10px; }
+  .q-title { font-size: clamp(20px, 6vw, 28px); line-height: 1.05; }
+  .q-sub { font-size: 11.5px; }
+  .q-media-col img { max-height: 82px; }
+
+  .bottom-dock {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    max-width: calc(100vw - 14px);
+    padding: 5px 7px;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-radius: 16px;
+  }
+  .bottom-dock::-webkit-scrollbar { display: none; }
+  .powerup-bar { gap: 4px; flex-wrap: nowrap; }
+  .dock-btn {
+    height: 38px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .dock-sep { display: none; }
+
+  .reveal-card {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: calc(100vw - 16px);
+    max-height: 44dvh;
+    overflow-y: auto;
+    padding: 12px;
+    border-radius: 16px;
+  }
+  .reveal-answer { font-size: 20px; }
+  .reveal-fact { font-size: 11px; }
+
+  /* 7. MOBILE CHAT DOCK (COMPACT PILL WHEN COLLAPSED, CLEAN SHEET WHEN OPEN) */
+  .chat-dock.in-lobby {
+    left: auto;
+    right: 10px;
+    bottom: calc(168px + env(safe-area-inset-bottom));
+    width: min(300px, calc(100vw - 20px));
+  }
+  .chat-dock.in-game {
+    left: auto;
+    right: 10px;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    width: min(300px, calc(100vw - 20px));
+  }
+  .chat-dock.is-collapsed {
+    width: auto !important;
+  }
+  .chat-dock .chat-messages {
+    max-height: 160px;
+  }
+
+  /* 8. MISSILE 3D COMPACT TOP BAR ON PHONE */
+  .msl-topbar-pure {
+    top: max(6px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+  .msl-base-card {
+    padding: 5px 8px;
+    min-width: 0;
+    flex: 1;
+  }
+  .msl-base-name { font-size: 11px; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msl-base-cnt { font-size: 12px; }
+  .msl-bldg-strip { gap: 3px; }
+  .msl-bldg-pip { width: 19px; height: 19px; font-size: 10px; }
+  .msl-pure-center { padding: 4px 10px; }
+  .msl-pure-dist { font-size: 16px; }
+  .msl-pure-spd { font-size: 9px; }
+
+  /* 9. MODE BRIEFING & GAME OVER MOBILE SAFE AREA */
+  .mb-top-hud { top: calc(14px + env(safe-area-inset-top)); width: 92vw; }
+  .mb-title { font-size: clamp(26px, 8vw, 38px); }
+  .mb-beat-text { bottom: calc(78px + env(safe-area-inset-bottom)); padding: 7px 14px; font-size: 16px; }
+  .mb-bottom-hud { bottom: max(12px, env(safe-area-inset-bottom)); padding: 7px 10px; }
+
+  .gameover-card {
+    width: calc(100vw - 16px);
+    max-height: 54dvh;
+    overflow-y: auto;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 14px 12px;
+  }
+  .go-actions { flex-wrap: wrap; gap: 8px; }
+  .go-actions button { flex: 1 1 130px; min-height: 44px; }
+}

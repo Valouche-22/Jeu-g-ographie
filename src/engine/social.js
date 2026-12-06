@@ -90,6 +90,8 @@
       this.hubConn = null;
       this.hubClients = new Map(); // tag -> { conn, info, lastSeen }
       this._bc = null;
+      this._relay = null;
+      this._relayUnsubs = [];
       this._hbTimer = null;
       this._reconnectTimer = null;
       this._started = false;
@@ -100,6 +102,7 @@
       this._started = true;
       this.updatePresence(initialInfo, false);
       this._initBC();
+      this._initWssRelay();
       this._initPeers();
 
       this._hbTimer = setInterval(() => this._heartbeat(), 4500);
@@ -113,6 +116,11 @@
       if (this._hbTimer) { clearInterval(this._hbTimer); this._hbTimer = null; }
       if (this._reconnectTimer) { clearTimeout(this._reconnectTimer); this._reconnectTimer = null; }
       try { this._bc && this._bc.postMessage({ type: 'BC_SOC_BYE', tag: this.myTag }); } catch {}
+      if (this._relay) {
+        try { this._relay.publish('tb3d/v22/social/presence', { t: 'BYE', tag: this.myTag }); } catch {}
+      }
+      for (const u of this._relayUnsubs) { try { u(); } catch {} }
+      this._relayUnsubs = [];
       try { this.hubConn && this.hubConn.close(); } catch {}
       try { this.hubPeer && this.hubPeer.destroy(); } catch {}
       try { this.myPeer && this.myPeer.destroy(); } catch {}
@@ -340,6 +348,43 @@
     }
 
     // =========================================================================
+    // TRANSPORT 1B: SHARED WSS CLOUD RELAY (Works on Mobile 4G/5G <-> PC!)
+    // =========================================================================
+    _initWssRelay() {
+      if (!global.TBNetwork || typeof global.TBNetwork.getSharedRelay !== 'function') return;
+      try {
+        this._relay = global.TBNetwork.getSharedRelay();
+        const uPres = this._relay.subscribe('tb3d/v22/social/presence', (_topic, raw) => {
+          try {
+            const msg = JSON.parse(raw);
+            if (!msg) return;
+            if (msg.t === 'BYE' && msg.tag && msg.tag !== this.myTag) {
+              this.onlineMap.delete(msg.tag);
+              this._emitUpdate();
+              return;
+            }
+            if ((msg.t === 'HELLO' || msg.t === 'PING') && msg.info && msg.info.tag && msg.info.tag !== this.myTag) {
+              this._recordOnline(msg.info, 'wss');
+              if (msg.t === 'HELLO') {
+                this._relay.publish('tb3d/v22/social/presence', { t: 'PING', info: this.myInfo });
+              }
+            }
+          } catch {}
+        });
+        const uDir = this._relay.subscribe(`tb3d/v22/social/direct/${this.myTag}`, (_topic, raw) => {
+          try {
+            const msg = JSON.parse(raw);
+            if (msg && msg.packet) this._handleIncomingPacket(msg.packet);
+          } catch {}
+        });
+        this._relayUnsubs.push(uPres, uDir);
+        this._relay.ensureConnected(4000).then((ok) => {
+          if (ok) this._relay.publish('tb3d/v22/social/presence', { t: 'HELLO', info: this.myInfo });
+        });
+      } catch {}
+    }
+
+    // =========================================================================
     // TRANSPORT 2: SELF-HEALING PEERJS SOCIAL PEER + GLOBAL ONLINE HUB
     // =========================================================================
     _initPeers() {
@@ -516,6 +561,9 @@
       if (this._bc) {
         try { this._bc.postMessage({ type: 'BC_SOC_PING', info: this.myInfo }); } catch {}
       }
+      if (this._relay && this._relay.connected) {
+        try { this._relay.publish('tb3d/v22/social/presence', { t: 'PING', info: this.myInfo }); } catch {}
+      }
       if (this.isHub) {
         this._broadcastHubRoster();
       } else if (this.hubConn && this.hubConn.open) {
@@ -540,6 +588,10 @@
       // 1) Local BC (instant multi-tab)
       if (this._bc) {
         try { this._bc.postMessage({ type: 'BC_SOC_DIRECT', targetTag, packet }); } catch {}
+      }
+      // 1B) Shared WSS Cloud Relay (Mobile 4G/5G <-> PC!)
+      if (this._relay) {
+        try { this._relay.publish(`tb3d/v22/social/direct/${targetTag}`, { packet }); } catch {}
       }
       // 2) Hub Relay (fast cross-PC through active Hub)
       if (this.isHub) {

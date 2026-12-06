@@ -64,10 +64,11 @@
       accent: '#FF7A1A',
       durationMs: 7800,
       keys: ['ZQSD / FLÈCHES', 'ESPACE TURBO', 'SHIFT FREIN', 'C CAMÉRA'],
+      mobileKeys: ['JOYSTICK GAUCHE', '🔥 TURBO', '🛑 FREIN', '📷 CAM'],
       beats: [
         { at: 0.0, text: '◀ APPEL • CONTRE-APPEL ▶ (INERTIE)', color: '#FACC15' },
-        { at: 0.36, text: 'SLALOMEZ COLLINES, PONT & VILLAGE', color: '#38BDF8' },
-        { at: 0.68, text: '💥 DÉTRUISEZ LES 5 CIBLES EN FACE', color: '#CCFF00' }
+        { at: 0.36, text: 'SLALOMEZ COLLINES, PONT & HAMEAUX', color: '#38BDF8' },
+        { at: 0.68, text: '💥 RASEZ LES 5 BÂTIMENTS DU VILLAGE', color: '#CCFF00' }
       ]
     },
     chasse: {
@@ -524,7 +525,9 @@
 
       const keysEl = document.getElementById('mb-keys');
       if (keysEl) {
-        keysEl.innerHTML = (cfg.keys || []).map((k) => `<span class="mb-key-chip">${k}</span>`).join('');
+        const isMob = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
+        const useKeys = isMob && cfg.mobileKeys ? cfg.mobileKeys : (cfg.keys || []);
+        keysEl.innerHTML = useKeys.map((k) => `<span class="mb-key-chip">${k}</span>`).join('');
       }
 
       const skipBtn = document.getElementById('btn-mb-skip');

@@ -54,7 +54,7 @@
       this.socialOpen = false;
       this.socialTab = 'friends';
       this._socialSnap = { myTag: 'TB-0000', friends: [], online: [], requests: [], invites: [] };
-      this.chatCollapsed = false;
+      this.chatCollapsed = typeof window !== 'undefined' && window.innerWidth <= 900;
       this.chatUnread = 0;
       this.lastPhase = 'MENU';
       this.emoteDrawerOpen = false;
@@ -68,6 +68,17 @@
       this.globe = globe;
       this.sound = sound;
       this.worldMap = worldMap || null;
+
+      this._syncMobileClass = () => {
+        const isMob = Boolean(
+          (typeof window !== 'undefined' && window.innerWidth <= 900) ||
+          (global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice())
+        );
+        if (document.body) document.body.classList.toggle('tb-mobile', isMob);
+        return isMob;
+      };
+      this._syncMobileClass();
+      if (typeof window !== 'undefined') window.addEventListener('resize', this._syncMobileClass);
 
       if (global.TBVictory3D && global.TBVictory3D.VictoryCinematicEngine) {
         this.victory3d = new global.TBVictory3D.VictoryCinematicEngine(
@@ -720,11 +731,24 @@
         this.sound.playClick();
         this.showToast(`Code ami ${tag} copié ! Envoyez-le à vos amis.`, 'success');
       });
-      const copyInviteLinkAction = () => {
+      const copyInviteLinkAction = async () => {
         const link = this.game && this.game.getInviteLink ? this.game.getInviteLink() : '';
         if (!link) return;
-        copyTextSafe(link);
         this.sound.playClick();
+        const isMob = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
+        if (isMob && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          try {
+            await navigator.share({
+              title: 'TERRA BREAKER 3D',
+              text: `Rejoins mon salon ${this.game.state.code} sur TERRA BREAKER 3D !`,
+              url: link
+            });
+            return;
+          } catch (e) {
+            if (e && e.name === 'AbortError') return;
+          }
+        }
+        copyTextSafe(link);
         this.showToast(`🔗 Lien d'invitation copié ! Vos amis rejoindront le salon ${this.game.state.code} en 1 clic.`, 'success');
       };
       document.getElementById('btn-copy-invite-link')?.addEventListener('click', copyInviteLinkAction);
@@ -2572,10 +2596,17 @@
     _syncChatDockVisibility(phase, code) {
       const dock = document.getElementById('chat-dock');
       if (!dock) return;
-      const show = !this.demoVictoryActive && (phase === 'LOBBY' || phase === 'INTRO' || phase === 'PLAYING' || phase === 'REVEAL' || phase === 'GAMEOVER' || phase === 'MISSILE');
+      const isMobView = Boolean(document.body && document.body.classList.contains('tb-mobile'));
+      const show = !this.demoVictoryActive && (
+        phase === 'LOBBY' || phase === 'INTRO' || phase === 'PLAYING' || phase === 'REVEAL' || phase === 'GAMEOVER' ||
+        (phase === 'MISSILE' && !isMobView)
+      );
       dock.classList.toggle('hidden', !show);
       dock.classList.toggle('in-lobby', phase === 'LOBBY');
       dock.classList.toggle('in-game', phase !== 'LOBBY');
+      if (isMobView && !this.chatCollapsed && phase !== this.lastPhase) {
+        this._setChatCollapsed(true);
+      }
       const ctxTag = document.getElementById('chat-context-tag');
       if (ctxTag) {
         ctxTag.textContent = phase === 'LOBBY' ? (code && code !== 'SOLO' ? `SALON ${code}` : 'SALON') : 'EN PARTIE';

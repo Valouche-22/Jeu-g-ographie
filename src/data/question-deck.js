@@ -106,8 +106,8 @@
       category: 'all',
       icon: '🚀',
       name: 'FRAPPE MISSILE 3D',
-      tag: '1V1 MONDE OUVERT • INERTIE',
-      shortDesc: 'Monde ouvert 3D ensoleillé : maîtrisez l\'inertie et les appels/contre-appels entre collines, rivière, pont et village pour raser les 5 cibles ennemies !',
+      tag: '1V1 MONDE OUVERT • VILLAGES',
+      shortDesc: 'Monde ouvert 3D ensoleillé : maîtrisez l\'inertie et les appels/contre-appels entre collines, rivière, pont et hameaux pour raser les 5 grands bâtiments du mini-village ennemi !',
       accent: '#FF7A1A',
       ruleType: 'missile',
       defaultDuration: 15

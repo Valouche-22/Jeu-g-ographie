@@ -1,5 +1,4 @@
 {
-  "maintenance": true,
-  "version": "22.0.0",
-  "estimatedSec": 360
+  "maintenance": false,
+  "version": "22.0.0"
 }
