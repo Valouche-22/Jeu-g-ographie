@@ -846,7 +846,7 @@
           p.inLobby = false;
           p.lobbyReady = false;
         }
-        const theaterKeys = ['vallee', 'desert', 'neige'];
+        const theaterKeys = ['vallee', 'canyon', 'alpes'];
         const chosenTheater =
           this.state.settings.missileTheater && theaterKeys.includes(this.state.settings.missileTheater)
             ? this.state.settings.missileTheater

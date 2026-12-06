@@ -655,42 +655,25 @@
 
   <div id="social-popup-stack" class="social-popup-stack"></div>
 
-  <!-- NEW v20.0 : CINEMATIC MODE BRIEFING & 60FPS LIVE DEMO (First 2 Launches!) -->
-  <div id="mode-briefing-overlay" class="mb-overlay hidden" role="dialog" aria-modal="true" aria-label="Briefing du mode">
-    <div id="mb-card" class="mb-card">
-      <div class="mb-top-accent"></div>
-      <div class="mb-header">
-        <div>
-          <div id="mb-kicker" class="mb-kicker">MODE DE JEU 3D</div>
-          <h2 id="mb-title" class="mb-title">✈️ GRAND TOUR MONDIAL</h2>
-        </div>
-        <span id="mb-count-badge" class="mb-count-badge">BRIEFING 1/2</span>
+  <!-- v21.0 : FULLSCREEN 3D THREE.JS MODE INTRO (ZERO CLUTTER, ALMOST ZERO TEXT!) -->
+  <div id="mode-briefing-overlay" class="mb-overlay hidden" role="dialog" aria-modal="true" aria-label="Intro 3D du mode">
+    <div id="mb-3d-stage" class="mb-3d-stage"></div>
+    <div class="mb-vignette"></div>
+
+    <div class="mb-top-hud">
+      <span id="mb-count-badge" class="mb-count-badge">INTRO 1/2</span>
+      <h2 id="mb-title" class="mb-title">✈️ GRAND TOUR MONDIAL</h2>
+    </div>
+
+    <div id="mb-beat-text" class="mb-beat-text"></div>
+
+    <div class="mb-bottom-hud">
+      <div id="mb-keys" class="mb-keys"></div>
+      <div class="mb-auto-bar-wrap">
+        <span id="mb-auto-lbl" class="mb-auto-lbl">LANCEMENT 6s</span>
+        <div class="mb-auto-track"><div id="mb-auto-fill" class="mb-auto-fill"></div></div>
       </div>
-
-      <p id="mb-goal" class="mb-goal"></p>
-
-      <!-- LIVE 60FPS ANIMATED DEMO STAGE -->
-      <div class="mb-stage-wrap">
-        <canvas id="mb-demo-canvas" class="mb-demo-canvas"></canvas>
-      </div>
-
-      <!-- 3 ULTRA-CLEAR SCANNABLE RULES -->
-      <div id="mb-steps" class="mb-steps"></div>
-
-      <!-- PARALLEL SPOTLIGHT MATRIX (Question Types on Grand Tour / Arsenal on Missile!) -->
-      <div id="mb-parallel-wrap" class="mb-parallel-wrap hidden">
-        <div id="mb-parallel-title" class="mb-parallel-title"></div>
-        <div id="mb-parallel-grid" class="mb-parallel-grid"></div>
-      </div>
-
-      <!-- AUTO-LAUNCH PROGRESS FOOTER -->
-      <div class="mb-footer">
-        <div class="mb-auto-col">
-          <div id="mb-auto-lbl" class="mb-auto-lbl">LANCEMENT AUTOMATIQUE…</div>
-          <div class="mb-auto-track"><div id="mb-auto-fill" class="mb-auto-fill"></div></div>
-        </div>
-        <button type="button" id="btn-mb-skip" class="btn-lime btn-sm">Lancer maintenant ▶</button>
-      </div>
+      <button type="button" id="btn-mb-skip" class="btn-lime btn-xs">Passer ▶</button>
     </div>
   </div>
 

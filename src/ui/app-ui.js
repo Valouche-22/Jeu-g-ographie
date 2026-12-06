@@ -92,7 +92,7 @@
         );
       }
       if (global.TBBriefing && global.TBBriefing.ModeBriefingEngine) {
-        this.briefing = new global.TBBriefing.ModeBriefingEngine();
+        this.briefing = new global.TBBriefing.ModeBriefingEngine(this.worldMap || (game && game.worldMap) || null);
       }
       this.casierViewMode = 'pilot';
       this.casierTab = 'pilot';
@@ -1449,16 +1449,22 @@
         return;
       }
       document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
+      if (this.lobby3d && this.lobby3d.setPaused) this.lobby3d.setPaused(true);
+      if (this.globe && this.globe.setPaused) this.globe.setPaused(true);
       this.briefing.show({
         modeId,
         isPreview: Boolean(opts.isPreview),
         canSkip: opts.canSkip !== false,
-        onDone: opts.onDone
+        onDone: () => {
+          this._syncViewerPower();
+          if (opts.onDone) opts.onDone();
+        }
       });
     }
 
     stopModeBriefing() {
       if (this.briefing) this.briefing.stop(false);
+      this._syncViewerPower();
     }
 
     _renderLobby(state, myId) {
@@ -1544,13 +1550,13 @@
       if (modeRulesEl && activeMode) {
         if (activeMode.ruleType === 'missile') {
           const thMap = {
-            vallee: 'Vallée Verte',
-            desert: 'Canyon Désert',
-            neige: 'Vallée Polaire',
-            random: 'Carte aléatoire'
+            vallee: 'Vallée Ensoleillée',
+            canyon: 'Canyon Rouge',
+            alpes: 'Vallée Alpine',
+            random: 'Monde aléatoire'
           };
-          const thLbl = thMap[state.settings.missileTheater || 'vallee'] || 'Vallée Verte';
-          modeRulesEl.textContent = `1v1 Missile Stunt • 5 cibles • ${thLbl}`;
+          const thLbl = thMap[state.settings.missileTheater || 'vallee'] || 'Vallée Ensoleillée';
+          modeRulesEl.textContent = `1v1 Monde Ouvert • Inertie • ${thLbl}`;
         } else if (activeMode.ruleType === 'lol') {
           const sz = state.settings.valoTeamSize || 3;
           modeRulesEl.textContent = `Faille Mid-Lane • ${sz}v${sz} • Nexus à détruire`;
@@ -1626,17 +1632,17 @@
       if (ruleType === 'missile') {
         setEl.innerHTML = `
           <div>
-            <span class="set-label">Terrain 3D Stunt (1v1)</span>
+            <span class="set-label">Monde Ouvert 3D (1v1)</span>
             <select class="clean-select" data-sel-str="missileTheater" ${dis}>
-              <option value="vallee" ${(state.settings.missileTheater || 'vallee') === 'vallee' ? 'selected' : ''}>🌿 Vallée Verte (Maisons &amp; Pont)</option>
-              <option value="desert" ${state.settings.missileTheater === 'desert' ? 'selected' : ''}>🏜️ Canyon Désert (Arches &amp; Silos)</option>
-              <option value="neige" ${state.settings.missileTheater === 'neige' ? 'selected' : ''}>❄️ Vallée Polaire (Sapins &amp; Murs)</option>
+              <option value="vallee" ${(state.settings.missileTheater || 'vallee') === 'vallee' ? 'selected' : ''}>🌿 Vallée Ensoleillée (Rivière &amp; Village)</option>
+              <option value="canyon" ${state.settings.missileTheater === 'canyon' ? 'selected' : ''}>🏜️ Canyon Rouge (Mesas &amp; Pont)</option>
+              <option value="alpes" ${state.settings.missileTheater === 'alpes' ? 'selected' : ''}>❄️ Vallée Alpine (Neige &amp; Sapins)</option>
               <option value="random" ${state.settings.missileTheater === 'random' ? 'selected' : ''}>🎲 Aléatoire</option>
             </select>
           </div>
           <div style="grid-column:span 3">
-            <span class="set-label">Commandes Stunt &amp; Duel 1v1</span>
-            <div class="mode-desc"><b>ZQSD / Flèches</b> (ou clic-glisser) Piloter • <b>Espace</b> Turbo • <b>1–4</b> Missiles (Stunt / Mach 6 / MIRV ×4 / Nuke) • <b>E</b> Tonneau • <b>F</b> Split MIRV / Piqué • <b>B</b> Bouclier • <b>C</b> Caméra Nez. Rasez les 5 cibles en face !</div>
+            <span class="set-label">Pilotage lourd &amp; Duel 1v1</span>
+            <div class="mode-desc"><b>ZQSD / Flèches</b> Pilotage avec inertie (appel / contre-appel) • <b>Espace</b> Turbo • <b>Shift</b> Aérofrein • <b>C</b> Caméra Nez. Rasez les 5 cibles ennemies en premier !</div>
           </div>`;
       } else if (ruleType === 'lol') {
         setEl.innerHTML = `

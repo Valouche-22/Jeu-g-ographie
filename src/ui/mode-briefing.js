@@ -1,14 +1,15 @@
 // ============================================================================
-// TERRA BREAKER 3D v20.0 — CINEMATIC MODE BRIEFING & LIVE 60FPS ANIMATED DEMOS
-// Automatically shown ONLY on the first 2 launches of each game mode!
-// Bespoke 60fps Canvas demos for ALL 7 modes — with extra showcase production
-// on GRAND TOUR MONDIAL (parallel question showcase + 3D globe routes) and
-// FRAPPE MISSILE 3D (3-Act GTA Stunt + MIRV x4 + Shield + Nuke choreography)!
+// TERRA BREAKER 3D v21.0 — FULLSCREEN 3D THREE.JS MODE TUTOS (ZERO CLUTTER!)
+// Real-time 3D WebGL animations filling the entire screen — ALMOST ZERO TEXT!
+// Automatically shown ONLY on the first 2 launches of each game mode, then
+// auto-launches the match smoothly. Extra showcase 3D cinematics for
+// GRAND TOUR MONDIAL (3D Earth + golden routes) & FRAPPE MISSILE 3D
+// (sunlit 3D valley + real appel/contre-appel drift + bridge + explosion!).
 // ============================================================================
 (function (global) {
   'use strict';
 
-  const STORAGE_KEY = 'tb3d_mode_briefing_v1';
+  const STORAGE_KEY = 'tb3d_mode_briefing_v2';
   const MAX_AUTO_SHOWS = 2;
 
   function loadCounts() {
@@ -25,8 +26,7 @@
   }
 
   function getSeenCount(modeId) {
-    const map = loadCounts();
-    return Number(map[modeId]) || 0;
+    return Number(loadCounts()[modeId]) || 0;
   }
 
   function shouldShow(modeId) {
@@ -42,627 +42,453 @@
     return map[modeId];
   }
 
-  // ===========================================================================
-  // BRIEFING DEFINITIONS — CRISP, SCANNABLE, ZERO FLUFF, PURE DA
-  // ===========================================================================
+  // Ultra-concise visual beats (3-5 words max — let the 3D animation speak!)
   const BRIEFINGS = {
     grand_tour: {
       id: 'grand_tour',
       icon: '✈️',
       title: 'GRAND TOUR MONDIAL',
-      kicker: 'MODE PRINCIPAL • EXPÉDITION 3D',
       accent: '#38BDF8',
-      accent2: '#FACC15',
-      durationMs: 8600,
-      goal: 'Localisez chaque destination sur le globe 3D vierge. Plus vous êtes précis et rapide, plus vous marquez.',
-      steps: [
-        { num: '01', title: 'CLIQUEZ LE GLOBE', text: 'Repérez la cible sans aucun nom affiché avant la fin du chrono.' },
-        { num: '02', title: 'BULLSEYE & SÉRIES', text: 'Touchez le pays exact pour un impact parfait et rechargez vos pouvoirs.' },
-        { num: '03', title: 'ROUTE 3D & PASSEPORT', text: 'Chaque étape relie votre tour du monde doré et tamponne votre Atlas.' }
-      ],
-      parallelTitle: 'TYPES DE DÉFIS EN PARALLÈLE',
-      parallelItems: [
-        { ico: '🌍', name: 'Pays & Capitales', desc: 'Trouvez le territoire ou la ville exacte' },
-        { ico: '🏳️', name: 'Drapeaux HD', desc: 'Identifiez le pays au drapeau' },
-        { ico: '📸', name: 'Monuments & Photos', desc: 'Reconnaissez un lieu célèbre à l\'œil nu' },
-        { ico: '📡', name: 'Silhouettes Radar', desc: 'Devinez le pays par sa forme seule' },
-        { ico: '✈️', name: 'Plan de Vol 3D', desc: 'Suivez le cap & la distance depuis la balise' },
-        { ico: '🧩', name: 'Énigmes & Voisins', desc: 'Déduisez par indices ou frontières' }
+      durationMs: 7400,
+      keys: ['CLIC GLOBE', 'Q W E R T POUVOIRS'],
+      beats: [
+        { at: 0.0, text: 'CLIQUEZ LA CIBLE SUR LE GLOBE 3D', color: '#38BDF8' },
+        { at: 0.34, text: '🌍 PAYS • 🏳️ DRAPEAUX • 📸 PHOTOS • ✈️ VOLS', color: '#FACC15' },
+        { at: 0.68, text: '🎯 BULLSEYE • ROUTE DORÉE 3D', color: '#CCFF00' }
       ]
     },
     missile: {
       id: 'missile',
       icon: '🚀',
       title: 'FRAPPE MISSILE 3D',
-      kicker: 'DUEL 1V1 • STUNT & VRAIS OBSTACLES 3D',
       accent: '#FF7A1A',
-      accent2: '#FACC15',
-      durationMs: 9200,
-      goal: 'Pilotez votre missile à travers maisons, ponts et éoliennes pour exploser les 5 cibles de la base ennemie en premier !',
-      steps: [
-        { num: '01', title: 'PILOTEZ & SLALOMEZ', text: 'ZQSD / Flèches (ou souris) + Espace (Turbo). Traversez maisons ouvertes, arches & anneaux dorés !' },
-        { num: '02', title: '4 MISSILES [1–4]', text: 'Stunt Agile (libre) • Mach 6 (140⚡) • MIRV ×4 [F] (210⚡) • Nuke géante (340⚡).' },
-        { num: '03', title: 'BOUCLIER & VICTOIRE', text: '[B] Bouclier Dôme (-75%) • [E] Tonneau Stunt • [C] Caméra Nez • 1er à raser les 5 cibles gagne !' }
-      ],
-      parallelTitle: 'ARSENAL & PARCOURS 1V1',
-      parallelItems: [
-        { ico: '🚀', name: '[1] Stunt Agile', desc: 'Gratuit • Ultra-maniable' },
-        { ico: '⚡', name: '[2] Mach 6', desc: '140 ⚡ • Frappe éclair' },
-        { ico: '💣', name: '[3] MIRV ×4 [F]', desc: '210 ⚡ • Split 4 ogives' },
-        { ico: '☢️', name: '[4] Nuke', desc: '340 ⚡ • Explosion massive' },
-        { ico: '🏘️', name: 'Vrais Obstacles 3D', desc: 'Maisons traversables, ponts, pales' },
-        { ico: '🪖', name: '5 Cibles à Raser', desc: 'Char, Radar, Hangar, Centrale, QG' }
+      durationMs: 7800,
+      keys: ['ZQSD / FLÈCHES', 'ESPACE TURBO', 'SHIFT FREIN', 'C CAMÉRA'],
+      beats: [
+        { at: 0.0, text: '◀ APPEL • CONTRE-APPEL ▶ (INERTIE)', color: '#FACC15' },
+        { at: 0.36, text: 'SLALOMEZ COLLINES, PONT & VILLAGE', color: '#38BDF8' },
+        { at: 0.68, text: '💥 DÉTRUISEZ LES 5 CIBLES EN FACE', color: '#CCFF00' }
       ]
     },
     chasse: {
       id: 'chasse',
       icon: '🧭',
       title: 'CHASSE AU TRÉSOR 3D',
-      kicker: 'TRAQUE THERMIQUE • 5 SONDES',
       accent: '#FACC15',
-      accent2: '#FF6B2B',
-      durationMs: 6800,
-      goal: 'Localisez le lieu secret grâce à 5 sondes radar Chaud / Froid et une boussole 3D en direct.',
-      steps: [
-        { num: '01', title: 'POSEZ VOS SONDES', text: 'Vous disposez de 5 clics (24 s) pour quadriller la planète.' },
-        { num: '02', title: 'CHAUD / FROID + CAP', text: 'Chaque sonde indique température (🧊→🔥→🌋), km et direction.' },
-        { num: '03', title: 'BONUS RAPIDITÉ', text: 'Trouvez le trésor en 1 ou 2 sondes pour un énorme bonus !' }
+      durationMs: 6200,
+      keys: ['5 SONDES', '🧊 → 🔥 → 💎'],
+      beats: [
+        { at: 0.0, text: '🧊 SONDE #1 • FROID + CAP', color: '#38BDF8' },
+        { at: 0.36, text: '🔥 SONDE #2 • PLUS CHAUD !', color: '#FF8A3D' },
+        { at: 0.68, text: '💎 TRÉSOR TROUVÉ • GROS BONUS', color: '#CCFF00' }
       ]
     },
     survival: {
       id: 'survival',
       icon: '💀',
       title: 'SURVIE BATTLE ROYALE',
-      kicker: '6 000 HP • ZONE SOLAIRE',
       accent: '#F43F8E',
-      accent2: '#34D399',
-      durationMs: 6800,
-      goal: 'Protégez vos 6 000 HP face à une Zone Solaire de plus en plus mortelle.',
-      steps: [
-        { num: '01', title: 'CHAQUE KM COÛTE CHER', text: 'L\'écart avec la cible (ou le leader) vous inflige des dégâts.' },
-        { num: '02', title: 'ZONE ×1.0 → ×2.8', text: 'Les dégâts s\'amplifient manche après manche jusqu\'au K.O.' },
-        { num: '03', title: 'SIPHON +400 HP', text: 'Un Bullseye parfait vous soigne instantanément de +400 HP !' }
+      durationMs: 6200,
+      keys: ['6 000 HP', '☀️ ZONE ×2.8', '💚 +400 HP'],
+      beats: [
+        { at: 0.0, text: '☀️ LA ZONE SOLAIRE SE RESSERRE', color: '#F43F8E' },
+        { at: 0.50, text: '🎯 BULLSEYE = +400 HP SIPHON', color: '#34D399' }
       ]
     },
     duel: {
       id: 'duel',
       icon: '⚡',
       title: 'DUEL ESPORT',
-      kicker: 'TOURNOI • MANCHES GAGNANTES',
       accent: '#CCFF00',
-      accent2: '#38BDF8',
-      durationMs: 6800,
-      goal: 'Remportez les manches en étant le plus précis et le plus rapide. Premier à 5 gagne !',
-      steps: [
-        { num: '01', title: '1 MANCHE = 1 POINT', text: 'Seul le meilleur tir remporte le round (alerte Balle de Match).' },
-        { num: '02', title: '5 POUVOIRS [Q/W/E/R/T]', text: 'Radar, All-In ×2, Cryo +5s, EMP adverse & Compas Orbital 3D.' },
-        { num: '03', title: 'RECHARGE EN SÉRIE', text: 'Enchaînez 3 bons tirs pour gagner une charge de pouvoir gratuite.' }
+      durationMs: 6200,
+      keys: ['🏆 1ER À 5', 'Q W E R T'],
+      beats: [
+        { at: 0.0, text: '📡 RADAR • 🧭 COMPAS 3D • 👾 EMP', color: '#38BDF8' },
+        { at: 0.50, text: '🏆 LE PLUS PRÉCIS GAGNE LA MANCHE', color: '#CCFF00' }
       ]
     },
     geophoto: {
       id: 'geophoto',
       icon: '📸',
       title: 'EXPLORATEUR PHOTO',
-      kicker: '100 % VISUEL • ZÉRO NOM',
       accent: '#FF8A3D',
-      accent2: '#FACC15',
-      durationMs: 6800,
-      goal: 'Aucun texte : fiez-vous uniquement à vos yeux sur les photos, drapeaux HD et silhouettes.',
-      steps: [
-        { num: '01', title: 'OBSERVEZ LES INDICES', text: 'Monuments, paysages, merveilles, drapeaux HD et silhouettes radar.' },
-        { num: '02', title: 'ZOOM PLEIN ÉCRAN', text: 'Cliquez sur n\'importe quelle photo pour l\'examiner en détail.' },
-        { num: '03', title: 'ŒIL DE LYNX (+500)', text: 'Pointez à moins de 150 km pour décrocher le bonus visuel !' }
+      durationMs: 6000,
+      keys: ['👁️ 100% VISUEL', 'CLIC = ZOOM'],
+      beats: [
+        { at: 0.0, text: '📸 PHOTOS • 🏳️ DRAPEAUX • 📡 SILHOUETTES', color: '#FF8A3D' },
+        { at: 0.50, text: '🦅 < 150 KM = +500 PTS ŒIL DE LYNX', color: '#FACC15' }
       ]
     },
     blitz: {
       id: 'blitz',
       icon: '🔥',
       title: 'BLITZ SURCHARGE',
-      kicker: '8 SECONDES • OVERDRIVE ×2.5',
       accent: '#FF3B30',
-      accent2: '#FACC15',
-      durationMs: 6800,
-      goal: 'Réflexes purs : 8 secondes chrono, séries Overdrive explosives et temps bonus sur Bullseye.',
-      steps: [
-        { num: '01', title: 'CHRONO 8 SEC', text: 'Décision instantanée sur des cibles mondiales rythmées.' },
-        { num: '02', title: 'SURCHARGE ×2.5', text: 'Chaque bonne réponse augmente votre multiplicateur de série.' },
-        { num: '03', title: '+2s PAR BULLSEYE', text: 'Un impact parfait ajoute +2 s de répit à la manche suivante !' }
+      durationMs: 6000,
+      keys: ['⏱️ 8 SEC', '🔥 ×2.5', '+2s BULLSEYE'],
+      beats: [
+        { at: 0.0, text: '⚡ 8 SECONDES • SÉRIES ×2.5', color: '#FF3B30' },
+        { at: 0.50, text: '🎯 BULLSEYE = +2s MANCHE SUIVANTE', color: '#CCFF00' }
       ]
     }
   };
 
-  // ===========================================================================
-  // BESPOKE 60FPS CANVAS DEMO RENDERERS (ONE PER MODE!)
-  // ===========================================================================
-  function drawGridBg(ctx, W, H, accent) {
-    const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#050b18');
-    bg.addColorStop(1, '#0b162d');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.strokeStyle = 'rgba(148, 210, 255, 0.06)';
-    ctx.lineWidth = 1;
-    const step = 32;
-    for (let x = 0; x < W; x += step) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-    }
-    for (let y = 0; y < H; y += step) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    }
-
-    const glow = ctx.createRadialGradient(W * 0.5, H * 0.52, 10, W * 0.5, H * 0.52, W * 0.55);
-    glow.addColorStop(0, accent + '26');
-    glow.addColorStop(1, 'rgba(5,11,24,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  function drawBadge(ctx, x, y, text, color, bg = 'rgba(6,12,24,0.88)') {
-    ctx.save();
-    ctx.font = '700 11px "JetBrains Mono", monospace';
-    const tw = ctx.measureText(text).width;
-    const pw = tw + 16, ph = 22;
-    ctx.fillStyle = bg;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, 99);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#f8fafc';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, x, y + 0.5);
-    ctx.restore();
-  }
-
-  // 1) GRAND TOUR MONDIAL — 3D Rotating Holographic Earth + Golden Flight Arcs + Live Pin Hits!
-  function renderGrandTourDemo(ctx, W, H, tSec) {
-    drawGridBg(ctx, W, H, '#38BDF8');
-    const cx = W * 0.5, cy = H * 0.52, R = Math.min(W * 0.34, H * 0.41);
-
-    // Outer luminous atmosphere halo
-    const halo = ctx.createRadialGradient(cx, cy, R * 0.85, cx, cy, R * 1.32);
-    halo.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
-    halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath(); ctx.arc(cx, cy, R * 1.32, 0, Math.PI * 2); ctx.fill();
-
-    // Globe sphere base
-    const sg = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.1, cx, cy, R);
-    sg.addColorStop(0, '#102d54');
-    sg.addColorStop(0.7, '#091a36');
-    sg.addColorStop(1, '#040b18');
-    ctx.fillStyle = sg;
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    // Rotating 3D dot-lattice meridians/parallels
-    const rot = tSec * 0.42;
-    const cosY = Math.cos(rot), sinY = Math.sin(rot);
-    for (let lat = -60; lat <= 60; lat += 20) {
-      for (let lon = 0; lon < 360; lon += 18) {
-        const phi = ((90 - lat) * Math.PI) / 180;
-        const th = (lon * Math.PI) / 180;
-        const x = Math.sin(phi) * Math.cos(th);
-        const y = Math.cos(phi);
-        const z = Math.sin(phi) * Math.sin(th);
-        const x1 = x * cosY - z * sinY;
-        const z1 = x * sinY + z * cosY;
-        if (z1 < -0.1) continue;
-        const al = 0.16 + 0.44 * ((z1 + 1) * 0.5);
-        ctx.fillStyle = `rgba(110, 231, 183, ${al})`;
-        ctx.beginPath();
-        ctx.arc(cx + x1 * R * 0.94, cy + y * R * 0.94, 1.3 + z1 * 1.1, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // 4 Iconic Tour Cities projected cleanly on the globe face
-    const stops = [
-      { label: 'PARIS', x: cx - R * 0.48, y: cy - R * 0.32 },
-      { label: 'LE CAIRE', x: cx + R * 0.08, y: cy - R * 0.04 },
-      { label: 'TOKYO', x: cx + R * 0.62, y: cy - R * 0.24 },
-      { label: 'RIO', x: cx - R * 0.28, y: cy + R * 0.42 }
-    ];
-
-    const legDur = 2.0;
-    const cycleT = tSec % (legDur * stops.length);
-    const activeLeg = Math.floor(cycleT / legDur);
-    const legP = (cycleT % legDur) / legDur;
-
-    // Draw completed + active golden 3D flight arcs!
-    for (let i = 0; i < stops.length; i++) {
-      const a = stops[i];
-      const b = stops[(i + 1) % stops.length];
-      const mx = (a.x + b.x) * 0.5;
-      const my = (a.y + b.y) * 0.5 - 38;
-
-      if (i < activeLeg) {
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(mx, my, b.x, b.y); ctx.stroke();
-      } else if (i === activeLeg) {
-        // Animated drawing arc + glowing plane head!
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 3;
-        ctx.shadowColor = '#facc15';
-        ctx.shadowBlur = 12;
-        ctx.beginPath();
-        const segs = 28;
-        const maxS = Math.max(1, Math.floor(segs * legP));
-        for (let s = 0; s <= maxS; s++) {
-          const u = (s / segs) * legP;
-          const px = (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * b.x;
-          const py = (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * my + u * u * b.y;
-          if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-
-        const u = legP;
-        const jx = (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * b.x;
-        const jy = (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * my + u * u * b.y;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(jx, jy, 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(jx, jy, 8 + Math.sin(tSec * 12) * 2, 0, Math.PI * 2); ctx.stroke();
-
-        // Impact shockwave when reaching destination!
-        if (legP > 0.78) {
-          const sp = (legP - 0.78) / 0.22;
-          ctx.strokeStyle = `rgba(204, 255, 0, ${1 - sp})`;
-          ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.arc(b.x, b.y, 6 + sp * 28, 0, Math.PI * 2); ctx.stroke();
-          drawBadge(ctx, b.x, b.y - 24, '🎯 BULLSEYE +2 200', '#CCFF00');
+  function makeGlobeTexture(worldMap) {
+    const W = 1024, H = 512;
+    const cvs = document.createElement('canvas');
+    cvs.width = W; cvs.height = H;
+    const ctx = cvs.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#071429'); g.addColorStop(0.5, '#0b294d'); g.addColorStop(1, '#071429');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    if (worldMap && typeof worldMap.values === 'function') {
+      for (const geom of worldMap.values()) {
+        if (!geom || !geom.polygons) continue;
+        for (const poly of geom.polygons) {
+          const outer = poly[0];
+          if (!outer || outer.length < 3) continue;
+          ctx.beginPath();
+          let px = null;
+          for (let i = 0; i < outer.length; i++) {
+            const x = ((outer[i][0] + 180) / 360) * W;
+            const y = ((90 - outer[i][1]) / 180) * H;
+            if (i === 0 || (px !== null && Math.abs(x - px) > W * 0.45)) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+            px = x;
+          }
+          ctx.closePath();
+          ctx.fillStyle = '#1b4f4a'; ctx.fill();
+          ctx.strokeStyle = 'rgba(110, 231, 183, 0.55)'; ctx.lineWidth = 0.9; ctx.stroke();
         }
       }
     }
+    const tex = new THREE.CanvasTexture(cvs);
+    tex.needsUpdate = true;
+    return tex;
+  }
 
-    // Draw glowing city pins
-    stops.forEach((st, idx) => {
-      const hit = idx <= activeLeg;
-      ctx.fillStyle = hit ? '#facc15' : '#38bdf8';
-      ctx.beginPath(); ctx.arc(st.x, st.y, hit ? 5.2 : 4, 0, Math.PI * 2); ctx.fill();
-      ctx.font = '700 10px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#e2e8f0';
-      ctx.textAlign = 'center';
-      ctx.fillText(st.label, st.x, st.y + 15);
+  function llToV3(lat, lon, r) {
+    const phi = (90 - lat) * Math.PI / 180;
+    const th = (lon + 180) * Math.PI / 180;
+    return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th));
+  }
+
+  function makeArcTube(pA, pB, r, colorHex) {
+    const mid = pA.clone().add(pB).multiplyScalar(0.5).normalize().multiplyScalar(r * 1.28);
+    const curve = new THREE.QuadraticBezierCurve3(pA, mid, pB);
+    const geo = new THREE.TubeGeometry(curve, 32, 0.045, 8, false);
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 });
+    return { mesh: new THREE.Mesh(geo, mat), curve };
+  }
+
+  // ===========================================================================
+  // FULLSCREEN 3D SCENE BUILDERS (MISSILE OPEN-WORLD vs 3D EARTH MODES!)
+  // ===========================================================================
+  function buildMissile3DScene(scene, camera) {
+    scene.background = new THREE.Color(0x7ec8f8);
+    scene.fog = new THREE.Fog(0xa6dafc, 160, 560);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x3b6024, 0.95));
+    const sun = new THREE.DirectionalLight(0xfffbeb, 1.3);
+    sun.position.set(160, 240, 100);
+    scene.add(sun);
+
+    // Sculpted rolling sunlit valley ground!
+    const geo = new THREE.PlaneGeometry(520, 580, 48, 48);
+    geo.rotateX(-Math.PI / 2);
+    const pa = geo.attributes.position;
+    const cols = new Float32Array(pa.count * 3);
+    for (let i = 0; i < pa.count; i++) {
+      const x = pa.getX(i), z = pa.getZ(i);
+      const side = Math.max(0, Math.abs(x) - 52);
+      const h = 2 + Math.sin(x * 0.03) * Math.cos(z * 0.03) * 3.5 + Math.pow(side / 70, 1.7) * 28;
+      pa.setY(i, h);
+      const isHill = h > 16;
+      cols[i * 3] = isHill ? 0.38 : 0.22;
+      cols[i * 3 + 1] = isHill ? 0.56 : 0.62;
+      cols[i * 3 + 2] = isHill ? 0.34 : 0.24;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    geo.computeVertexNormals();
+    scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true })));
+
+    // Sparkling blue river across z = 0
+    const river = new THREE.Mesh(
+      new THREE.PlaneGeometry(520, 38),
+      new THREE.MeshStandardMaterial({ color: 0x2589d8, roughness: 0.25, metalness: 0.3 })
+    );
+    river.rotation.x = -Math.PI / 2; river.position.y = 3.0;
+    scene.add(river);
+
+    // Stone & Steel Bridge right at z = 0!
+    const brMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65 });
+    [-16, 16].forEach((bx) => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(5, 22, 16), brMat);
+      p.position.set(bx, 11, 0); scene.add(p);
+    });
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(44, 4, 22), brMat);
+    deck.position.set(0, 22, 0); scene.add(deck);
+
+    // Sunlit red-roof village houses & pine trees!
+    const wMat = new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.78 });
+    const rMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.65 });
+    const tMat = new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.85, flatShading: true });
+    [[-34, -48], [32, -26], [-36, 48], [34, 62]].forEach(([hx, hz]) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(16, 12, 16), wMat); b.position.set(hx, 8, hz); scene.add(b);
+      const rf = new THREE.Mesh(new THREE.ConeGeometry(13, 8, 4), rMat); rf.position.set(hx, 18, hz); rf.rotation.y = Math.PI / 4; scene.add(rf);
+    });
+    [[-48, -95], [44, -85], [-46, -8], [48, 22], [-52, 95], [46, 108]].forEach(([tx, tz]) => {
+      const c = new THREE.Mesh(new THREE.ConeGeometry(6.5, 18, 6), tMat); c.position.set(tx, 11, tz); scene.add(c);
     });
 
-    drawBadge(ctx, W * 0.5, 22, '✈️ ROUTE AÉRIENNE 3D PERSISTANTE', '#FACC15');
-  }
+    // Red Enemy Base at z = +150 with 5 targets!
+    const baseGroup = new THREE.Group();
+    baseGroup.position.set(0, 4, 150);
+    scene.add(baseGroup);
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(62, 1.2, 40), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+    baseGroup.add(pad);
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.25 });
+    const hq = new THREE.Mesh(new THREE.BoxGeometry(14, 14, 14), redMat); hq.position.set(0, 7, 0); baseGroup.add(hq);
+    [[-20, -8], [20, -8], [-18, 10], [18, 10]].forEach(([bx, bz]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(9, 9, 9), redMat); m.position.set(bx, 4.5, bz); baseGroup.add(m);
+    });
 
-  // 2) FRAPPE MISSILE 3D — SUNLIT DAYLIGHT VALLEY + REAL OBSTACLES + FIRE-CUBE MISSILE!
-  function renderMissileDemo(ctx, W, H, tSec) {
-    // Bright sunlit daylight blue sky gradient!
-    const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#5fb6f2');
-    sky.addColorStop(0.68, '#9cd8fb');
-    sky.addColorStop(1, '#256d2c');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, H);
+    // Chunky orange-fin 3D Missile!
+    const missile = new THREE.Group();
+    const mBody = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 5.6, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 }));
+    mBody.rotation.x = Math.PI / 2; missile.add(mBody);
+    const mNose = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 10), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+    mNose.scale.set(1, 1, 1.7); mNose.position.z = 2.8; missile.add(mNose);
+    const finMat = new THREE.MeshStandardMaterial({ color: 0xff6b1a, emissive: 0xff6b1a, emissiveIntensity: 0.3 });
+    const fH = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.36, 1.9), finMat); fH.position.z = -2; missile.add(fH);
+    const fV = new THREE.Mesh(new THREE.BoxGeometry(0.36, 4.0, 1.9), finMat); fV.position.z = -2; missile.add(fV);
+    scene.add(missile);
 
-    // Puffy white daylight clouds
-    ctx.fillStyle = 'rgba(255,255,255,0.78)';
-    for (let i = 0; i < 4; i++) {
-      const cx = ((i * 190 + tSec * 12) % (W + 100)) - 50;
-      const cy = 30 + (i % 2) * 20;
-      ctx.fillRect(cx, cy, 56, 12);
+    // Explosion fireball + voxel cubes pool
+    const expBall = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 14, 10),
+      new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0 })
+    );
+    expBall.position.set(0, 11, 150);
+    scene.add(expBall);
+
+    const cubeGeo = new THREE.BoxGeometry(1.4, 1.4, 1.4);
+    const trailCubes = [];
+    for (let i = 0; i < 24; i++) {
+      const cm = new THREE.Mesh(cubeGeo, new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfacc15 : 0xf97316, transparent: true, opacity: 0.85 }));
+      scene.add(cm);
+      trailCubes.push(cm);
     }
 
-    // Lush green flat valley ground + paved gray central road!
-    const groundY = H * 0.78;
-    ctx.fillStyle = '#2d7a36';
-    ctx.fillRect(0, groundY, W, H - groundY);
-    ctx.fillStyle = '#4b5563';
-    ctx.fillRect(0, groundY + 4, W, 8);
+    // Spline path showing dramatic Appel -> Contre-Appel drift under the bridge into the red HQ!
+    const path = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 18, -145),
+      new THREE.Vector3(-28, 17, -85), // Hard APPEL left!
+      new THREE.Vector3(14, 12, -32),  // Sharp CONTRE-APPEL right!
+      new THREE.Vector3(0, 11, 0),     // Thread right UNDER the river bridge!
+      new THREE.Vector3(24, 18, 62),   // Drift wide right around village
+      new THREE.Vector3(0, 15, 115),   // Counter-steer dead onto HQ!
+      new THREE.Vector3(0, 10, 149)    // DIRECT HIT!
+    ]);
 
-    const baseAx = W * 0.10, baseBx = W * 0.90;
-    const cycle = tSec % 9.0;
-    const act = cycle < 3.0 ? 1 : cycle < 6.0 ? 2 : 3;
-    const p = (cycle % 3.0) / 3.0;
+    // Start chase camera directly behind the missile on frame 1 (no jump from origin!)
+    camera.position.set(0, 23.5, -162);
+    camera.lookAt(0, 17, -110);
 
-    // REAL 3D-style obstacles across the valley (Bridge Arch, Fly-through House, Spinning Wind Turbine!)
-    // 1) Highway Bridge Arch
-    ctx.fillStyle = '#9ca3af';
-    ctx.fillRect(W * 0.30 - 5, groundY - 46, 10, 46);
-    ctx.fillRect(W * 0.30 + 28, groundY - 46, 10, 46);
-    ctx.fillStyle = '#6b7280';
-    ctx.fillRect(W * 0.30 - 9, groundY - 54, 52, 10);
+    return (tFrac) => {
+      const hitAt = 0.78;
+      if (tFrac < hitAt) {
+        const u = tFrac / hitAt;
+        const pos = path.getPointAt(u);
+        const ahead = path.getPointAt(Math.min(1, u + 0.03));
+        const ahead2 = path.getPointAt(Math.min(1, u + 0.07));
+        const dir = ahead.clone().sub(pos).normalize();
+        const nextDir = ahead2.clone().sub(ahead).normalize();
+        const turnCross = dir.x * nextDir.z - dir.z * nextDir.x;
 
-    // 2) Fly-Through Village House (gray walls + open center + pitched roof!)
-    const hx = W * 0.50;
-    ctx.fillStyle = '#9ca3af';
-    ctx.fillRect(hx - 24, groundY - 38, 12, 38);
-    ctx.fillRect(hx + 12, groundY - 38, 12, 38);
-    ctx.fillStyle = '#1f2937';
-    ctx.fillRect(hx - 12, groundY - 30, 24, 30); // open fly-through corridor!
-    ctx.fillStyle = '#4b5563';
-    ctx.beginPath(); ctx.moveTo(hx - 28, groundY - 38); ctx.lineTo(hx, groundY - 58); ctx.lineTo(hx + 28, groundY - 38); ctx.closePath(); ctx.fill();
+        missile.visible = true;
+        hq.visible = true;
+        expBall.material.opacity = 0;
+        missile.position.copy(pos);
+        missile.lookAt(ahead);
+        // Dramatic visible drift yaw + steep bank!
+        missile.rotateY(turnCross * 1.4);
+        missile.rotateZ(-turnCross * 3.8);
 
-    // 3) Spinning Wind Turbine!
-    const wx = W * 0.69, wy = groundY - 46;
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(wx - 2.5, wy, 5, 46);
-    ctx.save();
-    ctx.translate(wx, wy);
-    ctx.rotate(tSec * 2.2);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(-24, -2.5, 48, 5);
-    ctx.fillStyle = '#ef4444'; ctx.fillRect(-2.5, -24, 5, 48);
-    ctx.restore();
+        // Update fiery orange voxel exhaust cubes!
+        for (let i = 0; i < trailCubes.length; i++) {
+          const tu = Math.max(0, u - (i + 1) * 0.009);
+          const tp = path.getPointAt(tu);
+          trailCubes[i].visible = u > 0.02;
+          trailCubes[i].position.set(tp.x + Math.sin(i * 2.1 + u * 40) * 0.6, tp.y + Math.cos(i * 1.7 + u * 40) * 0.5, tp.z);
+          trailCubes[i].scale.setScalar(1.3 - i * 0.04);
+        }
 
-    // Golden Stunt Boost Ring right inside the arch!
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(W * 0.30 + 14, groundY - 24, 6, 16, 0, 0, Math.PI * 2); ctx.stroke();
-
-    // Base Alpha (Left — Blue) & Base Omega (Right — Red 5 Targets incl. Tank!)
-    ctx.fillStyle = '#0284c7';
-    ctx.fillRect(baseAx - 24, groundY - 4, 48, 6);
-    for (let i = 0; i < 5; i++) {
-      ctx.fillStyle = i === 0 ? '#4d5d42' : '#0284c7';
-      ctx.fillRect(baseAx - 20 + i * 9, groundY - 14 - (i === 2 ? 7 : 0), 7, 12 + (i === 2 ? 7 : 0));
-    }
-
-    const aliveEnemy = act === 1 ? 5 : act === 2 ? (p > 0.68 ? 1 : 5) : (p > 0.72 ? 0 : 1);
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(baseBx - 24, groundY - 4, 48, 6);
-    for (let i = 0; i < 5; i++) {
-      const dead = (act === 2 && p > 0.68 && i !== 2) || (act === 3 && (i !== 2 || p > 0.72));
-      ctx.fillStyle = dead ? 'rgba(30,41,59,0.5)' : i === 0 ? '#4d5d42' : '#ef4444';
-      const bh = dead ? 3 : 12 + (i === 2 ? 8 : 0);
-      ctx.fillRect(baseBx - 20 + i * 9, groundY - bh - 4, 7, bh);
-    }
-    ctx.font = '800 10px "JetBrains Mono", monospace';
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.fillText('TA BASE (5/5)', baseAx, groundY + 19);
-    ctx.fillText(`ENNEMI (${aliveEnemy}/5)`, baseBx, groundY + 19);
-
-    // Helper: chunky missile with billowing orange voxel fire cubes!
-    const drawVoxelMissile = (mx, my, col = '#f97316') => {
-      for (let f = 1; f <= 7; f++) {
-        const sz = 4 + (f % 3) * 2;
-        ctx.fillStyle = f < 3 ? '#facc15' : f < 6 ? '#f97316' : '#ef4444';
-        ctx.fillRect(mx - f * 7 - sz * 0.5, my + Math.sin(f * 2 + tSec * 18) * 3 - sz * 0.5, sz, sz);
+        // Dynamic close GTA chase camera right behind the missile!
+        const camPos = pos.clone().addScaledVector(dir, -17).add(new THREE.Vector3(0, 5.5, 0));
+        camera.position.lerp(camPos, 0.25);
+        camera.lookAt(ahead.clone().addScaledVector(dir, 14));
+      } else {
+        // HUGE VOXEL FIREBALL IMPACT ON RED HQ!
+        const ep = (tFrac - hitAt) / (1 - hitAt);
+        missile.visible = false;
+        hq.visible = false;
+        trailCubes.forEach((c) => { c.visible = false; });
+        expBall.scale.setScalar(2 + Math.sin(Math.min(1, ep * 1.4) * Math.PI * 0.5) * 26);
+        expBall.material.opacity = Math.max(0, 1 - ep * 0.9);
+        const ang = ep * 2.1;
+        camera.position.set(Math.cos(ang) * 44, 28, 150 - Math.sin(ang) * 44);
+        camera.lookAt(0, 10, 150);
       }
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(mx - 6, my - 3.5, 13, 7);
-      ctx.fillStyle = col;
-      ctx.fillRect(mx - 8, my - 6, 4, 12);
     };
+  }
 
-    if (act === 1) {
-      drawBadge(ctx, W * 0.5, 22, 'PHASE 1 • SLALOM MAISONS, PONT & TURBO ⚡', '#FACC15');
-      const mx = baseAx + (baseBx - baseAx) * p;
-      const my = groundY - 22 - Math.sin(p * Math.PI * 2) * 22;
-      drawVoxelMissile(mx, my);
-      drawBadge(ctx, mx, my - 24, p < 0.45 ? '⚡ ANNEAU STUNT +70⚡' : '🏘️ TRAVERSÉE STUNT !', '#CCFF00');
-    } else if (act === 2) {
-      drawBadge(ctx, W * 0.5, 22, 'PHASE 2 • SPLIT MIRV ×4 OGIVES [F]', '#FACC15');
-      const splitX = W * 0.60, splitY = groundY - 76;
-      if (p < 0.42) {
-        const u = p / 0.42;
-        drawVoxelMissile(baseAx + (splitX - baseAx) * u, groundY - 22 - u * 54, '#facc15');
-      } else if (p < 0.72) {
-        const u = (p - 0.42) / 0.30;
-        [-18, -8, 8, 18].forEach((dx) => {
-          const wx2 = splitX + (baseBx + dx - splitX) * u;
-          const wy2 = splitY + (groundY - 10 - splitY) * (u * u);
-          ctx.fillStyle = '#facc15';
-          ctx.fillRect(wx2 - 3, wy2 - 3, 6, 6);
-          ctx.fillStyle = '#f97316';
-          ctx.fillRect(wx2 - 7, wy2 - 6, 5, 5);
-        });
-        drawBadge(ctx, splitX, splitY - 18, '💣 SPLIT ×4 !', '#FACC15');
-      } else {
-        const ep = (p - 0.72) / 0.28;
-        [-16, -6, 8, 18].forEach((dx) => {
-          ctx.fillStyle = `rgba(249, 115, 22, ${1 - ep})`;
-          ctx.fillRect(baseBx + dx - 10 * ep - 5, groundY - 24 - 16 * ep, 10 + 20 * ep, 10 + 20 * ep);
-        });
-        drawBadge(ctx, baseBx - 28, groundY - 56, '💥 4 CIBLES EXPLOSÉES !', '#CCFF00');
-      }
-    } else {
-      drawBadge(ctx, W * 0.5, 22, 'PHASE 3 • BOUCLIER [B] & FINITION NUKE ☢️', '#00F5D4');
-      ctx.fillStyle = 'rgba(0, 245, 212, 0.24)';
-      ctx.strokeStyle = '#00f5d4';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(baseAx, groundY, 36, Math.PI, 0); ctx.fill(); ctx.stroke();
-      drawBadge(ctx, baseAx + 20, groundY - 48, '🛡️ BOUCLIER [B]', '#00F5D4');
+  function buildEarth3DScene(scene, camera, modeId, worldMap) {
+    scene.background = new THREE.Color(0x040814);
+    scene.add(new THREE.AmbientLight(0x88b8f0, 0.85));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.3);
+    sun.position.set(14, 10, 16);
+    scene.add(sun);
 
-      if (p < 0.72) {
-        const u = p / 0.72;
-        drawVoxelMissile(baseAx + (baseBx - baseAx) * u, groundY - 24 - Math.sin(u * Math.PI) * 76, '#ef4444');
-      } else {
-        const ep = (p - 0.72) / 0.28;
-        ctx.fillStyle = `rgba(250, 204, 21, ${0.95 - ep * 0.7})`;
-        ctx.beginPath(); ctx.arc(baseBx, groundY - 28, 12 + ep * 36, 0, Math.PI * 2); ctx.fill();
-        drawBadge(ctx, baseBx - 24, groundY - 72, '☢️ VICTOIRE 5/5 !', '#CCFF00');
-      }
+    // Starfield
+    const sGeo = new THREE.BufferGeometry();
+    const sArr = new Float32Array(1200 * 3);
+    for (let i = 0; i < 1200; i++) {
+      const r = 35 + Math.random() * 45, th = Math.random() * 6.28, ph = Math.acos(2 * Math.random() - 1);
+      sArr[i * 3] = r * Math.sin(ph) * Math.cos(th);
+      sArr[i * 3 + 1] = r * Math.cos(ph);
+      sArr[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
     }
-  }
+    sGeo.setAttribute('position', new THREE.BufferAttribute(sArr, 3));
+    scene.add(new THREE.Points(sGeo, new THREE.PointsMaterial({ color: 0xe2f0ff, size: 0.28 })));
 
-  // 3) CHASSE AU TRÉSOR 3D — 3-Probe Hot/Cold Compass Triangulation Demo!
-  function renderChasseDemo(ctx, W, H, tSec) {
-    drawGridBg(ctx, W, H, '#FACC15');
-    const tx = W * 0.66, ty = H * 0.48;
-    const cycle = tSec % 6.0;
+    const R = 3.2;
+    const globeGroup = new THREE.Group();
+    scene.add(globeGroup);
 
-    // Radar sweep rings
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.16)';
-    ctx.lineWidth = 1.2;
-    [35, 75, 120].forEach((r) => {
-      ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2); ctx.stroke();
-    });
+    const earth = new THREE.Mesh(
+      new THREE.SphereGeometry(R, 48, 36),
+      new THREE.MeshStandardMaterial({ map: makeGlobeTexture(worldMap), roughness: 0.68, metalness: 0.14 })
+    );
+    globeGroup.add(earth);
 
-    const probes = [
-      { at: 0.4, x: W * 0.24, y: H * 0.66, col: '#38BDF8', txt: '🧊 #1 • 4 200 km ↗' },
-      { at: 2.0, x: W * 0.48, y: H * 0.56, col: '#FF8A3D', txt: '🔥 #2 • 680 km ↗' },
-      { at: 3.6, x: tx, y: ty, col: '#CCFF00', txt: '💎 #3 • TRÉSOR ! +700' }
-    ];
+    const atmo = new THREE.Mesh(
+      new THREE.SphereGeometry(R * 1.07, 36, 24),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, side: THREE.BackSide })
+    );
+    globeGroup.add(atmo);
 
-    probes.forEach((pr, idx) => {
-      if (cycle < pr.at) return;
-      const age = cycle - pr.at;
-      if (idx > 0) {
-        const prev = probes[idx - 1];
-        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-        ctx.setLineDash([5, 5]);
-        ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(pr.x, pr.y); ctx.stroke();
-        ctx.setLineDash([]);
-      }
-      ctx.strokeStyle = pr.col;
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(pr.x, pr.y, 7 + Math.min(1, age) * 14, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = pr.col;
-      ctx.beginPath(); ctx.arc(pr.x, pr.y, 6, 0, Math.PI * 2); ctx.fill();
-      drawBadge(ctx, pr.x, pr.y - 24, pr.txt, pr.col);
-    });
-  }
+    camera.position.set(0, 1.8, 8.2);
+    camera.lookAt(0, 0, 0);
 
-  // 4) SURVIE BATTLE ROYALE — Escalating Solar Zone + Bullseye +400 HP Siphon!
-  function renderSurvivalDemo(ctx, W, H, tSec) {
-    drawGridBg(ctx, W, H, '#F43F8E');
-    const cx = W * 0.5, cy = H * 0.48;
-    const cycle = tSec % 6.0;
-    const isHeal = cycle > 3.2;
+    // Mode-specific 3D VFX around the real 3D Earth!
+    const fxGroup = new THREE.Group();
+    globeGroup.add(fxGroup);
 
-    const ringR = 76 - (cycle % 3.2) * 12;
-    ctx.strokeStyle = isHeal ? '#34D399' : '#F43F8E';
-    ctx.lineWidth = 4;
-    ctx.shadowColor = isHeal ? '#34D399' : '#F43F8E';
-    ctx.shadowBlur = 16;
-    ctx.beginPath(); ctx.arc(cx, cy, Math.max(26, ringR), 0, Math.PI * 2); ctx.stroke();
-    ctx.shadowBlur = 0;
+    if (modeId === 'grand_tour') {
+      const pts = [llToV3(48.8, 2.3, R), llToV3(30.0, 31.2, R), llToV3(35.7, 139.7, R), llToV3(-22.9, -43.2, R)];
+      const arcs = [makeArcTube(pts[0], pts[1], R, 0xfacc15), makeArcTube(pts[1], pts[2], R, 0x38bdf8), makeArcTube(pts[2], pts[3], R, 0xccff00)];
+      arcs.forEach((a) => fxGroup.add(a.mesh));
+      const jet = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.48, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      fxGroup.add(jet);
+      const shock = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.26, 24), new THREE.MeshBasicMaterial({ color: 0xccff00, side: THREE.DoubleSide, transparent: true }));
+      shock.position.copy(pts[0]).multiplyScalar(1.02); shock.lookAt(pts[0].clone().multiplyScalar(2));
+      fxGroup.add(shock);
 
-    // Live HP Bar inside stage
-    const barW = W * 0.56, barX = cx - barW / 2, barY = H * 0.78;
-    const hpRatio = isHeal ? Math.min(0.95, 0.58 + (cycle - 3.2) * 0.2) : Math.max(0.55, 0.92 - cycle * 0.14);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(barX, barY, barW, 14);
-    ctx.fillStyle = isHeal ? '#34D399' : '#F43F8E';
-    ctx.fillRect(barX, barY, barW * hpRatio, 14);
-
-    if (isHeal) {
-      drawBadge(ctx, cx, cy, '🎯 BULLSEYE • SIPHON +400 HP', '#34D399');
-    } else {
-      drawBadge(ctx, cx, cy, '☀️ ZONE SOLAIRE ×2.2 • -850 HP', '#F43F8E');
+      return (tFrac, tSec) => {
+        globeGroup.rotation.y = -0.7 + tFrac * 1.9;
+        globeGroup.rotation.x = 0.28;
+        const seg = Math.min(2, Math.floor(tFrac * 3));
+        const u = (tFrac * 3) % 1;
+        arcs.forEach((a, i) => { a.mesh.visible = i <= seg; });
+        const pt = arcs[seg].curve.getPointAt(u);
+        const nxt = arcs[seg].curve.getPointAt(Math.min(1, u + 0.04));
+        jet.position.copy(pt); jet.lookAt(nxt); jet.rotateX(Math.PI / 2);
+        shock.scale.setScalar(1 + Math.sin(tSec * 7) * 0.5);
+        camera.position.set(Math.sin(tFrac * 0.6) * 1.2, 1.5, 7.8 - tFrac * 0.8);
+        camera.lookAt(0, 0, 0);
+      };
     }
+
+    if (modeId === 'chasse') {
+      const pins = [
+        { p: llToV3(10, -25, R), col: 0x38bdf8, at: 0.08 },
+        { p: llToV3(32, 0, R), col: 0xff8a3d, at: 0.38 },
+        { p: llToV3(46, 12, R), col: 0xccff00, at: 0.68 }
+      ].map((spec) => {
+        const m = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.62, 10), new THREE.MeshBasicMaterial({ color: spec.col }));
+        m.position.copy(spec.p).multiplyScalar(1.08);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), spec.p.clone().normalize());
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.34, 24), new THREE.MeshBasicMaterial({ color: spec.col, side: THREE.DoubleSide, transparent: true }));
+        ring.position.copy(spec.p).multiplyScalar(1.02); ring.lookAt(spec.p.clone().multiplyScalar(2));
+        fxGroup.add(m); fxGroup.add(ring);
+        return { m, ring, at: spec.at };
+      });
+      return (tFrac, tSec) => {
+        globeGroup.rotation.y = -1.4 + tFrac * 0.55;
+        globeGroup.rotation.x = 0.42;
+        pins.forEach((pk) => {
+          const vis = tFrac >= pk.at;
+          pk.m.visible = vis; pk.ring.visible = vis;
+          if (vis) pk.ring.scale.setScalar(1 + ((tSec * 2) % 1.4));
+        });
+      };
+    }
+
+    if (modeId === 'survival') {
+      const solarRing = new THREE.Mesh(
+        new THREE.TorusGeometry(R * 1.28, 0.09, 12, 48),
+        new THREE.MeshBasicMaterial({ color: 0xf43f8e })
+      );
+      scene.add(solarRing);
+      const healShield = new THREE.Mesh(
+        new THREE.SphereGeometry(R * 1.15, 24, 16),
+        new THREE.MeshBasicMaterial({ color: 0x34d399, wireframe: true, transparent: true, opacity: 0 })
+      );
+      scene.add(healShield);
+      return (tFrac) => {
+        globeGroup.rotation.y = tFrac * 1.4;
+        solarRing.rotation.x = Math.PI * 0.35 + tFrac * 0.5;
+        solarRing.scale.setScalar(1.22 - tFrac * 0.25);
+        healShield.material.opacity = tFrac > 0.5 ? Math.sin((tFrac - 0.5) * Math.PI * 2) * 0.5 : 0;
+      };
+    }
+
+    // Duel / Geophoto / Blitz — sleek rotating 3D tactical orbital rings around the 3D Earth!
+    const accentHex = modeId === 'duel' ? 0xccff00 : modeId === 'geophoto' ? 0xff8a3d : 0xff3b30;
+    const r1 = new THREE.Mesh(new THREE.TorusGeometry(R * 1.22, 0.06, 10, 48), new THREE.MeshBasicMaterial({ color: accentHex }));
+    const r2 = new THREE.Mesh(new THREE.TorusGeometry(R * 1.38, 0.04, 10, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    scene.add(r1); scene.add(r2);
+    return (tFrac, tSec) => {
+      const spinMult = modeId === 'blitz' ? 3.2 : 1.2;
+      globeGroup.rotation.y = tSec * 0.7 * spinMult;
+      r1.rotation.set(0.6 + tSec * 0.9, tSec * 1.1, 0);
+      r2.rotation.set(-0.7, tSec * -1.4, 0.4);
+    };
   }
-
-  // 5) DUEL ESPORT — 5 Tactical Powerups + Orbital Compass Beam!
-  function renderDuelDemo(ctx, W, H, tSec) {
-    drawGridBg(ctx, W, H, '#CCFF00');
-    const cx = W * 0.5, cy = H * 0.52;
-    const ang = tSec * 1.4;
-
-    // Radar sweep + Compass beam
-    ctx.strokeStyle = 'rgba(204, 255, 0, 0.35)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(cx, cy, 58, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = '#00F5D4';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * 76, cy + Math.sin(ang) * 76); ctx.stroke();
-
-    drawBadge(ctx, W * 0.25, H * 0.30, '📡 RADAR [Q]', '#38BDF8');
-    drawBadge(ctx, W * 0.75, H * 0.30, '🧭 COMPAS 3D [T]', '#00F5D4');
-    drawBadge(ctx, W * 0.25, H * 0.74, '⚡ ALL-IN ×2 [W]', '#FACC15');
-    drawBadge(ctx, W * 0.75, H * 0.74, '👾 FRAPPE EMP [R]', '#FF4655');
-    drawBadge(ctx, cx, 22, '🏆 PREMIER À 5 MANCHES', '#CCFF00');
-  }
-
-  // 6) EXPLORATEUR PHOTO — Optical Viewfinder Focus + Eagle Eye!
-  function renderPhotoDemo(ctx, W, H, tSec) {
-    drawGridBg(ctx, W, H, '#FF8A3D');
-    const cx = W * 0.5, cy = H * 0.50;
-    const scan = Math.sin(tSec * 2.5) * 24;
-
-    // Camera focus brackets
-    const bw = 180, bh = 104, br = 18;
-    ctx.strokeStyle = '#FF8A3D';
-    ctx.lineWidth = 3;
-    const corners = [
-      [cx - bw / 2, cy - bh / 2, 1, 1],
-      [cx + bw / 2, cy - bh / 2, -1, 1],
-      [cx - bw / 2, cy + bh / 2, 1, -1],
-      [cx + bw / 2, cy + bh / 2, -1, -1]
-    ];
-    corners.forEach(([x, y, sx, sy]) => {
-      ctx.beginPath();
-      ctx.moveTo(x + sx * br, y); ctx.lineTo(x, y); ctx.lineTo(x, y + sy * br);
-      ctx.stroke();
-    });
-
-    // Scanning lens laser line
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(cx - bw / 2 + 8, cy + scan); ctx.lineTo(cx + bw / 2 - 8, cy + scan); ctx.stroke();
-
-    ctx.font = '32px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const glyphs = ['🗼', '🏔️', '🏳️', '🗺️'];
-    ctx.fillText(glyphs[Math.floor(tSec / 1.4) % glyphs.length], cx, cy);
-
-    drawBadge(ctx, cx, H * 0.84, '🦅 ŒIL DE LYNX (< 150 km) • +500 PTS', '#FACC15');
-  }
-
-  // 7) BLITZ SURCHARGE — 8s Arc Chrono + Overdrive ×2.5 + +2s Bullseye!
-  function renderBlitzDemo(ctx, W, H, tSec) {
-    drawGridBg(ctx, W, H, '#FF3B30');
-    const cx = W * 0.5, cy = H * 0.52, R = 56;
-    const rem = 8 - ((tSec * 1.4) % 8);
-    const pct = rem / 8;
-
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 10;
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
-
-    ctx.strokeStyle = pct < 0.35 ? '#FF3B30' : '#FACC15';
-    ctx.lineWidth = 10;
-    ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct); ctx.stroke();
-
-    ctx.font = '900 italic 30px "Barlow Condensed", sans-serif';
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`${rem.toFixed(1)}s`, cx, cy);
-
-    const mult = (1 + (Math.floor(tSec) % 4) * 0.5).toFixed(1);
-    drawBadge(ctx, W * 0.24, cy, `🔥 OVERDRIVE ×${mult}`, '#FACC15');
-    drawBadge(ctx, W * 0.76, cy, '⏱️ +2s BULLSEYE', '#CCFF00');
-  }
-
-  const DEMO_RENDERERS = {
-    grand_tour: renderGrandTourDemo,
-    missile: renderMissileDemo,
-    chasse: renderChasseDemo,
-    survival: renderSurvivalDemo,
-    duel: renderDuelDemo,
-    geophoto: renderPhotoDemo,
-    blitz: renderBlitzDemo
-  };
 
   // ===========================================================================
-  // MAIN BRIEFING OVERLAY CONTROLLER
+  // FULLSCREEN 3D MODE BRIEFING CONTROLLER
   // ===========================================================================
   class ModeBriefingEngine {
-    constructor() {
+    constructor(worldMap = null) {
+      this.worldMap = worldMap;
       this.active = false;
+      this.canSkip = true;
       this.rafId = null;
-      this.finishTimer = null;
+      this.renderer = null;
+      this.scene = null;
+      this.camera = null;
       this.onComplete = null;
       this.startMs = 0;
-      this.durationMs = 7000;
-      this.currentModeId = null;
+      this.durationMs = 6800;
+      this._onResize = () => {
+        if (!this.renderer || !this.camera) return;
+        this.camera.aspect = window.innerWidth / window.innerHeight;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+      };
       this._onKey = (e) => {
-        if (!this.active) return;
+        if (!this.active || !this.canSkip) return;
         if (e.key === ' ' || e.key === 'Escape') {
           e.preventDefault();
           this.skip();
@@ -673,144 +499,91 @@
     show({ modeId, isPreview = false, canSkip = true, onDone }) {
       const cfg = BRIEFINGS[modeId];
       const ov = document.getElementById('mode-briefing-overlay');
-      if (!cfg || !ov) {
+      const stage = document.getElementById('mb-3d-stage');
+      if (!cfg || !ov || !stage || typeof THREE === 'undefined') {
         if (onDone) onDone();
         return;
       }
 
       this.stop(false);
       this.active = true;
-      this.currentModeId = modeId;
+      this.canSkip = canSkip;
       this.onComplete = onDone || null;
-      this.durationMs = cfg.durationMs || 7000;
+      this.durationMs = cfg.durationMs || 6800;
       this.startMs = performance.now();
 
       const launchNum = isPreview ? null : recordShown(modeId);
 
-      // Populate clean DA card
       ov.style.setProperty('--mb-accent', cfg.accent);
-      ov.style.setProperty('--mb-accent2', cfg.accent2 || cfg.accent);
       ov.classList.remove('hidden');
 
       const badgeEl = document.getElementById('mb-count-badge');
-      if (badgeEl) {
-        badgeEl.textContent = isPreview ? 'APERÇU DU MODE' : `BRIEFING ${Math.min(launchNum, MAX_AUTO_SHOWS)}/${MAX_AUTO_SHOWS}`;
-      }
-      const kickEl = document.getElementById('mb-kicker');
-      if (kickEl) kickEl.textContent = cfg.kicker;
+      if (badgeEl) badgeEl.textContent = isPreview ? 'APERÇU 3D' : `INTRO ${Math.min(launchNum, MAX_AUTO_SHOWS)}/${MAX_AUTO_SHOWS}`;
       const titleEl = document.getElementById('mb-title');
       if (titleEl) titleEl.textContent = `${cfg.icon} ${cfg.title}`;
-      const goalEl = document.getElementById('mb-goal');
-      if (goalEl) goalEl.textContent = cfg.goal;
 
-      const stepsEl = document.getElementById('mb-steps');
-      if (stepsEl) {
-        stepsEl.innerHTML = (cfg.steps || [])
-          .map(
-            (st) => `
-            <div class="mb-step">
-              <div class="mb-step-num">${st.num}</div>
-              <div>
-                <div class="mb-step-title">${st.title}</div>
-                <div class="mb-step-text">${st.text}</div>
-              </div>
-            </div>`
-          )
-          .join('');
-      }
-
-      // Parallel Showcase (featured on Grand Tour & Missile 3D!)
-      const parWrap = document.getElementById('mb-parallel-wrap');
-      const parTitle = document.getElementById('mb-parallel-title');
-      const parGrid = document.getElementById('mb-parallel-grid');
-      if (parWrap && parGrid && Array.isArray(cfg.parallelItems) && cfg.parallelItems.length > 0) {
-        parWrap.classList.remove('hidden');
-        if (parTitle) parTitle.textContent = cfg.parallelTitle || '';
-        parGrid.innerHTML = cfg.parallelItems
-          .map(
-            (it, idx) => `
-            <div class="mb-par-item" data-par-idx="${idx}">
-              <span class="mb-par-ico">${it.ico}</span>
-              <div>
-                <div class="mb-par-name">${it.name}</div>
-                <div class="mb-par-desc">${it.desc}</div>
-              </div>
-            </div>`
-          )
-          .join('');
-      } else if (parWrap) {
-        parWrap.classList.add('hidden');
+      const keysEl = document.getElementById('mb-keys');
+      if (keysEl) {
+        keysEl.innerHTML = (cfg.keys || []).map((k) => `<span class="mb-key-chip">${k}</span>`).join('');
       }
 
       const skipBtn = document.getElementById('btn-mb-skip');
       if (skipBtn) {
         skipBtn.classList.toggle('hidden', !canSkip);
-        skipBtn.textContent = isPreview ? 'Fermer ✕' : 'Lancer maintenant ▶';
+        skipBtn.textContent = isPreview ? 'Fermer ✕' : 'Passer ▶';
         skipBtn.onclick = () => this.skip();
       }
 
-      // Silky GSAP 3 Staggered Entrance!
-      const card = document.getElementById('mb-card');
-      if (global.gsap && card) {
-        global.gsap.killTweensOf(card);
-        global.gsap.fromTo(card, { opacity: 0, y: 24, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'power3.out' });
-        const kids = card.querySelectorAll('.mb-step, .mb-par-item');
-        if (kids.length) {
-          global.gsap.fromTo(kids, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.055, delay: 0.12, ease: 'power2.out' });
-        }
-      }
+      // Boot live Fullscreen 3D Three.js Scene!
+      stage.innerHTML = '';
+      this.scene = new THREE.Scene();
+      this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 900);
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      stage.appendChild(this.renderer.domElement);
 
-      // Start 60FPS live animated canvas demo!
-      const cvs = document.getElementById('mb-demo-canvas');
-      const ctx = cvs ? cvs.getContext('2d') : null;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const drawFn = DEMO_RENDERERS[modeId] || renderGrandTourDemo;
-      const barFill = document.getElementById('mb-auto-fill');
-      const autoLbl = document.getElementById('mb-auto-lbl');
+      const update3D = modeId === 'missile'
+        ? buildMissile3DScene(this.scene, this.camera)
+        : buildEarth3DScene(this.scene, this.camera, modeId, this.worldMap);
+
+      const beatEl = document.getElementById('mb-beat-text');
+      const fillEl = document.getElementById('mb-auto-fill');
+      const lblEl = document.getElementById('mb-auto-lbl');
+      let lastBeatIdx = -1;
 
       const tick = (now) => {
         if (!this.active) return;
         this.rafId = requestAnimationFrame(tick);
         const elapsedMs = now - this.startMs;
+        const frac = Math.min(1, elapsedMs / this.durationMs);
         const tSec = elapsedMs / 1000;
 
-        if (cvs && ctx) {
-          const rect = cvs.getBoundingClientRect();
-          const W = Math.max(320, Math.round(rect.width || 620));
-          const H = Math.max(180, Math.round(rect.height || 230));
-          if (cvs.width !== Math.round(W * dpr) || cvs.height !== Math.round(H * dpr)) {
-            cvs.width = Math.round(W * dpr);
-            cvs.height = Math.round(H * dpr);
+        update3D(frac, tSec);
+        this.renderer.render(this.scene, this.camera);
+
+        // Update crisp single-line floating beat label (zero clutter!)
+        let bi = 0;
+        for (let i = 0; i < cfg.beats.length; i++) {
+          if (frac >= cfg.beats[i].at) bi = i;
+        }
+        if (bi !== lastBeatIdx && beatEl) {
+          lastBeatIdx = bi;
+          beatEl.textContent = cfg.beats[bi].text;
+          beatEl.style.color = cfg.beats[bi].color || '#ffffff';
+          if (global.gsap) {
+            global.gsap.fromTo(beatEl, { opacity: 0, xPercent: -50, y: 12, scale: 0.94 }, { opacity: 1, xPercent: -50, y: 0, scale: 1, duration: 0.32, ease: 'power2.out' });
           }
-          ctx.save();
-          ctx.scale(dpr, dpr);
-          drawFn(ctx, W, H, tSec);
-          ctx.restore();
         }
 
-        // Sync cycling parallel item spotlight!
-        if (parGrid && cfg.parallelItems && cfg.parallelItems.length) {
-          const hiIdx = Math.floor(tSec / 1.35) % cfg.parallelItems.length;
-          parGrid.querySelectorAll('.mb-par-item').forEach((el, idx) => {
-            el.classList.toggle('is-highlight', idx === hiIdx);
-          });
-        }
+        if (fillEl) fillEl.style.width = `${(frac * 100).toFixed(1)}%`;
+        const rem = Math.max(0, Math.ceil((this.durationMs - elapsedMs) / 1000));
+        if (lblEl) lblEl.textContent = isPreview ? `${rem}s` : `LANCEMENT ${rem}s`;
 
-        // Auto-launch progress bar & countdown!
-        const frac = Math.min(1, elapsedMs / this.durationMs);
-        if (barFill) barFill.style.width = `${(frac * 100).toFixed(1)}%`;
-        const remSec = Math.max(0, Math.ceil((this.durationMs - elapsedMs) / 1000));
-        if (autoLbl) {
-          autoLbl.textContent = isPreview
-            ? `FERMETURE AUTOMATIQUE DANS ${remSec}s`
-            : `LANCEMENT AUTOMATIQUE DANS ${remSec}s…`;
-        }
-
-        if (elapsedMs >= this.durationMs) {
-          this.stop(true);
-        }
+        if (elapsedMs >= this.durationMs) this.stop(true);
       };
       this.rafId = requestAnimationFrame(tick);
+      window.addEventListener('resize', this._onResize);
       window.addEventListener('keydown', this._onKey);
     }
 
@@ -822,7 +595,12 @@
     stop(fireCallback = false) {
       this.active = false;
       if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
+      window.removeEventListener('resize', this._onResize);
       window.removeEventListener('keydown', this._onKey);
+      if (this.renderer) { try { this.renderer.dispose(); } catch {} this.renderer = null; }
+      this.scene = null; this.camera = null;
+      const stage = document.getElementById('mb-3d-stage');
+      if (stage) stage.innerHTML = '';
       const ov = document.getElementById('mode-briefing-overlay');
       if (ov) ov.classList.add('hidden');
       const cb = this.onComplete;

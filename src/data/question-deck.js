@@ -106,8 +106,8 @@
       category: 'all',
       icon: '🚀',
       name: 'FRAPPE MISSILE 3D',
-      tag: '1V1 STUNT • VRAIS OBSTACLES',
-      shortDesc: 'Duel 1v1 en vallée 3D : pilotez un missile à travers maisons, ponts et éoliennes pour exploser les 5 cibles de la base ennemie en face !',
+      tag: '1V1 MONDE OUVERT • INERTIE',
+      shortDesc: 'Monde ouvert 3D ensoleillé : maîtrisez l\'inertie et les appels/contre-appels entre collines, rivière, pont et village pour raser les 5 cibles ennemies !',
       accent: '#FF7A1A',
       ruleType: 'missile',
       defaultDuration: 15
