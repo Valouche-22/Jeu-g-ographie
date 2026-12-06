@@ -186,7 +186,8 @@
           requireApproval: false,
           valoMap: 'venezia',
           valoTeamSize: 3,
-          valoBotDiff: 'normal'
+          valoBotDiff: 'normal',
+          missileTheater: 'random'
         },
         players: [],
         roundNum: 0,
@@ -810,6 +811,31 @@
       this.state.roundWinnerName = null;
       this.state.matchSummary = null;
 
+      // FRAPPE MISSILE 3D — 1V1 GTA STUNT MISSILE FIGHT AROUND THE PLANET!
+      if (this.state.settings.mode === 'missile') {
+        this.state.phase = 'MISSILE';
+        for (const p of this.state.players) {
+          p.inLobby = false;
+          p.lobbyReady = false;
+        }
+        const theaterKeys = ['paris_tokyo', 'ny_sydney', 'cairo_rio', 'moscow_lima'];
+        const chosenTheater =
+          this.state.settings.missileTheater && this.state.settings.missileTheater !== 'random'
+            ? this.state.settings.missileTheater
+            : theaterKeys[Math.floor(Math.random() * theaterKeys.length)];
+        const missilePayload = {
+          type: 'MISSILE_START',
+          hostId: this.state.hostId,
+          leaderId: this.state.leaderId || this.state.hostId,
+          theaterId: chosenTheater,
+          settings: this.state.settings,
+          players: this.state.players
+        };
+        this.net.broadcastFromHost(missilePayload);
+        this._clientHandleMessage(missilePayload);
+        return;
+      }
+
       // LEAGUE OF LEGENDS 3D MOBA LAUNCH!
       if (this.state.settings.mode === 'lol') {
         this.state.phase = 'LOL';
@@ -927,6 +953,35 @@
     sendValoNet(payload) {
       if (this.state.phase !== 'VALORANT') return;
       this.net.sendToHost({ type: 'VALO_NET', payload });
+    }
+
+    sendMissileNet(payload) {
+      if (this.state.phase !== 'MISSILE') return;
+      this.net.sendToHost({ type: 'MISSILE_NET', payload });
+    }
+
+    finishMissileMatch(result, rematch = false) {
+      if (result) {
+        const prevInfo = getRankInfo(this.profile.xp);
+        const gain = 130 + (result.destroyedCount || 0) * 55 + (result.ringsHit || 0) * 15 + (result.playerWon ? 240 : 50);
+        this.profile.xp = (Number(this.profile.xp) || 0) + gain;
+        saveProfile(this.profile);
+        const nextInfo = getRankInfo(this.profile.xp);
+        this.ui.syncProfileInputs(this.profile);
+        if (nextInfo.level > prevInfo.level) {
+          this.ui.showToast(`★ NIVEAU ${nextInfo.level} ATTEINT ! (Frappe Missile 3D • +${gain} XP)`, 'success');
+        } else {
+          this.ui.showToast(
+            `${result.playerWon ? '🏆 Base ennemie rasée !' : '💥 Fin de Frappe Missile 3D'} • +${gain} XP`,
+            result.playerWon ? 'success' : 'info'
+          );
+        }
+      }
+      if (rematch && this.isRoomLeader()) {
+        this.startMatch();
+      } else {
+        this.returnToLobbyInRoom();
+      }
     }
 
     finishValorantMatch(result, rematch = false) {
@@ -1128,6 +1183,13 @@
 
       if (msg.type === 'VALO_NET' && this.state.phase === 'VALORANT') {
         const evt = { type: 'VALO_NET', payload: msg.payload };
+        this.net.broadcastFromHost(evt);
+        this._clientHandleMessage(evt);
+        return;
+      }
+
+      if (msg.type === 'MISSILE_NET' && this.state.phase === 'MISSILE') {
+        const evt = { type: 'MISSILE_NET', payload: msg.payload };
         this.net.broadcastFromHost(evt);
         this._clientHandleMessage(evt);
         return;
@@ -1680,6 +1742,31 @@
 
       if (msg.type === 'APPROVAL_REQUEST') {
         this.ui.showApprovalPopup(msg.playerId, msg.profile);
+        return;
+      }
+
+      if (msg.type === 'MISSILE_START') {
+        this._stopClientCountdown();
+        this.state.phase = 'MISSILE';
+        if (msg.hostId) this.state.hostId = msg.hostId;
+        if (msg.leaderId) this.state.leaderId = msg.leaderId;
+        this.state.settings = msg.settings || this.state.settings;
+        this.state.players = msg.players || this.state.players;
+        this.globe.clearRoundVisuals();
+        this.globe.setInteractive(false);
+        this.globe.setBossVisuals(false);
+        this._syncSocialPresence();
+        this.ui.onStateUpdate(this.state, this.net.myId);
+        if (this.ui && this.ui.launchMissileMatch) {
+          this.ui.launchMissileMatch(this.state, this.net.myId, msg.theaterId);
+        }
+        return;
+      }
+
+      if (msg.type === 'MISSILE_NET') {
+        if (this.state.phase === 'MISSILE' && this.ui && this.ui.handleMissileNet) {
+          this.ui.handleMissileNet(msg.payload);
+        }
         return;
       }
 

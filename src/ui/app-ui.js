@@ -63,10 +63,11 @@
       this._revealCountdownInt = null;
     }
 
-    bind({ game, globe, sound }) {
+    bind({ game, globe, sound, worldMap }) {
       this.game = game;
       this.globe = globe;
       this.sound = sound;
+      this.worldMap = worldMap || null;
 
       if (global.TBVictory3D && global.TBVictory3D.VictoryCinematicEngine) {
         this.victory3d = new global.TBVictory3D.VictoryCinematicEngine(
@@ -82,6 +83,13 @@
       }
       if (global.TBLol3D && global.TBLol3D.LolEngine) {
         this.lolEngine = new global.TBLol3D.LolEngine(document.getElementById('screen-lol'), sound);
+      }
+      if (global.TBMissile3D && global.TBMissile3D.MissileDuelEngine) {
+        this.missileEngine = new global.TBMissile3D.MissileDuelEngine(
+          document.getElementById('screen-missile'),
+          this.worldMap || (game && game.worldMap) || null,
+          sound
+        );
       }
       this.casierViewMode = 'pilot';
       this.casierTab = 'pilot';
@@ -981,6 +989,14 @@
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
         if (this.game && this.game.state && this.game.state.phase === 'VALORANT') return;
+        if (this.game && this.game.state && this.game.state.phase === 'MISSILE') {
+          if (e.key === 'Enter' && !this.demoVictoryActive && !this.hangarOpen && !this.passportOpen && !this.socialOpen) {
+            e.preventDefault();
+            this._setChatCollapsed(false);
+            document.getElementById('chat-input')?.focus();
+          }
+          return;
+        }
 
         // Secret Demo Trigger: type 22590 anywhere on the site to preview the 2P Epic Victory Cinematic!
         if (/^[0-9]$/.test(e.key)) {
@@ -1221,6 +1237,7 @@
         const inGameOver = nextPhase === 'GAMEOVER';
         const inValo = nextPhase === 'VALORANT';
         const inLol = nextPhase === 'LOL';
+        const inMissile = nextPhase === 'MISSILE';
 
         if (!inMenu) this.inJoinView = false;
         if (!inGameOver && this.victory3d && this.victory3d.running) {
@@ -1232,7 +1249,10 @@
         if (!inLol && this.lolEngine && this.lolEngine.running) {
           this.lolEngine.stop();
         }
-        if (inMenu || inLobby || inValo || inLol) {
+        if (!inMissile && this.missileEngine && this.missileEngine.running) {
+          this.missileEngine.stop();
+        }
+        if (inMenu || inLobby || inValo || inLol || inMissile) {
           this.motion?.cancelMatchOverlays();
           this._disposeVsViewers();
         }
@@ -1243,22 +1263,23 @@
         show('screen-gameover', inGameOver);
         show('screen-valorant', inValo);
         show('screen-lol', inLol);
+        show('screen-missile', inMissile);
         show('boss-border-pulse', nextPhase === 'PLAYING' && state.isBoss);
         show('btn-leave-hud', inMatch);
         show('btn-open-hangar', inMenu);
         show('btn-open-passport-top', inMenu);
         show('btn-open-social-top', inMenu || inMatch);
-        document.querySelector('.top-bar')?.classList.toggle('hidden', inLobby || inValo || inLol);
+        document.querySelector('.top-bar')?.classList.toggle('hidden', inLobby || inValo || inLol || inMissile);
         if (this.socialOpen) this._renderSocialDrawer();
         if (inMenu) {
           this._syncDailyCard();
           this.updatePassportBadge(this.game && this.game.getPassport ? this.game.getPassport() : null);
         }
         if (!inLobby) document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
-        if (inValo || inLol) this._closeHangar();
+        if (inValo || inLol || inMissile) this._closeHangar();
 
         this._syncGlobeHomeFraming();
-        if (deferLobbyStart || inValo || inLol) {
+        if (deferLobbyStart || inValo || inLol || inMissile) {
           if (this.homeShipViewer) this.homeShipViewer.setPaused(true);
           if (this.hangarViewer) this.hangarViewer.setPaused(true);
           if (this.lobby3d) this.lobby3d.setPaused(true);
@@ -1266,9 +1287,9 @@
           this._syncViewerPower();
         }
         if (this.globe && this.globe.setPaused) {
-          this.globe.setPaused(inGameOver || inLobby || inValo || inLol);
+          this.globe.setPaused(inGameOver || inLobby || inValo || inLol || inMissile);
         }
-        if (nextPhase !== 'GAMEOVER' && nextPhase !== 'VALORANT' && nextPhase !== 'LOL') {
+        if (nextPhase !== 'GAMEOVER' && nextPhase !== 'VALORANT' && nextPhase !== 'LOL' && nextPhase !== 'MISSILE') {
           if (this.sound && this.sound.bgmSuspended && this.sound.resumeBgm) {
             this.sound.resumeBgm(700);
           }
@@ -1276,7 +1297,7 @@
 
         if (prevPhase !== nextPhase) {
           if (inLobby) this._setChatCollapsed(false);
-          else if (inMatch) this._setChatCollapsed(true);
+          else if (inMatch || inMissile) this._setChatCollapsed(true);
         }
         this._syncChatDockVisibility(nextPhase, state.code);
 
@@ -1288,7 +1309,7 @@
         }
       };
 
-      const enteringLobby = prevPhase !== nextPhase && nextPhase === 'LOBBY' && (prevPhase === 'MENU' || prevPhase === 'GAMEOVER' || prevPhase === 'VALORANT' || prevPhase === 'LOL');
+      const enteringLobby = prevPhase !== nextPhase && nextPhase === 'LOBBY' && (prevPhase === 'MENU' || prevPhase === 'GAMEOVER' || prevPhase === 'VALORANT' || prevPhase === 'LOL' || prevPhase === 'MISSILE');
       const shouldWipe =
         prevPhase !== nextPhase &&
         (prevPhase === 'LOBBY' || prevPhase === 'GAMEOVER' || prevPhase === 'PLAYING' || prevPhase === 'REVEAL') &&
@@ -1386,6 +1407,39 @@
       }
     }
 
+    launchMissileMatch(state, myId, theaterId) {
+      if (!this.missileEngine) {
+        this.showToast('Moteur Frappe Missile 3D indisponible.', 'danger');
+        return;
+      }
+      if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(350);
+      if (this.globe && this.globe.setPaused) this.globe.setPaused(true);
+      if (this.lobby3d && this.lobby3d.setPaused) this.lobby3d.setPaused(true);
+      if (this.homeShipViewer && this.homeShipViewer.setPaused) this.homeShipViewer.setPaused(true);
+      if (this.hangarViewer && this.hangarViewer.setPaused) this.hangarViewer.setPaused(true);
+
+      this.missileEngine.start({
+        theaterId: theaterId || 'paris_tokyo',
+        players: state.players || [],
+        myId,
+        onNetOut: (payload) => this.game && this.game.sendMissileNet(payload),
+        onMatchEnd: (res, rematch) => {
+          if (this.missileEngine) this.missileEngine.stop();
+          if (this.game) this.game.finishMissileMatch(res, rematch);
+        },
+        onQuit: () => {
+          if (this.missileEngine) this.missileEngine.stop();
+          if (this.game) this.game.returnToLobbyInRoom();
+        }
+      });
+    }
+
+    handleMissileNet(payload) {
+      if (this.missileEngine && this.missileEngine.running) {
+        this.missileEngine.handleNetIn(payload);
+      }
+    }
+
     _renderLobby(state, myId) {
       const leaderId = state.leaderId || state.hostId;
       const isHost = leaderId === myId;
@@ -1467,7 +1521,17 @@
       const activeMode = currentModeObj || global.TBDeck.GAME_MODES[0];
       if (modeNameEl && activeMode) modeNameEl.textContent = `${activeMode.icon || '🌍'} ${activeMode.name}`;
       if (modeRulesEl && activeMode) {
-        if (activeMode.ruleType === 'lol') {
+        if (activeMode.ruleType === 'missile') {
+          const thMap = {
+            random: 'Antipodes aléatoires',
+            paris_tokyo: 'Paris ↔ Tokyo',
+            ny_sydney: 'New York ↔ Sydney',
+            cairo_rio: 'Le Caire ↔ Rio',
+            moscow_lima: 'Moscou ↔ Lima'
+          };
+          const thLbl = thMap[state.settings.missileTheater || 'random'] || 'Antipodes';
+          modeRulesEl.textContent = `1v1 Missile Stunt • 5 bâtiments à raser • ${thLbl}`;
+        } else if (activeMode.ruleType === 'lol') {
           const sz = state.settings.valoTeamSize || 3;
           modeRulesEl.textContent = `Faille Mid-Lane • ${sz}v${sz} • Nexus à détruire`;
         } else if (activeMode.ruleType === 'valorant') {
@@ -1492,7 +1556,7 @@
       }
       const changeModeBtn = document.getElementById('btn-open-modes-drawer');
       if (changeModeBtn) {
-        changeModeBtn.textContent = isHost ? '⚙ Changer de mode (6 modes)' : '👁 Voir le mode & les règles';
+        changeModeBtn.textContent = isHost ? '⚙ Changer de mode / règles' : '👁 Voir le mode & les règles';
       }
 
       // Sync the live 3D Fortnite Squad Stage with all players' pilots, accessories & ships!
@@ -1529,7 +1593,23 @@
       const ruleType = currentModeObj ? currentModeObj.ruleType : 'score';
       const dis = isHost ? '' : 'disabled';
 
-      if (ruleType === 'lol') {
+      if (ruleType === 'missile') {
+        setEl.innerHTML = `
+          <div>
+            <span class="set-label">Théâtre Planétaire (Bases opposées)</span>
+            <select class="clean-select" data-sel-str="missileTheater" ${dis}>
+              <option value="random" ${(state.settings.missileTheater || 'random') === 'random' ? 'selected' : ''}>🌍 Aléatoire (Antipodes)</option>
+              <option value="paris_tokyo" ${state.settings.missileTheater === 'paris_tokyo' ? 'selected' : ''}>🇫🇷 Paris ↔ 🇯🇵 Tokyo</option>
+              <option value="ny_sydney" ${state.settings.missileTheater === 'ny_sydney' ? 'selected' : ''}>🇺🇸 New York ↔ 🇦🇺 Sydney</option>
+              <option value="cairo_rio" ${state.settings.missileTheater === 'cairo_rio' ? 'selected' : ''}>🇪🇬 Le Caire ↔ 🇧🇷 Rio</option>
+              <option value="moscow_lima" ${state.settings.missileTheater === 'moscow_lima' ? 'selected' : ''}>🇷🇺 Moscou ↔ 🇵🇪 Lima</option>
+            </select>
+          </div>
+          <div style="grid-column:span 3">
+            <span class="set-label">Arsenal, Stunts &amp; Commandes 1v1</span>
+            <div class="mode-desc"><b>ZQSD / Flèches</b> Vol Stunt • <b>Espace</b> Turbo • <b>1–4</b> Missiles (Stunt / Hypersonique / MIRV ×4 / Nuke) • <b>E</b> Tonneau + Leurres • <b>F</b> Split MIRV / Piqué • <b>B</b> Bouclier Base • <b>R</b> Réparer • <b>C</b> Caméra TV-Missile. Détruisez les 5 bâtiments ennemis !</div>
+          </div>`;
+      } else if (ruleType === 'lol') {
         setEl.innerHTML = `
           <div>
             <span class="set-label">Format d'équipe (Faille 3D)</span>
@@ -2226,6 +2306,7 @@
     _formatPresenceSub(p) {
       if (!p || !p.online && p.phase === 'OFFLINE') return 'Hors-ligne';
       if (p.phase === 'LOBBY' && p.roomCode) return `🎮 En salon ${p.roomCode}${p.modeName ? ' • ' + p.modeName : ''}`;
+      if (p.phase === 'MISSILE') return '🚀 Frappe Missile 3D (1v1)';
       if (p.phase === 'PLAYING' || p.phase === 'REVEAL' || p.phase === 'INTRO') return `🌍 En partie${p.modeName ? ' • ' + p.modeName : ''}`;
       if (p.phase === 'GAMEOVER') return '🏆 Podium de fin de partie';
       return '🟢 En ligne • Au menu';
@@ -2456,7 +2537,7 @@
     _syncChatDockVisibility(phase, code) {
       const dock = document.getElementById('chat-dock');
       if (!dock) return;
-      const show = !this.demoVictoryActive && (phase === 'LOBBY' || phase === 'INTRO' || phase === 'PLAYING' || phase === 'REVEAL' || phase === 'GAMEOVER');
+      const show = !this.demoVictoryActive && (phase === 'LOBBY' || phase === 'INTRO' || phase === 'PLAYING' || phase === 'REVEAL' || phase === 'GAMEOVER' || phase === 'MISSILE');
       dock.classList.toggle('hidden', !show);
       dock.classList.toggle('in-lobby', phase === 'LOBBY');
       dock.classList.toggle('in-game', phase !== 'LOBBY');

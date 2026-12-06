@@ -27,6 +27,7 @@ const scriptOrder = [
   'src/engine/lol-models3d.js',
   'src/engine/lol3d.js',
   'src/engine/victory3d.js',
+  'src/engine/missile3d.js',
   'src/engine/globe3d.js',
   'src/engine/network.js',
   'src/engine/social.js',

@@ -51,11 +51,12 @@ for (const f of [
 const topo = JSON.parse(fs.readFileSync('src/data/world-50m.topo.json', 'utf8'));
 const worldMap = sandbox.TBGeo.decodeTopoJSON(topo);
 
-// 3. Test ALL 6 core game modes × 25 rounds + Daily Challenge + Europe region filter!
-if (sandbox.TBDeck.GAME_MODES.length !== 6) {
-  throw new Error('Expected exactly 6 core modes, got ' + sandbox.TBDeck.GAME_MODES.length);
+// 3. Test ALL active game modes (6 Geo + Missile 3D) + Daily Challenge + Europe filter!
+if (sandbox.TBDeck.GAME_MODES.length !== 7) {
+  throw new Error('Expected 7 active modes (6 geo + missile), got ' + sandbox.TBDeck.GAME_MODES.length);
 }
 for (const mode of sandbox.TBDeck.GAME_MODES) {
+  if (mode.ruleType === 'missile') continue;
   const deck = new sandbox.TBDeck.QuestionDeck(worldMap);
   const seen = new Set();
   for (let r = 1; r <= 25; r++) {
