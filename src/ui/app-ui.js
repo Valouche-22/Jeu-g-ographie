@@ -597,6 +597,7 @@
       if (!this.demoVictoryActive) return;
       this.demoVictoryActive = false;
       if (this.victory3d && this.victory3d.running) this.victory3d.stop();
+      if (this.globe && this.globe.setPaused) this.globe.setPaused(false);
       if (this.sound && this.sound.resumeBgm) this.sound.resumeBgm(700);
       const rematchBtn = document.getElementById('btn-go-rematch');
       const leaveBtn = document.getElementById('btn-go-leave');
@@ -739,8 +740,11 @@
 
         this._syncGlobeHomeFraming();
         this._syncViewerPower();
-        if (nextPhase !== 'GAMEOVER' && this.sound && this.sound.bgmSuspended && this.sound.resumeBgm) {
-          this.sound.resumeBgm(700);
+        if (nextPhase !== 'GAMEOVER') {
+          if (this.globe && this.globe.setPaused) this.globe.setPaused(false);
+          if (this.sound && this.sound.bgmSuspended && this.sound.resumeBgm) {
+            this.sound.resumeBgm(700);
+          }
         }
 
         if (inLobby) this._renderLobby(state, myId);
@@ -1188,6 +1192,9 @@
       // Fade out background music cleanly when the Victory Cinematic launches!
       if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(500);
 
+      // Pause background 3D Earth renderer so 100% of GPU power goes to smooth 60 FPS Victory!
+      if (this.globe && this.globe.setPaused) this.globe.setPaused(true);
+
       // Hold the silky Esport Stinger curtain on "RÉSULTATS" until the 3D scene,
       // .glb models, GPU shaders & audio are 100% pre-compiled & ready -> ZERO stutter!
       if (this.motion && this.motion.playVictoryLoaderSweep && this.victory3d && this.victory3d.prepareAsync) {
@@ -1196,7 +1203,7 @@
           title: 'RÉSULTATS',
           kicker: 'FIN DE PARTIE',
           variant: 'special',
-          minHoldSec: 0.80,
+          minHoldSec: 1.05,
           maxWaitSec: 5.5,
           onCovered: async () => {
             this.onStateUpdate(state, myId);

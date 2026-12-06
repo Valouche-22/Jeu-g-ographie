@@ -14,12 +14,19 @@
   'use strict';
 
   const DROP_SEC = 15.30; // Exact Xenogenesis Drop #1 in epic-outro.mp3!
+  const _planetCanvasCache = new Map();
 
   function makePlanetTexture(style) {
+    if (_planetCanvasCache.has(style)) {
+      const tex = new THREE.CanvasTexture(_planetCanvasCache.get(style));
+      tex.wrapS = THREE.RepeatWrapping;
+      return tex;
+    }
     const c = document.createElement('canvas');
-    c.width = 1024;
-    c.height = 512;
+    c.width = 512;
+    c.height = 256;
     const ctx = c.getContext('2d');
+    ctx.scale(0.5, 0.5);
 
     if (style === 'sapphire') {
       const grad = ctx.createLinearGradient(0, 0, 0, 512);
@@ -94,12 +101,18 @@
         ctx.fill();
       }
     }
+    _planetCanvasCache.set(style, c);
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     return tex;
   }
 
   function makePlanetCloudTexture() {
+    if (_planetCanvasCache.has('__clouds__')) {
+      const tex = new THREE.CanvasTexture(_planetCanvasCache.get('__clouds__'));
+      tex.wrapS = THREE.RepeatWrapping;
+      return tex;
+    }
     const c = document.createElement('canvas');
     c.width = 512;
     c.height = 256;
@@ -122,6 +135,7 @@
       ctx.fill();
       ctx.restore();
     }
+    _planetCanvasCache.set('__clouds__', c);
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     return tex;
@@ -447,13 +461,15 @@
         alpha: false,
         powerPreference: 'high-performance'
       });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       this.renderer.setSize(w, h);
       this.renderer.setClearColor(0x030612, 1);
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
+
+      const yieldFrame = () => new Promise((r) => requestAnimationFrame(r));
 
       // Deep-Space Milky Way & Cosmic Dust Skybox Dome (follows camera seamlessly!)
       this.skyDomeWrap =
@@ -482,6 +498,9 @@
             })
           : null;
 
+      await yieldFrame();
+      if (!this.running || this._sessionToken !== myToken) return false;
+
       this._onResize = () => {
         if (!this.renderer || !this.camera) return;
         const nw = this.container.clientWidth || window.innerWidth;
@@ -499,31 +518,42 @@
       this.winner = winner;
       this.runnersUp = summary.filter((s) => s.id !== winner.id).slice(0, 2);
 
+      // Non-blocking frame-chunked build so the RÉSULTATS silk curtain NEVER freezes!
       this._setupLights();
       this._buildNebulaClouds();
       this._buildHyperspaceStars();
       this._buildHyperspaceTunnel();
       this._buildFlightPaths();
+      await yieldFrame();
+      if (!this.running || this._sessionToken !== myToken) return false;
+
       this._buildPlanets();
+      await yieldFrame();
+      if (!this.running || this._sessionToken !== myToken) return false;
+
       this._buildAsteroids();
       this._buildBoostGates();
+      await yieldFrame();
+      if (!this.running || this._sessionToken !== myToken) return false;
+
       this._buildShips();
       this._buildPodiumArena();
+      await yieldFrame();
+      if (!this.running || this._sessionToken !== myToken) return false;
 
-      // Pre-position Shot 1 launch frame & pre-compile ALL GPU shaders + shadow maps + Bloom pass!
+      // Pre-position dynamic Shot 1A launch frame & pre-compile ALL GPU shaders!
       const startPos = this.flightCurve.getPoint(0);
-      const startLook = this.flightCurve.getPoint(0.025);
+      const startLook = this.flightCurve.getPoint(0.03);
       this.winnerShipPivot.position.copy(startPos);
       this.winnerShipPivot.lookAt(startLook);
       if (this.rivalShipPivot) {
-        this.rivalShipPivot.position.copy(this.rivalCurve.getPoint(0.03));
-        this.rivalShipPivot.lookAt(this.rivalCurve.getPoint(0.055));
+        this.rivalShipPivot.position.copy(this.rivalCurve.getPoint(0.02));
+        this.rivalShipPivot.lookAt(this.rivalCurve.getPoint(0.05));
       }
-      const ang0 = -0.55;
-      this.camera.position.copy(startPos).add(new THREE.Vector3(Math.sin(ang0) * 5.6, -0.5, -Math.cos(ang0) * 5.2));
-      this.camera.fov = 42;
+      this.camera.position.copy(startPos).add(new THREE.Vector3(3.6, 1.35, 5.8));
+      this.camera.fov = 50;
       this.camera.updateProjectionMatrix();
-      this.camera.lookAt(startPos.clone().add(new THREE.Vector3(0, 0.1, -1.0)));
+      this.camera.lookAt(startPos.clone().add(new THREE.Vector3(-0.6, 0.2, -10.0)));
       if (this.skyDomeWrap) this.skyDomeWrap.mesh.position.copy(this.camera.position);
 
       try {
@@ -777,11 +807,11 @@
       this.podFill.position.set(0, 6, -326);
       this.scene.add(this.podKey, this.podFill);
 
-      // Dedicated Podium Shadow-Casting Hero Spotlight (ships & trophy cast soft 3D shadows!)
+      // Dedicated Podium Shadow-Casting Hero Spotlight (enabled automatically near podium for 60 FPS flight!)
       const podShadowLight = new THREE.DirectionalLight(0xfff3dc, 1.15);
       podShadowLight.position.set(10, 18, -330);
       podShadowLight.target.position.set(0, 0, -344);
-      podShadowLight.castShadow = true;
+      podShadowLight.castShadow = false;
       podShadowLight.shadow.mapSize.width = 1024;
       podShadowLight.shadow.mapSize.height = 1024;
       podShadowLight.shadow.camera.near = 4;
@@ -791,6 +821,7 @@
       podShadowLight.shadow.camera.top = 16;
       podShadowLight.shadow.camera.bottom = -16;
       podShadowLight.shadow.bias = -0.0012;
+      this.podShadowLight = podShadowLight;
       this.scene.add(podShadowLight, podShadowLight.target);
     }
 
@@ -892,10 +923,10 @@
 
       this.flightCurve = new THREE.CatmullRomCurve3(
         [
-          new THREE.Vector3(0, 2.2, 0),            // u = 0.00 (Launch)
-          new THREE.Vector3(0, 2.2, -26),          // u ~ 0.08
-          new THREE.Vector3(-6.8, 3.8, -92),       // u ~ 0.27 (Hyperspace overtake)
-          new THREE.Vector3(9.5, -1.2, -166),      // u ~ 0.48 (Planet & Canyon sweep)
+          new THREE.Vector3(4.2, 0.8, 4),          // u = 0.00 (Dynamic sweeping launch!)
+          new THREE.Vector3(-3.6, 3.0, -36),       // u ~ 0.12 (Immediate banking curve!)
+          new THREE.Vector3(-7.4, 4.0, -98),       // u ~ 0.29 (Hyperspace overtake)
+          new THREE.Vector3(9.5, -1.2, -168),      // u ~ 0.49 (Planet & Canyon sweep)
           new THREE.Vector3(-8.0, 4.2, -236),      // u ~ 0.69 (Laser gauntlet)
           new THREE.Vector3(3.2, 4.8, -296),       // u ~ 0.86 (Final dive)
           new THREE.Vector3(0, 4.6, -328),         // u ~ 0.96 (Bullet-time hover)
@@ -1031,13 +1062,13 @@
       const rockMat = new THREE.MeshStandardMaterial({ color: 0x525f78, roughness: 0.84, metalness: 0.22, flatShading: true });
       const darkMat = new THREE.MeshStandardMaterial({ color: 0x2e384b, roughness: 0.90, metalness: 0.26, flatShading: true });
 
-      // 5 Beat-Synced Laser Target Asteroids (cratered .glb rocks, safely offset from camera!)
+      // 5 Beat-Synced Laser Target Asteroids placed cleanly ahead on outer flanks (NEVER in Shot 4 camera path!)
       this.beatExplosions = [
-        { sec: 9.20, u: 0.46, off: new THREE.Vector3(4.5, 1.4, -4), cA: '#E89B2D', cB: '#D94826', scale: 1.15 },
-        { sec: 10.75, u: 0.59, off: new THREE.Vector3(-4.8, 1.6, -4), cA: '#38A6DC', cB: '#6C74D6', scale: 1.2 },
-        { sec: 12.25, u: 0.72, off: new THREE.Vector3(4.4, 0.7, -3.5), cA: '#D99324', cB: '#E6C96A', scale: 1.1 },
-        { sec: 13.10, u: 0.80, off: new THREE.Vector3(-4.2, -0.4, -3.5), cA: '#2BB5A4', cB: '#38A6DC', scale: 1.15 },
-        { sec: 13.95, u: 0.88, off: new THREE.Vector3(3.8, 1.8, -3.5), cA: '#DF642A', cB: '#E8BC52', scale: 1.2 }
+        { sec: 9.20, u: 0.52, off: new THREE.Vector3(8.8, 2.0, -12), cA: '#E89B2D', cB: '#D94826', scale: 1.15 },
+        { sec: 10.75, u: 0.65, off: new THREE.Vector3(-8.8, 2.2, -12), cA: '#38A6DC', cB: '#6C74D6', scale: 1.2 },
+        { sec: 12.25, u: 0.77, off: new THREE.Vector3(9.2, 2.0, -12), cA: '#D99324', cB: '#E6C96A', scale: 1.1 },
+        { sec: 13.10, u: 0.84, off: new THREE.Vector3(-9.2, 1.8, -12), cA: '#2BB5A4', cB: '#38A6DC', scale: 1.15 },
+        { sec: 13.95, u: 0.91, off: new THREE.Vector3(8.8, 2.4, -12), cA: '#DF642A', cB: '#E8BC52', scale: 1.2 }
       ].map((cfg, i) => {
         const pt = this.flightCurve.getPoint(cfg.u).add(cfg.off);
         const mesh = this._makeStudioAsteroid(2.2, i * 13 + 5, rockMat);
@@ -1047,22 +1078,21 @@
         return { ...cfg, pos: pt, mesh };
       });
 
-      // Pre-sample flight curve to guarantee a wide camera-safe corridor (ZERO asteroid clipping!)
+      // Pre-sample flight curve to guarantee a HUGE camera-safe corridor (ZERO asteroid clipping!)
       const curveSamples = [];
-      for (let s = 0; s <= 60; s++) curveSamples.push(this.flightCurve.getPoint(s / 60));
+      for (let s = 0; s <= 72; s++) curveSamples.push(this.flightCurve.getPoint(s / 72));
 
-      // 44 High-Poly Cratered Field Asteroids strictly outside the flight & camera corridor!
+      // 44 High-Poly Cratered Field Asteroids strictly outside the 17-unit flight & camera corridor!
       for (let i = 0; i < 44; i++) {
         const u = 0.14 + (i / 44) * 0.72;
         const base = this.flightCurve.getPoint(u);
         const side = i % 2 === 0 ? 1 : -1;
         const rad = 0.85 + ((i * 7) % 10) * 0.24;
-        let spreadX = side * (12.0 + ((i * 19) % 18));
-        let spreadY = ((i * 23) % 22) - 11;
+        const spreadX = side * (17.5 + ((i * 19) % 18));
+        const spreadY = ((i * 23) % 24) - 12;
         const pos = new THREE.Vector3(base.x + spreadX, base.y + spreadY, base.z + (((i * 11) % 10) - 5));
 
-        // Enforce strict minimum clearance from the entire flight spline & camera envelope
-        const minClear = 11.8 + rad;
+        const minClear = 16.8 + rad;
         for (const sp of curveSamples) {
           const dx = pos.x - sp.x;
           const dy = pos.y - sp.y;
@@ -1070,13 +1100,12 @@
           const d2 = dx * dx + dy * dy + dz * dz;
           if (d2 < minClear * minClear) {
             const d = Math.max(0.01, Math.sqrt(d2));
-            const push = (minClear - d) + 1.5;
+            const push = (minClear - d) + 2.0;
             pos.x += (dx / d) * push;
             pos.y += (dy / d) * push;
           }
         }
-        // Keep podium zone completely clear of stray asteroids
-        if (pos.distanceTo(this.podiumCenter) < 26 + rad) continue;
+        if (pos.distanceTo(this.podiumCenter) < 30 + rad) continue;
 
         const mesh = this._makeStudioAsteroid(rad, i * 6.1, i % 2 === 0 ? rockMat : darkMat);
         mesh.position.copy(pos);
@@ -1093,8 +1122,8 @@
     }
 
     _buildBoostGates() {
-      // 4 Sleek Luminous Hexagonal Speed Boost Gates along the 15.30s course!
-      const gateUs = [0.24, 0.44, 0.66, 0.84];
+      // 5 Sleek Luminous Hexagonal Speed Boost Gates starting right in the dynamic opening!
+      const gateUs = [0.10, 0.26, 0.46, 0.66, 0.84];
       gateUs.forEach((u, idx) => {
         const pos = this.flightCurve.getPoint(u);
         const tan = this.flightCurve.getTangent(u);
@@ -1775,11 +1804,14 @@
         if (global.TBShips) global.TBShips.animateShip(ps.mesh, t);
       }
 
+      // Enable podium shadow pass only when approaching/on podium (saves full shadow pass during flight!)
+      if (this.podShadowLight) this.podShadowLight.castShadow = t >= 13.0;
+
       const warpIntensity =
         t < 4.5
-          ? smoothstep(2.6, 4.5, t) * 0.25
+          ? 0.34 + smoothstep(0.0, 4.5, t) * 0.28
           : t < 14.55
-            ? 0.45 + 0.55 * smoothstep(4.5, 5.4, t)
+            ? 0.56 + 0.44 * smoothstep(4.5, 5.4, t)
             : t < DROP_SEC
               ? (1 - smoothstep(14.55, DROP_SEC, t)) * 0.22
               : 0;
@@ -1798,12 +1830,12 @@
       }
 
       if (t < DROP_SEC) {
-        // Exact snappy 15.30s flight curve (v8.1 / v8.2 pacing!)
+        // Energetic opening curve (0 -> 0.14 in first 4.5s -> zero slow monotony!)
         let u = 0;
         if (t < 4.5) {
-          u = 0.08 * smoothstep(0, 4.5, t);
+          u = 0.14 * (t / 4.5);
         } else if (t < 14.55) {
-          u = 0.08 + 0.88 * ((t - 4.5) / 10.05);
+          u = 0.14 + 0.82 * ((t - 4.5) / 10.05);
         } else {
           const sp = (t - 14.55) / (DROP_SEC - 14.55);
           u = 0.96 + 0.04 * (1 - Math.pow(1 - sp, 2.2));
@@ -1860,7 +1892,12 @@
         this.tunnelMesh.rotation.z += dt * 1.4;
         this.tunnelTex.offset.y -= dt * (4.5 + warpIntensity * 6.0);
 
-        // Mach Sonic-Boom Rings on Hyperspace Entry (4.50s) & Rival Overtake Barrel-Roll (6.35s)!
+        // Mach Sonic-Boom Rings on Afterburner Ignition (1.45s), Hyperspace Entry (4.50s) & Overtake (6.35s)!
+        if (!this.triggeredEvents.has('sonic_launch') && t >= 1.45) {
+          this.triggeredEvents.add('sonic_launch');
+          this._spawnSonicBoomRing(shipPos, dir1, '#E8C468');
+          this.shakeMag = Math.max(this.shakeMag, 0.15);
+        }
         if (!this.triggeredEvents.has('sonic_warp') && t >= 4.50) {
           this.triggeredEvents.add('sonic_warp');
           this._spawnSonicBoomRing(shipPos, dir1, this.winner.color || '#38BDF8');
@@ -1916,18 +1953,26 @@
         }
 
         // =====================================================================
-        // EXACT SNAPPY 5-SHOT STAR WARS / IMAX MULTI-CAMERA CUTS (0 -> 15.30s)
+        // DYNAMIC 6-SHOT STAR WARS / IMAX MULTI-CAMERA CUTS (0 -> 15.30s)
         // =====================================================================
         let shotId = 1;
-        let camPosGoal, lookGoal, targetFov = 46;
+        let camPosGoal, lookGoal, targetFov = 48;
 
-        if (t < 4.5) {
+        if (t < 2.25) {
+          // SHOT 1A (0.00 -> 2.25s): Immediate High-Energy Chase Launch Swoop (ZERO slow start!)
           shotId = 1;
-          const p = t / 4.5;
-          const ang = -0.55 + p * 0.95;
-          camPosGoal = shipPos.clone().add(new THREE.Vector3(Math.sin(ang) * 5.6, -0.5 + p * 1.1, -Math.cos(ang) * 5.2));
-          lookGoal = shipPos.clone().add(new THREE.Vector3(0, 0.1, -1.0));
-          targetFov = 42 + p * 8;
+          const p = t / 2.25;
+          camPosGoal = shipPos.clone().add(new THREE.Vector3(3.6 - p * 4.8, 1.35 - p * 0.45, 5.8 + p * 0.8));
+          lookGoal = shipPos.clone().add(new THREE.Vector3(-0.6, 0.2, -12.0));
+          targetFov = 50 + p * 8;
+        } else if (t < 4.5) {
+          // SHOT 1B (2.25 -> 4.50s): Dramatic Front-Quarter Duel Push through 1st Boost Gate!
+          shotId = 10;
+          const p = (t - 2.25) / 2.25;
+          const ang = -0.45 + p * 0.92;
+          camPosGoal = shipPos.clone().add(new THREE.Vector3(Math.sin(ang) * 5.4, 0.4 + p * 0.9, -Math.cos(ang) * 5.6));
+          lookGoal = shipPos.clone().add(new THREE.Vector3(0, 0.15, 0.5));
+          targetFov = 46 + p * 8;
         } else if (t < 8.5) {
           shotId = 2;
           const p = (t - 4.5) / 4.0;
@@ -1976,21 +2021,28 @@
         }
         this.camera.lookAt(lookGoal);
 
-        // Live Camera Lens Anti-Clip Guard: 0.00% chance camera EVER passes through an asteroid!
+        // Bulletproof Live Camera Lens Anti-Clip Guard (applies to ALL asteroids, including targets!)
         const camP = this.camera.position;
         for (const a of this.asteroids) {
-          if (!a.mesh.visible || a.isTarget) continue;
-          const safeR = (a.rad || 1.8) + 4.2;
+          if (!a.mesh.visible) continue;
+          const safeR = (a.rad || 1.8) + (a.isTarget ? 5.2 : 6.8);
           const dx = a.mesh.position.x - camP.x;
           const dy = a.mesh.position.y - camP.y;
           const dz = a.mesh.position.z - camP.z;
           const d2 = dx * dx + dy * dy + dz * dz;
           if (d2 < safeR * safeR) {
-            const d = Math.max(0.01, Math.sqrt(d2));
-            const nudge = safeR - d;
-            a.mesh.position.x += (dx / d) * nudge;
-            a.mesh.position.y += (dy / d) * nudge;
-            a.mesh.position.z += (dz / d) * nudge;
+            if (a.isTarget) {
+              // Never let a target asteroid enter the camera lens
+              a.mesh.visible = false;
+            } else {
+              // Push strictly laterally in XY so an asteroid can NEVER get snowplowed ahead of the camera lens!
+              const dxy = Math.sqrt(dx * dx + dy * dy);
+              const nx = dxy > 0.05 ? dx / dxy : (a.mesh.position.x >= camP.x ? 1 : -1);
+              const ny = dxy > 0.05 ? dy / dxy : 0.35;
+              const push = safeR - Math.sqrt(d2) + 1.5;
+              a.mesh.position.x += nx * push;
+              a.mesh.position.y += ny * push;
+            }
           }
         }
       } else {

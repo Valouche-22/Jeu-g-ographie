@@ -351,26 +351,14 @@
         this._sweepTl = exitTl;
       };
 
-      const startHoldAndLoad = () => {
-        if (this._loaderRunId !== runId) return;
-
-        // Gentle alive shimmer loop while holding on the covered curtain
-        const holdTl = gsap.timeline({ repeat: -1 });
-        holdTl
-          .fromTo(barFlare, { xPercent: -140, opacity: 0.92 }, { xPercent: 420, opacity: 0, duration: 1.15, ease: 'sine.inOut' }, 0)
-          .fromTo(sheen, { xPercent: -155 }, { xPercent: 285, duration: 1.65, ease: 'sine.inOut' }, 0.1)
-          .to(aura, { scale: 1.14, duration: 0.85, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 0);
-        this._holdLoopTl = holdTl;
-
-        const minDelay = new Promise((r) => setTimeout(r, Math.max(0, minHoldSec * 1000)));
-        const maxCeil = new Promise((r) => setTimeout(r, Math.max(1500, maxWaitSec * 1000)));
-        const loadTask = Promise.resolve()
-          .then(() => (onCovered ? onCovered() : null))
-          .catch(() => {});
-
-        Promise.race([Promise.all([loadTask, minDelay]), maxCeil]).then(() => {
-          if (this._loaderRunId !== runId) return;
-          // Give the browser 2 clean RAF ticks after GPU pre-compile so the exit sweep hits locked 60 FPS!
+      let exitScheduled = false;
+      let introDone = false;
+      let loadDone = false;
+      const tryExit = () => {
+        if (exitScheduled || !introDone || !loadDone || this._loaderRunId !== runId) return;
+        exitScheduled = true;
+        // Wait 3 clean idle RAF frames after non-blocking 3D warm-up so exit glides at locked 60 FPS!
+        requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {
               runExitCascade();
@@ -379,22 +367,59 @@
         });
       };
 
-      // PHASE 1: Exact same liquid-silk 3-blade glide IN (0.00 -> 1.05s)
-      const introTl = gsap.timeline({ onComplete: startHoldAndLoad });
+      // Begin non-blocking 3D preparation the instant Blade 3 fully seals the screen (1.06s),
+      // while the silk streaks, glass sheen & motes are STILL gliding smoothly across!
+      const startBackgroundLoad = () => {
+        if (this._loaderRunId !== runId) return;
+        const minDelay = new Promise((r) => setTimeout(r, Math.max(0, minHoldSec * 1000)));
+        const maxCeil = new Promise((r) => setTimeout(r, Math.max(1500, maxWaitSec * 1000)));
+        const loadTask = Promise.resolve()
+          .then(() => (onCovered ? onCovered() : null))
+          .catch(() => {});
+
+        Promise.race([Promise.all([loadTask, minDelay]), maxCeil]).then(() => {
+          loadDone = true;
+          tryExit();
+        });
+      };
+
+      // Once entry sweeps finish (~1.38s), keep streaks/sheen/bar-flare/aura/motes flowing smoothly
+      // at full speed (prolonged, NOT slowed down) until 3D + audio are 100% ready!
+      const startContinuousFlow = () => {
+        if (this._loaderRunId !== runId) return;
+        introDone = true;
+        if (loadDone) {
+          tryExit();
+          return;
+        }
+        const holdTl = gsap.timeline({ repeat: -1 });
+        holdTl
+          .fromTo(barFlare, { xPercent: -140, opacity: 0.95 }, { xPercent: 420, opacity: 0, duration: 1.02, ease: 'sine.inOut' }, 0)
+          .fromTo(sheen, { xPercent: -155 }, { xPercent: 285, duration: 1.25, ease: 'sine.inOut' }, 0)
+          .fromTo(streaks, { x: '-50vw', opacity: 0.48 }, { x: '165vw', opacity: 0, duration: 1.18, stagger: 0.12, ease: 'sine.inOut' }, 0.04)
+          .to(stamp, { x: '+=10', duration: 0.65, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 0)
+          .to(aura, { scale: 1.15, duration: 0.65, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 0)
+          .to(motes, { y: '+=10', rotation: '+=24', duration: 0.65, stagger: 0.04, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 0);
+        this._holdLoopTl = holdTl;
+      };
+
+      // PHASE 1: Liquid-silk 3-blade glide IN (0.00 -> 1.38s) with immediate covered load trigger at 1.06s
+      const introTl = gsap.timeline({ onComplete: startContinuousFlow });
       introTl
         .to(b1, { xPercent: 0, duration: 0.78, ease: 'power2.inOut' }, 0.0)
         .to(b2, { xPercent: 0, duration: 0.80, ease: 'power2.inOut' }, 0.115)
         .to(b3, { xPercent: 0, duration: 0.82, ease: 'power2.inOut' }, 0.23)
-        .to(aura, { scale: 1.06, opacity: 1, duration: 0.85, ease: 'sine.out' }, 0.34)
-        .to(streaks, { x: '165vw', duration: 1.15, stagger: 0.08, ease: 'sine.inOut' }, 0.28)
-        .to(streaks, { opacity: 0.48, duration: 0.35, stagger: 0.08, ease: 'sine.out' }, 0.28)
-        .to(sheen, { xPercent: 285, duration: 1.15, ease: 'sine.inOut' }, 0.36);
+        .call(startBackgroundLoad, null, 1.06)
+        .to(aura, { scale: 1.06, opacity: 1, duration: 0.82, ease: 'sine.out' }, 0.34)
+        .to(streaks, { x: '165vw', duration: 0.98, stagger: 0.05, ease: 'sine.inOut' }, 0.28)
+        .to(streaks, { opacity: 0.48, duration: 0.30, stagger: 0.05, ease: 'sine.out' }, 0.28)
+        .to(sheen, { xPercent: 285, duration: 0.98, ease: 'sine.inOut' }, 0.34);
 
       motes.forEach((m, i) => {
-        const driftStart = 0.36 + (i % 5) * 0.06;
+        const driftStart = 0.34 + (i % 5) * 0.05;
         introTl
-          .to(m, { x: `+=${16 + (i % 4) * 5}vw`, y: `+=${(i % 2 === 0 ? -1 : 1) * 14}`, rotation: 115, duration: 0.95, ease: 'sine.inOut' }, driftStart)
-          .to(m, { opacity: 0.72, duration: 0.38, ease: 'sine.out' }, driftStart);
+          .to(m, { x: `+=${16 + (i % 4) * 5}vw`, y: `+=${(i % 2 === 0 ? -1 : 1) * 14}`, rotation: 115, duration: 0.85, ease: 'sine.inOut' }, driftStart)
+          .to(m, { opacity: 0.72, duration: 0.35, ease: 'sine.out' }, driftStart);
       });
 
       if (hasText) {

@@ -96,6 +96,7 @@
       this.cloudsEnabled = false;
       this.isBossMode = false;
       this.interactive = true;
+      this.paused = false;
 
       this.camLat = 24;
       this.camLon = 14;
@@ -1378,7 +1379,21 @@
       }
     }
 
+    setPaused(paused) {
+      const next = Boolean(paused);
+      if (this.paused === next) return;
+      this.paused = next;
+      if (!this.paused) {
+        this._lastTime = performance.now();
+        this._animate();
+      } else if (this._rafId) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = null;
+      }
+    }
+
     _animate() {
+      if (this.paused) return;
       this._rafId = requestAnimationFrame(() => this._animate());
       const now = performance.now();
       const dt = Math.min(0.05, (now - (this._lastTime || now)) / 1000);
