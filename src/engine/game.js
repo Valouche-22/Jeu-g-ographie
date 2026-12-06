@@ -357,6 +357,24 @@
       this.state.roundWinnerName = null;
       this.state.matchSummary = null;
 
+      // LEAGUE OF LEGENDS 3D MOBA LAUNCH!
+      if (this.state.settings.mode === 'lol') {
+        this.state.phase = 'LOL';
+        for (const p of this.state.players) {
+          p.inLobby = false;
+          p.lobbyReady = false;
+        }
+        const lolPayload = {
+          type: 'LOL_START',
+          hostId: this.state.hostId,
+          settings: this.state.settings,
+          players: this.state.players
+        };
+        this.net.broadcastFromHost(lolPayload);
+        this._clientHandleMessage(lolPayload);
+        return;
+      }
+
       // VALORANT • VÉLOCITÉ FULL 3D FPS LAUNCH!
       if (this.state.settings.mode === 'valorant') {
         this.state.phase = 'VALORANT';
@@ -978,6 +996,22 @@
         this.state = { ...this.state, ...msg.state };
         this.globe.syncPlayers(this.state.players);
         this.ui.onStateUpdate(this.state, this.net.myId);
+        return;
+      }
+
+      if (msg.type === 'LOL_START') {
+        this._stopClientCountdown();
+        this.state.phase = 'LOL';
+        if (msg.hostId) this.state.hostId = msg.hostId;
+        this.state.settings = msg.settings || this.state.settings;
+        this.state.players = msg.players || this.state.players;
+        this.globe.clearRoundVisuals();
+        this.globe.setInteractive(false);
+        this.globe.setBossVisuals(false);
+        this.ui.onStateUpdate(this.state, this.net.myId);
+        if (this.ui && this.ui.launchLolMatch) {
+          this.ui.launchLolMatch(this.state, this.net.myId);
+        }
         return;
       }
 

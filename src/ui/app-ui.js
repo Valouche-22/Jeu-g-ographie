@@ -73,6 +73,9 @@
       if (global.TBValorant3D && global.TBValorant3D.ValorantEngine) {
         this.valoEngine = new global.TBValorant3D.ValorantEngine(document.getElementById('screen-valorant'), sound);
       }
+      if (global.TBLol3D && global.TBLol3D.LolEngine) {
+        this.lolEngine = new global.TBLol3D.LolEngine(document.getElementById('screen-lol'), sound);
+      }
       this.casierViewMode = 'pilot';
       this.casierTab = 'pilot';
 
@@ -948,6 +951,7 @@
         const inMatch = nextPhase === 'PLAYING' || nextPhase === 'REVEAL' || nextPhase === 'INTRO';
         const inGameOver = nextPhase === 'GAMEOVER';
         const inValo = nextPhase === 'VALORANT';
+        const inLol = nextPhase === 'LOL';
 
         if (!inMenu) this.inJoinView = false;
         if (!inGameOver && this.victory3d && this.victory3d.running) {
@@ -956,7 +960,10 @@
         if (!inValo && this.valoEngine && this.valoEngine.running) {
           this.valoEngine.stop();
         }
-        if (inMenu || inLobby || inValo) {
+        if (!inLol && this.lolEngine && this.lolEngine.running) {
+          this.lolEngine.stop();
+        }
+        if (inMenu || inLobby || inValo || inLol) {
           this.motion?.cancelMatchOverlays();
           this._disposeVsViewers();
         }
@@ -966,15 +973,16 @@
         show('screen-hud', inMatch);
         show('screen-gameover', inGameOver);
         show('screen-valorant', inValo);
+        show('screen-lol', inLol);
         show('boss-border-pulse', nextPhase === 'PLAYING' && state.isBoss);
         show('btn-leave-hud', inMatch);
         show('btn-open-hangar', inMenu);
-        document.querySelector('.top-bar')?.classList.toggle('hidden', inLobby || inValo);
+        document.querySelector('.top-bar')?.classList.toggle('hidden', inLobby || inValo || inLol);
         if (!inLobby) document.getElementById('lobby-modes-drawer')?.classList.add('hidden');
-        if (inValo) this._closeHangar();
+        if (inValo || inLol) this._closeHangar();
 
         this._syncGlobeHomeFraming();
-        if (deferLobbyStart || inValo) {
+        if (deferLobbyStart || inValo || inLol) {
           if (this.homeShipViewer) this.homeShipViewer.setPaused(true);
           if (this.hangarViewer) this.hangarViewer.setPaused(true);
           if (this.lobby3d) this.lobby3d.setPaused(true);
@@ -982,9 +990,9 @@
           this._syncViewerPower();
         }
         if (this.globe && this.globe.setPaused) {
-          this.globe.setPaused(inGameOver || inLobby || inValo);
+          this.globe.setPaused(inGameOver || inLobby || inValo || inLol);
         }
-        if (nextPhase !== 'GAMEOVER' && nextPhase !== 'VALORANT') {
+        if (nextPhase !== 'GAMEOVER' && nextPhase !== 'VALORANT' && nextPhase !== 'LOL') {
           if (this.sound && this.sound.bgmSuspended && this.sound.resumeBgm) {
             this.sound.resumeBgm(700);
           }
@@ -998,7 +1006,7 @@
         }
       };
 
-      const enteringLobby = prevPhase !== nextPhase && nextPhase === 'LOBBY' && (prevPhase === 'MENU' || prevPhase === 'GAMEOVER' || prevPhase === 'VALORANT');
+      const enteringLobby = prevPhase !== nextPhase && nextPhase === 'LOBBY' && (prevPhase === 'MENU' || prevPhase === 'GAMEOVER' || prevPhase === 'VALORANT' || prevPhase === 'LOL');
       const shouldWipe =
         prevPhase !== nextPhase &&
         (prevPhase === 'LOBBY' || prevPhase === 'GAMEOVER' || prevPhase === 'PLAYING' || prevPhase === 'REVEAL') &&
@@ -1034,6 +1042,32 @@
       if (this.lobby3d && this.lobby3d.triggerPlayerEmote) {
         this.lobby3d.triggerPlayerEmote(playerId, emote);
       }
+    }
+
+    launchLolMatch(state, myId) {
+      if (!this.lolEngine) {
+        this.showToast('Moteur League of Legends 3D indisponible.', 'danger');
+        return;
+      }
+      if (this.sound && this.sound.suspendBgm) this.sound.suspendBgm(350);
+      if (this.globe && this.globe.setPaused) this.globe.setPaused(true);
+      if (this.lobby3d && this.lobby3d.setPaused) this.lobby3d.setPaused(true);
+      if (this.homeShipViewer && this.homeShipViewer.setPaused) this.homeShipViewer.setPaused(true);
+      if (this.hangarViewer && this.hangarViewer.setPaused) this.hangarViewer.setPaused(true);
+
+      this.lolEngine.start({
+        teamSize: state.settings.valoTeamSize || 3,
+        players: state.players || [],
+        myId,
+        onMatchEnd: () => {
+          if (this.lolEngine) this.lolEngine.stop();
+          if (this.game) this.game.returnToLobbyInRoom();
+        },
+        onQuit: () => {
+          if (this.lolEngine) this.lolEngine.stop();
+          if (this.game) this.game.returnToLobbyInRoom();
+        }
+      });
     }
 
     launchValorantMatch(state, myId, isHost) {
@@ -1108,7 +1142,10 @@
       const modeRulesEl = document.getElementById('lobby-cur-mode-rules');
       if (modeNameEl && currentModeObj) modeNameEl.textContent = currentModeObj.name;
       if (modeRulesEl && currentModeObj) {
-        if (currentModeObj.ruleType === 'valorant') {
+        if (currentModeObj.ruleType === 'lol') {
+          const sz = state.settings.valoTeamSize || 3;
+          modeRulesEl.textContent = `Faille Mid-Lane • ${sz}v${sz} • Nexus à détruire`;
+        } else if (currentModeObj.ruleType === 'valorant') {
           const mapLbl = state.settings.valoMap === 'solaris' ? 'SOLARIS (Portails)' : 'VENEZIA (Style Ascent)';
           const sz = state.settings.valoTeamSize || 3;
           const diffLbl = state.settings.valoBotDiff === 'radiant' ? 'Radiant' : state.settings.valoBotDiff === 'pro' ? 'Pro' : 'Normal';
@@ -1154,7 +1191,7 @@
         .map(
           (m) => `
           <button type="button" class="mode-card ${m.id === 'valorant' ? 'mode-card-valo' : ''} ${state.settings.mode === m.id ? 'active' : ''} ${!isHost ? 'disabled' : ''}" data-mode="${m.id}">
-            <div class="mode-name">${escHtml(m.name)} ${m.id === 'valorant' ? '<span class="mode-valo-tag">FPS 3D</span>' : ''}</div>
+            <div class="mode-name">${escHtml(m.name)} ${m.id === 'valorant' ? '<span class="mode-valo-tag">FPS 3D</span>' : m.id === 'lol' ? '<span class="mode-lol-tag">MOBA 3D</span>' : ''}</div>
             <div class="mode-desc">${escHtml(m.shortDesc)}</div>
           </button>`
         )
@@ -1169,7 +1206,19 @@
       const ruleType = currentModeObj ? currentModeObj.ruleType : 'score';
       const dis = isHost ? '' : 'disabled';
 
-      if (ruleType === 'valorant') {
+      if (ruleType === 'lol') {
+        setEl.innerHTML = `
+          <div>
+            <span class="set-label">Format d'équipe (Faille 3D)</span>
+            <select class="clean-select" data-sel-num="valoTeamSize" ${dis}>
+              ${[1, 2, 3, 4, 5].map((v) => `<option value="${v}" ${(state.settings.valoTeamSize || 3) === v ? 'selected' : ''}>${v}v${v} (vous + bots IA)</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <span class="set-label">Règles</span>
+            <div class="mode-desc">Détruisez 2 tourelles puis le Nexus ennemi. Clic droit : bouger/attaquer • A/Z/E/R : sorts • D : Flash • F : Soin • B : Rappel • P : Boutique.</div>
+          </div>`;
+      } else if (ruleType === 'valorant') {
         setEl.innerHTML = `
           <div>
             <span class="set-label">Carte (DA style Ascent)</span>

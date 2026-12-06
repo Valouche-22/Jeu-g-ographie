@@ -1,6 +1,4 @@
 {
-  "maintenance": true,
-  "version": "15.0.0",
-  "estimatedSec": 360,
-  "message": "Mise à jour majeure v15.0.0 — Nouveau mode de jeu 3D : LEAGUE OF LEGENDS (6 Champions, Faille 3D, Sbires, Tourelles, Boutique & Nexus)"
+  "maintenance": false,
+  "version": "15.0.0"
 }
