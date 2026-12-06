@@ -1435,6 +1435,40 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .casier-stage { width: 100% !important; height: 240px !important; }
 }
 
+
+/* XP Rank Pill, Camera Preset & Ready-Up Button (v11.1.0) */
+.xp-mini-row {
+  display: flex; align-items: center; gap: 8px; margin-top: 2px;
+}
+.xp-lvl-tag {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; color: var(--gold); white-space: nowrap;
+}
+.xp-bar-track {
+  flex: 1; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden;
+}
+.xp-bar-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--sky), var(--lime));
+  transition: width 0.45s ease;
+}
+.fn-xp-badge {
+  padding: 5px 12px; border-radius: 999px;
+  background: rgba(9, 14, 28, 0.82); backdrop-filter: blur(10px);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--gold);
+  white-space: nowrap;
+}
+.fn-cam-btn { border-color: rgba(56, 189, 248, 0.36); color: #bae6fd; }
+.fn-ready-btn { background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%); color: #ffffff; box-shadow: 0 14px 36px rgba(56, 189, 248, 0.35); }
+.fn-ready-btn.is-ready { background: linear-gradient(135deg, #22c55e 0%, #ccff00 100%); color: #091020; box-shadow: 0 14px 36px rgba(204, 255, 0, 0.42); }
+.fn-status-tag {
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
+  padding: 2px 6px; border-radius: 4px; margin-left: auto; flex-shrink: 0;
+}
+.fn-status-tag.ready { background: rgba(204, 255, 0, 0.16); color: var(--lime); }
+.fn-status-tag.away { background: rgba(250, 204, 21, 0.16); color: var(--gold); }
+
 </style>
 </head>
 <body>
@@ -1525,9 +1559,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           </div>
 
           <button type="button" id="btn-open-hangar-home" class="pilot-change-btn">
-            <span>✦ Casier Pilote &amp; Vaisseau 3D</span>
+            <span>✦ Casier Pilote &amp; Vaisseau</span>
             <span class="pilot-arrow">→</span>
           </button>
+          <div id="home-xp-pill" class="xp-mini-row">
+            <span id="home-xp-lvl" class="xp-lvl-tag">NIV. 1 • RECRUE</span>
+            <div class="xp-bar-track"><div id="home-xp-fill" class="xp-bar-fill" style="width:0%"></div></div>
+          </div>
         </div>
       </div>
 
@@ -1671,11 +1709,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       <nav class="fn-nav-tabs">
         <button type="button" id="lobby-tab-play" class="fn-nav-tab active">JOUER</button>
-        <button type="button" id="btn-lobby-hangar" class="fn-nav-tab">CASIER 3D</button>
+        <button type="button" id="btn-lobby-hangar" class="fn-nav-tab">CASIER</button>
         <button type="button" id="lobby-tab-modes" class="fn-nav-tab">MODES &amp; RÈGLES</button>
       </nav>
 
       <div class="fn-top-right" style="display:flex;gap:8px;align-items:center">
+        <span id="lobby-xp-pill" class="fn-xp-badge">NIV. 1</span>
         <button type="button" id="btn-lobby-settings" class="nav-pill" title="Réglages">⚙</button>
         <button type="button" id="btn-leave-lobby" class="nav-pill danger">Quitter</button>
       </div>
@@ -1693,6 +1732,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         <button type="button" class="fn-emote-btn" data-lobby-emote="dance">🕺 Danse</button>
         <button type="button" class="fn-emote-btn" data-lobby-emote="wave">👋 Salut</button>
         <button type="button" class="fn-emote-btn" data-lobby-emote="cheer">🎉 Victoire</button>
+        <button type="button" class="fn-emote-btn" data-lobby-emote="flip">🤸 Salto</button>
+        <button type="button" id="btn-lobby-cam" class="fn-emote-btn fn-cam-btn" title="Changer l'angle de caméra">🎥 Escouade</button>
       </div>
       <div class="fn-mode-card">
         <div class="fn-mode-kicker">MODE SÉLECTIONNÉ</div>
@@ -1702,11 +1743,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       </div>
     </div>
 
-    <!-- Floating Bottom-Right Iconic Fortnite PLAY Button -->
+    <!-- Floating Bottom-Right Iconic Fortnite PLAY / READY Button -->
     <div class="fn-bottom-right">
       <button type="button" id="btn-start-match" class="fn-play-btn">
-        <span class="fn-play-sub">PRÊT AU DÉCOLLAGE</span>
+        <span id="lobby-play-sub" class="fn-play-sub">PRÊT AU DÉCOLLAGE</span>
         <span class="fn-play-main">LANCER LA PARTIE</span>
+      </button>
+      <button type="button" id="btn-lobby-ready" class="fn-play-btn fn-ready-btn hidden">
+        <span class="fn-play-sub">STATUT ESCOUADE</span>
+        <span id="lobby-ready-lbl" class="fn-play-main">PRÊT ✓</span>
       </button>
       <div id="lobby-guest-wait" class="fn-guest-wait hidden">
         En attente du lancement par l'hôte…
@@ -1808,12 +1853,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       <div class="go-top-beam"></div>
       <div id="go-table" class="go-table anim-stagger"></div>
       <div class="go-actions anim-stagger">
-        <button type="button" id="btn-go-rematch" class="btn-primary">Rejouer dans ce salon</button>
-        <button type="button" id="btn-go-lobby" class="btn-lime btn-go-alt">Changer de mode</button>
-        <button type="button" id="btn-go-leave" class="btn-outline">Quitter</button>
+        <button type="button" id="btn-go-rematch" class="btn-primary hidden">Rejouer</button>
+        <button type="button" id="btn-go-lobby" class="btn-lime btn-go-alt">Retourner au salon</button>
+        <button type="button" id="btn-go-leave" class="btn-outline">Quitter (Menu principal)</button>
       </div>
       <div id="go-guest-note" class="go-guest-note hidden">
-        Toujours connecté au salon — en attente de la revanche par l'hôte…
+        Retournez au salon pour retrouver les autres joueurs et relancer une partie.
       </div>
     </div>
   </section>
@@ -6452,7 +6497,19 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (anim.leftArm) { anim.leftArm.rotation.z = -0.22; anim.leftArm.rotation.x = 0; }
       if (anim.leftLeg) anim.leftLeg.rotation.x = 0;
       if (anim.rightLeg) anim.rightLeg.rotation.x = 0;
+    } else if (anim.emote === 'flip') {
+      // HILARIOUS 360° BACKFLIP JUMP!
+      const cyc = (t * 1.45) % 1;
+      const jump = Math.sin(cyc * Math.PI);
+      anim.bodyRig.position.y = jump * 0.72;
+      anim.bodyRig.rotation.x = -cyc * Math.PI * 2;
+      anim.bodyRig.rotation.y = 0;
+      if (anim.leftArm) { anim.leftArm.rotation.z = -2.1; anim.leftArm.rotation.x = 0.5; }
+      if (anim.rightArm) { anim.rightArm.rotation.z = 2.1; anim.rightArm.rotation.x = 0.5; }
+      if (anim.leftLeg) anim.leftLeg.rotation.x = -0.6 * jump;
+      if (anim.rightLeg) anim.rightLeg.rotation.x = -0.6 * jump;
     } else if (anim.emote === 'cheer') {
+      anim.bodyRig.rotation.x = 0;
       anim.bodyRig.position.y = Math.abs(Math.sin(t * 6.0)) * 0.24;
       anim.bodyRig.rotation.y = Math.sin(t * 6.0) * 0.14;
       if (anim.head) { anim.head.rotation.z = 0; anim.head.rotation.x = -0.14; }
@@ -6462,6 +6519,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (anim.rightLeg) anim.rightLeg.rotation.x = -Math.abs(Math.sin(t * 6.0)) * 0.22;
     } else {
       // Relaxed confident Fortnite lobby idle!
+      anim.bodyRig.rotation.x = 0;
       anim.bodyRig.position.y = Math.sin(t * 2.4) * 0.028;
       anim.bodyRig.rotation.y = Math.sin(t * 0.9) * 0.09;
       if (anim.head) {
@@ -7483,6 +7541,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.heroRotY = 0;
       this.isDragging = false;
       this.lastX = 0;
+      this.camPreset = 'squad'; // 'squad' | 'pilot' | 'ship'
+      this._camLookCur = null;
       this._pendingPlayers = null;
       this._pendingMyId = null;
     }
@@ -7499,7 +7559,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 240);
       this.camera.position.set(0.0, 2.38, 7.25);
-      this.camera.lookAt(0, 1.22, -0.4);
+      this._camLookCur = new THREE.Vector3(0, 1.22, -0.4);
+      this.camera.lookAt(this._camLookCur);
 
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -7678,13 +7739,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const ordered = me ? [me, ...others] : [];
 
       const sig = ordered
-        .map((p) => `${p.id}|${p.name}|${p.color}|${p.avatar}|${p.pilot || 'astronaut'}|${p.hat || 'none'}|${p.glasses || 'none'}|${p.back || 'none'}|${p.isHost ? 1 : 0}`)
+        .map((p) => `${p.id}|${p.name}|${p.color}|${p.avatar}|${p.pilot || 'astronaut'}|${p.hat || 'none'}|${p.glasses || 'none'}|${p.back || 'none'}|${p.isHost ? 1 : 0}|${p.lobbyReady ? 1 : 0}|${p.inLobby === false ? 0 : 1}`)
         .join('||');
       if (sig === this._lastSig) return;
       this._lastSig = sig;
 
       this.slots.forEach((slot, idx) => {
         const p = ordered[idx] || null;
+        slot.playerId = p ? p.id : null;
         // Clear previous meshes cleanly
         while (slot.pilotHolder.children.length) slot.pilotHolder.remove(slot.pilotHolder.children[0]);
         while (slot.shipHolder.children.length) slot.shipHolder.remove(slot.shipHolder.children[0]);
@@ -7703,8 +7765,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           return;
         }
 
-        slot.ringMat.color.set(p.color || '#38BDF8');
-        slot.ringMat.opacity = slot.cfg.isHero ? 0.85 : 0.58;
+        slot.ringMat.color.set(p.lobbyReady ? '#CCFF00' : (p.color || '#38BDF8'));
+        slot.ringMat.opacity = p.lobbyReady ? 0.96 : (slot.cfg.isHero ? 0.85 : 0.58);
 
         const pilotCfg = {
           pilot: p.pilot || 'astronaut',
@@ -7739,6 +7801,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         slot.padGroup.add(sp);
         slot.nameSprite = sp;
       });
+    }
+
+    setCameraPreset(preset = 'squad') {
+      this.camPreset = preset;
+    }
+
+    triggerPlayerEmote(playerId, emote = 'dance') {
+      const slot = this.slots.find((s) => s.playerId === playerId) || this.slots[0];
+      if (slot && slot.pilotMesh && global.TBPilots) {
+        global.TBPilots.triggerPilotEmote(slot.pilotMesh, emote, 3.6);
+      }
     }
 
     triggerMyEmote(emote = 'dance') {
@@ -7799,10 +7872,25 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this.backdropRing.children[1].rotation.z = -t * 0.26;
       }
 
-      // Subtle living Fortnite lobby camera breathing
-      this.camera.position.x = Math.sin(t * 0.32) * 0.22;
-      this.camera.position.y = 2.38 + Math.sin(t * 0.45) * 0.07;
-      this.camera.lookAt(0, 1.22, -0.4);
+      // Smooth cinematic camera presets ('squad' | 'pilot' | 'ship') with living breathing!
+      let gx = Math.sin(t * 0.32) * 0.22, gy = 2.38 + Math.sin(t * 0.45) * 0.07, gz = 7.25;
+      let lx = 0, ly = 1.22, lz = -0.4;
+      if (this.camPreset === 'pilot') {
+        gx = Math.sin(t * 0.35) * 0.14; gy = 1.62 + Math.sin(t * 0.5) * 0.04; gz = 4.15;
+        lx = 0; ly = 1.25; lz = 0.95;
+      } else if (this.camPreset === 'ship') {
+        gx = 3.45 + Math.sin(t * 0.35) * 0.22; gy = 2.65 + Math.sin(t * 0.5) * 0.06; gz = 2.15;
+        lx = 2.35; ly = 2.15; lz = -2.0;
+      }
+      this.camera.position.x += (gx - this.camera.position.x) * 0.08;
+      this.camera.position.y += (gy - this.camera.position.y) * 0.08;
+      this.camera.position.z += (gz - this.camera.position.z) * 0.08;
+      if (this._camLookCur) {
+        this._camLookCur.x += (lx - this._camLookCur.x) * 0.08;
+        this._camLookCur.y += (ly - this._camLookCur.y) * 0.08;
+        this._camLookCur.z += (lz - this._camLookCur.z) * 0.08;
+        this.camera.lookAt(this._camLookCur);
+      }
 
       this.slots.forEach((slot, idx) => {
         if (slot.pilotMesh) {
@@ -8632,13 +8720,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             this.gainNode.gain.cancelScheduledValues(nowT);
             if (!isMuted) {
               this.gainNode.gain.setValueAtTime(0.001, nowT);
-              this.gainNode.gain.linearRampToValueAtTime(0.88, nowT + 1.85);
+              this.gainNode.gain.linearRampToValueAtTime(0.56, nowT + 1.85);
             } else {
               this.gainNode.gain.setValueAtTime(0.0, nowT);
             }
             if (this.audioCtx.state === 'suspended') this.audioCtx.resume().catch(() => {});
           } catch {
-            audio.volume = isMuted ? 0 : 0.85;
+            audio.volume = isMuted ? 0 : 0.54;
           }
         } else {
           audio.volume = isMuted ? 0 : 0.01;
@@ -8647,7 +8735,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
             const fadeStep = () => {
               if (!this.running || !this.audioEl) return;
               const p = Math.min(1, (performance.now() - t0) / 1850);
-              this.audioEl.volume = p * 0.85;
+              this.audioEl.volume = p * 0.54;
               if (p < 1) requestAnimationFrame(fadeStep);
             };
             requestAnimationFrame(fadeStep);
@@ -8680,7 +8768,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           this.audioEl.currentTime = Math.min(this.audioEl.duration || 160, DROP_SEC - 0.05);
           if (this.gainNode && this.audioCtx && !(this.sound && this.sound.muted)) {
             this.gainNode.gain.cancelScheduledValues(this.audioCtx.currentTime);
-            this.gainNode.gain.setValueAtTime(0.88, this.audioCtx.currentTime);
+            this.gainNode.gain.setValueAtTime(0.56, this.audioCtx.currentTime);
           }
         } catch {}
       }
@@ -12865,6 +12953,21 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     { id: 'salute', label: 'RESPECT', sub: 'Chapeau', accent: '#F2EEE5', icon: '◈' }
   ];
 
+  const XP_PER_LEVEL = 500;
+  function getRankInfo(totalXp = 0) {
+    const xp = Math.max(0, Math.floor(Number(totalXp) || 0));
+    const level = Math.floor(xp / XP_PER_LEVEL) + 1;
+    const xpInLevel = xp % XP_PER_LEVEL;
+    const pct = Math.min(100, Math.round((xpInLevel / XP_PER_LEVEL) * 100));
+    let rank = 'RECRUE';
+    if (level >= 25) rank = 'MAÎTRE TERRESTRE';
+    else if (level >= 15) rank = 'LÉGENDE ORBITALE';
+    else if (level >= 10) rank = 'COMMANDANT';
+    else if (level >= 6) rank = 'PILOTE D\'ÉLITE';
+    else if (level >= 3) rank = 'ÉCLAIREUR';
+    return { xp, level, rank, xpInLevel, xpNeeded: XP_PER_LEVEL, pct };
+  }
+
   function loadProfile() {
     const fallback = {
       name: '',
@@ -12874,7 +12977,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       glasses: 'none',
       back: 'none',
       color: '#CCFF00',
-      callsign: 'CARTOGRAPHE'
+      callsign: 'CARTOGRAPHE',
+      xp: 0
     };
     try {
       const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
@@ -13086,6 +13190,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         color,
         callsign: prof.callsign || 'CARTOGRAPHE',
         isHost: Boolean(isHost),
+        inLobby: true,
+        lobbyReady: Boolean(isHost),
         score: 0,
         roundWins: 0,
         hp: this.state.settings.startHp,
@@ -13205,16 +13311,50 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
 
     returnToLobbyInRoom() {
-      if (!this.isHost()) return;
       this._clearTimers();
-      this.state.phase = 'LOBBY';
-      this.state.question = null;
-      this.state.revealResults = null;
       this.globe.clearRoundVisuals();
       this.globe.setInteractive(false);
       this.globe.setAutoSpin(true);
       this.globe.setBossVisuals(false);
-      this._syncStateEverywhere();
+
+      if (this.isHost()) {
+        this.state.phase = 'LOBBY';
+        this.state.question = null;
+        this.state.revealResults = null;
+        const me = this.state.players.find((p) => p.id === this.net.myId);
+        if (me) {
+          me.inLobby = true;
+          me.lobbyReady = true;
+        }
+        // Notify other players who are already in the lobby (without yanking players still watching the podium!)
+        const evt = {
+          type: 'LOBBY_PRESENCE',
+          players: this.state.players.map((p) => ({ id: p.id, inLobby: p.inLobby !== false, lobbyReady: Boolean(p.lobbyReady) }))
+        };
+        this.net.broadcastFromHost(evt);
+        this.ui.onStateUpdate(this.state, this.net.myId);
+      } else {
+        // Guest returns locally to the Salon & notifies host to show they're waiting for rematch!
+        this.state.phase = 'LOBBY';
+        const me = this.state.players.find((p) => p.id === this.net.myId);
+        if (me) {
+          me.inLobby = true;
+          me.lobbyReady = true;
+        }
+        this.net.sendToHost({ type: 'RETURN_TO_LOBBY' });
+        this.ui.onStateUpdate(this.state, this.net.myId);
+      }
+    }
+
+    sendLobbyEmote(emote = 'dance') {
+      if (this.state.phase !== 'LOBBY') return;
+      this.net.sendToHost({ type: 'LOBBY_EMOTE', emote });
+    }
+
+    toggleLobbyReady() {
+      if (this.state.phase !== 'LOBBY' || this.isHost()) return;
+      this.sound.playClick();
+      this.net.sendToHost({ type: 'TOGGLE_LOBBY_READY' });
     }
 
     _hostStartNextRound() {
@@ -13342,6 +13482,39 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           kind,
           players: this.state.players
         };
+        this.net.broadcastFromHost(evt);
+        this._clientHandleMessage(evt);
+        return;
+      }
+
+      if (msg.type === 'RETURN_TO_LOBBY') {
+        const p = this.state.players.find((x) => x.id === playerId);
+        if (p) {
+          p.inLobby = true;
+          p.lobbyReady = true;
+          const evt = {
+            type: 'LOBBY_PRESENCE',
+            players: this.state.players.map((pl) => ({ id: pl.id, inLobby: pl.inLobby !== false, lobbyReady: Boolean(pl.lobbyReady) }))
+          };
+          this.net.broadcastFromHost(evt);
+          this._clientHandleMessage(evt);
+        }
+        return;
+      }
+
+      if (msg.type === 'TOGGLE_LOBBY_READY') {
+        const p = this.state.players.find((x) => x.id === playerId);
+        if (p) {
+          p.lobbyReady = !p.lobbyReady;
+          this._syncStateEverywhere();
+        }
+        return;
+      }
+
+      if (msg.type === 'LOBBY_EMOTE') {
+        const p = this.state.players.find((x) => x.id === playerId);
+        if (!p) return;
+        const evt = { type: 'LOBBY_EMOTE_EVENT', playerId, emote: msg.emote || 'dance' };
         this.net.broadcastFromHost(evt);
         this._clientHandleMessage(evt);
         return;
@@ -13789,6 +13962,29 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         return;
       }
 
+      if (msg.type === 'LOBBY_PRESENCE') {
+        if (Array.isArray(msg.players)) {
+          for (const st of msg.players) {
+            const p = this.state.players.find((x) => x.id === st.id);
+            if (p) {
+              p.inLobby = st.inLobby;
+              p.lobbyReady = st.lobbyReady;
+            }
+          }
+          if (this.state.phase === 'LOBBY') {
+            this.ui.onStateUpdate(this.state, this.net.myId);
+          }
+        }
+        return;
+      }
+
+      if (msg.type === 'LOBBY_EMOTE_EVENT') {
+        if (this.state.phase === 'LOBBY' && this.ui && this.ui.triggerLobbyPlayerEmote) {
+          this.ui.triggerLobbyPlayerEmote(msg.playerId, msg.emote);
+        }
+        return;
+      }
+
       if (msg.type === 'EMOTE_EVENT') {
         this.sound.playEmote();
         this.globe.pulseAvatar(msg.playerId, msg.color, true);
@@ -13845,12 +14041,32 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (msg.type === 'GAME_OVER') {
         this._stopClientCountdown();
         this.state.phase = 'GAMEOVER';
-        this.state.players = msg.players;
+        this.state.players = msg.players.map((p) => ({ ...p, inLobby: false, lobbyReady: false }));
         this.state.winnerIds = msg.winnerIds;
         this.state.matchSummary = msg.summary;
         this.globe.setInteractive(false);
         this.globe.setBossVisuals(false);
         this.globe.setAutoSpin(true);
+
+        // Award Pilot XP & check for Level-Up!
+        const myRow = (msg.summary || []).find((s) => s.id === this.net.myId);
+        if (myRow) {
+          const prevInfo = getRankInfo(this.profile.xp);
+          const won = (msg.winnerIds || []).includes(this.net.myId);
+          const gain = 120 + Math.round((myRow.score || 0) / 45) + (won ? 150 : 0) + (myRow.bullseyes || 0) * 60;
+          this.profile.xp = (Number(this.profile.xp) || 0) + gain;
+          saveProfile(this.profile);
+          const nextInfo = getRankInfo(this.profile.xp);
+          this.ui.syncProfileInputs(this.profile);
+          setTimeout(() => {
+            if (nextInfo.level > prevInfo.level) {
+              this.ui.showToast(`★ NIVEAU ${nextInfo.level} ATTEINT ! (${nextInfo.rank}) +${gain} XP`, 'success');
+            } else {
+              this.ui.showToast(`+${gain} XP Pilote (Niv. ${nextInfo.level} • ${nextInfo.rank})`, 'info');
+            }
+          }, 16200);
+        }
+
         if (!global.TBVictory3D) this.sound.playVictory();
         this.ui.onGameOver(this.state, this.net.myId);
       }
@@ -13980,6 +14196,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
   global.TBGame = {
     EMOTES,
+    getRankInfo,
     GameController
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -15188,6 +15405,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (navName) navName.textContent = displayName;
       if (navDot) navDot.style.background = color;
 
+      // Update Pilot XP Level & Rank Badges (Home + Salon)
+      if (global.TBGame && global.TBGame.getRankInfo) {
+        const rk = global.TBGame.getRankInfo(profile.xp || 0);
+        const xpLvl = document.getElementById('home-xp-lvl');
+        const xpFill = document.getElementById('home-xp-fill');
+        const lobXp = document.getElementById('lobby-xp-pill');
+        if (xpLvl) xpLvl.textContent = `NIV. ${rk.level} • ${rk.rank}`;
+        if (xpFill) xpFill.style.width = `${rk.pct}%`;
+        if (lobXp) lobXp.textContent = `★ NIV. ${rk.level} • ${rk.rank}`;
+      }
+
       const homeShipName = document.getElementById('home-ship-name');
       if (homeShipName) {
         homeShipName.textContent = skinObj ? `${skinObj.icon} ${skinObj.name} • ${avObj.name}` : avObj.name;
@@ -15441,8 +15669,35 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       document.querySelectorAll('[data-lobby-emote]').forEach((btn) => {
         btn.addEventListener('click', () => {
           this.sound.playClick();
-          if (this.lobby3d) this.lobby3d.triggerMyEmote(btn.dataset.lobbyEmote);
+          const em = btn.dataset.lobbyEmote;
+          if (this.game && this.game.sendLobbyEmote) {
+            this.game.sendLobbyEmote(em);
+          } else if (this.lobby3d) {
+            this.lobby3d.triggerMyEmote(em);
+          }
         });
+      });
+
+      // Live 3D Lobby Camera Angle Switcher (Escouade -> Pilote -> Vaisseau)
+      const camPresets = [
+        { id: 'squad', label: '🎥 Escouade' },
+        { id: 'pilot', label: '🎥 Pilote' },
+        { id: 'ship', label: '🎥 Vaisseau' }
+      ];
+      let camIdx = 0;
+      const camBtn = document.getElementById('btn-lobby-cam');
+      camBtn?.addEventListener('click', () => {
+        this.sound.playClick();
+        camIdx = (camIdx + 1) % camPresets.length;
+        camBtn.textContent = camPresets[camIdx].label;
+        if (this.lobby3d && this.lobby3d.setCameraPreset) {
+          this.lobby3d.setCameraPreset(camPresets[camIdx].id);
+        }
+      });
+
+      // Guest Fortnite Ready-Up Toggle
+      document.getElementById('btn-lobby-ready')?.addEventListener('click', () => {
+        if (this.game && this.game.toggleLobbyReady) this.game.toggleLobbyReady();
       });
       document.getElementById('btn-leave-hud')?.addEventListener('click', () => this.game.leaveCurrentRoom());
       document.getElementById('btn-reset-cam')?.addEventListener('click', () => { this.sound.playClick(); this.globe.resetOverview(); });
@@ -15781,8 +16036,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         // Same silky continuous GPU-compositor sweep as Victory so Lobby 3D loads off-thread with ZERO stutter!
         this.sound.playStinger(false);
         this.motion.playVictoryLoaderSweep({
-          title: 'SALON 3D',
-          kicker: 'ESCOUADE ORBITALE',
+          title: 'SALON',
+          kicker: 'ESCOUADE',
           variant: 'standard',
           minHoldSec: 2.2,
           maxWaitSec: 8.0,
@@ -15803,6 +16058,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
     }
 
+    triggerLobbyPlayerEmote(playerId, emote) {
+      if (this.lobby3d && this.lobby3d.triggerPlayerEmote) {
+        this.lobby3d.triggerPlayerEmote(playerId, emote);
+      }
+    }
+
     _renderLobby(state, myId) {
       const isHost = state.hostId === myId;
       document.getElementById('lobby-room-code').textContent = state.code || '----';
@@ -15818,6 +16079,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         const avName = (models.find((m) => m.id === p.avatar) || models[0]).name;
         const sk = skins.find((s) => s.id === (p.pilot || 'astronaut')) || skins[0];
         const ico = sk ? sk.icon : '👨‍🚀';
+        const statusHtml =
+          p.inLobby === false
+            ? `<span class="fn-status-tag away">⏳ Fin</span>`
+            : p.lobbyReady || p.isHost
+              ? `<span class="fn-status-tag ready">✓ Prêt</span>`
+              : '';
         return `
           <div class="fn-roster-chip" style="--slot-color:${escHtml(p.color)}">
             <span class="fn-roster-icon">${ico}</span>
@@ -15825,6 +16092,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
               <div class="fn-roster-name">${escHtml(p.name)} ${p.isHost ? '<span style="color:var(--lime);font-size:11px">★</span>' : ''}</div>
               <div class="fn-roster-sub">${escHtml(sk ? sk.name : 'Pilote')} • ${escHtml(avName)}</div>
             </div>
+            ${statusHtml}
           </div>`;
       });
       rosterEl.innerHTML = tiles.join('');
@@ -15946,7 +16214,26 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         });
       }
 
+      const inLobbyCnt = state.players.filter((p) => p.inLobby !== false).length;
+      const readyCnt = state.players.filter((p) => p.isHost || p.lobbyReady).length;
+      const playSub = document.getElementById('lobby-play-sub');
+      if (playSub) {
+        playSub.textContent =
+          state.players.length > 1
+            ? `${inLobbyCnt}/${state.players.length} AU SALON • ${readyCnt}/${state.players.length} PRÊTS`
+            : 'PRÊT AU DÉCOLLAGE';
+      }
+
       document.getElementById('btn-start-match').classList.toggle('hidden', !isHost);
+      const readyBtn = document.getElementById('btn-lobby-ready');
+      const readyLbl = document.getElementById('lobby-ready-lbl');
+      const meObj = state.players.find((p) => p.id === myId);
+      const myReady = Boolean(meObj && meObj.lobbyReady);
+      if (readyBtn) {
+        readyBtn.classList.toggle('hidden', isHost);
+        readyBtn.classList.toggle('is-ready', myReady);
+      }
+      if (readyLbl) readyLbl.textContent = myReady ? 'PRÊT ✓' : 'SE METTRE PRÊT';
       document.getElementById('lobby-guest-wait').classList.toggle('hidden', isHost);
     }
 
@@ -16217,9 +16504,18 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         })
         .join('');
 
-      document.getElementById('btn-go-rematch').classList.toggle('hidden', !isHost);
-      document.getElementById('btn-go-lobby').classList.toggle('hidden', !isHost);
-      document.getElementById('go-guest-note').classList.toggle('hidden', isHost);
+      // Clean 2-button End-of-Game flow: NEVER relaunch immediately -> Return to Salon (for everyone!) or Leave to Main Menu!
+      document.getElementById('btn-go-rematch').classList.add('hidden');
+      const goLobbyBtn = document.getElementById('btn-go-lobby');
+      if (goLobbyBtn) {
+        goLobbyBtn.classList.remove('hidden');
+        goLobbyBtn.textContent = this.demoVictoryActive ? 'Fermer la démo' : 'Retourner au salon';
+      }
+      const goLeaveBtn = document.getElementById('btn-go-leave');
+      if (goLeaveBtn) {
+        goLeaveBtn.textContent = this.demoVictoryActive ? 'Retour au menu' : 'Quitter (Menu principal)';
+      }
+      document.getElementById('go-guest-note').classList.toggle('hidden', isHost || this.demoVictoryActive);
 
       const goScreen = document.getElementById('screen-gameover');
       const topBanner = document.getElementById('go-top-banner');
@@ -16390,7 +16686,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '11.0.1';
+  const APP_VERSION = '11.1.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {

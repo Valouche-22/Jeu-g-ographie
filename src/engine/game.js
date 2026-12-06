@@ -19,6 +19,21 @@
     { id: 'salute', label: 'RESPECT', sub: 'Chapeau', accent: '#F2EEE5', icon: '◈' }
   ];
 
+  const XP_PER_LEVEL = 500;
+  function getRankInfo(totalXp = 0) {
+    const xp = Math.max(0, Math.floor(Number(totalXp) || 0));
+    const level = Math.floor(xp / XP_PER_LEVEL) + 1;
+    const xpInLevel = xp % XP_PER_LEVEL;
+    const pct = Math.min(100, Math.round((xpInLevel / XP_PER_LEVEL) * 100));
+    let rank = 'RECRUE';
+    if (level >= 25) rank = 'MAÎTRE TERRESTRE';
+    else if (level >= 15) rank = 'LÉGENDE ORBITALE';
+    else if (level >= 10) rank = 'COMMANDANT';
+    else if (level >= 6) rank = 'PILOTE D\'ÉLITE';
+    else if (level >= 3) rank = 'ÉCLAIREUR';
+    return { xp, level, rank, xpInLevel, xpNeeded: XP_PER_LEVEL, pct };
+  }
+
   function loadProfile() {
     const fallback = {
       name: '',
@@ -28,7 +43,8 @@
       glasses: 'none',
       back: 'none',
       color: '#CCFF00',
-      callsign: 'CARTOGRAPHE'
+      callsign: 'CARTOGRAPHE',
+      xp: 0
     };
     try {
       const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
@@ -240,6 +256,8 @@
         color,
         callsign: prof.callsign || 'CARTOGRAPHE',
         isHost: Boolean(isHost),
+        inLobby: true,
+        lobbyReady: Boolean(isHost),
         score: 0,
         roundWins: 0,
         hp: this.state.settings.startHp,
@@ -359,16 +377,50 @@
     }
 
     returnToLobbyInRoom() {
-      if (!this.isHost()) return;
       this._clearTimers();
-      this.state.phase = 'LOBBY';
-      this.state.question = null;
-      this.state.revealResults = null;
       this.globe.clearRoundVisuals();
       this.globe.setInteractive(false);
       this.globe.setAutoSpin(true);
       this.globe.setBossVisuals(false);
-      this._syncStateEverywhere();
+
+      if (this.isHost()) {
+        this.state.phase = 'LOBBY';
+        this.state.question = null;
+        this.state.revealResults = null;
+        const me = this.state.players.find((p) => p.id === this.net.myId);
+        if (me) {
+          me.inLobby = true;
+          me.lobbyReady = true;
+        }
+        // Notify other players who are already in the lobby (without yanking players still watching the podium!)
+        const evt = {
+          type: 'LOBBY_PRESENCE',
+          players: this.state.players.map((p) => ({ id: p.id, inLobby: p.inLobby !== false, lobbyReady: Boolean(p.lobbyReady) }))
+        };
+        this.net.broadcastFromHost(evt);
+        this.ui.onStateUpdate(this.state, this.net.myId);
+      } else {
+        // Guest returns locally to the Salon & notifies host to show they're waiting for rematch!
+        this.state.phase = 'LOBBY';
+        const me = this.state.players.find((p) => p.id === this.net.myId);
+        if (me) {
+          me.inLobby = true;
+          me.lobbyReady = true;
+        }
+        this.net.sendToHost({ type: 'RETURN_TO_LOBBY' });
+        this.ui.onStateUpdate(this.state, this.net.myId);
+      }
+    }
+
+    sendLobbyEmote(emote = 'dance') {
+      if (this.state.phase !== 'LOBBY') return;
+      this.net.sendToHost({ type: 'LOBBY_EMOTE', emote });
+    }
+
+    toggleLobbyReady() {
+      if (this.state.phase !== 'LOBBY' || this.isHost()) return;
+      this.sound.playClick();
+      this.net.sendToHost({ type: 'TOGGLE_LOBBY_READY' });
     }
 
     _hostStartNextRound() {
@@ -496,6 +548,39 @@
           kind,
           players: this.state.players
         };
+        this.net.broadcastFromHost(evt);
+        this._clientHandleMessage(evt);
+        return;
+      }
+
+      if (msg.type === 'RETURN_TO_LOBBY') {
+        const p = this.state.players.find((x) => x.id === playerId);
+        if (p) {
+          p.inLobby = true;
+          p.lobbyReady = true;
+          const evt = {
+            type: 'LOBBY_PRESENCE',
+            players: this.state.players.map((pl) => ({ id: pl.id, inLobby: pl.inLobby !== false, lobbyReady: Boolean(pl.lobbyReady) }))
+          };
+          this.net.broadcastFromHost(evt);
+          this._clientHandleMessage(evt);
+        }
+        return;
+      }
+
+      if (msg.type === 'TOGGLE_LOBBY_READY') {
+        const p = this.state.players.find((x) => x.id === playerId);
+        if (p) {
+          p.lobbyReady = !p.lobbyReady;
+          this._syncStateEverywhere();
+        }
+        return;
+      }
+
+      if (msg.type === 'LOBBY_EMOTE') {
+        const p = this.state.players.find((x) => x.id === playerId);
+        if (!p) return;
+        const evt = { type: 'LOBBY_EMOTE_EVENT', playerId, emote: msg.emote || 'dance' };
         this.net.broadcastFromHost(evt);
         this._clientHandleMessage(evt);
         return;
@@ -943,6 +1028,29 @@
         return;
       }
 
+      if (msg.type === 'LOBBY_PRESENCE') {
+        if (Array.isArray(msg.players)) {
+          for (const st of msg.players) {
+            const p = this.state.players.find((x) => x.id === st.id);
+            if (p) {
+              p.inLobby = st.inLobby;
+              p.lobbyReady = st.lobbyReady;
+            }
+          }
+          if (this.state.phase === 'LOBBY') {
+            this.ui.onStateUpdate(this.state, this.net.myId);
+          }
+        }
+        return;
+      }
+
+      if (msg.type === 'LOBBY_EMOTE_EVENT') {
+        if (this.state.phase === 'LOBBY' && this.ui && this.ui.triggerLobbyPlayerEmote) {
+          this.ui.triggerLobbyPlayerEmote(msg.playerId, msg.emote);
+        }
+        return;
+      }
+
       if (msg.type === 'EMOTE_EVENT') {
         this.sound.playEmote();
         this.globe.pulseAvatar(msg.playerId, msg.color, true);
@@ -999,12 +1107,32 @@
       if (msg.type === 'GAME_OVER') {
         this._stopClientCountdown();
         this.state.phase = 'GAMEOVER';
-        this.state.players = msg.players;
+        this.state.players = msg.players.map((p) => ({ ...p, inLobby: false, lobbyReady: false }));
         this.state.winnerIds = msg.winnerIds;
         this.state.matchSummary = msg.summary;
         this.globe.setInteractive(false);
         this.globe.setBossVisuals(false);
         this.globe.setAutoSpin(true);
+
+        // Award Pilot XP & check for Level-Up!
+        const myRow = (msg.summary || []).find((s) => s.id === this.net.myId);
+        if (myRow) {
+          const prevInfo = getRankInfo(this.profile.xp);
+          const won = (msg.winnerIds || []).includes(this.net.myId);
+          const gain = 120 + Math.round((myRow.score || 0) / 45) + (won ? 150 : 0) + (myRow.bullseyes || 0) * 60;
+          this.profile.xp = (Number(this.profile.xp) || 0) + gain;
+          saveProfile(this.profile);
+          const nextInfo = getRankInfo(this.profile.xp);
+          this.ui.syncProfileInputs(this.profile);
+          setTimeout(() => {
+            if (nextInfo.level > prevInfo.level) {
+              this.ui.showToast(`★ NIVEAU ${nextInfo.level} ATTEINT ! (${nextInfo.rank}) +${gain} XP`, 'success');
+            } else {
+              this.ui.showToast(`+${gain} XP Pilote (Niv. ${nextInfo.level} • ${nextInfo.rank})`, 'info');
+            }
+          }, 16200);
+        }
+
         if (!global.TBVictory3D) this.sound.playVictory();
         this.ui.onGameOver(this.state, this.net.myId);
       }
@@ -1134,6 +1262,7 @@
 
   global.TBGame = {
     EMOTES,
+    getRankInfo,
     GameController
   };
 })(typeof window !== 'undefined' ? window : globalThis);

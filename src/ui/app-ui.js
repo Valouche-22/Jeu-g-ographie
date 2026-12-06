@@ -366,6 +366,17 @@
       if (navName) navName.textContent = displayName;
       if (navDot) navDot.style.background = color;
 
+      // Update Pilot XP Level & Rank Badges (Home + Salon)
+      if (global.TBGame && global.TBGame.getRankInfo) {
+        const rk = global.TBGame.getRankInfo(profile.xp || 0);
+        const xpLvl = document.getElementById('home-xp-lvl');
+        const xpFill = document.getElementById('home-xp-fill');
+        const lobXp = document.getElementById('lobby-xp-pill');
+        if (xpLvl) xpLvl.textContent = `NIV. ${rk.level} • ${rk.rank}`;
+        if (xpFill) xpFill.style.width = `${rk.pct}%`;
+        if (lobXp) lobXp.textContent = `★ NIV. ${rk.level} • ${rk.rank}`;
+      }
+
       const homeShipName = document.getElementById('home-ship-name');
       if (homeShipName) {
         homeShipName.textContent = skinObj ? `${skinObj.icon} ${skinObj.name} • ${avObj.name}` : avObj.name;
@@ -619,8 +630,35 @@
       document.querySelectorAll('[data-lobby-emote]').forEach((btn) => {
         btn.addEventListener('click', () => {
           this.sound.playClick();
-          if (this.lobby3d) this.lobby3d.triggerMyEmote(btn.dataset.lobbyEmote);
+          const em = btn.dataset.lobbyEmote;
+          if (this.game && this.game.sendLobbyEmote) {
+            this.game.sendLobbyEmote(em);
+          } else if (this.lobby3d) {
+            this.lobby3d.triggerMyEmote(em);
+          }
         });
+      });
+
+      // Live 3D Lobby Camera Angle Switcher (Escouade -> Pilote -> Vaisseau)
+      const camPresets = [
+        { id: 'squad', label: '🎥 Escouade' },
+        { id: 'pilot', label: '🎥 Pilote' },
+        { id: 'ship', label: '🎥 Vaisseau' }
+      ];
+      let camIdx = 0;
+      const camBtn = document.getElementById('btn-lobby-cam');
+      camBtn?.addEventListener('click', () => {
+        this.sound.playClick();
+        camIdx = (camIdx + 1) % camPresets.length;
+        camBtn.textContent = camPresets[camIdx].label;
+        if (this.lobby3d && this.lobby3d.setCameraPreset) {
+          this.lobby3d.setCameraPreset(camPresets[camIdx].id);
+        }
+      });
+
+      // Guest Fortnite Ready-Up Toggle
+      document.getElementById('btn-lobby-ready')?.addEventListener('click', () => {
+        if (this.game && this.game.toggleLobbyReady) this.game.toggleLobbyReady();
       });
       document.getElementById('btn-leave-hud')?.addEventListener('click', () => this.game.leaveCurrentRoom());
       document.getElementById('btn-reset-cam')?.addEventListener('click', () => { this.sound.playClick(); this.globe.resetOverview(); });
@@ -959,8 +997,8 @@
         // Same silky continuous GPU-compositor sweep as Victory so Lobby 3D loads off-thread with ZERO stutter!
         this.sound.playStinger(false);
         this.motion.playVictoryLoaderSweep({
-          title: 'SALON 3D',
-          kicker: 'ESCOUADE ORBITALE',
+          title: 'SALON',
+          kicker: 'ESCOUADE',
           variant: 'standard',
           minHoldSec: 2.2,
           maxWaitSec: 8.0,
@@ -981,6 +1019,12 @@
       }
     }
 
+    triggerLobbyPlayerEmote(playerId, emote) {
+      if (this.lobby3d && this.lobby3d.triggerPlayerEmote) {
+        this.lobby3d.triggerPlayerEmote(playerId, emote);
+      }
+    }
+
     _renderLobby(state, myId) {
       const isHost = state.hostId === myId;
       document.getElementById('lobby-room-code').textContent = state.code || '----';
@@ -996,6 +1040,12 @@
         const avName = (models.find((m) => m.id === p.avatar) || models[0]).name;
         const sk = skins.find((s) => s.id === (p.pilot || 'astronaut')) || skins[0];
         const ico = sk ? sk.icon : '👨‍🚀';
+        const statusHtml =
+          p.inLobby === false
+            ? `<span class="fn-status-tag away">⏳ Fin</span>`
+            : p.lobbyReady || p.isHost
+              ? `<span class="fn-status-tag ready">✓ Prêt</span>`
+              : '';
         return `
           <div class="fn-roster-chip" style="--slot-color:${escHtml(p.color)}">
             <span class="fn-roster-icon">${ico}</span>
@@ -1003,6 +1053,7 @@
               <div class="fn-roster-name">${escHtml(p.name)} ${p.isHost ? '<span style="color:var(--lime);font-size:11px">★</span>' : ''}</div>
               <div class="fn-roster-sub">${escHtml(sk ? sk.name : 'Pilote')} • ${escHtml(avName)}</div>
             </div>
+            ${statusHtml}
           </div>`;
       });
       rosterEl.innerHTML = tiles.join('');
@@ -1124,7 +1175,26 @@
         });
       }
 
+      const inLobbyCnt = state.players.filter((p) => p.inLobby !== false).length;
+      const readyCnt = state.players.filter((p) => p.isHost || p.lobbyReady).length;
+      const playSub = document.getElementById('lobby-play-sub');
+      if (playSub) {
+        playSub.textContent =
+          state.players.length > 1
+            ? `${inLobbyCnt}/${state.players.length} AU SALON • ${readyCnt}/${state.players.length} PRÊTS`
+            : 'PRÊT AU DÉCOLLAGE';
+      }
+
       document.getElementById('btn-start-match').classList.toggle('hidden', !isHost);
+      const readyBtn = document.getElementById('btn-lobby-ready');
+      const readyLbl = document.getElementById('lobby-ready-lbl');
+      const meObj = state.players.find((p) => p.id === myId);
+      const myReady = Boolean(meObj && meObj.lobbyReady);
+      if (readyBtn) {
+        readyBtn.classList.toggle('hidden', isHost);
+        readyBtn.classList.toggle('is-ready', myReady);
+      }
+      if (readyLbl) readyLbl.textContent = myReady ? 'PRÊT ✓' : 'SE METTRE PRÊT';
       document.getElementById('lobby-guest-wait').classList.toggle('hidden', isHost);
     }
 
@@ -1395,9 +1465,18 @@
         })
         .join('');
 
-      document.getElementById('btn-go-rematch').classList.toggle('hidden', !isHost);
-      document.getElementById('btn-go-lobby').classList.toggle('hidden', !isHost);
-      document.getElementById('go-guest-note').classList.toggle('hidden', isHost);
+      // Clean 2-button End-of-Game flow: NEVER relaunch immediately -> Return to Salon (for everyone!) or Leave to Main Menu!
+      document.getElementById('btn-go-rematch').classList.add('hidden');
+      const goLobbyBtn = document.getElementById('btn-go-lobby');
+      if (goLobbyBtn) {
+        goLobbyBtn.classList.remove('hidden');
+        goLobbyBtn.textContent = this.demoVictoryActive ? 'Fermer la démo' : 'Retourner au salon';
+      }
+      const goLeaveBtn = document.getElementById('btn-go-leave');
+      if (goLeaveBtn) {
+        goLeaveBtn.textContent = this.demoVictoryActive ? 'Retour au menu' : 'Quitter (Menu principal)';
+      }
+      document.getElementById('go-guest-note').classList.toggle('hidden', isHost || this.demoVictoryActive);
 
       const goScreen = document.getElementById('screen-gameover');
       const topBanner = document.getElementById('go-top-banner');

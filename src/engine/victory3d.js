@@ -803,13 +803,13 @@
             this.gainNode.gain.cancelScheduledValues(nowT);
             if (!isMuted) {
               this.gainNode.gain.setValueAtTime(0.001, nowT);
-              this.gainNode.gain.linearRampToValueAtTime(0.88, nowT + 1.85);
+              this.gainNode.gain.linearRampToValueAtTime(0.56, nowT + 1.85);
             } else {
               this.gainNode.gain.setValueAtTime(0.0, nowT);
             }
             if (this.audioCtx.state === 'suspended') this.audioCtx.resume().catch(() => {});
           } catch {
-            audio.volume = isMuted ? 0 : 0.85;
+            audio.volume = isMuted ? 0 : 0.54;
           }
         } else {
           audio.volume = isMuted ? 0 : 0.01;
@@ -818,7 +818,7 @@
             const fadeStep = () => {
               if (!this.running || !this.audioEl) return;
               const p = Math.min(1, (performance.now() - t0) / 1850);
-              this.audioEl.volume = p * 0.85;
+              this.audioEl.volume = p * 0.54;
               if (p < 1) requestAnimationFrame(fadeStep);
             };
             requestAnimationFrame(fadeStep);
@@ -851,7 +851,7 @@
           this.audioEl.currentTime = Math.min(this.audioEl.duration || 160, DROP_SEC - 0.05);
           if (this.gainNode && this.audioCtx && !(this.sound && this.sound.muted)) {
             this.gainNode.gain.cancelScheduledValues(this.audioCtx.currentTime);
-            this.gainNode.gain.setValueAtTime(0.88, this.audioCtx.currentTime);
+            this.gainNode.gain.setValueAtTime(0.56, this.audioCtx.currentTime);
           }
         } catch {}
       }

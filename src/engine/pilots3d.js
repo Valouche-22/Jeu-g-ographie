@@ -804,7 +804,19 @@
       if (anim.leftArm) { anim.leftArm.rotation.z = -0.22; anim.leftArm.rotation.x = 0; }
       if (anim.leftLeg) anim.leftLeg.rotation.x = 0;
       if (anim.rightLeg) anim.rightLeg.rotation.x = 0;
+    } else if (anim.emote === 'flip') {
+      // HILARIOUS 360° BACKFLIP JUMP!
+      const cyc = (t * 1.45) % 1;
+      const jump = Math.sin(cyc * Math.PI);
+      anim.bodyRig.position.y = jump * 0.72;
+      anim.bodyRig.rotation.x = -cyc * Math.PI * 2;
+      anim.bodyRig.rotation.y = 0;
+      if (anim.leftArm) { anim.leftArm.rotation.z = -2.1; anim.leftArm.rotation.x = 0.5; }
+      if (anim.rightArm) { anim.rightArm.rotation.z = 2.1; anim.rightArm.rotation.x = 0.5; }
+      if (anim.leftLeg) anim.leftLeg.rotation.x = -0.6 * jump;
+      if (anim.rightLeg) anim.rightLeg.rotation.x = -0.6 * jump;
     } else if (anim.emote === 'cheer') {
+      anim.bodyRig.rotation.x = 0;
       anim.bodyRig.position.y = Math.abs(Math.sin(t * 6.0)) * 0.24;
       anim.bodyRig.rotation.y = Math.sin(t * 6.0) * 0.14;
       if (anim.head) { anim.head.rotation.z = 0; anim.head.rotation.x = -0.14; }
@@ -814,6 +826,7 @@
       if (anim.rightLeg) anim.rightLeg.rotation.x = -Math.abs(Math.sin(t * 6.0)) * 0.22;
     } else {
       // Relaxed confident Fortnite lobby idle!
+      anim.bodyRig.rotation.x = 0;
       anim.bodyRig.position.y = Math.sin(t * 2.4) * 0.028;
       anim.bodyRig.rotation.y = Math.sin(t * 0.9) * 0.09;
       if (anim.head) {

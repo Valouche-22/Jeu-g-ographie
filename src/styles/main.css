@@ -1424,3 +1424,37 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .casier-grid { grid-template-columns: 1fr !important; }
   .casier-stage { width: 100% !important; height: 240px !important; }
 }
+
+
+/* XP Rank Pill, Camera Preset & Ready-Up Button (v11.1.0) */
+.xp-mini-row {
+  display: flex; align-items: center; gap: 8px; margin-top: 2px;
+}
+.xp-lvl-tag {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; color: var(--gold); white-space: nowrap;
+}
+.xp-bar-track {
+  flex: 1; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden;
+}
+.xp-bar-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--sky), var(--lime));
+  transition: width 0.45s ease;
+}
+.fn-xp-badge {
+  padding: 5px 12px; border-radius: 999px;
+  background: rgba(9, 14, 28, 0.82); backdrop-filter: blur(10px);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--gold);
+  white-space: nowrap;
+}
+.fn-cam-btn { border-color: rgba(56, 189, 248, 0.36); color: #bae6fd; }
+.fn-ready-btn { background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%); color: #ffffff; box-shadow: 0 14px 36px rgba(56, 189, 248, 0.35); }
+.fn-ready-btn.is-ready { background: linear-gradient(135deg, #22c55e 0%, #ccff00 100%); color: #091020; box-shadow: 0 14px 36px rgba(204, 255, 0, 0.42); }
+.fn-status-tag {
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
+  padding: 2px 6px; border-radius: 4px; margin-left: auto; flex-shrink: 0;
+}
+.fn-status-tag.ready { background: rgba(204, 255, 0, 0.16); color: var(--lime); }
+.fn-status-tag.away { background: rgba(250, 204, 21, 0.16); color: var(--gold); }

@@ -71,6 +71,8 @@
       this.heroRotY = 0;
       this.isDragging = false;
       this.lastX = 0;
+      this.camPreset = 'squad'; // 'squad' | 'pilot' | 'ship'
+      this._camLookCur = null;
       this._pendingPlayers = null;
       this._pendingMyId = null;
     }
@@ -87,7 +89,8 @@
 
       this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 240);
       this.camera.position.set(0.0, 2.38, 7.25);
-      this.camera.lookAt(0, 1.22, -0.4);
+      this._camLookCur = new THREE.Vector3(0, 1.22, -0.4);
+      this.camera.lookAt(this._camLookCur);
 
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -266,13 +269,14 @@
       const ordered = me ? [me, ...others] : [];
 
       const sig = ordered
-        .map((p) => `${p.id}|${p.name}|${p.color}|${p.avatar}|${p.pilot || 'astronaut'}|${p.hat || 'none'}|${p.glasses || 'none'}|${p.back || 'none'}|${p.isHost ? 1 : 0}`)
+        .map((p) => `${p.id}|${p.name}|${p.color}|${p.avatar}|${p.pilot || 'astronaut'}|${p.hat || 'none'}|${p.glasses || 'none'}|${p.back || 'none'}|${p.isHost ? 1 : 0}|${p.lobbyReady ? 1 : 0}|${p.inLobby === false ? 0 : 1}`)
         .join('||');
       if (sig === this._lastSig) return;
       this._lastSig = sig;
 
       this.slots.forEach((slot, idx) => {
         const p = ordered[idx] || null;
+        slot.playerId = p ? p.id : null;
         // Clear previous meshes cleanly
         while (slot.pilotHolder.children.length) slot.pilotHolder.remove(slot.pilotHolder.children[0]);
         while (slot.shipHolder.children.length) slot.shipHolder.remove(slot.shipHolder.children[0]);
@@ -291,8 +295,8 @@
           return;
         }
 
-        slot.ringMat.color.set(p.color || '#38BDF8');
-        slot.ringMat.opacity = slot.cfg.isHero ? 0.85 : 0.58;
+        slot.ringMat.color.set(p.lobbyReady ? '#CCFF00' : (p.color || '#38BDF8'));
+        slot.ringMat.opacity = p.lobbyReady ? 0.96 : (slot.cfg.isHero ? 0.85 : 0.58);
 
         const pilotCfg = {
           pilot: p.pilot || 'astronaut',
@@ -327,6 +331,17 @@
         slot.padGroup.add(sp);
         slot.nameSprite = sp;
       });
+    }
+
+    setCameraPreset(preset = 'squad') {
+      this.camPreset = preset;
+    }
+
+    triggerPlayerEmote(playerId, emote = 'dance') {
+      const slot = this.slots.find((s) => s.playerId === playerId) || this.slots[0];
+      if (slot && slot.pilotMesh && global.TBPilots) {
+        global.TBPilots.triggerPilotEmote(slot.pilotMesh, emote, 3.6);
+      }
     }
 
     triggerMyEmote(emote = 'dance') {
@@ -387,10 +402,25 @@
         this.backdropRing.children[1].rotation.z = -t * 0.26;
       }
 
-      // Subtle living Fortnite lobby camera breathing
-      this.camera.position.x = Math.sin(t * 0.32) * 0.22;
-      this.camera.position.y = 2.38 + Math.sin(t * 0.45) * 0.07;
-      this.camera.lookAt(0, 1.22, -0.4);
+      // Smooth cinematic camera presets ('squad' | 'pilot' | 'ship') with living breathing!
+      let gx = Math.sin(t * 0.32) * 0.22, gy = 2.38 + Math.sin(t * 0.45) * 0.07, gz = 7.25;
+      let lx = 0, ly = 1.22, lz = -0.4;
+      if (this.camPreset === 'pilot') {
+        gx = Math.sin(t * 0.35) * 0.14; gy = 1.62 + Math.sin(t * 0.5) * 0.04; gz = 4.15;
+        lx = 0; ly = 1.25; lz = 0.95;
+      } else if (this.camPreset === 'ship') {
+        gx = 3.45 + Math.sin(t * 0.35) * 0.22; gy = 2.65 + Math.sin(t * 0.5) * 0.06; gz = 2.15;
+        lx = 2.35; ly = 2.15; lz = -2.0;
+      }
+      this.camera.position.x += (gx - this.camera.position.x) * 0.08;
+      this.camera.position.y += (gy - this.camera.position.y) * 0.08;
+      this.camera.position.z += (gz - this.camera.position.z) * 0.08;
+      if (this._camLookCur) {
+        this._camLookCur.x += (lx - this._camLookCur.x) * 0.08;
+        this._camLookCur.y += (ly - this._camLookCur.y) * 0.08;
+        this._camLookCur.z += (lz - this._camLookCur.z) * 0.08;
+        this.camera.lookAt(this._camLookCur);
+      }
 
       this.slots.forEach((slot, idx) => {
         if (slot.pilotMesh) {

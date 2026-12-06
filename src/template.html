@@ -97,9 +97,13 @@
           </div>
 
           <button type="button" id="btn-open-hangar-home" class="pilot-change-btn">
-            <span>✦ Casier Pilote &amp; Vaisseau 3D</span>
+            <span>✦ Casier Pilote &amp; Vaisseau</span>
             <span class="pilot-arrow">→</span>
           </button>
+          <div id="home-xp-pill" class="xp-mini-row">
+            <span id="home-xp-lvl" class="xp-lvl-tag">NIV. 1 • RECRUE</span>
+            <div class="xp-bar-track"><div id="home-xp-fill" class="xp-bar-fill" style="width:0%"></div></div>
+          </div>
         </div>
       </div>
 
@@ -243,11 +247,12 @@
 
       <nav class="fn-nav-tabs">
         <button type="button" id="lobby-tab-play" class="fn-nav-tab active">JOUER</button>
-        <button type="button" id="btn-lobby-hangar" class="fn-nav-tab">CASIER 3D</button>
+        <button type="button" id="btn-lobby-hangar" class="fn-nav-tab">CASIER</button>
         <button type="button" id="lobby-tab-modes" class="fn-nav-tab">MODES &amp; RÈGLES</button>
       </nav>
 
       <div class="fn-top-right" style="display:flex;gap:8px;align-items:center">
+        <span id="lobby-xp-pill" class="fn-xp-badge">NIV. 1</span>
         <button type="button" id="btn-lobby-settings" class="nav-pill" title="Réglages">⚙</button>
         <button type="button" id="btn-leave-lobby" class="nav-pill danger">Quitter</button>
       </div>
@@ -265,6 +270,8 @@
         <button type="button" class="fn-emote-btn" data-lobby-emote="dance">🕺 Danse</button>
         <button type="button" class="fn-emote-btn" data-lobby-emote="wave">👋 Salut</button>
         <button type="button" class="fn-emote-btn" data-lobby-emote="cheer">🎉 Victoire</button>
+        <button type="button" class="fn-emote-btn" data-lobby-emote="flip">🤸 Salto</button>
+        <button type="button" id="btn-lobby-cam" class="fn-emote-btn fn-cam-btn" title="Changer l'angle de caméra">🎥 Escouade</button>
       </div>
       <div class="fn-mode-card">
         <div class="fn-mode-kicker">MODE SÉLECTIONNÉ</div>
@@ -274,11 +281,15 @@
       </div>
     </div>
 
-    <!-- Floating Bottom-Right Iconic Fortnite PLAY Button -->
+    <!-- Floating Bottom-Right Iconic Fortnite PLAY / READY Button -->
     <div class="fn-bottom-right">
       <button type="button" id="btn-start-match" class="fn-play-btn">
-        <span class="fn-play-sub">PRÊT AU DÉCOLLAGE</span>
+        <span id="lobby-play-sub" class="fn-play-sub">PRÊT AU DÉCOLLAGE</span>
         <span class="fn-play-main">LANCER LA PARTIE</span>
+      </button>
+      <button type="button" id="btn-lobby-ready" class="fn-play-btn fn-ready-btn hidden">
+        <span class="fn-play-sub">STATUT ESCOUADE</span>
+        <span id="lobby-ready-lbl" class="fn-play-main">PRÊT ✓</span>
       </button>
       <div id="lobby-guest-wait" class="fn-guest-wait hidden">
         En attente du lancement par l'hôte…
@@ -380,12 +391,12 @@
       <div class="go-top-beam"></div>
       <div id="go-table" class="go-table anim-stagger"></div>
       <div class="go-actions anim-stagger">
-        <button type="button" id="btn-go-rematch" class="btn-primary">Rejouer dans ce salon</button>
-        <button type="button" id="btn-go-lobby" class="btn-lime btn-go-alt">Changer de mode</button>
-        <button type="button" id="btn-go-leave" class="btn-outline">Quitter</button>
+        <button type="button" id="btn-go-rematch" class="btn-primary hidden">Rejouer</button>
+        <button type="button" id="btn-go-lobby" class="btn-lime btn-go-alt">Retourner au salon</button>
+        <button type="button" id="btn-go-leave" class="btn-outline">Quitter (Menu principal)</button>
       </div>
       <div id="go-guest-note" class="go-guest-note hidden">
-        Toujours connecté au salon — en attente de la revanche par l'hôte…
+        Retournez au salon pour retrouver les autres joueurs et relancer une partie.
       </div>
     </div>
   </section>
