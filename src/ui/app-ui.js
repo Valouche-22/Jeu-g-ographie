@@ -1052,10 +1052,11 @@
         teamSize: state.settings.valoTeamSize || 3,
         botDiff: state.settings.valoBotDiff || 'normal',
         players: state.players || [],
+        hostId: state.hostId,
         myId,
         isHost,
         onNetOut: (payload) => this.game && this.game.sendValoNet(payload),
-        onMatchEnd: (res) => this.game && this.game.finishValorantMatch(res),
+        onMatchEnd: (res, rematch) => this.game && this.game.finishValorantMatch(res, rematch),
         onQuit: () => {
           if (this.valoEngine) this.valoEngine.stop();
           if (this.game) this.game.returnToLobbyInRoom();

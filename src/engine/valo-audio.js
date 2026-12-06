@@ -214,6 +214,36 @@
         o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.48);
       });
     }
+
+    playDamageTaken(shieldHit = false) {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = shieldHit ? 'sawtooth' : 'sine';
+      o.frequency.setValueAtTime(shieldHit ? 310 : 145, now);
+      o.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+      g.gain.setValueAtTime(0.28, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.18);
+    }
+
+    playPlantTick(isDefuse = false) {
+      const ctx = this._ctx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(isDefuse ? 740 : 520, now);
+      o.frequency.exponentialRampToValueAtTime(isDefuse ? 1120 : 860, now + 0.09);
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now); o.stop(now + 0.11);
+    }
   }
 
   global.TBValoAudio = { ValoAudio };

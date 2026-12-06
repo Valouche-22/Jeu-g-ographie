@@ -1554,6 +1554,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 /* Valorant Precision Crosshair & Hitmarker */
 .valo-crosshair {
   --vc-col: #00ff9c;
+  --vc-gap: 4px;
   position: absolute;
   left: 50%; top: 50%;
   width: 0; height: 0;
@@ -1568,11 +1569,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   position: absolute;
   background: var(--vc-col);
   box-shadow: 0 0 2px rgba(0, 0, 0, 0.95);
+  transition: left 0.04s linear, right 0.04s linear, top 0.04s linear, bottom 0.04s linear;
 }
-.valo-crosshair .vc-l { width: 8px; height: 2px; top: -1px; right: 4px; }
-.valo-crosshair .vc-r { width: 8px; height: 2px; top: -1px; left: 4px; }
-.valo-crosshair .vc-t { width: 2px; height: 8px; left: -1px; bottom: 4px; }
-.valo-crosshair .vc-b { width: 2px; height: 8px; left: -1px; top: 4px; }
+.valo-crosshair .vc-l { width: 8px; height: 2px; top: -1px; right: var(--vc-gap); }
+.valo-crosshair .vc-r { width: 8px; height: 2px; top: -1px; left: var(--vc-gap); }
+.valo-crosshair .vc-t { width: 2px; height: 8px; left: -1px; bottom: var(--vc-gap); }
+.valo-crosshair .vc-b { width: 2px; height: 8px; left: -1px; top: var(--vc-gap); }
 .valo-crosshair .vc-dot { width: 2px; height: 2px; left: -1px; top: -1px; border-radius: 50%; }
 
 .valo-hitmarker {
@@ -2375,4 +2377,245 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .valo-shop-grid { grid-template-columns: 1fr; }
   .valo-ag-skills { grid-template-columns: 1fr; }
   .valo-minimap-box { display: none; }
+}
+
+
+/* Valorant v12.1 — 3D World Markers, Spike Pill, Kill Banner, Damage Pop & End Screen */
+.valo-world-markers {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  overflow: hidden;
+}
+.valo-wmark {
+  position: absolute;
+  left: 0; top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  will-change: transform;
+}
+.valo-wmark.site .vwm-badge {
+  width: 28px; height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: rgba(15, 23, 38, 0.78);
+  border: 2px solid #f59e0b;
+  color: #fef3c7;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 18px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+.valo-wmark.spike .vwm-badge {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(250, 204, 21, 0.92);
+  color: #0b1120;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.75);
+}
+.valo-wmark.spike.planted .vwm-badge {
+  background: #ff4655;
+  color: #ffffff;
+  box-shadow: 0 0 24px rgba(255, 70, 85, 0.95);
+  animation: valoSpikePulse 0.7s infinite alternate;
+}
+.vwm-dist {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+@keyframes valoSpikePulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.12); }
+}
+
+.valo-dmg-pop {
+  position: absolute;
+  left: 18px; top: -22px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 20px;
+  color: #fef08a;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+  white-space: nowrap;
+}
+.valo-dmg-pop.hs {
+  color: #ff4655;
+  font-size: 24px;
+}
+
+.valo-kill-banner {
+  position: absolute;
+  left: 50%; bottom: 130px;
+  transform: translateX(-50%);
+  z-index: 12;
+  pointer-events: none;
+  text-align: center;
+  padding: 8px 26px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(255, 70, 85, 0.28), rgba(15, 23, 38, 0.92));
+  border: 1px solid rgba(255, 70, 85, 0.78);
+  box-shadow: 0 12px 34px rgba(255, 70, 85, 0.35);
+}
+.vkb-skull { font-size: 26px; line-height: 1; color: #ff4655; }
+.vkb-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 26px;
+  line-height: 1.05;
+  color: #ffffff;
+}
+.vkb-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #facc15;
+}
+
+.valo-spec-banner {
+  position: absolute;
+  top: 84px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 11;
+  pointer-events: none;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(11, 18, 32, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #7dd3fc;
+}
+
+.valo-vitals-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.valo-spike-pill {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+.valo-spike-pill.carrier {
+  background: rgba(250, 204, 21, 0.24);
+  border: 1px solid #facc15;
+  color: #fef08a;
+}
+.valo-spike-pill.planted {
+  background: rgba(255, 70, 85, 0.32);
+  border: 1px solid #ff4655;
+  color: #ffffff;
+}
+.valo-spike-pill.dropped {
+  background: rgba(249, 115, 22, 0.28);
+  border: 1px solid #f97316;
+  color: #fed7aa;
+}
+.valo-hp-box.dmg-flash {
+  color: #ff4655 !important;
+  text-shadow: 0 0 14px rgba(255, 70, 85, 0.9);
+}
+.valo-slot-spike {
+  background: rgba(250, 204, 21, 0.20);
+  color: #fef08a;
+  border: 1px solid rgba(250, 204, 21, 0.6);
+}
+.valo-slot-spike.active {
+  background: #facc15;
+  color: #0b1120;
+  font-weight: 800;
+}
+
+.valo-agent-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.valo-side-pill {
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.valo-side-pill.atk {
+  background: rgba(255, 70, 85, 0.22);
+  border: 1px solid #ff4655;
+  color: #fecdd3;
+}
+.valo-side-pill.def {
+  background: rgba(45, 212, 191, 0.22);
+  border: 1px solid #2dd4bf;
+  color: #ccfbf1;
+}
+.valo-teams-preview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.vtp-team {
+  padding: 7px 11px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.04);
+}
+.vtp-team.atk { border-left: 3px solid #ff4655; }
+.vtp-team.def { border-left: 3px solid #2dd4bf; }
+
+/* End-of-Match Valorant Scoreboard */
+.valo-end-card {
+  width: min(740px, 95vw);
+  padding: 26px 28px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(16, 24, 42, 0.98), rgba(9, 14, 26, 0.99));
+  border: 1px solid rgba(255, 70, 85, 0.45);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.75);
+  text-align: center;
+}
+.valo-end-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 56px;
+  line-height: 1;
+  margin: 6px 0;
+}
+.valo-end-title.win { color: #2dd4bf; text-shadow: 0 0 28px rgba(45, 212, 191, 0.45); }
+.valo-end-title.lose { color: #ff4655; text-shadow: 0 0 28px rgba(255, 70, 85, 0.45); }
+.valo-end-score {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 28px;
+  letter-spacing: 0.08em;
+  color: #facc15;
+  margin-bottom: 16px;
+}
+.valo-end-table {
+  text-align: left;
 }

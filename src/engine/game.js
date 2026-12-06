@@ -366,6 +366,7 @@
         }
         const valoPayload = {
           type: 'VALO_START',
+          hostId: this.state.hostId,
           settings: this.state.settings,
           players: this.state.players
         };
@@ -449,7 +450,7 @@
       this.net.sendToHost({ type: 'VALO_NET', payload });
     }
 
-    finishValorantMatch(result) {
+    finishValorantMatch(result, rematch = false) {
       const myRow = result && Array.isArray(result.summary) ? result.summary.find((r) => r.id === this.net.myId) : null;
       if (myRow) {
         const prevInfo = getRankInfo(this.profile.xp);
@@ -465,7 +466,11 @@
           this.ui.showToast(`${result.playerWon ? '🏆 Victoire Valorant' : 'Fin de match Valorant'} (${scoreTxt}) • ${myRow.kills} kills • +${gain} XP`, result.playerWon ? 'success' : 'info');
         }
       }
-      this.returnToLobbyInRoom();
+      if (rematch && this.isHost()) {
+        this.startMatch();
+      } else {
+        this.returnToLobbyInRoom();
+      }
     }
 
     _hostStartNextRound() {
@@ -979,6 +984,7 @@
       if (msg.type === 'VALO_START') {
         this._stopClientCountdown();
         this.state.phase = 'VALORANT';
+        if (msg.hostId) this.state.hostId = msg.hostId;
         this.state.settings = msg.settings || this.state.settings;
         this.state.players = msg.players || this.state.players;
         this.globe.clearRoundVisuals();
