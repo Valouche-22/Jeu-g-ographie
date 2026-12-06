@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '10.4.0';
+  const APP_VERSION = '10.4.1';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {
@@ -86,8 +86,8 @@
   function startLiveMaintenanceWatcher() {
     if (!location.hostname || !location.hostname.includes('github.io')) return;
     let inMaint = false;
-    let maintStartedAt = 0;
-    let maintEstSec = 80;
+    let localStartMs = 0;
+    let localDurMs = 80000;
     let maintProgTimer = null;
     const overlay = document.getElementById('live-maintenance-overlay');
     const canvas = document.getElementById('live-maint-canvas');
@@ -104,9 +104,8 @@
         if (fillEl) fillEl.style.width = '100%';
         return;
       }
-      const elapsedSec = Math.max(0, (Date.now() - maintStartedAt) / 1000);
-      const est = Math.max(20, maintEstSec || 80);
-      const rawPct = Math.floor((elapsedSec / est) * 100);
+      const elapsedMs = Math.max(0, Date.now() - localStartMs);
+      const rawPct = Math.floor((elapsedMs / Math.max(1000, localDurMs)) * 100);
       if (rawPct < 100) {
         const pct = Math.max(0, rawPct);
         if (barEl) barEl.classList.remove('indeterminate');
@@ -128,21 +127,24 @@
         if (!data) return;
 
         if (data.maintenance === true) {
-          if (data.estimatedSec && Number.isFinite(Number(data.estimatedSec))) {
-            maintEstSec = Number(data.estimatedSec);
-          }
-          if (data.startedAt && Number.isFinite(Number(data.startedAt))) {
-            maintStartedAt = Number(data.startedAt);
-          } else if (!maintStartedAt) {
-            maintStartedAt = Date.now();
-          }
           if (!inMaint && overlay) {
             inMaint = true;
+            // Always start smoothly at 0% the instant the maintenance screen appears,
+            // calibrated to the AI's exact predicted finish timestamp (expectedEndAt / estimatedSec)!
+            localStartMs = Date.now();
+            const estMs = Math.max(15, Number(data.estimatedSec) || 80) * 1000;
+            if (data.expectedEndAt && Number.isFinite(Number(data.expectedEndAt))) {
+              localDurMs = Math.max(15000, Number(data.expectedEndAt) - localStartMs);
+            } else if (data.startedAt && Number.isFinite(Number(data.startedAt))) {
+              localDurMs = Math.max(15000, Number(data.startedAt) + estMs - localStartMs);
+            } else {
+              localDurMs = estMs;
+            }
             overlay.classList.remove('hidden');
             startMaintenanceCanvas(canvas);
             updateMaintProgress(false);
             clearInterval(maintProgTimer);
-            maintProgTimer = setInterval(() => updateMaintProgress(false), 350);
+            maintProgTimer = setInterval(() => updateMaintProgress(false), 250);
           } else {
             updateMaintProgress(false);
           }
