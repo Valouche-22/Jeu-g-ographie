@@ -552,9 +552,9 @@
       const initFov = initAspect < 0.95 ? (modeId === 'missile' ? 72 : 64) : 62;
       this.camera = new THREE.PerspectiveCamera(initFov, initAspect, 0.1, 900);
       const isMobB = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
-      this.renderer = new THREE.WebGLRenderer({ antialias: !isMobB, powerPreference: 'high-performance' });
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       this.renderer.setSize(window.innerWidth, window.innerHeight);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobB ? 1.35 : 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobB ? 1.75 : 2));
       stage.appendChild(this.renderer.domElement);
 
       const update3D = modeId === 'missile'
@@ -611,7 +611,20 @@
       if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
       window.removeEventListener('resize', this._onResize);
       window.removeEventListener('keydown', this._onKey);
-      if (this.renderer) { try { this.renderer.dispose(); } catch {} this.renderer = null; }
+      if (this.scene) {
+        this.scene.traverse((obj) => {
+          if (obj.geometry) { try { obj.geometry.dispose(); } catch {} }
+          if (obj.material) {
+            const ms = Array.isArray(obj.material) ? obj.material : [obj.material];
+            ms.forEach((m) => { try { m && m.dispose(); } catch {} });
+          }
+        });
+      }
+      if (this.renderer) {
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
+        this.renderer = null;
+      }
       this.scene = null; this.camera = null;
       const stage = document.getElementById('mb-3d-stage');
       if (stage) stage.innerHTML = '';

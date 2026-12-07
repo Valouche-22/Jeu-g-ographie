@@ -217,7 +217,8 @@
         });
       }
       if (this.renderer) {
-        try { this.renderer.dispose(); } catch {}
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
         this.renderer = null;
       }
       if (this.container) this.container.innerHTML = '';

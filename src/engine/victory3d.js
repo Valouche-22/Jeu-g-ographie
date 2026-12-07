@@ -594,20 +594,21 @@
       this.camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 680);
 
       this.renderer = new THREE.WebGLRenderer({
-        antialias: !isMobVic,
+        antialias: true,
         alpha: false,
         powerPreference: 'high-performance'
       });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobVic ? 1.25 : 1.5));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobVic ? 1.75 : 2));
       this.renderer.setSize(w, h);
       this.renderer.setClearColor(this.modeCfg.bgHex, 1);
-      this.renderer.shadowMap.enabled = !isMobVic;
+      this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.shadowMap.autoUpdate = false;
+      if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
 
-      const rest = (ms = 65) => new Promise((r) => setTimeout(() => requestAnimationFrame(r), ms));
+      const rest = () => new Promise((r) => requestAnimationFrame(r));
 
       // Deep-Space Milky Way Skybox Dome (Space modes only; Missile uses sunlit daylight sky!)
       this.skyDomeWrap =
@@ -694,19 +695,20 @@
       await rest(70);
       if (!this.running || this._sessionToken !== myToken) return false;
 
-      // Pre-position dynamic Shot 1A launch frame & pre-compile ALL GPU shaders!
-      const startPos = this.flightCurve.getPoint(0);
-      const startLook = this.flightCurve.getPoint(0.03);
+      // Pre-position dynamic punchy 3.6s final-approach launch frame & pre-compile ALL GPU shaders!
+      const startU = 0.76;
+      const startPos = this.flightCurve.getPoint(startU);
+      const startLook = this.flightCurve.getPoint(Math.min(0.99, startU + 0.03));
       this.winnerShipPivot.position.copy(startPos);
       this.winnerShipPivot.lookAt(startLook);
       if (this.rivalShipPivot) {
-        this.rivalShipPivot.position.copy(this.rivalCurve.getPoint(0.02));
-        this.rivalShipPivot.lookAt(this.rivalCurve.getPoint(0.05));
+        this.rivalShipPivot.position.copy(this.rivalCurve.getPoint(Math.min(0.98, startU + 0.02)));
+        this.rivalShipPivot.lookAt(this.rivalCurve.getPoint(Math.min(0.995, startU + 0.05)));
       }
-      this.camera.position.copy(startPos).add(new THREE.Vector3(2.4, 0.65, 4.4));
-      this.camera.fov = 46;
+      this.camera.position.copy(startPos).add(new THREE.Vector3(-2.6, 0.9, -8.2));
+      this.camera.fov = 58;
       this.camera.updateProjectionMatrix();
-      this.camera.lookAt(startPos.clone().add(new THREE.Vector3(0, 0.2, -10.0)));
+      this.camera.lookAt(startPos.clone().add(new THREE.Vector3(0, 0.2, 2.5)));
       if (this.skyDomeWrap) this.skyDomeWrap.mesh.position.copy(this.camera.position);
 
       // Pre-warm ALL dynamic VFX shader programs (explosions, shrapnel, sparks, sonic rings, bolts)
@@ -801,8 +803,26 @@
       if (!this.running || !this._prepared || this._playbackStarted) return;
       this._playbackStarted = true;
       const directDrop = this._isDirectMobileMissilePodium();
-      this.elapsed = directDrop ? DROP_SEC : 0;
-      this._startPreparedAudio(directDrop ? DROP_SEC : 0);
+      // Punchy 3.6s final approach right into the musical Drop on PC & Mobile (direct Drop podium on mobile Missile)!
+      const fastStartSec = Math.max(0, DROP_SEC - 3.6);
+      const startSec = directDrop ? DROP_SEC : fastStartSec;
+      this.elapsed = startSec;
+      // Skip early pre-approach beat blasts so only the final approach + Drop fire cleanly
+      if (Array.isArray(this.beatExplosions)) {
+        this.beatExplosions.forEach((ev, idx) => {
+          if (ev.sec < startSec) {
+            this.triggeredEvents.add(`laser_${idx}`);
+            this.triggeredEvents.add(`exp_${idx}`);
+            if (ev.mesh) ev.mesh.visible = false;
+          }
+        });
+      }
+      if (Array.isArray(this.boostGates)) {
+        for (const g of this.boostGates) {
+          if (g.u < 0.72) g.triggered = true;
+        }
+      }
+      this._startPreparedAudio(startSec);
       if (directDrop && this.missileCinema) {
         const mc = this.missileCinema;
         const tz = mc.targetZ || 375;
@@ -1057,7 +1077,8 @@
         this._sharedGeos = null;
       }
       if (this.renderer) {
-        try { this.renderer.dispose(); } catch {}
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
         this.renderer = null;
       }
       if (this.container) this.container.innerHTML = '';

@@ -728,6 +728,21 @@
     }
   }
 
+  // Immediately frees GPU/WebGL context slot on mobile (iOS Safari / Android Chrome cap active contexts to 4-8!)
+  function releaseRenderer(renderer) {
+    if (!renderer) return;
+    try { renderer.dispose(); } catch {}
+    try { if (typeof renderer.forceContextLoss === 'function') renderer.forceContextLoss(); } catch {}
+    try {
+      const el = renderer.domElement;
+      if (el) {
+        el.width = 1;
+        el.height = 1;
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }
+    } catch {}
+  }
+
   global.TBAssets3D = {
     preloadGLBModels,
     whenModelsReady,
@@ -740,6 +755,7 @@
     getSoftSparkTexture,
     createDeepSpaceSkyDome,
     createTwinklingStarfield,
-    getStadiumDeckTextures
+    getStadiumDeckTextures,
+    releaseRenderer
   };
 })(typeof window !== 'undefined' ? window : globalThis);

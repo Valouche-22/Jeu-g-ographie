@@ -386,7 +386,20 @@
       window.removeEventListener('keyup', this._onKeyUp);
       window.removeEventListener('resize', this._onResize);
       if (this.audio) { this.audio.stop(); this.audio = null; }
-      if (this.renderer) { try { this.renderer.dispose(); } catch {} this.renderer = null; }
+      if (this.scene) {
+        this.scene.traverse((obj) => {
+          if (obj.geometry) { try { obj.geometry.dispose(); } catch {} }
+          if (obj.material) {
+            const ms = Array.isArray(obj.material) ? obj.material : [obj.material];
+            ms.forEach((m) => { try { m && m.dispose(); } catch {} });
+          }
+        });
+      }
+      if (this.renderer) {
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
+        this.renderer = null;
+      }
       this.scene = null;
       this.camera = null;
       if (this.container) this.container.innerHTML = '';
@@ -627,9 +640,9 @@
 
       this.camera = new THREE.PerspectiveCamera(68, W / H, 0.35, 1450);
       const isMob = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
-      this.renderer = new THREE.WebGLRenderer({ antialias: !isMob, powerPreference: 'high-performance' });
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       this.renderer.setSize(W, H);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMob ? 1.4 : 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMob ? 1.75 : 2));
       wrap.appendChild(this.renderer.domElement);
 
       this.scene.add(new THREE.HemisphereLight(0xffffff, 0x3b6024, 0.94));

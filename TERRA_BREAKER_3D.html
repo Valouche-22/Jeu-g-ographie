@@ -142,6 +142,7 @@ button, input, select { font-family: inherit; color: inherit; }
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
   display: flex; flex-direction: column; gap: 14px;
 }
+.set-head { display: none; }
 .set-label {
   display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
   text-transform: uppercase; color: var(--ink-dim); margin-bottom: 8px;
@@ -5670,6 +5671,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     content: '⚙';
     font-size: 15px;
   }
+  /* Keep in-match top bar ultra-clean on phone (Brand + Settings + Quit) */
+  body.tb-in-match #btn-open-social-top {
+    display: none !important;
+  }
 
   /* --------------------------------------------------------------------------
      2. MOBILE HOME SCREEN (3D EARTH HERO PEEK + SLEEK FLOATING ACTION SHEET)
@@ -5841,11 +5846,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .fn-code-lbl { display: none; }
   .fn-code-val { font-size: 18px; letter-spacing: 0.06em; }
   .fn-code-pill .btn-xs {
-    height: 28px;
-    padding: 0 8px;
-    font-size: 11px;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 11.5px;
   }
-  #btn-lobby-invite-quick { display: none !important; } /* Friends/Invite is right in nav tab! */
+  #btn-copy-invite-link,
+  #btn-lobby-invite-quick { display: none !important; } /* Share link & Invite live cleanly in 👥 Amis tab! */
 
   .fn-top-right {
     gap: 5px !important;
@@ -5883,7 +5889,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   /* Compact Horizontal Squad Strip below header (keeps center 3D pilots open!) */
   .fn-squad-bar {
     display: flex !important;
-    top: calc(92px + env(safe-area-inset-top));
+    top: calc(98px + env(safe-area-inset-top));
     left: 10px;
     right: 10px;
     width: auto;
@@ -5909,11 +5915,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .fn-roster-name { font-size: 13.5px; }
   .fn-roster-sub { font-size: 9px; }
 
-  /* Compact Docked Bottom Lobby Controls */
+  /* Compact Docked Bottom Lobby Controls (raised comfortably above phone gesture bar!) */
   .fn-bottom-left {
     left: 10px;
     right: 10px;
-    bottom: calc(74px + env(safe-area-inset-bottom));
+    bottom: calc(82px + env(safe-area-inset-bottom));
     gap: 6px;
     width: auto;
   }
@@ -5955,7 +5961,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .fn-bottom-right {
     left: 10px;
     right: 10px;
-    bottom: max(10px, env(safe-area-inset-bottom));
+    bottom: max(16px, calc(10px + env(safe-area-inset-bottom)));
     align-items: stretch;
   }
   .fn-play-btn {
@@ -5986,16 +5992,38 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .casier-modal,
   .passport-modal,
   .social-drawer {
+    position: relative;
     width: 100vw !important;
     max-width: 100vw !important;
-    max-height: 91dvh !important;
+    max-height: 90dvh !important;
     border-radius: 22px 22px 0 0 !important;
-    padding: 16px 14px max(18px, env(safe-area-inset-bottom)) !important;
+    padding: 20px 14px max(20px, env(safe-area-inset-bottom)) !important;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     border-left: none !important;
     border-right: none !important;
     border-bottom: none !important;
+  }
+  .fn-drawer-card::before,
+  .casier-modal::before,
+  .passport-modal::before,
+  .social-drawer::before {
+    content: '';
+    display: block;
+    width: 42px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24);
+    margin: -8px auto 12px;
+  }
+  .sheet-head {
+    gap: 10px;
+    align-items: center;
+  }
+  .sheet-head .nav-pill {
+    min-height: 36px;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
   .modes-grid-6 {
     grid-template-columns: 1fr !important;
@@ -6057,19 +6085,34 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     gap: 7px;
   }
 
-  /* Settings Popover on Phone (Clean Bottom Sheet Card!) */
+  /* Settings Popover on Phone (Clean Bottom Sheet Card with clear Close button!) */
   .settings-popover {
     position: fixed !important;
     top: auto !important;
     left: 10px !important;
     right: 10px !important;
-    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    bottom: max(14px, env(safe-area-inset-bottom)) !important;
     width: auto !important;
-    max-height: 75dvh;
+    max-height: 76dvh;
     overflow-y: auto;
-    border-radius: 18px;
+    border-radius: 20px;
+    padding: 14px 16px 18px !important;
     z-index: 120;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.88);
+  }
+  .set-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .set-head-title {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
   .set-shortcuts { display: none; }
 
@@ -6093,12 +6136,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   /* --------------------------------------------------------------------------
      6. IN-GAME 3D GLOBE HUD — ALL 6 GEOGRAPHY MODES PERFECTED ON PHONE!
      -------------------------------------------------------------------------- */
-  /* Restore Mini-Scores as a sleek 1-line horizontal pill bar (crucial for Survie HP & Duel rounds!) */
+  /* Restore Mini-Scores as a sleek 1-line horizontal pill bar clearly below top bar (ZERO overlap!) */
   .mini-scores {
     display: flex !important;
     flex-direction: row !important;
     position: fixed;
-    top: calc(46px + env(safe-area-inset-top));
+    top: calc(54px + env(safe-area-inset-top));
     left: 8px;
     right: 8px;
     width: auto !important;
@@ -6111,15 +6154,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .mini-scores::-webkit-scrollbar { display: none; }
   .mini-score-row {
     flex-shrink: 0;
-    padding: 4px 9px !important;
+    padding: 4px 10px !important;
     border-radius: 999px !important;
     gap: 6px !important;
-    font-size: 11px !important;
+    font-size: 11.5px !important;
   }
 
-  /* Compact Focused Question Card below Mini-Scores (leaves ~62% open 3D Globe!) */
+  /* Compact Focused Question Card below Mini-Scores (leaves ~60% open HD 3D Globe!) */
   .question-dock {
-    top: calc(78px + env(safe-area-inset-top));
+    top: calc(88px + env(safe-area-inset-top));
     width: calc(100vw - 16px);
     min-width: 0;
     border-radius: 14px;
@@ -6210,20 +6253,20 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   }
   .emote-drawer.hidden { display: none !important; }
 
-  /* Compact Bottom Reveal Sheet (Upper 58% shows highlighted 3D country + geodesic arc!) */
+  /* Compact Bottom Reveal Sheet (raised cleanly above gesture bar, prominent Next button!) */
   .reveal-card {
-    bottom: max(8px, env(safe-area-inset-bottom));
+    bottom: max(16px, calc(10px + env(safe-area-inset-bottom)));
     width: calc(100vw - 16px);
     max-height: 40dvh;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 11px 12px;
-    border-radius: 16px;
+    padding: 12px;
+    border-radius: 18px;
   }
-  .reveal-top { gap: 8px; }
+  .reveal-top { gap: 8px; align-items: center; }
   .reveal-answer { font-size: 19px; }
-  .reveal-fact { font-size: 10.5px; }
-  .btn-next { min-height: 38px; padding: 0 14px; font-size: 13px; flex-shrink: 0; }
+  .reveal-fact { font-size: 11px; }
+  .btn-next { min-height: 42px; padding: 0 16px; font-size: 13.5px; flex-shrink: 0; border-radius: 11px; }
 
   /* Broadcast Impact & Versus overlays sized cleanly for narrow phones */
   .es-impact { top: calc(52px + env(safe-area-inset-top)); width: calc(100vw - 20px); }
@@ -6310,19 +6353,43 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .mb-beat-text { bottom: calc(78px + env(safe-area-inset-bottom)); padding: 7px 14px; font-size: 15px; }
   .mb-bottom-hud { bottom: max(12px, env(safe-area-inset-bottom)); padding: 7px 10px; }
 
-  .go-top-banner { top: calc(54px + env(safe-area-inset-top)); }
-  .go-winner { font-size: clamp(32px, 9vw, 48px); }
+  .go-skip-btn {
+    top: calc(12px + env(safe-area-inset-top)) !important;
+    right: 12px !important;
+    min-height: 36px;
+    padding: 0 14px;
+  }
+  .go-top-banner { top: calc(52px + env(safe-area-inset-top)); }
+  .go-winner { font-size: clamp(30px, 8.8vw, 44px); }
   .gameover-card {
     width: calc(100vw - 16px);
-    max-height: 48dvh;
+    max-height: 45dvh;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    bottom: max(10px, env(safe-area-inset-bottom));
+    bottom: max(14px, calc(8px + env(safe-area-inset-bottom)));
     padding: 14px 12px;
-    border-radius: 18px;
+    border-radius: 20px;
   }
-  .go-actions { flex-wrap: wrap; gap: 8px; }
-  .go-actions button { flex: 1 1 130px; min-height: 44px; font-size: 13.5px; }
+  /* Crisp 2-row readable player result cards on mobile instead of cramped 6-column desktop grid! */
+  .go-row {
+    display: grid !important;
+    grid-template-columns: 36px 1fr auto !important;
+    gap: 6px 10px !important;
+    padding: 10px !important;
+    border-radius: 12px !important;
+    align-items: center;
+  }
+  .go-row > div:nth-child(4),
+  .go-row > div:nth-child(5),
+  .go-row > div:nth-child(6) {
+    grid-column: span 1;
+    padding-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .go-stat-lbl { font-size: 9px !important; }
+  .go-stat-val { font-size: 13px !important; }
+  .go-actions { flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .go-actions button { flex: 1 1 130px; min-height: 44px; font-size: 13.5px; border-radius: 12px; }
 }
 
 </style>
@@ -6369,6 +6436,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
   <!-- Settings Popover -->
   <aside id="settings-popover" class="settings-popover hidden">
+    <div class="set-head">
+      <span class="set-head-title">⚙ Réglages</span>
+      <button type="button" id="btn-close-settings" class="nav-pill btn-xs">Fermer ✕</button>
+    </div>
     <div class="set-group">
       <span class="set-label">Style du Globe 3D</span>
       <div id="theme-pills" class="chip-row">
@@ -10847,6 +10918,21 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
   }
 
+  // Immediately frees GPU/WebGL context slot on mobile (iOS Safari / Android Chrome cap active contexts to 4-8!)
+  function releaseRenderer(renderer) {
+    if (!renderer) return;
+    try { renderer.dispose(); } catch {}
+    try { if (typeof renderer.forceContextLoss === 'function') renderer.forceContextLoss(); } catch {}
+    try {
+      const el = renderer.domElement;
+      if (el) {
+        el.width = 1;
+        el.height = 1;
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }
+    } catch {}
+  }
+
   global.TBAssets3D = {
     preloadGLBModels,
     whenModelsReady,
@@ -10859,7 +10945,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     getSoftSparkTexture,
     createDeepSpaceSkyDome,
     createTwinklingStarfield,
-    getStadiumDeckTextures
+    getStadiumDeckTextures,
+    releaseRenderer
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -12598,10 +12685,27 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.stopped = true;
       this.paused = true;
       if (this._studioEnv) {
-        this._studioEnv.dispose();
+        try { this._studioEnv.dispose(); } catch {}
         this._studioEnv = null;
       }
-      try { this.renderer && this.renderer.dispose(); } catch {}
+      if (this.scene) {
+        this.scene.traverse((obj) => {
+          if (obj.geometry && !(obj.geometry.userData && obj.geometry.userData.sharedCached)) {
+            try { obj.geometry.dispose(); } catch {}
+          }
+          if (obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => { if (m && (!m.userData || !m.userData.sharedCached)) { try { m.dispose(); } catch {} } });
+          }
+        });
+      }
+      if (this.renderer) {
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
+        this.renderer = null;
+      }
+      this.scene = null;
+      this.camera = null;
     }
 
     _tick() {
@@ -12737,15 +12841,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this._camLookCur = new THREE.Vector3(0, 1.22, -0.4);
       this.camera.lookAt(this._camLookCur);
 
-      const isMob = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
-      this.renderer = new THREE.WebGLRenderer({ antialias: !isMob, alpha: false, powerPreference: 'high-performance' });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMob ? 1.25 : 1.5));
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(w, h);
       this.renderer.setClearColor(0x060b19, 1);
-      this.renderer.shadowMap.enabled = !isMob;
+      this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.08;
+      this.renderer.toneMappingExposure = 1.10;
+      if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
 
@@ -12770,7 +12874,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.scene.add(new THREE.AmbientLight(0xa5c0e8, 0.72));
       const key = new THREE.DirectionalLight(0xfff6e5, 1.55);
       key.position.set(6, 12, 8);
-      key.castShadow = !isMob;
+      key.castShadow = true;
       key.shadow.mapSize.width = 1024;
       key.shadow.mapSize.height = 1024;
       key.shadow.camera.near = 2;
@@ -12888,6 +12992,14 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       el.addEventListener('touchstart', onDown, { passive: true });
       window.addEventListener('touchmove', onMove, { passive: true });
       window.addEventListener('touchend', onUp);
+      this._dragCleanup = () => {
+        el.removeEventListener('mousedown', onDown);
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        el.removeEventListener('touchstart', onDown);
+        window.removeEventListener('touchmove', onMove);
+        window.removeEventListener('touchend', onUp);
+      };
 
       this._onResize = () => {
         if (!this.renderer || !this.camera || !this.container) return;
@@ -13060,6 +13172,42 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         cancelAnimationFrame(this._rafId);
         this._rafId = null;
       }
+    }
+
+    releaseContext() {
+      this.paused = true;
+      if (this._rafId) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = null;
+      }
+      if (this._dragCleanup) { try { this._dragCleanup(); } catch {} this._dragCleanup = null; }
+      if (this._onResize) { window.removeEventListener('resize', this._onResize); this._onResize = null; }
+      if (this.envWrap) { try { this.envWrap.dispose(); } catch {} this.envWrap = null; }
+      if (this.scene) {
+        this.scene.traverse((obj) => {
+          if (obj.geometry && !(obj.geometry.userData && obj.geometry.userData.sharedCached)) {
+            try { obj.geometry.dispose(); } catch {}
+          }
+          if (obj.material) {
+            const ms = Array.isArray(obj.material) ? obj.material : [obj.material];
+            ms.forEach((m) => { if (m && (!m.userData || !m.userData.sharedCached)) { try { m.dispose(); } catch {} } });
+          }
+        });
+      }
+      if (this.renderer) {
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
+        this.renderer = null;
+      }
+      if (this.container) this.container.innerHTML = '';
+      this.scene = null;
+      this.camera = null;
+      this.slots = [];
+      this.skyDome = null;
+      this.stars = null;
+      this.backdropRing = null;
+      this._lastSig = '';
+      this.initialized = false;
     }
 
     _tick() {
@@ -14439,7 +14587,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         });
       }
       if (this.renderer) {
-        try { this.renderer.dispose(); } catch {}
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
         this.renderer = null;
       }
       if (this.container) this.container.innerHTML = '';
@@ -15524,7 +15673,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         });
       }
       if (this.renderer) {
-        try { this.renderer.dispose(); } catch {}
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
         this.renderer = null;
       }
       if (this.container) this.container.innerHTML = '';
@@ -21255,7 +21405,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         });
       }
       if (this.renderer) {
-        try { this.renderer.dispose(); } catch {}
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
         this.renderer = null;
       }
       if (this.container) this.container.innerHTML = '';
@@ -23748,20 +23899,21 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 680);
 
       this.renderer = new THREE.WebGLRenderer({
-        antialias: !isMobVic,
+        antialias: true,
         alpha: false,
         powerPreference: 'high-performance'
       });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobVic ? 1.25 : 1.5));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobVic ? 1.75 : 2));
       this.renderer.setSize(w, h);
       this.renderer.setClearColor(this.modeCfg.bgHex, 1);
-      this.renderer.shadowMap.enabled = !isMobVic;
+      this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.shadowMap.autoUpdate = false;
+      if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
 
-      const rest = (ms = 65) => new Promise((r) => setTimeout(() => requestAnimationFrame(r), ms));
+      const rest = () => new Promise((r) => requestAnimationFrame(r));
 
       // Deep-Space Milky Way Skybox Dome (Space modes only; Missile uses sunlit daylight sky!)
       this.skyDomeWrap =
@@ -23848,19 +24000,20 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       await rest(70);
       if (!this.running || this._sessionToken !== myToken) return false;
 
-      // Pre-position dynamic Shot 1A launch frame & pre-compile ALL GPU shaders!
-      const startPos = this.flightCurve.getPoint(0);
-      const startLook = this.flightCurve.getPoint(0.03);
+      // Pre-position dynamic punchy 3.6s final-approach launch frame & pre-compile ALL GPU shaders!
+      const startU = 0.76;
+      const startPos = this.flightCurve.getPoint(startU);
+      const startLook = this.flightCurve.getPoint(Math.min(0.99, startU + 0.03));
       this.winnerShipPivot.position.copy(startPos);
       this.winnerShipPivot.lookAt(startLook);
       if (this.rivalShipPivot) {
-        this.rivalShipPivot.position.copy(this.rivalCurve.getPoint(0.02));
-        this.rivalShipPivot.lookAt(this.rivalCurve.getPoint(0.05));
+        this.rivalShipPivot.position.copy(this.rivalCurve.getPoint(Math.min(0.98, startU + 0.02)));
+        this.rivalShipPivot.lookAt(this.rivalCurve.getPoint(Math.min(0.995, startU + 0.05)));
       }
-      this.camera.position.copy(startPos).add(new THREE.Vector3(2.4, 0.65, 4.4));
-      this.camera.fov = 46;
+      this.camera.position.copy(startPos).add(new THREE.Vector3(-2.6, 0.9, -8.2));
+      this.camera.fov = 58;
       this.camera.updateProjectionMatrix();
-      this.camera.lookAt(startPos.clone().add(new THREE.Vector3(0, 0.2, -10.0)));
+      this.camera.lookAt(startPos.clone().add(new THREE.Vector3(0, 0.2, 2.5)));
       if (this.skyDomeWrap) this.skyDomeWrap.mesh.position.copy(this.camera.position);
 
       // Pre-warm ALL dynamic VFX shader programs (explosions, shrapnel, sparks, sonic rings, bolts)
@@ -23955,8 +24108,26 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (!this.running || !this._prepared || this._playbackStarted) return;
       this._playbackStarted = true;
       const directDrop = this._isDirectMobileMissilePodium();
-      this.elapsed = directDrop ? DROP_SEC : 0;
-      this._startPreparedAudio(directDrop ? DROP_SEC : 0);
+      // Punchy 3.6s final approach right into the musical Drop on PC & Mobile (direct Drop podium on mobile Missile)!
+      const fastStartSec = Math.max(0, DROP_SEC - 3.6);
+      const startSec = directDrop ? DROP_SEC : fastStartSec;
+      this.elapsed = startSec;
+      // Skip early pre-approach beat blasts so only the final approach + Drop fire cleanly
+      if (Array.isArray(this.beatExplosions)) {
+        this.beatExplosions.forEach((ev, idx) => {
+          if (ev.sec < startSec) {
+            this.triggeredEvents.add(`laser_${idx}`);
+            this.triggeredEvents.add(`exp_${idx}`);
+            if (ev.mesh) ev.mesh.visible = false;
+          }
+        });
+      }
+      if (Array.isArray(this.boostGates)) {
+        for (const g of this.boostGates) {
+          if (g.u < 0.72) g.triggered = true;
+        }
+      }
+      this._startPreparedAudio(startSec);
       if (directDrop && this.missileCinema) {
         const mc = this.missileCinema;
         const tz = mc.targetZ || 375;
@@ -24211,7 +24382,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this._sharedGeos = null;
       }
       if (this.renderer) {
-        try { this.renderer.dispose(); } catch {}
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
         this.renderer = null;
       }
       if (this.container) this.container.innerHTML = '';
@@ -27220,7 +27392,20 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       window.removeEventListener('keyup', this._onKeyUp);
       window.removeEventListener('resize', this._onResize);
       if (this.audio) { this.audio.stop(); this.audio = null; }
-      if (this.renderer) { try { this.renderer.dispose(); } catch {} this.renderer = null; }
+      if (this.scene) {
+        this.scene.traverse((obj) => {
+          if (obj.geometry) { try { obj.geometry.dispose(); } catch {} }
+          if (obj.material) {
+            const ms = Array.isArray(obj.material) ? obj.material : [obj.material];
+            ms.forEach((m) => { try { m && m.dispose(); } catch {} });
+          }
+        });
+      }
+      if (this.renderer) {
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
+        this.renderer = null;
+      }
       this.scene = null;
       this.camera = null;
       if (this.container) this.container.innerHTML = '';
@@ -27461,9 +27646,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
       this.camera = new THREE.PerspectiveCamera(68, W / H, 0.35, 1450);
       const isMob = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
-      this.renderer = new THREE.WebGLRenderer({ antialias: !isMob, powerPreference: 'high-performance' });
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       this.renderer.setSize(W, H);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMob ? 1.4 : 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMob ? 1.75 : 2));
       wrap.appendChild(this.renderer.domElement);
 
       this.scene.add(new THREE.HemisphereLight(0xffffff, 0x3b6024, 0.94));
@@ -29016,12 +29201,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.screenPins = [];
       this.pinLayerEl = null;
 
-      const isMobGlobe = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
       this.highlightCanvas = document.createElement('canvas');
-      this.highlightCanvas.width = isMobGlobe ? 1024 : 2048;
-      this.highlightCanvas.height = isMobGlobe ? 512 : 1024;
+      this.highlightCanvas.width = 2048;
+      this.highlightCanvas.height = 1024;
       this.highlightCtx = this.highlightCanvas.getContext('2d');
       this.highlightTexture = null;
+      this._contextLost = false;
 
       this._initThree();
       this._initSpaceEnvironment();
@@ -29043,17 +29228,17 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         alpha: true,
         powerPreference: 'high-performance'
       });
-      const isMobG = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobG ? 1.5 : 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(w, h);
       this.renderer.setClearColor(THEMES[this.themeKey].bgHex, 1);
       if (THREE.ACESFilmicToneMapping) {
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.0;
+        this.renderer.toneMappingExposure = 1.04;
       }
       if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
+      this._attachContextGuards();
 
       // Cosmic HDRI Environment Reflections (gleaming orbital ships & ocean sheen!)
       this._spaceEnv =
@@ -29096,6 +29281,89 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         this._applyCameraViewOffset(nw, nh);
       };
       window.addEventListener('resize', this._onResize);
+    }
+
+    _attachContextGuards() {
+      if (!this.renderer || !this.renderer.domElement) return;
+      const canvas = this.renderer.domElement;
+      canvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        this._contextLost = true;
+      }, false);
+      canvas.addEventListener('webglcontextrestored', () => {
+        this._contextLost = false;
+        this._markAllTexturesDirty();
+        if (!this.paused) this._animate();
+      }, false);
+    }
+
+    _markAllTexturesDirty() {
+      if (!this.scene) return;
+      this.scene.traverse((obj) => {
+        if (!obj.material) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (!m) continue;
+          ['map', 'roughnessMap', 'bumpMap', 'normalMap', 'emissiveMap', 'alphaMap'].forEach((k) => {
+            if (m[k]) m[k].needsUpdate = true;
+          });
+          m.needsUpdate = true;
+        }
+      });
+    }
+
+    ensureContextAlive() {
+      if (!this.container || !this.scene || !this.camera) return;
+      let lost = this._contextLost || !this.renderer;
+      if (!lost && this.renderer) {
+        try {
+          const gl = this.renderer.getContext();
+          if (!gl || gl.isContextLost()) lost = true;
+          if (!this.renderer.domElement || !this.renderer.domElement.parentNode) lost = true;
+        } catch {
+          lost = true;
+        }
+      }
+      if (!lost) return;
+      this._rebuildRenderer();
+    }
+
+    _rebuildRenderer() {
+      const w = this.container.clientWidth || window.innerWidth;
+      const h = this.container.clientHeight || window.innerHeight;
+      if (this._spaceEnv) { try { this._spaceEnv.dispose(); } catch {} this._spaceEnv = null; }
+      if (this.renderer) {
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
+        this.renderer = null;
+      }
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance'
+      });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setSize(w, h);
+      this.renderer.setClearColor(THEMES[this.themeKey].bgHex, 1);
+      if (THREE.ACESFilmicToneMapping) {
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.04;
+      }
+      if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
+      this._contextLost = false;
+      this.container.insertBefore(this.renderer.domElement, this.pinLayerEl || this.container.firstChild);
+      this._attachContextGuards();
+
+      this._spaceEnv =
+        global.TBAssets3D && global.TBAssets3D.createStudioEnvMap
+          ? global.TBAssets3D.createStudioEnvMap(this.renderer, 'space')
+          : null;
+      if (this._spaceEnv) this.scene.environment = this._spaceEnv.envMap;
+
+      this.camera.aspect = w / h;
+      this._applyCameraViewOffset(w, h);
+      this._markAllTexturesDirty();
+      try { this.renderer.render(this.scene, this.camera); } catch {}
     }
 
     _applyCameraViewOffset(w, h) {
@@ -29160,9 +29428,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
     _bakeWorldTextures(themeKey) {
       const t = THEMES[themeKey] || THEMES.tactical;
-      const isNarrowMobile = typeof window !== 'undefined' && window.innerWidth <= 768 && global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice();
-      const W = isNarrowMobile ? 2048 : 4096;
-      const H = isNarrowMobile ? 1024 : 2048;
+      const maxTex = (this.renderer && this.renderer.capabilities && this.renderer.capabilities.maxTextureSize) || 4096;
+      const W = maxTex >= 4096 ? 4096 : 2048;
+      const H = maxTex >= 4096 ? 2048 : 1024;
 
       const mapCanvas = document.createElement('canvas');
       mapCanvas.width = W;
@@ -29341,7 +29609,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       ctx.restore();
 
       const mapTex = new THREE.CanvasTexture(mapCanvas);
-      mapTex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+      mapTex.anisotropy = Math.min(16, this.renderer.capabilities.getMaxAnisotropy());
       if (THREE.sRGBEncoding) mapTex.encoding = THREE.sRGBEncoding;
       mapTex.needsUpdate = true;
 
@@ -29525,7 +29793,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     }
 
     _initInput() {
-      const dom = this.renderer.domElement;
+      const dom = this.container;
       dom.style.touchAction = 'none';
       const activePointers = new Map(); // pointerId -> { x, y, type }
       let lastPinchDist = 0;
@@ -30127,13 +30395,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (question.targetType === 'point' && question.lat != null && question.lon != null) {
         focusLat = question.lat;
         focusLon = question.lon;
-        focusDist = 3.55;
+        focusDist = 4.75;
         this._addTargetBeacon(question.lat, question.lon, question.answerTitle);
       } else if (countryGeom) {
         const cInfo = global.TBCountries.BY_ID.get(question.countryId);
         focusLat = cInfo && cInfo.capLat != null ? cInfo.capLat : countryGeom.center.lat;
         focusLon = cInfo && cInfo.capLon != null ? cInfo.capLon : countryGeom.center.lon;
-        focusDist = countryGeom.totalArea > 80 ? 4.85 : countryGeom.totalArea > 15 ? 4.15 : 3.55;
+        focusDist = countryGeom.totalArea > 80 ? 5.75 : countryGeom.totalArea > 15 ? 5.25 : 4.75;
         this._spawnSurfaceShockwave(focusLat, focusLon, '#CCFF00', 1.35, 3.8);
       }
 
@@ -30243,14 +30511,16 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         });
       });
 
-      // On mobile/portrait ONLY, pull reveal camera back slightly so nearby opponent pins stay visible & texture stays crisp (PC untouched!)
+      // Pull reveal camera out comfortably so texture stays razor-sharp & opponent pins stay clearly visible!
+      const hasMultiPlayers = Array.isArray(results) && results.filter((r) => !r.timedOut && r.clickLat != null).length > 1;
       const isMobileReveal = Boolean(
         (global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice()) ||
         (this.camera && this.camera.aspect < 0.95)
       );
+      const baseFocusDist = focusDist + (hasMultiPlayers ? 0.30 : 0);
       const finalFocusDist = isMobileReveal
-        ? Math.min(6.45, Math.max(5.15, focusDist * 1.38))
-        : focusDist;
+        ? Math.min(6.85, Math.max(5.85, baseFocusDist * 1.16))
+        : Math.min(6.35, baseFocusDist);
 
       this.focusLatLon(focusLat, focusLon, finalFocusDist, true);
     }
@@ -30410,9 +30680,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
     setPaused(paused) {
       const next = Boolean(paused);
-      if (this.paused === next) return;
+      if (this.paused === next) {
+        if (!next) this.ensureContextAlive();
+        return;
+      }
       this.paused = next;
       if (!this.paused) {
+        this.ensureContextAlive();
         this._lastTime = performance.now();
         this._animate();
       } else if (this._rafId) {
@@ -36832,9 +37106,9 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       const initFov = initAspect < 0.95 ? (modeId === 'missile' ? 72 : 64) : 62;
       this.camera = new THREE.PerspectiveCamera(initFov, initAspect, 0.1, 900);
       const isMobB = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
-      this.renderer = new THREE.WebGLRenderer({ antialias: !isMobB, powerPreference: 'high-performance' });
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       this.renderer.setSize(window.innerWidth, window.innerHeight);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobB ? 1.35 : 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobB ? 1.75 : 2));
       stage.appendChild(this.renderer.domElement);
 
       const update3D = modeId === 'missile'
@@ -36891,7 +37165,20 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
       window.removeEventListener('resize', this._onResize);
       window.removeEventListener('keydown', this._onKey);
-      if (this.renderer) { try { this.renderer.dispose(); } catch {} this.renderer = null; }
+      if (this.scene) {
+        this.scene.traverse((obj) => {
+          if (obj.geometry) { try { obj.geometry.dispose(); } catch {} }
+          if (obj.material) {
+            const ms = Array.isArray(obj.material) ? obj.material : [obj.material];
+            ms.forEach((m) => { try { m && m.dispose(); } catch {} });
+          }
+        });
+      }
+      if (this.renderer) {
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
+        this.renderer = null;
+      }
       this.scene = null; this.camera = null;
       const stage = document.getElementById('mb-3d-stage');
       if (stage) stage.innerHTML = '';
@@ -37025,24 +37312,13 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       this.casierViewMode = 'pilot';
       this.casierTab = 'pilot';
 
+      const isMobInit = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
       if (global.TBShips && global.TBShips.StudioShipViewer) {
-        const homeStage = document.getElementById('home-ship-stage');
-        if (homeStage) {
-          this.homeShipViewer = new global.TBShips.StudioShipViewer(homeStage, {
-            size: 96,
-            interactive: false,
-            pedestal: false
-          });
-        }
-        const hangarStage = document.getElementById('avatar-preview-stage');
-        if (hangarStage) {
-          this.hangarViewer = new global.TBShips.StudioShipViewer(hangarStage, {
-            size: 300,
-            interactive: true,
-            pedestal: true
-          });
-          // Pause hidden Hangar renderer until opened (keeps animations locked at 60fps!)
-          this.hangarViewer.setPaused(true);
+        this._ensureHomeShipViewer();
+        if (!isMobInit) {
+          // Desktop keeps Hangar pre-warmed; mobile creates/releases Hangar WebGL on-demand to stay under GPU context limits!
+          this._ensureHangarViewer();
+          if (this.hangarViewer) this.hangarViewer.setPaused(true);
         }
       }
 
@@ -37063,11 +37339,78 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       }
     }
 
+    _isMobileGpuMode() {
+      return Boolean(
+        (global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice()) ||
+        (document.body && document.body.classList.contains('tb-mobile'))
+      );
+    }
+
+    _ensureHomeShipViewer() {
+      if (this.homeShipViewer || !(global.TBShips && global.TBShips.StudioShipViewer)) return;
+      const homeStage = document.getElementById('home-ship-stage');
+      if (!homeStage) return;
+      this.homeShipViewer = new global.TBShips.StudioShipViewer(homeStage, {
+        size: 96,
+        interactive: false,
+        pedestal: false
+      });
+      if (this.game && this.game.profile) {
+        const p = this.game.profile;
+        this.homeShipViewer.setShip(p.avatar || 'interceptor', p.color || '#CCFF00', {
+          pilot: p.pilot || 'astronaut', hat: p.hat || 'none', glasses: p.glasses || 'none', back: p.back || 'none', color: p.color || '#CCFF00'
+        });
+      }
+    }
+
+    _ensureHangarViewer() {
+      if (this.hangarViewer || !(global.TBShips && global.TBShips.StudioShipViewer)) return;
+      const hangarStage = document.getElementById('avatar-preview-stage');
+      if (!hangarStage) return;
+      this.hangarViewer = new global.TBShips.StudioShipViewer(hangarStage, {
+        size: 300,
+        interactive: true,
+        pedestal: true
+      });
+      if (this.game && this.game.profile) {
+        this.syncProfileInputs(this.game.profile);
+      }
+    }
+
     _syncViewerPower() {
+      const isMob = this._isMobileGpuMode();
       const onHome = this.lastPhase === 'MENU' && !this.inJoinView && !this.hangarOpen && !this.passportOpen && !this.demoVictoryActive;
       const inLobby3D = this.lastPhase === 'LOBBY' && !this.hangarOpen && !this.passportOpen && !this.demoVictoryActive;
+      const needHangar = Boolean(this.hangarOpen && !this.demoVictoryActive);
+
+      if (isMob) {
+        // Strictly release hidden secondary WebGL contexts on mobile so Globe3D NEVER hits mobile browser context limits (zero black screens!)
+        if (onHome) {
+          this._ensureHomeShipViewer();
+          if (this.homeShipViewer) this.homeShipViewer.setPaused(false);
+        } else if (this.homeShipViewer) {
+          this.homeShipViewer.dispose();
+          this.homeShipViewer = null;
+        }
+
+        if (needHangar) {
+          this._ensureHangarViewer();
+          if (this.hangarViewer) this.hangarViewer.setPaused(false);
+        } else if (this.hangarViewer) {
+          this.hangarViewer.dispose();
+          this.hangarViewer = null;
+        }
+
+        if (this.lastPhase !== 'LOBBY' && this.lobby3d && this.lobby3d.initialized && this.lobby3d.releaseContext) {
+          this.lobby3d.releaseContext();
+        } else if (this.lobby3d) {
+          this.lobby3d.setPaused(!inLobby3D);
+        }
+        return;
+      }
+
       if (this.homeShipViewer) this.homeShipViewer.setPaused(!onHome);
-      if (this.hangarViewer) this.hangarViewer.setPaused(!this.hangarOpen || this.demoVictoryActive);
+      if (this.hangarViewer) this.hangarViewer.setPaused(!needHangar);
       if (this.lobby3d) this.lobby3d.setPaused(!inLobby3D);
     }
 
@@ -37714,6 +38057,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
       };
       document.getElementById('btn-open-settings')?.addEventListener('click', toggleSettingsPop);
       document.getElementById('btn-lobby-settings')?.addEventListener('click', toggleSettingsPop);
+      document.getElementById('btn-close-settings')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.sound.playClick();
+        this.settingsOpen = false;
+        setPop?.classList.add('hidden');
+      });
       document.addEventListener('click', (e) => {
         if (this.settingsOpen && setPop && !setPop.contains(e.target)) {
           this.settingsOpen = false;
@@ -38229,6 +38578,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
         show('btn-open-hangar', inMenu);
         show('btn-open-passport-top', inMenu);
         show('btn-open-social-top', inMenu || inMatch);
+        document.body?.classList.toggle('tb-in-match', inMatch);
         document.querySelector('.top-bar')?.classList.toggle('hidden', inLobby || inValo || inLol || inMissile);
         if (this.socialOpen) this._renderSocialDrawer();
         if (inMenu) {
@@ -38240,9 +38590,19 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 
         this._syncGlobeHomeFraming();
         if (deferLobbyStart || inValo || inLol || inMissile) {
-          if (this.homeShipViewer) this.homeShipViewer.setPaused(true);
-          if (this.hangarViewer) this.hangarViewer.setPaused(true);
-          if (this.lobby3d) this.lobby3d.setPaused(true);
+          if (this._isMobileGpuMode()) {
+            if (this.homeShipViewer) { this.homeShipViewer.dispose(); this.homeShipViewer = null; }
+            if (this.hangarViewer) { this.hangarViewer.dispose(); this.hangarViewer = null; }
+            if (!inLobby && this.lobby3d && this.lobby3d.initialized && this.lobby3d.releaseContext) {
+              this.lobby3d.releaseContext();
+            } else if (this.lobby3d) {
+              this.lobby3d.setPaused(true);
+            }
+          } else {
+            if (this.homeShipViewer) this.homeShipViewer.setPaused(true);
+            if (this.hangarViewer) this.hangarViewer.setPaused(true);
+            if (this.lobby3d) this.lobby3d.setPaused(true);
+          }
         } else {
           this._syncViewerPower();
         }
@@ -38288,8 +38648,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           title: 'SALON',
           kicker: 'ESCOUADE',
           variant: 'standard',
-          minHoldSec: 2.2,
-          maxWaitSec: 8.0,
+          minHoldSec: 1.05,
+          maxWaitSec: 6.0,
           onCovered: async () => {
             applyScreens(true);
             await this.lobby3d.prepareAsync(state.players, myId);
@@ -39221,8 +39581,8 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
           title: stMeta.title,
           kicker: stMeta.kicker,
           variant: 'special',
-          minHoldSec: 2.8,
-          maxWaitSec: 12.0,
+          minHoldSec: 0.75,
+          maxWaitSec: 8.0,
           onCovered: async () => {
             this.onStateUpdate(state, myId);
             preparePreHiddenHUD();
@@ -39759,7 +40119,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '23.5.2';
+  const APP_VERSION = '24.0.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {

@@ -862,10 +862,27 @@
       this.stopped = true;
       this.paused = true;
       if (this._studioEnv) {
-        this._studioEnv.dispose();
+        try { this._studioEnv.dispose(); } catch {}
         this._studioEnv = null;
       }
-      try { this.renderer && this.renderer.dispose(); } catch {}
+      if (this.scene) {
+        this.scene.traverse((obj) => {
+          if (obj.geometry && !(obj.geometry.userData && obj.geometry.userData.sharedCached)) {
+            try { obj.geometry.dispose(); } catch {}
+          }
+          if (obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => { if (m && (!m.userData || !m.userData.sharedCached)) { try { m.dispose(); } catch {} } });
+          }
+        });
+      }
+      if (this.renderer) {
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
+        this.renderer = null;
+      }
+      this.scene = null;
+      this.camera = null;
     }
 
     _tick() {

@@ -108,24 +108,13 @@
       this.casierViewMode = 'pilot';
       this.casierTab = 'pilot';
 
+      const isMobInit = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
       if (global.TBShips && global.TBShips.StudioShipViewer) {
-        const homeStage = document.getElementById('home-ship-stage');
-        if (homeStage) {
-          this.homeShipViewer = new global.TBShips.StudioShipViewer(homeStage, {
-            size: 96,
-            interactive: false,
-            pedestal: false
-          });
-        }
-        const hangarStage = document.getElementById('avatar-preview-stage');
-        if (hangarStage) {
-          this.hangarViewer = new global.TBShips.StudioShipViewer(hangarStage, {
-            size: 300,
-            interactive: true,
-            pedestal: true
-          });
-          // Pause hidden Hangar renderer until opened (keeps animations locked at 60fps!)
-          this.hangarViewer.setPaused(true);
+        this._ensureHomeShipViewer();
+        if (!isMobInit) {
+          // Desktop keeps Hangar pre-warmed; mobile creates/releases Hangar WebGL on-demand to stay under GPU context limits!
+          this._ensureHangarViewer();
+          if (this.hangarViewer) this.hangarViewer.setPaused(true);
         }
       }
 
@@ -146,11 +135,78 @@
       }
     }
 
+    _isMobileGpuMode() {
+      return Boolean(
+        (global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice()) ||
+        (document.body && document.body.classList.contains('tb-mobile'))
+      );
+    }
+
+    _ensureHomeShipViewer() {
+      if (this.homeShipViewer || !(global.TBShips && global.TBShips.StudioShipViewer)) return;
+      const homeStage = document.getElementById('home-ship-stage');
+      if (!homeStage) return;
+      this.homeShipViewer = new global.TBShips.StudioShipViewer(homeStage, {
+        size: 96,
+        interactive: false,
+        pedestal: false
+      });
+      if (this.game && this.game.profile) {
+        const p = this.game.profile;
+        this.homeShipViewer.setShip(p.avatar || 'interceptor', p.color || '#CCFF00', {
+          pilot: p.pilot || 'astronaut', hat: p.hat || 'none', glasses: p.glasses || 'none', back: p.back || 'none', color: p.color || '#CCFF00'
+        });
+      }
+    }
+
+    _ensureHangarViewer() {
+      if (this.hangarViewer || !(global.TBShips && global.TBShips.StudioShipViewer)) return;
+      const hangarStage = document.getElementById('avatar-preview-stage');
+      if (!hangarStage) return;
+      this.hangarViewer = new global.TBShips.StudioShipViewer(hangarStage, {
+        size: 300,
+        interactive: true,
+        pedestal: true
+      });
+      if (this.game && this.game.profile) {
+        this.syncProfileInputs(this.game.profile);
+      }
+    }
+
     _syncViewerPower() {
+      const isMob = this._isMobileGpuMode();
       const onHome = this.lastPhase === 'MENU' && !this.inJoinView && !this.hangarOpen && !this.passportOpen && !this.demoVictoryActive;
       const inLobby3D = this.lastPhase === 'LOBBY' && !this.hangarOpen && !this.passportOpen && !this.demoVictoryActive;
+      const needHangar = Boolean(this.hangarOpen && !this.demoVictoryActive);
+
+      if (isMob) {
+        // Strictly release hidden secondary WebGL contexts on mobile so Globe3D NEVER hits mobile browser context limits (zero black screens!)
+        if (onHome) {
+          this._ensureHomeShipViewer();
+          if (this.homeShipViewer) this.homeShipViewer.setPaused(false);
+        } else if (this.homeShipViewer) {
+          this.homeShipViewer.dispose();
+          this.homeShipViewer = null;
+        }
+
+        if (needHangar) {
+          this._ensureHangarViewer();
+          if (this.hangarViewer) this.hangarViewer.setPaused(false);
+        } else if (this.hangarViewer) {
+          this.hangarViewer.dispose();
+          this.hangarViewer = null;
+        }
+
+        if (this.lastPhase !== 'LOBBY' && this.lobby3d && this.lobby3d.initialized && this.lobby3d.releaseContext) {
+          this.lobby3d.releaseContext();
+        } else if (this.lobby3d) {
+          this.lobby3d.setPaused(!inLobby3D);
+        }
+        return;
+      }
+
       if (this.homeShipViewer) this.homeShipViewer.setPaused(!onHome);
-      if (this.hangarViewer) this.hangarViewer.setPaused(!this.hangarOpen || this.demoVictoryActive);
+      if (this.hangarViewer) this.hangarViewer.setPaused(!needHangar);
       if (this.lobby3d) this.lobby3d.setPaused(!inLobby3D);
     }
 
@@ -797,6 +853,12 @@
       };
       document.getElementById('btn-open-settings')?.addEventListener('click', toggleSettingsPop);
       document.getElementById('btn-lobby-settings')?.addEventListener('click', toggleSettingsPop);
+      document.getElementById('btn-close-settings')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.sound.playClick();
+        this.settingsOpen = false;
+        setPop?.classList.add('hidden');
+      });
       document.addEventListener('click', (e) => {
         if (this.settingsOpen && setPop && !setPop.contains(e.target)) {
           this.settingsOpen = false;
@@ -1312,6 +1374,7 @@
         show('btn-open-hangar', inMenu);
         show('btn-open-passport-top', inMenu);
         show('btn-open-social-top', inMenu || inMatch);
+        document.body?.classList.toggle('tb-in-match', inMatch);
         document.querySelector('.top-bar')?.classList.toggle('hidden', inLobby || inValo || inLol || inMissile);
         if (this.socialOpen) this._renderSocialDrawer();
         if (inMenu) {
@@ -1323,9 +1386,19 @@
 
         this._syncGlobeHomeFraming();
         if (deferLobbyStart || inValo || inLol || inMissile) {
-          if (this.homeShipViewer) this.homeShipViewer.setPaused(true);
-          if (this.hangarViewer) this.hangarViewer.setPaused(true);
-          if (this.lobby3d) this.lobby3d.setPaused(true);
+          if (this._isMobileGpuMode()) {
+            if (this.homeShipViewer) { this.homeShipViewer.dispose(); this.homeShipViewer = null; }
+            if (this.hangarViewer) { this.hangarViewer.dispose(); this.hangarViewer = null; }
+            if (!inLobby && this.lobby3d && this.lobby3d.initialized && this.lobby3d.releaseContext) {
+              this.lobby3d.releaseContext();
+            } else if (this.lobby3d) {
+              this.lobby3d.setPaused(true);
+            }
+          } else {
+            if (this.homeShipViewer) this.homeShipViewer.setPaused(true);
+            if (this.hangarViewer) this.hangarViewer.setPaused(true);
+            if (this.lobby3d) this.lobby3d.setPaused(true);
+          }
         } else {
           this._syncViewerPower();
         }
@@ -1371,8 +1444,8 @@
           title: 'SALON',
           kicker: 'ESCOUADE',
           variant: 'standard',
-          minHoldSec: 2.2,
-          maxWaitSec: 8.0,
+          minHoldSec: 1.05,
+          maxWaitSec: 6.0,
           onCovered: async () => {
             applyScreens(true);
             await this.lobby3d.prepareAsync(state.players, myId);
@@ -2304,8 +2377,8 @@
           title: stMeta.title,
           kicker: stMeta.kicker,
           variant: 'special',
-          minHoldSec: 2.8,
-          maxWaitSec: 12.0,
+          minHoldSec: 0.75,
+          maxWaitSec: 8.0,
           onCovered: async () => {
             this.onStateUpdate(state, myId);
             preparePreHiddenHUD();

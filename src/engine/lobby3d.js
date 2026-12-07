@@ -93,15 +93,15 @@
       this._camLookCur = new THREE.Vector3(0, 1.22, -0.4);
       this.camera.lookAt(this._camLookCur);
 
-      const isMob = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
-      this.renderer = new THREE.WebGLRenderer({ antialias: !isMob, alpha: false, powerPreference: 'high-performance' });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMob ? 1.25 : 1.5));
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(w, h);
       this.renderer.setClearColor(0x060b19, 1);
-      this.renderer.shadowMap.enabled = !isMob;
+      this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.08;
+      this.renderer.toneMappingExposure = 1.10;
+      if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
 
@@ -126,7 +126,7 @@
       this.scene.add(new THREE.AmbientLight(0xa5c0e8, 0.72));
       const key = new THREE.DirectionalLight(0xfff6e5, 1.55);
       key.position.set(6, 12, 8);
-      key.castShadow = !isMob;
+      key.castShadow = true;
       key.shadow.mapSize.width = 1024;
       key.shadow.mapSize.height = 1024;
       key.shadow.camera.near = 2;
@@ -244,6 +244,14 @@
       el.addEventListener('touchstart', onDown, { passive: true });
       window.addEventListener('touchmove', onMove, { passive: true });
       window.addEventListener('touchend', onUp);
+      this._dragCleanup = () => {
+        el.removeEventListener('mousedown', onDown);
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        el.removeEventListener('touchstart', onDown);
+        window.removeEventListener('touchmove', onMove);
+        window.removeEventListener('touchend', onUp);
+      };
 
       this._onResize = () => {
         if (!this.renderer || !this.camera || !this.container) return;
@@ -416,6 +424,42 @@
         cancelAnimationFrame(this._rafId);
         this._rafId = null;
       }
+    }
+
+    releaseContext() {
+      this.paused = true;
+      if (this._rafId) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = null;
+      }
+      if (this._dragCleanup) { try { this._dragCleanup(); } catch {} this._dragCleanup = null; }
+      if (this._onResize) { window.removeEventListener('resize', this._onResize); this._onResize = null; }
+      if (this.envWrap) { try { this.envWrap.dispose(); } catch {} this.envWrap = null; }
+      if (this.scene) {
+        this.scene.traverse((obj) => {
+          if (obj.geometry && !(obj.geometry.userData && obj.geometry.userData.sharedCached)) {
+            try { obj.geometry.dispose(); } catch {}
+          }
+          if (obj.material) {
+            const ms = Array.isArray(obj.material) ? obj.material : [obj.material];
+            ms.forEach((m) => { if (m && (!m.userData || !m.userData.sharedCached)) { try { m.dispose(); } catch {} } });
+          }
+        });
+      }
+      if (this.renderer) {
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
+        this.renderer = null;
+      }
+      if (this.container) this.container.innerHTML = '';
+      this.scene = null;
+      this.camera = null;
+      this.slots = [];
+      this.skyDome = null;
+      this.stars = null;
+      this.backdropRing = null;
+      this._lastSig = '';
+      this.initialized = false;
     }
 
     _tick() {

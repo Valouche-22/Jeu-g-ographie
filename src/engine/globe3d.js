@@ -158,12 +158,12 @@
       this.screenPins = [];
       this.pinLayerEl = null;
 
-      const isMobGlobe = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
       this.highlightCanvas = document.createElement('canvas');
-      this.highlightCanvas.width = isMobGlobe ? 1024 : 2048;
-      this.highlightCanvas.height = isMobGlobe ? 512 : 1024;
+      this.highlightCanvas.width = 2048;
+      this.highlightCanvas.height = 1024;
       this.highlightCtx = this.highlightCanvas.getContext('2d');
       this.highlightTexture = null;
+      this._contextLost = false;
 
       this._initThree();
       this._initSpaceEnvironment();
@@ -185,17 +185,17 @@
         alpha: true,
         powerPreference: 'high-performance'
       });
-      const isMobG = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobG ? 1.5 : 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(w, h);
       this.renderer.setClearColor(THEMES[this.themeKey].bgHex, 1);
       if (THREE.ACESFilmicToneMapping) {
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.0;
+        this.renderer.toneMappingExposure = 1.04;
       }
       if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
       this.container.innerHTML = '';
       this.container.appendChild(this.renderer.domElement);
+      this._attachContextGuards();
 
       // Cosmic HDRI Environment Reflections (gleaming orbital ships & ocean sheen!)
       this._spaceEnv =
@@ -238,6 +238,89 @@
         this._applyCameraViewOffset(nw, nh);
       };
       window.addEventListener('resize', this._onResize);
+    }
+
+    _attachContextGuards() {
+      if (!this.renderer || !this.renderer.domElement) return;
+      const canvas = this.renderer.domElement;
+      canvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        this._contextLost = true;
+      }, false);
+      canvas.addEventListener('webglcontextrestored', () => {
+        this._contextLost = false;
+        this._markAllTexturesDirty();
+        if (!this.paused) this._animate();
+      }, false);
+    }
+
+    _markAllTexturesDirty() {
+      if (!this.scene) return;
+      this.scene.traverse((obj) => {
+        if (!obj.material) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (!m) continue;
+          ['map', 'roughnessMap', 'bumpMap', 'normalMap', 'emissiveMap', 'alphaMap'].forEach((k) => {
+            if (m[k]) m[k].needsUpdate = true;
+          });
+          m.needsUpdate = true;
+        }
+      });
+    }
+
+    ensureContextAlive() {
+      if (!this.container || !this.scene || !this.camera) return;
+      let lost = this._contextLost || !this.renderer;
+      if (!lost && this.renderer) {
+        try {
+          const gl = this.renderer.getContext();
+          if (!gl || gl.isContextLost()) lost = true;
+          if (!this.renderer.domElement || !this.renderer.domElement.parentNode) lost = true;
+        } catch {
+          lost = true;
+        }
+      }
+      if (!lost) return;
+      this._rebuildRenderer();
+    }
+
+    _rebuildRenderer() {
+      const w = this.container.clientWidth || window.innerWidth;
+      const h = this.container.clientHeight || window.innerHeight;
+      if (this._spaceEnv) { try { this._spaceEnv.dispose(); } catch {} this._spaceEnv = null; }
+      if (this.renderer) {
+        if (global.TBAssets3D && global.TBAssets3D.releaseRenderer) global.TBAssets3D.releaseRenderer(this.renderer);
+        else { try { this.renderer.dispose(); } catch {} }
+        this.renderer = null;
+      }
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance'
+      });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setSize(w, h);
+      this.renderer.setClearColor(THEMES[this.themeKey].bgHex, 1);
+      if (THREE.ACESFilmicToneMapping) {
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.04;
+      }
+      if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
+      this._contextLost = false;
+      this.container.insertBefore(this.renderer.domElement, this.pinLayerEl || this.container.firstChild);
+      this._attachContextGuards();
+
+      this._spaceEnv =
+        global.TBAssets3D && global.TBAssets3D.createStudioEnvMap
+          ? global.TBAssets3D.createStudioEnvMap(this.renderer, 'space')
+          : null;
+      if (this._spaceEnv) this.scene.environment = this._spaceEnv.envMap;
+
+      this.camera.aspect = w / h;
+      this._applyCameraViewOffset(w, h);
+      this._markAllTexturesDirty();
+      try { this.renderer.render(this.scene, this.camera); } catch {}
     }
 
     _applyCameraViewOffset(w, h) {
@@ -302,9 +385,9 @@
 
     _bakeWorldTextures(themeKey) {
       const t = THEMES[themeKey] || THEMES.tactical;
-      const isNarrowMobile = typeof window !== 'undefined' && window.innerWidth <= 768 && global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice();
-      const W = isNarrowMobile ? 2048 : 4096;
-      const H = isNarrowMobile ? 1024 : 2048;
+      const maxTex = (this.renderer && this.renderer.capabilities && this.renderer.capabilities.maxTextureSize) || 4096;
+      const W = maxTex >= 4096 ? 4096 : 2048;
+      const H = maxTex >= 4096 ? 2048 : 1024;
 
       const mapCanvas = document.createElement('canvas');
       mapCanvas.width = W;
@@ -483,7 +566,7 @@
       ctx.restore();
 
       const mapTex = new THREE.CanvasTexture(mapCanvas);
-      mapTex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+      mapTex.anisotropy = Math.min(16, this.renderer.capabilities.getMaxAnisotropy());
       if (THREE.sRGBEncoding) mapTex.encoding = THREE.sRGBEncoding;
       mapTex.needsUpdate = true;
 
@@ -667,7 +750,7 @@
     }
 
     _initInput() {
-      const dom = this.renderer.domElement;
+      const dom = this.container;
       dom.style.touchAction = 'none';
       const activePointers = new Map(); // pointerId -> { x, y, type }
       let lastPinchDist = 0;
@@ -1269,13 +1352,13 @@
       if (question.targetType === 'point' && question.lat != null && question.lon != null) {
         focusLat = question.lat;
         focusLon = question.lon;
-        focusDist = 3.55;
+        focusDist = 4.75;
         this._addTargetBeacon(question.lat, question.lon, question.answerTitle);
       } else if (countryGeom) {
         const cInfo = global.TBCountries.BY_ID.get(question.countryId);
         focusLat = cInfo && cInfo.capLat != null ? cInfo.capLat : countryGeom.center.lat;
         focusLon = cInfo && cInfo.capLon != null ? cInfo.capLon : countryGeom.center.lon;
-        focusDist = countryGeom.totalArea > 80 ? 4.85 : countryGeom.totalArea > 15 ? 4.15 : 3.55;
+        focusDist = countryGeom.totalArea > 80 ? 5.75 : countryGeom.totalArea > 15 ? 5.25 : 4.75;
         this._spawnSurfaceShockwave(focusLat, focusLon, '#CCFF00', 1.35, 3.8);
       }
 
@@ -1385,14 +1468,16 @@
         });
       });
 
-      // On mobile/portrait ONLY, pull reveal camera back slightly so nearby opponent pins stay visible & texture stays crisp (PC untouched!)
+      // Pull reveal camera out comfortably so texture stays razor-sharp & opponent pins stay clearly visible!
+      const hasMultiPlayers = Array.isArray(results) && results.filter((r) => !r.timedOut && r.clickLat != null).length > 1;
       const isMobileReveal = Boolean(
         (global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice()) ||
         (this.camera && this.camera.aspect < 0.95)
       );
+      const baseFocusDist = focusDist + (hasMultiPlayers ? 0.30 : 0);
       const finalFocusDist = isMobileReveal
-        ? Math.min(6.45, Math.max(5.15, focusDist * 1.38))
-        : focusDist;
+        ? Math.min(6.85, Math.max(5.85, baseFocusDist * 1.16))
+        : Math.min(6.35, baseFocusDist);
 
       this.focusLatLon(focusLat, focusLon, finalFocusDist, true);
     }
@@ -1552,9 +1637,13 @@
 
     setPaused(paused) {
       const next = Boolean(paused);
-      if (this.paused === next) return;
+      if (this.paused === next) {
+        if (!next) this.ensureContextAlive();
+        return;
+      }
       this.paused = next;
       if (!this.paused) {
+        this.ensureContextAlive();
         this._lastTime = performance.now();
         this._animate();
       } else if (this._rafId) {

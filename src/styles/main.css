@@ -129,6 +129,7 @@ button, input, select { font-family: inherit; color: inherit; }
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
   display: flex; flex-direction: column; gap: 14px;
 }
+.set-head { display: none; }
 .set-label {
   display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
   text-transform: uppercase; color: var(--ink-dim); margin-bottom: 8px;
@@ -5657,6 +5658,10 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     content: '⚙';
     font-size: 15px;
   }
+  /* Keep in-match top bar ultra-clean on phone (Brand + Settings + Quit) */
+  body.tb-in-match #btn-open-social-top {
+    display: none !important;
+  }
 
   /* --------------------------------------------------------------------------
      2. MOBILE HOME SCREEN (3D EARTH HERO PEEK + SLEEK FLOATING ACTION SHEET)
@@ -5828,11 +5833,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .fn-code-lbl { display: none; }
   .fn-code-val { font-size: 18px; letter-spacing: 0.06em; }
   .fn-code-pill .btn-xs {
-    height: 28px;
-    padding: 0 8px;
-    font-size: 11px;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 11.5px;
   }
-  #btn-lobby-invite-quick { display: none !important; } /* Friends/Invite is right in nav tab! */
+  #btn-copy-invite-link,
+  #btn-lobby-invite-quick { display: none !important; } /* Share link & Invite live cleanly in 👥 Amis tab! */
 
   .fn-top-right {
     gap: 5px !important;
@@ -5870,7 +5876,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   /* Compact Horizontal Squad Strip below header (keeps center 3D pilots open!) */
   .fn-squad-bar {
     display: flex !important;
-    top: calc(92px + env(safe-area-inset-top));
+    top: calc(98px + env(safe-area-inset-top));
     left: 10px;
     right: 10px;
     width: auto;
@@ -5896,11 +5902,11 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .fn-roster-name { font-size: 13.5px; }
   .fn-roster-sub { font-size: 9px; }
 
-  /* Compact Docked Bottom Lobby Controls */
+  /* Compact Docked Bottom Lobby Controls (raised comfortably above phone gesture bar!) */
   .fn-bottom-left {
     left: 10px;
     right: 10px;
-    bottom: calc(74px + env(safe-area-inset-bottom));
+    bottom: calc(82px + env(safe-area-inset-bottom));
     gap: 6px;
     width: auto;
   }
@@ -5942,7 +5948,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .fn-bottom-right {
     left: 10px;
     right: 10px;
-    bottom: max(10px, env(safe-area-inset-bottom));
+    bottom: max(16px, calc(10px + env(safe-area-inset-bottom)));
     align-items: stretch;
   }
   .fn-play-btn {
@@ -5973,16 +5979,38 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .casier-modal,
   .passport-modal,
   .social-drawer {
+    position: relative;
     width: 100vw !important;
     max-width: 100vw !important;
-    max-height: 91dvh !important;
+    max-height: 90dvh !important;
     border-radius: 22px 22px 0 0 !important;
-    padding: 16px 14px max(18px, env(safe-area-inset-bottom)) !important;
+    padding: 20px 14px max(20px, env(safe-area-inset-bottom)) !important;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     border-left: none !important;
     border-right: none !important;
     border-bottom: none !important;
+  }
+  .fn-drawer-card::before,
+  .casier-modal::before,
+  .passport-modal::before,
+  .social-drawer::before {
+    content: '';
+    display: block;
+    width: 42px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24);
+    margin: -8px auto 12px;
+  }
+  .sheet-head {
+    gap: 10px;
+    align-items: center;
+  }
+  .sheet-head .nav-pill {
+    min-height: 36px;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
   .modes-grid-6 {
     grid-template-columns: 1fr !important;
@@ -6044,19 +6072,34 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     gap: 7px;
   }
 
-  /* Settings Popover on Phone (Clean Bottom Sheet Card!) */
+  /* Settings Popover on Phone (Clean Bottom Sheet Card with clear Close button!) */
   .settings-popover {
     position: fixed !important;
     top: auto !important;
     left: 10px !important;
     right: 10px !important;
-    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    bottom: max(14px, env(safe-area-inset-bottom)) !important;
     width: auto !important;
-    max-height: 75dvh;
+    max-height: 76dvh;
     overflow-y: auto;
-    border-radius: 18px;
+    border-radius: 20px;
+    padding: 14px 16px 18px !important;
     z-index: 120;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.88);
+  }
+  .set-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .set-head-title {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
   .set-shortcuts { display: none; }
 
@@ -6080,12 +6123,12 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   /* --------------------------------------------------------------------------
      6. IN-GAME 3D GLOBE HUD — ALL 6 GEOGRAPHY MODES PERFECTED ON PHONE!
      -------------------------------------------------------------------------- */
-  /* Restore Mini-Scores as a sleek 1-line horizontal pill bar (crucial for Survie HP & Duel rounds!) */
+  /* Restore Mini-Scores as a sleek 1-line horizontal pill bar clearly below top bar (ZERO overlap!) */
   .mini-scores {
     display: flex !important;
     flex-direction: row !important;
     position: fixed;
-    top: calc(46px + env(safe-area-inset-top));
+    top: calc(54px + env(safe-area-inset-top));
     left: 8px;
     right: 8px;
     width: auto !important;
@@ -6098,15 +6141,15 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .mini-scores::-webkit-scrollbar { display: none; }
   .mini-score-row {
     flex-shrink: 0;
-    padding: 4px 9px !important;
+    padding: 4px 10px !important;
     border-radius: 999px !important;
     gap: 6px !important;
-    font-size: 11px !important;
+    font-size: 11.5px !important;
   }
 
-  /* Compact Focused Question Card below Mini-Scores (leaves ~62% open 3D Globe!) */
+  /* Compact Focused Question Card below Mini-Scores (leaves ~60% open HD 3D Globe!) */
   .question-dock {
-    top: calc(78px + env(safe-area-inset-top));
+    top: calc(88px + env(safe-area-inset-top));
     width: calc(100vw - 16px);
     min-width: 0;
     border-radius: 14px;
@@ -6197,20 +6240,20 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   }
   .emote-drawer.hidden { display: none !important; }
 
-  /* Compact Bottom Reveal Sheet (Upper 58% shows highlighted 3D country + geodesic arc!) */
+  /* Compact Bottom Reveal Sheet (raised cleanly above gesture bar, prominent Next button!) */
   .reveal-card {
-    bottom: max(8px, env(safe-area-inset-bottom));
+    bottom: max(16px, calc(10px + env(safe-area-inset-bottom)));
     width: calc(100vw - 16px);
     max-height: 40dvh;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 11px 12px;
-    border-radius: 16px;
+    padding: 12px;
+    border-radius: 18px;
   }
-  .reveal-top { gap: 8px; }
+  .reveal-top { gap: 8px; align-items: center; }
   .reveal-answer { font-size: 19px; }
-  .reveal-fact { font-size: 10.5px; }
-  .btn-next { min-height: 38px; padding: 0 14px; font-size: 13px; flex-shrink: 0; }
+  .reveal-fact { font-size: 11px; }
+  .btn-next { min-height: 42px; padding: 0 16px; font-size: 13.5px; flex-shrink: 0; border-radius: 11px; }
 
   /* Broadcast Impact & Versus overlays sized cleanly for narrow phones */
   .es-impact { top: calc(52px + env(safe-area-inset-top)); width: calc(100vw - 20px); }
@@ -6297,17 +6340,41 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
   .mb-beat-text { bottom: calc(78px + env(safe-area-inset-bottom)); padding: 7px 14px; font-size: 15px; }
   .mb-bottom-hud { bottom: max(12px, env(safe-area-inset-bottom)); padding: 7px 10px; }
 
-  .go-top-banner { top: calc(54px + env(safe-area-inset-top)); }
-  .go-winner { font-size: clamp(32px, 9vw, 48px); }
+  .go-skip-btn {
+    top: calc(12px + env(safe-area-inset-top)) !important;
+    right: 12px !important;
+    min-height: 36px;
+    padding: 0 14px;
+  }
+  .go-top-banner { top: calc(52px + env(safe-area-inset-top)); }
+  .go-winner { font-size: clamp(30px, 8.8vw, 44px); }
   .gameover-card {
     width: calc(100vw - 16px);
-    max-height: 48dvh;
+    max-height: 45dvh;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    bottom: max(10px, env(safe-area-inset-bottom));
+    bottom: max(14px, calc(8px + env(safe-area-inset-bottom)));
     padding: 14px 12px;
-    border-radius: 18px;
+    border-radius: 20px;
   }
-  .go-actions { flex-wrap: wrap; gap: 8px; }
-  .go-actions button { flex: 1 1 130px; min-height: 44px; font-size: 13.5px; }
+  /* Crisp 2-row readable player result cards on mobile instead of cramped 6-column desktop grid! */
+  .go-row {
+    display: grid !important;
+    grid-template-columns: 36px 1fr auto !important;
+    gap: 6px 10px !important;
+    padding: 10px !important;
+    border-radius: 12px !important;
+    align-items: center;
+  }
+  .go-row > div:nth-child(4),
+  .go-row > div:nth-child(5),
+  .go-row > div:nth-child(6) {
+    grid-column: span 1;
+    padding-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .go-stat-lbl { font-size: 9px !important; }
+  .go-stat-val { font-size: 13px !important; }
+  .go-actions { flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .go-actions button { flex: 1 1 130px; min-height: 44px; font-size: 13.5px; border-radius: 12px; }
 }
