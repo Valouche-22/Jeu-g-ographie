@@ -695,8 +695,8 @@
       await rest(70);
       if (!this.running || this._sessionToken !== myToken) return false;
 
-      // Pre-position dynamic punchy 3.6s final-approach launch frame & pre-compile ALL GPU shaders!
-      const startU = 0.76;
+      // Pre-position clean sweeping Heroic Podium-Approach start frame (ZERO awkward cuts!)
+      const startU = 0.78;
       const startPos = this.flightCurve.getPoint(startU);
       const startLook = this.flightCurve.getPoint(Math.min(0.99, startU + 0.03));
       this.winnerShipPivot.position.copy(startPos);
@@ -705,10 +705,11 @@
         this.rivalShipPivot.position.copy(this.rivalCurve.getPoint(Math.min(0.98, startU + 0.02)));
         this.rivalShipPivot.lookAt(this.rivalCurve.getPoint(Math.min(0.995, startU + 0.05)));
       }
-      this.camera.position.copy(startPos).add(new THREE.Vector3(-2.6, 0.9, -8.2));
-      this.camera.fov = 58;
+      const pfInit = this._getPortraitFraming();
+      this.camera.position.set(this.podiumCenter.x - 10.5 * pfInit.distMul, 7.6 + pfInit.camYOff, this.podiumCenter.z + 21.5 * pfInit.distMul);
+      this.camera.fov = 54 + pfInit.fovAdd;
       this.camera.updateProjectionMatrix();
-      this.camera.lookAt(startPos.clone().add(new THREE.Vector3(0, 0.2, 2.5)));
+      this.camera.lookAt(startPos.clone().lerp(this.podiumCenter, 0.45));
       if (this.skyDomeWrap) this.skyDomeWrap.mesh.position.copy(this.camera.position);
 
       // Pre-warm ALL dynamic VFX shader programs (explosions, shrapnel, sparks, sonic rings, bolts)
@@ -2479,70 +2480,43 @@
         this._tickModeSetpieces(t, dt, u, shipPos, dir1, bass);
 
         // =====================================================================
-        // DYNAMIC 6-SHOT MULTI-CAMERA CUTS (BESPOKE PER GAME MODE!)
+        // SINGLE CLEAN 3.6s HEROIC APPROACH SHOT STRAIGHT INTO THE PODIUM DROP!
         // =====================================================================
-        let shotId = 1;
+        const introStart = Math.max(0, DROP_SEC - 3.6);
+        const rawP = Math.max(0, Math.min(1, (t - introStart) / 3.6));
+        const easeP = 1 - Math.pow(1 - rawP, 2.4);
+        const pfApproach = this._getPortraitFraming();
         const camPosGoal = this._vCamGoal;
         const lookGoal = this._vLookGoal;
-        let targetFov = 48;
 
-        const modeCam = this._applyModeCamera(t, shipPos, bass, camPosGoal, lookGoal);
-        if (modeCam) {
-          shotId = modeCam.shotId;
-          targetFov = modeCam.fov;
-        } else if (t < 4.5) {
-          // SHOT 1 (0.00 -> 4.50s): Continuous IMAX Low-to-High Sweeping Crane Launch!
-          // Starts tight behind the glowing thrusters, arcs majestically UP & over the port wing
-          // as the hero blasts through Boost Gate #1 alongside the rival, then dives seamlessly into Hyperspace!
-          shotId = 1;
-          const p = t / 4.5;
-          const arc = Math.sin(p * Math.PI);
-          const xOff = 2.4 * Math.cos(p * Math.PI * 1.85) - arc * 2.2;
-          const yOff = 0.65 + arc * 2.15 + p * 0.70;
-          const zOff = 4.4 + arc * 2.8 + p * 1.8;
-          camPosGoal.set(shipPos.x + xOff, shipPos.y + yOff, shipPos.z + zOff);
-          lookGoal.set(shipPos.x, shipPos.y + 0.20 + arc * 0.25, shipPos.z - 10.0 - p * 6.0);
-          targetFov = 46 + arc * 10 + p * 8;
-        } else if (t < 8.5) {
-          // Seamless continuous carry from Launch Crane directly into Hyperspace Warp (ZERO jump cut!)
-          shotId = 1;
-          const p = (t - 4.5) / 4.0;
-          camPosGoal.set(shipPos.x + 2.8 - p * 5.2, shipPos.y + 1.35 + Math.sin(p * Math.PI) * 0.8, shipPos.z + 6.2);
-          lookGoal.set(shipPos.x, shipPos.y + 0.2, shipPos.z - 16);
-          targetFov = 54 + Math.sin(Math.min(1, p * 1.3) * Math.PI * 0.5) * 38;
-        } else if (t < 12.0) {
-          shotId = 3;
-          const p = (t - 8.5) / 3.5;
-          const sideX = Math.cos(p * Math.PI * 1.5) * 7.2;
-          camPosGoal.set(shipPos.x + sideX, shipPos.y + 2.4 - p * 1.2, shipPos.z + 7.6);
-          lookGoal.set(shipPos.x, shipPos.y + 0.3, shipPos.z - 12);
-          targetFov = 74 - p * 8;
-        } else if (t < 14.55) {
-          shotId = 4;
-          const p = (t - 12.0) / 2.55;
-          camPosGoal.set(shipPos.x - 2.6 + p * 4.8, shipPos.y + 0.8 + p * 0.8, shipPos.z - 8.4);
-          lookGoal.set(shipPos.x, shipPos.y + 0.2, shipPos.z + 2.5);
-          targetFov = 62 + bass * 6;
-        } else {
-          shotId = 5;
-          const p = (t - 14.55) / (DROP_SEC - 14.55);
-          camPosGoal.set(
-            -5.5 + p * 5.5,
-            3.2 + p * 1.4,
-            this.podiumCenter.z + 10.5 + p * 4.2
-          );
-          lookGoal.copy(shipPos).lerp(this._vTmp1.set(0, 2.3, this.podiumCenter.z), p);
-          targetFov = 48 - p * 3;
-        }
+        // Smooth wide sweeping crane from left-high into dead-center front podium orbit (ZERO jarring cuts!)
+        const sideSign = this.modeId === 'duel' || this.modeId === 'blitz' ? 1 : -1;
+        const startX = this.podiumCenter.x + sideSign * 10.5 * pfApproach.distMul;
+        const startY = 7.6 + pfApproach.camYOff;
+        const startZ = this.podiumCenter.z + 21.5 * pfApproach.distMul;
+        const endX = this.podiumCenter.x;
+        const endY = 4.5 + pfApproach.camYOff;
+        const endZ = this.podiumCenter.z + 14.4 * pfApproach.distMul;
 
-        const pfFlight = this._getPortraitFraming();
-        const effTargetFov = Math.min(96, targetFov + pfFlight.fovAdd * 0.65);
+        camPosGoal.set(
+          startX + (endX - startX) * easeP,
+          startY + (endY - startY) * easeP + Math.sin(rawP * Math.PI) * 0.65,
+          startZ + (endZ - startZ) * easeP
+        );
+        lookGoal.copy(shipPos).lerp(
+          this._vTmp1.set(this.podiumCenter.x, 2.3 + pfApproach.lookYOff, this.podiumCenter.z),
+          0.35 + easeP * 0.65
+        );
+        const targetFov = (54 - easeP * 9) + bass * 1.4;
+        const shotId = 10;
+
+        const effTargetFov = Math.min(82, targetFov + pfApproach.fovAdd);
         if (shotId !== this._lastShot) {
           this._lastShot = shotId;
           this.camera.position.copy(camPosGoal);
           this.camera.fov = effTargetFov;
         } else {
-          this.camera.position.lerp(camPosGoal, Math.min(1, dt * 7.0));
+          this.camera.position.lerp(camPosGoal, Math.min(1, dt * 6.5));
           this.camera.fov += (effTargetFov - this.camera.fov) * Math.min(1, dt * 6.0);
         }
         this.camera.updateProjectionMatrix();
@@ -3413,9 +3387,13 @@
       mc.fireRing.rotation.x = -Math.PI / 2; mc.fireRing.position.set(0, baseY + 1.4, targetZ);
       this.scene.add(mc.fireball, mc.fireRing);
 
-      // Sunlit Victory Helipad Podium at North Village Plaza (+targetZ)
+      // Sunlit Victory Helipad Podium at North Village Plaza (+targetZ, cleanly elevated above cobblestones -> ZERO z-fighting!)
       const pod = new THREE.Group();
-      pod.position.set(0, baseY + 0.35, targetZ);
+      pod.position.set(0, baseY + 0.9, targetZ);
+      // Dedicated front fill light so Champion Pilot's face & suit always pop cleanly in daylight!
+      const pilotKey = new THREE.PointLight(0xfffbeb, 1.35, 36);
+      pilotKey.position.set(0, 9.5, -11.5);
+      pod.add(pilotKey);
       const plaza = new THREE.Mesh(new THREE.CylinderGeometry(15.5, 17, 1.0, 28), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.45 }));
       plaza.position.y = 0.5; pod.add(plaza);
       const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(15.6, 0.34, 10, 48), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.2 }));
@@ -3458,7 +3436,7 @@
       pod.visible = false;
       this.scene.add(pod);
       mc.podiumGroup = pod;
-      this.podiumCenter = new THREE.Vector3(0, baseY + 0.35, targetZ);
+      this.podiumCenter = new THREE.Vector3(0, baseY + 0.9, targetZ);
 
       // Dramatic Appel -> Contre-Appel Stunt Flight Path across the REAL Open-World Valley & UNDER the Grand Arch Bridge!
       mc.path = new THREE.CatmullRomCurve3([
@@ -3551,38 +3529,19 @@
           mc.trailCubes[i].scale.setScalar(Math.max(0.3, 1.45 - i * 0.032));
         }
 
-        // 5-Shot Daylight Stunt Missile Multi-Camera Cuts!
-        let shotId = 1, fov = 64;
+        // Single clean continuous 3.6s final dive camera straight onto the Red Fortress!
+        const introStartM = Math.max(0, DROP_SEC - 3.6);
+        const mp = Math.max(0, Math.min(1, (t - introStartM) / 3.6));
+        const tz = mc.targetZ || 375;
+        const by = mc.baseY || 6;
         const cg = this._vCamGoal;
         const lg = this._vLookGoal;
-        if (t < 5.5) {
-          // Shot 1: Low-altitude GTA chase cam showing massive Appel -> Contre-Appel drift!
-          shotId = 1; fov = 66;
-          cg.copy(pos).addScaledVector(dir, -18).add(new THREE.Vector3(0, 5.2, 0));
-          lg.copy(ahead).addScaledVector(dir, 18);
-        } else if (t < 9.8) {
-          // Shot 2: Dramatic side-tracking Bridge Fly-Under Stunt Cam!
-          shotId = 2; fov = 56;
-          cg.set(pos.x + 22, pos.y + 4.5, pos.z + 6);
-          lg.copy(pos).addScaledVector(dir, 8);
-        } else if (t < 14.45) {
-          // Shot 3: High-speed front-quarter dive lock-on straight toward Enemy Red HQ!
-          shotId = 3; fov = 74 + bass * 6;
-          cg.copy(pos).addScaledVector(dir, -14).add(new THREE.Vector3(Math.sin(t * 2) * 3.5, 4.5, 0));
-          lg.copy(mc.hqPos);
-        } else {
-          // Shot 4: Bullet-time side close-up right before the Red Fortress!
-          shotId = 4; fov = 46;
-          const p = (t - 14.45) / (DROP_SEC - 14.45);
-          const tz = mc.targetZ || 375;
-          const by = mc.baseY || 6;
-          cg.set(-16 + p * 8, by + 11, tz - 12 + p * 6);
-          lg.set(0, by + 8, tz);
-        }
+        cg.copy(pos).addScaledVector(dir, -16 + mp * 4).add(new THREE.Vector3(-4 + mp * 4, 5.2 - mp * 1.2, 0));
+        lg.copy(mc.hqPos);
         const pfMslPre = this._getPortraitFraming();
-        const effMslFov = Math.min(92, fov + pfMslPre.fovAdd * 0.65);
-        if (shotId !== this._lastShot) {
-          this._lastShot = shotId;
+        const effMslFov = Math.min(84, (64 - mp * 14) + bass * 2 + pfMslPre.fovAdd * 0.65);
+        if (this._lastShot !== 90) {
+          this._lastShot = 90;
           this.camera.position.copy(cg);
           this.camera.fov = effMslFov;
         } else {
@@ -3596,13 +3555,15 @@
         const postT = Math.max(0, t - DROP_SEC);
         this.dropAge = (this.dropAge || 0) + dt;
 
-        // Expanding Colossal Fireball + Shockwave Ring (0 -> 1.8s after Drop #1)
-        if (this.dropAge < 1.9) {
-          const ep = this.dropAge / 1.9;
+        // Crisp brief shockwave ring & quick rising blast behind podium (NEVER covers the Pilot or Camera!)
+        const directMob = this._isDirectMobileMissilePodium();
+        if (!directMob && this.dropAge < 0.72) {
+          const ep = this.dropAge / 0.72;
           const ease = 1 - Math.pow(1 - ep, 3);
-          mc.fireball.scale.setScalar(2 + ease * 34);
-          mc.fireball.material.opacity = Math.max(0, (1 - ep) * 0.92);
-          mc.fireRing.scale.setScalar(1 + ease * 18);
+          mc.fireball.position.set(0, (mc.baseY || 6) + 12 + ease * 14, (mc.targetZ || 375) + 12);
+          mc.fireball.scale.setScalar(1.5 + ease * 11);
+          mc.fireball.material.opacity = Math.max(0, (1 - ep) * 0.78);
+          mc.fireRing.scale.setScalar(1 + ease * 14);
           mc.fireRing.material.opacity = Math.max(0, (1 - ep) * 0.85);
         } else {
           mc.fireball.material.opacity = 0;
@@ -3615,9 +3576,9 @@
           d.age += dt;
           d.vel.y -= 54 * dt;
           d.mesh.position.addScaledVector(d.vel, dt);
-          if (d.mesh.position.y < (mc.baseY || 6) + 1.2) { d.mesh.position.y = (mc.baseY || 6) + 1.2; d.vel.y *= -0.32; }
+          if (d.mesh.position.y < (mc.baseY || 6) + 1.4) { d.mesh.position.y = (mc.baseY || 6) + 1.4; d.vel.y *= -0.32; }
           d.mesh.rotation.x += dt * 5; d.mesh.rotation.y += dt * 4;
-          if (d.age > 3.2) { this.scene.remove(d.mesh); mc.debris.splice(i, 1); }
+          if (d.age > 2.4) { this.scene.remove(d.mesh); mc.debris.splice(i, 1); }
         }
 
         if (this.winnerPilot3D && global.TBPilots) global.TBPilots.animatePilot(this.winnerPilot3D, t);
@@ -3625,35 +3586,38 @@
           this.crown3D.position.y = 8.4 + Math.sin(postT * 2.4) * 0.25;
           this.crown3D.rotation.y += dt * 0.9;
         }
-        // Aerobatic Wingman Missiles circling proudly in the sunny sky behind the Champion!
+        // Aerobatic Wingman Missiles circling smoothly in TRUE WORLD SPACE high above the sunlit valley!
+        const tz = mc.targetZ || 375;
+        const by = (mc.baseY || 6) + 0.9;
         if (mc.flybyMissiles) {
           for (const fm of mc.flybyMissiles) {
-            const a = postT * 1.15 + (fm.side > 0 ? 0 : Math.PI);
+            const a = postT * 1.05 + (fm.side > 0 ? 0 : Math.PI);
             const rx = Math.cos(a) * 26;
-            const rz = Math.sin(a) * 18 + 10;
-            const ry = 13.5 + Math.sin(a * 2) * 2.4;
+            const rz = Math.sin(a) * 18 + 14;
+            const ry = 15.0 + Math.sin(a * 2) * 2.2;
+            const aNext = a + 0.14;
             fm.mesh.position.set(rx, ry, rz);
-            fm.mesh.lookAt(
-              Math.cos(a + 0.12) * 26,
-              13.5 + Math.sin((a + 0.12) * 2) * 2.4,
-              Math.sin(a + 0.12) * 18 + 10
+            // lookAt expects WORLD coordinates — add pod origin (0, by, tz)!
+            this._vTmp1.set(
+              Math.cos(aNext) * 26,
+              by + 15.0 + Math.sin(aNext * 2) * 2.2,
+              tz + Math.sin(aNext) * 18 + 14
             );
+            fm.mesh.lookAt(this._vTmp1);
           }
         }
 
         // Heroic Sunlit Helipad Front Orbit Camera (100% FACING Winner Pilot! Portrait-adaptive on phone, PC untouched)
         const pfMsl = this._getPortraitFraming();
-        const tz = mc.targetZ || 375;
-        const by = mc.baseY || 6;
-        const ang = Math.sin(postT * 0.42) * (pfMsl.distMul > 1.05 ? 0.36 : 0.56);
+        const ang = Math.sin(postT * 0.42) * (pfMsl.distMul > 1.05 ? 0.34 : 0.54);
         const mslR = 16.5 * pfMsl.distMul;
         const goalX = Math.sin(ang) * mslR;
         const goalZ = tz - Math.cos(ang) * mslR;
-        const goalY = by + 5.6 + pfMsl.camYOff * 1.2 + Math.sin(postT * 0.55) * 0.85;
-        this.camera.fov += (46 + pfMsl.fovAdd + bass * 2 - this.camera.fov) * Math.min(1, dt * 4);
+        const goalY = by + 5.2 + pfMsl.camYOff * 1.2 + Math.sin(postT * 0.55) * 0.75;
+        this.camera.fov += (46 + pfMsl.fovAdd + bass * 1.8 - this.camera.fov) * Math.min(1, dt * 4);
         this.camera.updateProjectionMatrix();
         this.camera.position.lerp(this._vCamGoal.set(goalX, goalY, goalZ), Math.min(1, dt * 3.2));
-        this.camera.lookAt(0, by + 5.0 + pfMsl.lookYOff * 0.9, tz);
+        this.camera.lookAt(0, by + 4.8 + pfMsl.lookYOff * 0.9, tz);
 
         if (postT >= this._nextFireworkAt) {
           this._nextFireworkAt = postT + 2.8 + Math.random() * 1.2;
