@@ -223,6 +223,7 @@
         else { try { this.renderer.dispose(); } catch {} }
         this.renderer = null;
       }
+      try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch {}
       if (this.container) this.container.innerHTML = '';
       this.actors.clear();
       this.solidBoxes = [];
@@ -240,9 +241,18 @@
       this.sonarDomes = [];
       this.combatLog = new Map();
       this.keys.clear();
+      this.touchMoveX = 0;
+      this.touchMoveY = 0;
       this.shopOpen = false;
       this.menuOpen = false;
       this.scoreboardOpen = false;
+      // Request landscape orientation automatically on mobile phones for pro FPS ergonomics!
+      try {
+        const isMobV = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
+        if (isMobV && screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } catch {}
       this.pointerLocked = false;
       this.mouseDown = false;
       this.adsActive = false;
@@ -474,18 +484,51 @@
         <!-- Tab Scoreboard -->
         <div id="valo-tab-board" class="valo-tab-board hidden"></div>
 
+        <!-- MOBILE PORTRAIT -> LANDSCAPE ROTATE PROMPT (Hidden in landscape & on PC!) -->
+        <div id="valo-rotate-overlay" class="valo-rotate-overlay" aria-live="polite">
+          <div class="valo-rotate-card">
+            <div class="valo-rotate-ico">📱↻</div>
+            <div class="valo-rotate-title">MODE PAYSAGE REQUIS</div>
+            <p class="valo-rotate-sub">Tourne ton téléphone à l'horizontale pour jouer à Valorant 3D avec les commandes FPS complètes.</p>
+            <button type="button" id="btn-valo-rotate-dismiss" class="nav-pill" style="margin-top:8px">Continuer quand même</button>
+          </div>
+        </div>
+
         <!-- DEDICATED MOBILE FPS TOUCH CONTROLS (Strictly hidden on PC desktop!) -->
         <div id="valo-touch-controls" class="valo-touch-controls" aria-label="Commandes tactiles FPS">
           <div id="valo-touch-look" class="valo-touch-look"></div>
           <div class="valo-touch-top-utils">
             <button type="button" id="valo-touch-shop" class="valo-t-mini" title="Boutique">🛒</button>
-            <button type="button" id="valo-touch-swap" class="valo-t-mini" title="Changer d'arme">🔁</button>
-            <button type="button" id="valo-touch-menu" class="valo-t-mini danger" title="Menu / Quitter">✕</button>
+            <button type="button" id="valo-touch-tab" class="valo-t-mini" title="Scores">📊</button>
+            <button type="button" id="valo-touch-menu" class="valo-t-mini danger" title="Menu / Quitter">⚙</button>
           </div>
-          <div id="valo-touch-stick" class="valo-touch-stick">
-            <div class="valo-t-ring"></div>
-            <div id="valo-touch-knob" class="valo-t-knob"></div>
+          <!-- Left thumb cluster: Left Fire + Crouch + Move Stick -->
+          <div class="valo-touch-left-wrap">
+            <div class="valo-t-left-row">
+              <button type="button" id="valo-touch-fire-l" class="valo-t-btn fire-l">🔫<span>TIR</span></button>
+              <button type="button" id="valo-touch-crouch" class="valo-t-btn">⬇️<span>BAISSER</span></button>
+            </div>
+            <div id="valo-touch-stick" class="valo-touch-stick">
+              <div class="valo-t-ring"></div>
+              <div id="valo-touch-knob" class="valo-t-knob"></div>
+            </div>
           </div>
+          <!-- Center-bottom Abilities & Weapons Strip -->
+          <div class="valo-touch-center-strip">
+            <div class="valo-t-ab-row">
+              <button type="button" class="valo-t-chip" data-valo-key="KeyC">C</button>
+              <button type="button" class="valo-t-chip" data-valo-key="KeyQ">Q</button>
+              <button type="button" class="valo-t-chip" data-valo-key="KeyE">E</button>
+              <button type="button" class="valo-t-chip ult" data-valo-key="KeyX">X★</button>
+            </div>
+            <div class="valo-t-wp-row">
+              <button type="button" class="valo-t-chip wp" data-valo-key="Digit1">1</button>
+              <button type="button" class="valo-t-chip wp" data-valo-key="Digit2">2</button>
+              <button type="button" class="valo-t-chip wp" data-valo-key="Digit3">🔪</button>
+              <button type="button" class="valo-t-chip wp" data-valo-key="Digit4">⚡</button>
+            </div>
+          </div>
+          <!-- Right thumb cluster: Spike / Reload / ADS / Jump / Primary Fire -->
           <div class="valo-touch-actions">
             <div class="valo-t-row">
               <button type="button" id="valo-touch-use" class="valo-t-btn">⚡<span>SPIKE</span></button>
@@ -2253,23 +2296,26 @@
         lookZone.addEventListener('pointercancel', lEnd);
       }
 
-      // Fire button (hold for full-auto)
-      const fireBtn = document.getElementById('valo-touch-fire');
-      if (fireBtn) {
-        fireBtn.addEventListener('pointerdown', (e) => {
+      // Fire buttons (Right + Left secondary fire for true pro mobile FPS ergonomics!)
+      const bindFireBtn = (id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.addEventListener('pointerdown', (e) => {
           e.preventDefault(); e.stopPropagation();
           this.mouseDown = true;
-          fireBtn.classList.add('pressed');
-          try { fireBtn.setPointerCapture(e.pointerId); } catch {}
+          btn.classList.add('pressed');
+          try { btn.setPointerCapture(e.pointerId); } catch {}
         });
         const upFire = (e) => {
           this.mouseDown = false;
-          fireBtn.classList.remove('pressed');
-          try { fireBtn.releasePointerCapture(e.pointerId); } catch {}
+          btn.classList.remove('pressed');
+          try { btn.releasePointerCapture(e.pointerId); } catch {}
         };
-        fireBtn.addEventListener('pointerup', upFire);
-        fireBtn.addEventListener('pointercancel', upFire);
-      }
+        btn.addEventListener('pointerup', upFire);
+        btn.addEventListener('pointercancel', upFire);
+      };
+      bindFireBtn('valo-touch-fire');
+      bindFireBtn('valo-touch-fire-l');
 
       // Hold keys helper (Jump / Spike Use)
       const bindHoldKey = (id, code) => {
@@ -2292,7 +2338,30 @@
       bindHoldKey('valo-touch-jump', 'Space');
       bindHoldKey('valo-touch-use', 'KeyE');
 
-      // Tap buttons (ADS, Reload, Shop, Weapon Swap, Menu)
+      // Crouch toggle button
+      document.getElementById('valo-touch-crouch')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isC = this.keys.has('ControlLeft');
+        if (isC) this.keys.delete('ControlLeft');
+        else this.keys.add('ControlLeft');
+        e.currentTarget.classList.toggle('active', !isC);
+      });
+
+      // Ability & Weapon direct tap chips
+      document.querySelectorAll('[data-valo-key]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const code = btn.dataset.valoKey;
+          if (code && this._onKeyDown) this._onKeyDown({ code, preventDefault() {} });
+        });
+      });
+
+      // Dismiss portrait rotate prompt if user insists
+      document.getElementById('btn-valo-rotate-dismiss')?.addEventListener('click', () => {
+        document.getElementById('valo-rotate-overlay')?.classList.add('dismissed');
+      });
+
+      // Tap buttons (ADS, Reload, Shop, Scoreboard, Menu)
       document.getElementById('valo-touch-ads')?.addEventListener('click', (e) => {
         e.stopPropagation();
         this.adsActive = !this.adsActive;
@@ -2306,13 +2375,11 @@
         e.stopPropagation();
         this._toggleShop(!this.shopOpen);
       });
-      document.getElementById('valo-touch-swap')?.addEventListener('click', (e) => {
+      document.getElementById('valo-touch-tab')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        const me = this.actors.get(this.myId);
-        if (!me) return;
-        const order = ['Digit1', 'Digit2', 'Digit3'];
-        this._mobSwapIdx = ((this._mobSwapIdx || 0) + 1) % order.length;
-        if (this._onKeyDown) this._onKeyDown({ code: order[this._mobSwapIdx], preventDefault() {} });
+        this.scoreboardOpen = !this.scoreboardOpen;
+        document.getElementById('valo-tab-board')?.classList.toggle('hidden', !this.scoreboardOpen);
+        if (this.scoreboardOpen && this._renderScoreboard) this._renderScoreboard();
       });
       document.getElementById('valo-touch-menu')?.addEventListener('click', (e) => {
         e.stopPropagation();

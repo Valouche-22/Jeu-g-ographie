@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '27.0.0';
+  const APP_VERSION = '27.1.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {
