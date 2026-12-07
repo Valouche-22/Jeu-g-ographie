@@ -500,7 +500,14 @@
 
         <!-- DEDICATED MOBILE FPS TOUCH CONTROLS (Strictly hidden on PC desktop!) -->
         <div id="valo-touch-controls" class="valo-touch-controls" aria-label="Commandes tactiles FPS">
+          <!-- Full Left-Half Brawl Stars Floating Move Zone + Right-Half Aim/Tap-to-Fire Zone -->
+          <div id="valo-touch-move-zone" class="valo-touch-move-zone"></div>
           <div id="valo-touch-look" class="valo-touch-look"></div>
+          <!-- Dynamic Floating Brawl-Stars Joystick (appears wherever left thumb touches!) -->
+          <div id="valo-touch-stick" class="valo-touch-stick is-floating">
+            <div class="valo-t-ring"></div>
+            <div id="valo-touch-knob" class="valo-t-knob"></div>
+          </div>
           <!-- Clean Compact Top-Left Mobile Vitals Pill (replaces bulky desktop bottom HUD!) -->
           <div id="valo-mob-vitals" class="valo-mob-vitals">
             <span>❤️ <strong id="valo-mob-hp">100</strong></span>
@@ -513,15 +520,11 @@
             <button type="button" id="valo-touch-tab" class="valo-t-mini" title="Scores">📊</button>
             <button type="button" id="valo-touch-menu" class="valo-t-mini danger" title="Menu / Quitter">⚙</button>
           </div>
-          <!-- Left thumb cluster: Left Fire + Crouch + Move Stick -->
+          <!-- Left auxiliary cluster: Left Fire + Crouch -->
           <div class="valo-touch-left-wrap">
             <div class="valo-t-left-row">
               <button type="button" id="valo-touch-fire-l" class="valo-t-btn fire-l">🔫<span>TIR</span></button>
               <button type="button" id="valo-touch-crouch" class="valo-t-btn">⬇️<span>BAISSER</span></button>
-            </div>
-            <div id="valo-touch-stick" class="valo-touch-stick">
-              <div class="valo-t-ring"></div>
-              <div id="valo-touch-knob" class="valo-t-knob"></div>
             </div>
           </div>
           <!-- Center-bottom Abilities & Weapons Strip -->
@@ -2245,15 +2248,29 @@
     }
 
     _bindMobileTouchFPS() {
+      // Brawl Stars-style Floating Joystick: spawns right where the left thumb touches anywhere on the left half!
+      const moveZone = document.getElementById('valo-touch-move-zone');
       const stick = document.getElementById('valo-touch-stick');
       const knob = document.getElementById('valo-touch-knob');
-      if (stick && knob) {
+      if (moveZone && stick && knob) {
         let sPtr = null, ox = 0, oy = 0;
+        const maxR = 40;
+        const positionStick = (cx, cy) => {
+          stick.style.left = `${cx}px`;
+          stick.style.top = `${cy}px`;
+        };
         const update = (cx, cy) => {
-          const maxR = 38;
           let dx = cx - ox, dy = cy - oy;
           const d = Math.hypot(dx, dy);
-          if (d > maxR && d > 0.001) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+          // Smooth Brawl Stars leash: if thumb drags beyond maxR, base follows gently!
+          if (d > maxR && d > 0.001) {
+            const pull = d - maxR;
+            ox += (dx / d) * pull * 0.55;
+            oy += (dy / d) * pull * 0.55;
+            positionStick(ox, oy);
+            dx = (dx / d) * maxR;
+            dy = (dy / d) * maxR;
+          }
           this.touchMoveX = dx / maxR;
           this.touchMoveY = -dy / maxR;
           knob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
@@ -2265,20 +2282,26 @@
           knob.style.transform = 'translate(0px, 0px)';
           stick.classList.remove('active');
         };
-        stick.addEventListener('pointerdown', (e) => {
-          e.preventDefault(); e.stopPropagation();
-          const r = stick.getBoundingClientRect();
-          ox = r.left + r.width * 0.5;
-          oy = r.top + r.height * 0.5;
+        moveZone.addEventListener('pointerdown', (e) => {
+          if (this.shopOpen || this.menuOpen || this.phase === 'AGENT_SELECT' || this.phase === 'MATCH_END') return;
+          e.preventDefault();
+          this.isMobileTouch = true;
+          ox = e.clientX;
+          oy = e.clientY;
           sPtr = e.pointerId;
+          positionStick(ox, oy);
           stick.classList.add('active');
-          try { stick.setPointerCapture(e.pointerId); } catch {}
+          try { moveZone.setPointerCapture(e.pointerId); } catch {}
           update(e.clientX, e.clientY);
         });
-        stick.addEventListener('pointermove', (e) => { if (e.pointerId === sPtr) { e.preventDefault(); update(e.clientX, e.clientY); } });
-        const end = (e) => { if (e.pointerId === sPtr) { try { stick.releasePointerCapture(e.pointerId); } catch {} reset(); } };
-        stick.addEventListener('pointerup', end);
-        stick.addEventListener('pointercancel', end);
+        moveZone.addEventListener('pointermove', (e) => {
+          if (e.pointerId === sPtr) { e.preventDefault(); update(e.clientX, e.clientY); }
+        });
+        const end = (e) => {
+          if (e.pointerId === sPtr) { try { moveZone.releasePointerCapture(e.pointerId); } catch {} reset(); }
+        };
+        moveZone.addEventListener('pointerup', end);
+        moveZone.addEventListener('pointercancel', end);
       }
 
       // Right-half screen: drag to aim 360° OR quick tap anywhere on empty space to fire immediately!
