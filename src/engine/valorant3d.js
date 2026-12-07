@@ -501,6 +501,13 @@
         <!-- DEDICATED MOBILE FPS TOUCH CONTROLS (Strictly hidden on PC desktop!) -->
         <div id="valo-touch-controls" class="valo-touch-controls" aria-label="Commandes tactiles FPS">
           <div id="valo-touch-look" class="valo-touch-look"></div>
+          <!-- Clean Compact Top-Left Mobile Vitals Pill (replaces bulky desktop bottom HUD!) -->
+          <div id="valo-mob-vitals" class="valo-mob-vitals">
+            <span>❤️ <strong id="valo-mob-hp">100</strong></span>
+            <span>🛡️ <strong id="valo-mob-ap">0</strong></span>
+            <span>🔫 <strong id="valo-mob-ammo">12/36</strong></span>
+            <span class="vm-cr">¤ <strong id="valo-mob-creds">800</strong></span>
+          </div>
           <div class="valo-touch-top-utils">
             <button type="button" id="valo-touch-shop" class="valo-t-mini" title="Boutique">🛒</button>
             <button type="button" id="valo-touch-tab" class="valo-t-mini" title="Scores">📊</button>
@@ -3896,10 +3903,11 @@
 
     _updateBots(dt) {
       if (this.phase !== 'LIVE' || !this.isHost) return;
-      // Tuned for the 5-6 bullet TTK so bots feel sharp, responsive, and genuinely impactful!
-      const accScale = this.botDiff === 'radiant' ? 0.36 : this.botDiff === 'pro' ? 0.56 : 0.80;
-      const burstFireDelay = this.botDiff === 'radiant' ? 0.11 : this.botDiff === 'pro' ? 0.15 : 0.21;
-      const turnRate = this.botDiff === 'radiant' ? 12.0 : this.botDiff === 'pro' ? 8.8 : 6.2;
+      // Fair, fun, human-like bot tuning (gives real tactical duels instead of instant aimbot laser beams!)
+      const mobMercy = this.isMobileTouch ? 1.28 : 1.0;
+      const accScale = (this.botDiff === 'radiant' ? 1.05 : this.botDiff === 'pro' ? 1.65 : 2.65) * mobMercy;
+      const burstFireDelay = (this.botDiff === 'radiant' ? 0.21 : this.botDiff === 'pro' ? 0.32 : 0.46) * (this.isMobileTouch ? 1.18 : 1.0);
+      const turnRate = this.botDiff === 'radiant' ? 7.4 : this.botDiff === 'pro' ? 5.0 : 3.2;
 
       // Determine which single ATK bot should recover a dropped Spike & which single DEF bot should defuse
       let droppedPickerId = null;
@@ -3984,12 +3992,12 @@
           while (yawErr > Math.PI) yawErr -= Math.PI * 2;
           while (yawErr < -Math.PI) yawErr += Math.PI * 2;
 
-          if (Math.abs(yawErr) < 0.38 && bot.botFireCd <= 0 && bot.botBurstPause <= 0) {
-            bot.botFireCd = burstFireDelay + Math.random() * 0.05;
+          if (Math.abs(yawErr) < 0.32 && bot.botFireCd <= 0 && bot.botBurstPause <= 0) {
+            bot.botFireCd = burstFireDelay + Math.random() * 0.12;
             bot.botBurstCount += 1;
-            if (bot.botBurstCount >= 4) {
+            if (bot.botBurstCount >= 3) {
               bot.botBurstCount = 0;
-              bot.botBurstPause = this.botDiff === 'radiant' ? 0.20 : this.botDiff === 'pro' ? 0.30 : 0.44;
+              bot.botBurstPause = this.botDiff === 'radiant' ? 0.42 : this.botDiff === 'pro' ? 0.72 : 1.08;
             }
             // Share spotted enemy location with all allied bots (real team comms!)
             for (const ally of this.actors.values()) {
@@ -4001,7 +4009,7 @@
             }
             const wId = this._getActiveWeaponId(bot);
             const w = global.TBValoData.WEAPONS[wId] || global.TBValoData.WEAPONS.classic;
-            this._fireHitscan(bot, { ...w, spread: (w.spread + 0.020) * accScale }, 0xffb48a);
+            this._fireHitscan(bot, { ...w, spread: (w.spread + 0.036) * accScale }, 0xffb48a);
             const me = this.actors.get(this.myId);
             if (this.sfx && me) this.sfx.playGunshot(wId, dist2D(bot.x, bot.z, me.x, me.z));
           }
@@ -4276,6 +4284,21 @@
         tcEl.classList.toggle('is-hidden', hideTouch);
         const shopBtn = document.getElementById('valo-touch-shop');
         if (shopBtn) shopBtn.classList.toggle('buy-pulse', this.phase === 'BUY');
+        // Sync compact top-left mobile vitals pill
+        if (me) {
+          const mHp = document.getElementById('valo-mob-hp');
+          const mAp = document.getElementById('valo-mob-ap');
+          const mAm = document.getElementById('valo-mob-ammo');
+          const mCr = document.getElementById('valo-mob-creds');
+          if (mHp) mHp.textContent = String(Math.max(0, Math.ceil(me.hp || 0)));
+          if (mAp) mAp.textContent = String(Math.max(0, Math.ceil(me.armor || 0)));
+          if (mCr) mCr.textContent = String(me.creds || 0);
+          if (mAm) {
+            const wId = this._getActiveWeaponId(me);
+            const st = me.ammo && me.ammo[wId];
+            mAm.textContent = st ? `${st.mag}/${st.res}` : '∞';
+          }
+        }
       }
 
       if (this.mouseDown && (this.pointerLocked || this.isMobileTouch) && me.alive && !this.shopOpen && !this.menuOpen && this.phase !== 'AGENT_SELECT' && this.phase !== 'MATCH_END') {
