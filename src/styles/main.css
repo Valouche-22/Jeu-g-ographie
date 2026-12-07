@@ -6575,7 +6575,7 @@ button:disabled { opacity: 0.36; cursor: not-allowed; transform: none !important
     border-color: rgba(255, 70, 85, 0.92);
     background: linear-gradient(145deg, rgba(255, 70, 85, 0.55), rgba(220, 38, 38, 0.9));
   }
-  .valo-t-btn.fire { width: 64px; height: 64px; font-size: 17px; }
+  .valo-t-btn.fire { width: 82px; height: 82px; font-size: 22px; }
   .valo-t-btn.fire-l { width: 46px; height: 46px; font-size: 14px; }
   .valo-t-btn.pressed { transform: scale(0.92); filter: brightness(1.22); }
 

@@ -2281,28 +2281,49 @@
         stick.addEventListener('pointercancel', end);
       }
 
-      // Right-half screen drag to aim (Yaw + Pitch)
+      // Right-half screen: drag to aim 360° OR quick tap anywhere on empty space to fire immediately!
       const lookZone = document.getElementById('valo-touch-look');
       if (lookZone) {
-        let lPtr = null, lx = 0, ly = 0;
+        let lPtr = null, lx = 0, ly = 0, startX = 0, startY = 0, downAt = 0, movedDist = 0;
         lookZone.addEventListener('pointerdown', (e) => {
           if (this.shopOpen || this.menuOpen || this.phase === 'AGENT_SELECT' || this.phase === 'MATCH_END') return;
           e.preventDefault();
-          lPtr = e.pointerId; lx = e.clientX; ly = e.clientY;
+          this.isMobileTouch = true;
+          lPtr = e.pointerId;
+          lx = startX = e.clientX;
+          ly = startY = e.clientY;
+          downAt = performance.now();
+          movedDist = 0;
           try { lookZone.setPointerCapture(e.pointerId); } catch {}
         });
         lookZone.addEventListener('pointermove', (e) => {
           if (e.pointerId !== lPtr) return;
           e.preventDefault();
+          const dx = e.clientX - lx;
+          const dy = e.clientY - ly;
+          movedDist += Math.hypot(dx, dy);
           const me = this.actors.get(this.myId);
           if (me && me.alive && !this.shopOpen && !this.menuOpen) {
             const sens = (this.sensitivity || 0.0021) * 2.15 * (this.adsActive ? 0.62 : 1.0);
-            me.yaw -= (e.clientX - lx) * sens;
-            me.pitch = Math.max(-1.42, Math.min(1.42, me.pitch - (e.clientY - ly) * sens));
+            me.yaw -= dx * sens;
+            me.pitch = Math.max(-1.42, Math.min(1.42, me.pitch - dy * sens));
           }
           lx = e.clientX; ly = e.clientY;
         });
-        const lEnd = (e) => { if (e.pointerId === lPtr) { lPtr = null; try { lookZone.releasePointerCapture(e.pointerId); } catch {} } };
+        const lEnd = (e) => {
+          if (e.pointerId !== lPtr) return;
+          lPtr = null;
+          try { lookZone.releasePointerCapture(e.pointerId); } catch {}
+          // Quick tap on empty screen -> fire immediately!
+          const elapsed = performance.now() - downAt;
+          if (movedDist < 14 && elapsed < 280) {
+            const me = this.actors.get(this.myId);
+            if (me && me.alive && !this.shopOpen && !this.menuOpen && this.phase !== 'AGENT_SELECT' && this.phase !== 'MATCH_END') {
+              const wId = this._getActiveWeaponId(me);
+              if (wId !== 'spike' && this.fireCooldown <= 0) this._tryFire(false);
+            }
+          }
+        };
         lookZone.addEventListener('pointerup', lEnd);
         lookZone.addEventListener('pointercancel', lEnd);
       }
