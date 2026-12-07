@@ -92,6 +92,7 @@
       this.keys = new Set();
       this.touchMoveX = 0;
       this.touchMoveY = 0;
+      this.isMobileTouch = false;
       this.pointerLocked = false;
       this.mouseDown = false;
       this.adsActive = false;
@@ -243,13 +244,16 @@
       this.keys.clear();
       this.touchMoveX = 0;
       this.touchMoveY = 0;
+      this.isMobileTouch = Boolean(
+        (global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice()) ||
+        (typeof window !== 'undefined' && window.innerWidth <= 900)
+      );
       this.shopOpen = false;
       this.menuOpen = false;
       this.scoreboardOpen = false;
       // Request landscape orientation automatically on mobile phones for pro FPS ergonomics!
       try {
-        const isMobV = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
-        if (isMobV && screen.orientation && screen.orientation.lock) {
+        if (this.isMobileTouch && screen.orientation && screen.orientation.lock) {
           screen.orientation.lock('landscape').catch(() => {});
         }
       } catch {}
@@ -2296,15 +2300,23 @@
         lookZone.addEventListener('pointercancel', lEnd);
       }
 
-      // Fire buttons (Right + Left secondary fire for true pro mobile FPS ergonomics!)
+      // Fire buttons (Right + Left secondary fire): fire immediately on tap (semi-auto/pistol/knife) + hold for full-auto!
       const bindFireBtn = (id) => {
         const btn = document.getElementById(id);
         if (!btn) return;
         btn.addEventListener('pointerdown', (e) => {
           e.preventDefault(); e.stopPropagation();
+          this.isMobileTouch = true;
           this.mouseDown = true;
           btn.classList.add('pressed');
           try { btn.setPointerCapture(e.pointerId); } catch {}
+          const me = this.actors.get(this.myId);
+          if (me && me.alive && !this.shopOpen && !this.menuOpen && this.phase !== 'AGENT_SELECT' && this.phase !== 'MATCH_END') {
+            const wId = this._getActiveWeaponId(me);
+            if (wId !== 'spike' && this.fireCooldown <= 0) {
+              this._tryFire(false);
+            }
+          }
         });
         const upFire = (e) => {
           this.mouseDown = false;
@@ -2361,15 +2373,24 @@
         document.getElementById('valo-rotate-overlay')?.classList.add('dismissed');
       });
 
-      // Tap buttons (ADS, Reload, Shop, Scoreboard, Menu)
+      // Tap buttons (ADS / Alt-Fire, Reload, Shop, Scoreboard, Menu)
       document.getElementById('valo-touch-ads')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        this.adsActive = !this.adsActive;
-        e.currentTarget.classList.toggle('active', this.adsActive);
+        this.isMobileTouch = true;
+        const me = this.actors.get(this.myId);
+        if (!me || !me.alive) return;
+        const wId = this._getActiveWeaponId(me);
+        const w = wId !== 'spike' ? global.TBValoData.WEAPONS[wId] : null;
+        if (w && w.burstAlt) {
+          this._handleAltFire(true);
+        } else {
+          this._handleAltFire(!this.adsActive);
+        }
+        e.currentTarget.classList.toggle('active', Boolean(this.adsActive));
       });
       document.getElementById('valo-touch-reload')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (this._onKeyDown) this._onKeyDown({ code: 'KeyR', preventDefault() {} });
+        if (this._startReload) this._startReload();
       });
       document.getElementById('valo-touch-shop')?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -4243,7 +4264,21 @@
         }
       }
 
-      if (this.mouseDown && this.pointerLocked && me.alive && !this.shopOpen && !this.menuOpen && this.phase !== 'AGENT_SELECT' && this.phase !== 'MATCH_END') {
+      // Hide mobile touch overlay whenever ANY modal/menu/agent-select/shop/scoreboard is open -> ZERO click interception!
+      const tcEl = document.getElementById('valo-touch-controls');
+      if (tcEl) {
+        const hideTouch =
+          this.phase === 'AGENT_SELECT' ||
+          this.phase === 'MATCH_END' ||
+          this.shopOpen ||
+          this.menuOpen ||
+          this.scoreboardOpen;
+        tcEl.classList.toggle('is-hidden', hideTouch);
+        const shopBtn = document.getElementById('valo-touch-shop');
+        if (shopBtn) shopBtn.classList.toggle('buy-pulse', this.phase === 'BUY');
+      }
+
+      if (this.mouseDown && (this.pointerLocked || this.isMobileTouch) && me.alive && !this.shopOpen && !this.menuOpen && this.phase !== 'AGENT_SELECT' && this.phase !== 'MATCH_END') {
         const wId = this._getActiveWeaponId(me);
         const w = wId !== 'spike' ? global.TBValoData.WEAPONS[wId] : null;
         if (w && w.auto && this.fireCooldown <= 0) this._tryFire(false);
