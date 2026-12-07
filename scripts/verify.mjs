@@ -52,8 +52,8 @@ const topo = JSON.parse(fs.readFileSync('src/data/world-50m.topo.json', 'utf8'))
 const worldMap = sandbox.TBGeo.decodeTopoJSON(topo);
 
 // 3. Test ALL active game modes (6 Geo + Missile 3D) + Daily Challenge + Europe filter!
-if (sandbox.TBDeck.GAME_MODES.length !== 7) {
-  throw new Error('Expected 7 active modes (6 geo + missile), got ' + sandbox.TBDeck.GAME_MODES.length);
+if (sandbox.TBDeck.GAME_MODES.length !== 8) {
+  throw new Error('Expected 8 active modes (6 geo + missile + valorant), got ' + sandbox.TBDeck.GAME_MODES.length);
 }
 for (const mode of sandbox.TBDeck.GAME_MODES) {
   if (mode.ruleType === 'missile') continue;

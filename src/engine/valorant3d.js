@@ -90,6 +90,8 @@
 
       // Local FPS controls & feel
       this.keys = new Set();
+      this.touchMoveX = 0;
+      this.touchMoveY = 0;
       this.pointerLocked = false;
       this.mouseDown = false;
       this.adsActive = false;
@@ -471,7 +473,34 @@
 
         <!-- Tab Scoreboard -->
         <div id="valo-tab-board" class="valo-tab-board hidden"></div>
+
+        <!-- DEDICATED MOBILE FPS TOUCH CONTROLS (Strictly hidden on PC desktop!) -->
+        <div id="valo-touch-controls" class="valo-touch-controls" aria-label="Commandes tactiles FPS">
+          <div id="valo-touch-look" class="valo-touch-look"></div>
+          <div class="valo-touch-top-utils">
+            <button type="button" id="valo-touch-shop" class="valo-t-mini" title="Boutique">🛒</button>
+            <button type="button" id="valo-touch-swap" class="valo-t-mini" title="Changer d'arme">🔁</button>
+            <button type="button" id="valo-touch-menu" class="valo-t-mini danger" title="Menu / Quitter">✕</button>
+          </div>
+          <div id="valo-touch-stick" class="valo-touch-stick">
+            <div class="valo-t-ring"></div>
+            <div id="valo-touch-knob" class="valo-t-knob"></div>
+          </div>
+          <div class="valo-touch-actions">
+            <div class="valo-t-row">
+              <button type="button" id="valo-touch-use" class="valo-t-btn">⚡<span>SPIKE</span></button>
+              <button type="button" id="valo-touch-reload" class="valo-t-btn">🔄<span>RECH</span></button>
+              <button type="button" id="valo-touch-ads" class="valo-t-btn">🎯<span>VISER</span></button>
+            </div>
+            <div class="valo-t-row">
+              <button type="button" id="valo-touch-jump" class="valo-t-btn jump">⬆️<span>SAUT</span></button>
+              <button type="button" id="valo-touch-fire" class="valo-t-btn fire">🔫<span>TIRER</span></button>
+            </div>
+          </div>
+        </div>
       `;
+
+      this._bindMobileTouchFPS();
 
       // Bind modal UI buttons
       document.getElementById('btn-valo-close-shop')?.addEventListener('click', () => this._toggleShop(false));
@@ -2161,7 +2190,139 @@
       document.removeEventListener('pointerlockchange', this._onPointerLockChange);
     }
 
+    _bindMobileTouchFPS() {
+      const stick = document.getElementById('valo-touch-stick');
+      const knob = document.getElementById('valo-touch-knob');
+      if (stick && knob) {
+        let sPtr = null, ox = 0, oy = 0;
+        const update = (cx, cy) => {
+          const maxR = 38;
+          let dx = cx - ox, dy = cy - oy;
+          const d = Math.hypot(dx, dy);
+          if (d > maxR && d > 0.001) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+          this.touchMoveX = dx / maxR;
+          this.touchMoveY = -dy / maxR;
+          knob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+        };
+        const reset = () => {
+          sPtr = null;
+          this.touchMoveX = 0;
+          this.touchMoveY = 0;
+          knob.style.transform = 'translate(0px, 0px)';
+          stick.classList.remove('active');
+        };
+        stick.addEventListener('pointerdown', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          const r = stick.getBoundingClientRect();
+          ox = r.left + r.width * 0.5;
+          oy = r.top + r.height * 0.5;
+          sPtr = e.pointerId;
+          stick.classList.add('active');
+          try { stick.setPointerCapture(e.pointerId); } catch {}
+          update(e.clientX, e.clientY);
+        });
+        stick.addEventListener('pointermove', (e) => { if (e.pointerId === sPtr) { e.preventDefault(); update(e.clientX, e.clientY); } });
+        const end = (e) => { if (e.pointerId === sPtr) { try { stick.releasePointerCapture(e.pointerId); } catch {} reset(); } };
+        stick.addEventListener('pointerup', end);
+        stick.addEventListener('pointercancel', end);
+      }
+
+      // Right-half screen drag to aim (Yaw + Pitch)
+      const lookZone = document.getElementById('valo-touch-look');
+      if (lookZone) {
+        let lPtr = null, lx = 0, ly = 0;
+        lookZone.addEventListener('pointerdown', (e) => {
+          if (this.shopOpen || this.menuOpen || this.phase === 'AGENT_SELECT' || this.phase === 'MATCH_END') return;
+          e.preventDefault();
+          lPtr = e.pointerId; lx = e.clientX; ly = e.clientY;
+          try { lookZone.setPointerCapture(e.pointerId); } catch {}
+        });
+        lookZone.addEventListener('pointermove', (e) => {
+          if (e.pointerId !== lPtr) return;
+          e.preventDefault();
+          const me = this.actors.get(this.myId);
+          if (me && me.alive && !this.shopOpen && !this.menuOpen) {
+            const sens = (this.sensitivity || 0.0021) * 2.15 * (this.adsActive ? 0.62 : 1.0);
+            me.yaw -= (e.clientX - lx) * sens;
+            me.pitch = Math.max(-1.42, Math.min(1.42, me.pitch - (e.clientY - ly) * sens));
+          }
+          lx = e.clientX; ly = e.clientY;
+        });
+        const lEnd = (e) => { if (e.pointerId === lPtr) { lPtr = null; try { lookZone.releasePointerCapture(e.pointerId); } catch {} } };
+        lookZone.addEventListener('pointerup', lEnd);
+        lookZone.addEventListener('pointercancel', lEnd);
+      }
+
+      // Fire button (hold for full-auto)
+      const fireBtn = document.getElementById('valo-touch-fire');
+      if (fireBtn) {
+        fireBtn.addEventListener('pointerdown', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          this.mouseDown = true;
+          fireBtn.classList.add('pressed');
+          try { fireBtn.setPointerCapture(e.pointerId); } catch {}
+        });
+        const upFire = (e) => {
+          this.mouseDown = false;
+          fireBtn.classList.remove('pressed');
+          try { fireBtn.releasePointerCapture(e.pointerId); } catch {}
+        };
+        fireBtn.addEventListener('pointerup', upFire);
+        fireBtn.addEventListener('pointercancel', upFire);
+      }
+
+      // Hold keys helper (Jump / Spike Use)
+      const bindHoldKey = (id, code) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          this.keys.add(code);
+          el.classList.add('pressed');
+          try { el.setPointerCapture(e.pointerId); } catch {}
+        });
+        const up = (e) => {
+          this.keys.delete(code);
+          el.classList.remove('pressed');
+          try { el.releasePointerCapture(e.pointerId); } catch {}
+        };
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+      };
+      bindHoldKey('valo-touch-jump', 'Space');
+      bindHoldKey('valo-touch-use', 'KeyE');
+
+      // Tap buttons (ADS, Reload, Shop, Weapon Swap, Menu)
+      document.getElementById('valo-touch-ads')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.adsActive = !this.adsActive;
+        e.currentTarget.classList.toggle('active', this.adsActive);
+      });
+      document.getElementById('valo-touch-reload')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this._onKeyDown) this._onKeyDown({ code: 'KeyR', preventDefault() {} });
+      });
+      document.getElementById('valo-touch-shop')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this._toggleShop(!this.shopOpen);
+      });
+      document.getElementById('valo-touch-swap')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const me = this.actors.get(this.myId);
+        if (!me) return;
+        const order = ['Digit1', 'Digit2', 'Digit3'];
+        this._mobSwapIdx = ((this._mobSwapIdx || 0) + 1) % order.length;
+        if (this._onKeyDown) this._onKeyDown({ code: order[this._mobSwapIdx], preventDefault() {} });
+      });
+      document.getElementById('valo-touch-menu')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this._toggleMenu(!this.menuOpen);
+      });
+    }
+
     _requestPointerLock() {
+      const isMob = Boolean(global.TBNetwork && global.TBNetwork.isMobileDevice && global.TBNetwork.isMobileDevice());
+      if (isMob) return; // Mobile uses native touch FPS controls instead of PointerLock!
       try {
         if (this.renderer && this.renderer.domElement && this.renderer.domElement.requestPointerLock) {
           this.renderer.domElement.requestPointerLock();
@@ -3220,13 +3381,13 @@
     // MOVEMENT, COLLISION, RAMPS & TELEPORTERS
     // ========================================================================
     _getMoveInputDir(actor) {
-      let f = 0, r = 0;
+      let f = this.touchMoveY || 0, r = this.touchMoveX || 0;
       if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) f += 1;
       if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) f -= 1;
       if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) r += 1;
       if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) r -= 1;
       const v = new THREE.Vector3();
-      if (f === 0 && r === 0) return v;
+      if (Math.abs(f) < 0.04 && Math.abs(r) < 0.04) return v;
       const sin = Math.sin(actor.yaw), cos = Math.cos(actor.yaw);
       v.set(-sin * f + cos * r, 0, -cos * f - sin * r).normalize();
       return v;

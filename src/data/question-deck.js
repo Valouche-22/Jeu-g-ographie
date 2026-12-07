@@ -115,11 +115,11 @@
     // Preserved spinoff modes (hidden when ENABLE_SPINOFF_MODES = false)
     {
       id: 'valorant',
-      category: 'tactical',
+      category: 'geo',
       icon: '🎯',
       name: 'VALORANT • VÉLOCITÉ',
       tag: 'FPS 3D • 1V1→5V5',
-      shortDesc: 'FPS tactique 3D (style Ascent) : pose du Spike, 16 armes, 10 agents & 2 maps.',
+      shortDesc: 'FPS tactique 3D (style Ascent) : pose du Spike, 16 armes, 10 agents & 2 maps (PC & Mobile).',
       accent: '#FF4655',
       ruleType: 'valorant',
       defaultDuration: 15
