@@ -35,6 +35,7 @@ const scriptOrder = [
   'src/ui/motion-gsap.js',
   'src/ui/mode-briefing.js',
   'src/ui/app-ui.js',
+  'src/ui/mobile-ui.js',
   'src/app.js'
 ];
 

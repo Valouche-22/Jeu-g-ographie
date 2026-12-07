@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '25.0.0';
+  const APP_VERSION = '26.0.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {
@@ -332,6 +332,7 @@
       });
 
       game.start();
+      if (global.TBMobileApp && global.TBMobileApp.init) global.TBMobileApp.init();
       startLiveMaintenanceWatcher();
 
       global.TerraBreaker = { game, globe, deck, sound, ui, worldMap, version: APP_VERSION };

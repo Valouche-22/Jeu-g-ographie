@@ -159,6 +159,149 @@
     </div>
   </main>
 
+  <!-- ======================================================================
+       DEDICATED MULTI-PAGE MOBILE APP SHELL (STRICTLY HIDDEN ON PC > 900px!)
+       Page 1: Accueil (3D Earth + 1 Hero CTA) -> Page 2: Jouer (Solo/Créer/Rejoindre/Défi)
+       Bottom Tabs: Accueil | Profil | Atlas | Amis
+       ====================================================================== -->
+  <section id="mob-app-shell" class="mob-app-shell" aria-label="Navigation mobile">
+    <!-- PAGE 1 : HOME (Open 3D Earth + Single Hero Play CTA) -->
+    <div id="mob-page-home" class="mob-page mob-page-home is-active">
+      <div class="mob-home-hero">
+        <div class="mob-home-kicker">ARÈNE GÉOGRAPHIQUE 3D</div>
+        <h1 class="mob-home-title">TERRA <span>BREAKER</span></h1>
+      </div>
+      <div class="mob-home-bottom">
+        <button type="button" id="btn-mob-go-play" class="mob-hero-play-btn">
+          <span class="mob-hero-play-ico">▶</span>
+          <span class="mob-hero-play-txt">JOUER</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- PAGE 2 : PLAY MODE SELECTOR (Step-by-step clean cards!) -->
+    <div id="mob-page-play" class="mob-page mob-page-sub">
+      <div class="mob-sub-head">
+        <button type="button" id="btn-mob-back-home" class="mob-back-btn">← Retour</button>
+        <h2 class="mob-sub-title">JOUER</h2>
+        <span class="mob-step-pill">ÉTAPE 1/2</span>
+      </div>
+      <div class="mob-play-cards">
+        <button type="button" id="btn-mob-solo" class="mob-big-card is-accent">
+          <div class="mob-bc-ico">⚡</div>
+          <div class="mob-bc-body">
+            <div class="mob-bc-title">Partie Solo</div>
+            <div class="mob-bc-sub">Globe 3D, Chasse, Survie ou Missile vs IA</div>
+          </div>
+          <span class="mob-bc-arrow">›</span>
+        </button>
+
+        <button type="button" id="btn-mob-create" class="mob-big-card is-primary">
+          <div class="mob-bc-ico">🚀</div>
+          <div class="mob-bc-body">
+            <div class="mob-bc-title">Créer un salon</div>
+            <div class="mob-bc-sub">Joue avec tes amis grâce à un code salon</div>
+          </div>
+          <span class="mob-bc-arrow">›</span>
+        </button>
+
+        <button type="button" id="btn-mob-join" class="mob-big-card">
+          <div class="mob-bc-ico">🔑</div>
+          <div class="mob-bc-body">
+            <div class="mob-bc-title">Rejoindre un salon <span id="mob-rooms-badge" class="rooms-count-pill hidden">0</span></div>
+            <div class="mob-bc-sub">Entre un code ou rejoins un salon en direct</div>
+          </div>
+          <span class="mob-bc-arrow">›</span>
+        </button>
+
+        <button type="button" id="btn-mob-daily" class="mob-big-card is-gold">
+          <div class="mob-bc-ico">📅</div>
+          <div class="mob-bc-body">
+            <div class="mob-bc-title">Défi du Jour</div>
+            <div id="mob-play-daily-sub" class="mob-bc-sub">5 manches mondiales identiques pour tous</div>
+          </div>
+          <span class="mob-bc-arrow">›</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- PAGE 3 : PROFIL & CASIER 3D -->
+    <div id="mob-page-profile" class="mob-page mob-page-sub">
+      <div class="mob-sub-head">
+        <h2 class="mob-sub-title">MON PILOTE</h2>
+        <span id="mob-xp-lvl" class="mob-step-pill">NIV. 1</span>
+      </div>
+      <div class="mob-card-stack">
+        <div class="mob-panel-card">
+          <label class="mob-field-lbl" for="mob-name-input">Pseudo en jeu</label>
+          <input id="mob-name-input" class="mob-text-input" type="text" maxlength="18" placeholder="Entrez votre pseudo…" autocomplete="off" />
+          <div class="mob-xp-bar-wrap">
+            <div class="xp-bar-track"><div id="mob-xp-fill" class="xp-bar-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="mob-panel-card">
+          <div class="mob-field-lbl">Équipement actuel</div>
+          <div id="mob-ship-name" class="mob-equip-name">SPATIONAUTE • INTERCEPTOR</div>
+          <button type="button" id="btn-mob-open-hangar" class="mob-cta-btn is-lime">
+            <span>✦ Ouvrir le Casier 3D (Skins &amp; Vaisseau)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 4 : ATLAS & DÉFI DU JOUR -->
+    <div id="mob-page-atlas" class="mob-page mob-page-sub">
+      <div class="mob-sub-head">
+        <h2 class="mob-sub-title">ATLAS MONDIAL</h2>
+        <span id="mob-passport-count" class="mob-step-pill">0/197</span>
+      </div>
+      <div class="mob-card-stack">
+        <div class="mob-panel-card">
+          <div class="mob-card-row-head">
+            <span class="mob-field-lbl" style="margin:0">🛂 Passeport Mondial</span>
+          </div>
+          <p class="mob-card-desc">Collectionne les 197 pays du globe en les localisant avec précision.</p>
+          <div class="ft-prog-track" style="margin:10px 0 14px"><div id="mob-passport-fill" class="ft-prog-fill" style="width:0%"></div></div>
+          <button type="button" id="btn-mob-open-passport" class="mob-cta-btn is-lime">
+            <span>Ouvrir le Passeport 197 pays →</span>
+          </button>
+        </div>
+
+        <div class="mob-panel-card is-gold-outline">
+          <div class="mob-card-row-head">
+            <span class="mob-field-lbl" style="margin:0">📅 Défi du Jour</span>
+            <span id="mob-daily-date" class="mob-step-pill">AUJOURD'HUI</span>
+          </div>
+          <p id="mob-daily-sub" class="mob-card-desc">Même tirage mondial de 5 manches pour tous les joueurs.</p>
+          <button type="button" id="btn-mob-atlas-daily" class="mob-cta-btn is-gold">
+            <span>Lancer le Défi du Jour ▶</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NATIVE BOTTOM TAB BAR -->
+    <nav class="mob-tabbar" aria-label="Menu principal mobile">
+      <button type="button" class="mob-tab active" data-mob-tab="home">
+        <span class="mob-tab-ico">🌍</span>
+        <span class="mob-tab-lbl">Accueil</span>
+      </button>
+      <button type="button" class="mob-tab" data-mob-tab="profile">
+        <span class="mob-tab-ico">👤</span>
+        <span class="mob-tab-lbl">Profil</span>
+      </button>
+      <button type="button" class="mob-tab" data-mob-tab="atlas">
+        <span class="mob-tab-ico">🛂</span>
+        <span class="mob-tab-lbl">Atlas</span>
+      </button>
+      <button type="button" class="mob-tab" data-mob-tab="social">
+        <span class="mob-tab-ico">👥<span id="mob-tab-social-badge" class="mob-tab-badge hidden">0</span></span>
+        <span class="mob-tab-lbl">Amis</span>
+      </button>
+    </nav>
+  </section>
+
   <!-- SCREEN 1B : FOCUSED JOIN VIEW (Direct Code + Auto-Discovered Live Rooms) -->
   <section id="screen-join" class="screen-layer hidden">
     <div class="centered-sheet-wrap">
@@ -332,6 +475,7 @@
 
     <!-- Floating Bottom-Left Mode Preview & Emote Bar -->
     <div class="fn-bottom-left">
+      <button type="button" id="btn-mob-lobby-emotes" class="mob-lobby-emote-fab mob-only-btn" title="Danses & Emotes">🕺</button>
       <div id="lobby-emote-bar" class="fn-emote-bar">
         <button type="button" class="fn-emote-btn" data-lobby-emote="dance">🕺 Danse</button>
         <button type="button" class="fn-emote-btn" data-lobby-emote="wave">👋 Salut</button>
