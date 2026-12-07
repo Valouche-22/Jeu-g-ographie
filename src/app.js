@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
 
-  const APP_VERSION = '24.1.0';
+  const APP_VERSION = '24.2.0';
   const STATUS_URL = './status.json';
 
   function startMaintenanceCanvas(canvas) {
@@ -152,8 +152,10 @@
   function startLiveMaintenanceWatcher() {
     if (!location.hostname || !location.hostname.includes('github.io')) return;
     let inMaint = false;
-    let localStartMs = 0;
-    let localDurMs = 80000;
+    let maintStartMs = 0;
+    let maintEndMs = 0;
+    let activeMaintKey = '';
+    let lastShownPct = 0;
     let maintProgTimer = null;
     const overlay = document.getElementById('live-maintenance-overlay');
     const canvas = document.getElementById('live-maint-canvas');
@@ -162,6 +164,38 @@
     const barEl = document.getElementById('live-maint-bar');
     const fillEl = document.getElementById('live-maint-fill');
     const stageEl = document.getElementById('live-maint-stage');
+
+    const resolveMaintWindow = (data) => {
+      const now = Date.now();
+      const verKey = `tb3d_maint_start_${data.version || 'active'}`;
+      const estMs = Math.max(15, Number(data.estimatedSec) || 90) * 1000;
+      let startMs = 0;
+
+      if (data.startedAt && Number.isFinite(Number(data.startedAt)) && Number(data.startedAt) > 1700000000000) {
+        startMs = Number(data.startedAt);
+      } else {
+        try {
+          const saved = Number(localStorage.getItem(verKey));
+          if (Number.isFinite(saved) && saved > 1700000000000 && now - saved < 3600000) {
+            startMs = saved;
+          } else {
+            startMs = now;
+            localStorage.setItem(verKey, String(startMs));
+          }
+        } catch {
+          startMs = maintStartMs || now;
+        }
+      }
+
+      const endMs =
+        data.expectedEndAt && Number.isFinite(Number(data.expectedEndAt)) && Number(data.expectedEndAt) > startMs + 5000
+          ? Number(data.expectedEndAt)
+          : startMs + estMs;
+
+      activeMaintKey = verKey;
+      maintStartMs = startMs;
+      maintEndMs = endMs;
+    };
 
     const updateMaintProgress = (forceComplete = false) => {
       if (forceComplete) {
@@ -172,25 +206,34 @@
         if (stageEl) stageEl.textContent = 'Mise à jour prête ! Reconnexion en cours…';
         return;
       }
-      const elapsedMs = Math.max(0, Date.now() - localStartMs);
-      const rawPct = Math.floor((elapsedMs / Math.max(1000, localDurMs)) * 100);
-      if (rawPct < 100) {
-        const pct = Math.max(0, rawPct);
-        if (barEl) barEl.classList.remove('indeterminate');
-        if (metaEl) metaEl.classList.remove('hidden');
-        if (pctEl) pctEl.textContent = `${pct}%`;
-        if (fillEl) fillEl.style.width = `${pct}%`;
-        if (stageEl) {
-          stageEl.textContent =
-            pct < 25 ? 'Initialisation du déploiement orbital…' :
-            pct < 55 ? 'Synchronisation des cartes & modèles 3D…' :
-            pct < 82 ? 'Optimisation du moteur & de l\'audio…' :
-            'Finalisation et vérification des serveurs…';
-        }
+      const now = Date.now();
+      const totalMs = Math.max(10000, maintEndMs - maintStartMs);
+      const elapsedMs = Math.max(0, now - maintStartMs);
+      const ratio = elapsedMs / totalMs;
+
+      let pct;
+      if (ratio <= 0.94) {
+        pct = Math.floor(ratio * 100);
       } else {
-        if (metaEl) metaEl.classList.add('hidden');
-        if (barEl) barEl.classList.add('indeterminate');
-        if (stageEl) stageEl.textContent = 'Finalisation imminente, reconnexion automatique…';
+        // Gentle realistic asymptote 94% -> 99% while waiting for CDN publish (never resets or hides!)
+        const overSec = Math.max(0, (elapsedMs - totalMs * 0.94) / 1000);
+        pct = Math.min(99, Math.floor(94 + 5 * (1 - Math.exp(-overSec / 28))));
+      }
+      // Monotonic guard within the same maintenance session so % never jumps backwards
+      pct = Math.max(lastShownPct, Math.min(99, Math.max(1, pct)));
+      lastShownPct = pct;
+
+      if (barEl) barEl.classList.remove('indeterminate');
+      if (metaEl) metaEl.classList.remove('hidden');
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (fillEl) fillEl.style.width = `${pct}%`;
+      if (stageEl) {
+        stageEl.textContent =
+          pct < 25 ? 'Initialisation du déploiement orbital…' :
+          pct < 55 ? 'Synchronisation des cartes & modèles 3D…' :
+          pct < 82 ? 'Optimisation du moteur & de l\'audio…' :
+          pct < 95 ? 'Finalisation et vérification des serveurs…' :
+          'Finalisation imminente, reconnexion automatique…';
       }
     };
 
@@ -202,17 +245,9 @@
         if (!data) return;
 
         if (data.maintenance === true) {
+          resolveMaintWindow(data);
           if (!inMaint && overlay) {
             inMaint = true;
-            localStartMs = Date.now();
-            const estMs = Math.max(15, Number(data.estimatedSec) || 80) * 1000;
-            if (data.expectedEndAt && Number.isFinite(Number(data.expectedEndAt))) {
-              localDurMs = Math.max(15000, Number(data.expectedEndAt) - localStartMs);
-            } else if (data.startedAt && Number.isFinite(Number(data.startedAt))) {
-              localDurMs = Math.max(15000, Number(data.startedAt) + estMs - localStartMs);
-            } else {
-              localDurMs = estMs;
-            }
             overlay.classList.remove('hidden');
             startMaintenanceCanvas(canvas);
             updateMaintProgress(false);
@@ -224,6 +259,9 @@
         } else if (data.maintenance === false) {
           clearInterval(maintProgTimer);
           maintProgTimer = null;
+          if (activeMaintKey) {
+            try { localStorage.removeItem(activeMaintKey); } catch {}
+          }
           if (inMaint) updateMaintProgress(true);
           const needsVersionReload = Boolean(data.version && data.version !== APP_VERSION);
           if (inMaint || needsVersionReload) {
