@@ -1224,16 +1224,20 @@
     _spawnEnemyMissile() {
       const home = this.bases[this.enemySide];
       const dirZ = this.enemySide === 'a' ? 1 : -1;
-      const laneX = [-90, -28, 28, 90][Math.floor(Math.random() * 4)];
-      const laneY = 28 + Math.random() * 22;
+      const laneX = [-95, -42, 42, 95][Math.floor(Math.random() * 4)];
+      const laneY = 30 + Math.random() * 20;
+      const targetIdx = this._pickAliveBuildingIdx(this.mySide);
       this.enemyMissile = {
         active: true,
-        pos: new THREE.Vector3(laneX * 0.35, home.baseY + 28, home.zPos + dirZ * 34),
-        forward: new THREE.Vector3(0, 0, dirZ),
-        speed: 45,
+        pos: new THREE.Vector3(laneX * 0.25, home.baseY + 26, home.zPos + dirZ * 34),
+        forward: new THREE.Vector3(0, 0.08, dirZ).normalize(),
+        speed: 66 + Math.random() * 8,
         laneX,
         laneY,
-        targetBldgIdx: this._pickAliveBuildingIdx(this.mySide),
+        swayPhase: Math.random() * Math.PI * 2,
+        age: 0,
+        warnedClose: false,
+        targetBldgIdx: targetIdx,
         respawnTimer: 0
       };
       this.enemyMissileMesh.visible = true;
@@ -1242,7 +1246,11 @@
     _pickAliveBuildingIdx(sideKey) {
       const list = this.bases[sideKey].buildings;
       const alive = list.map((b, i) => ({ b, i })).filter((x) => !x.b.destroyed);
-      return alive.length ? alive[Math.floor(Math.random() * alive.length)].i : 0;
+      if (!alive.length) return 0;
+      // Prioritize already damaged buildings to finish them off, otherwise pick a random live target!
+      const damaged = alive.find((x) => x.b.hp < x.b.maxHp);
+      if (damaged) return damaged.i;
+      return alive[Math.floor(Math.random() * alive.length)].i;
     }
 
     _handleKey(e, down) {
@@ -1561,43 +1569,117 @@
         return;
       }
 
+      em.age = (em.age || 0) + dt;
       const myBase = this.bases[this.mySide];
-      const tgtBldg = myBase.buildings[em.targetBldgIdx] || myBase.buildings[0];
+      let tgtBldg = myBase.buildings[em.targetBldgIdx];
+      if (!tgtBldg || tgtBldg.destroyed) {
+        em.targetBldgIdx = this._pickAliveBuildingIdx(this.mySide);
+        tgtBldg = myBase.buildings[em.targetBldgIdx] || myBase.buildings[0];
+      }
       const tgtPos = tgtBldg.destroyed ? myBase.center : tgtBldg.worldPos;
       const distToTgt = em.pos.distanceTo(tgtPos);
 
-      const aimPt = distToTgt < 165 ? tgtPos.clone() : new THREE.Vector3(em.laneX, em.laneY, tgtPos.z);
-      em.forward.lerp(aimPt.sub(em.pos).normalize(), Math.min(1, dt * 2.1)).normalize();
-      em.pos.addScaledVector(em.forward, em.speed * dt);
-      const minY = terrainHeight(em.pos.x, em.pos.z) + 10;
-      if (em.pos.y < minY && distToTgt > 65) em.pos.y = minY;
+      // Alert player once when incoming enemy missile is closing in on their village!
+      if (!em.warnedClose && distToTgt < 165 && !this.matchEnded) {
+        em.warnedClose = true;
+        this._showCallout('🚨 MISSILE ENNEMI EN APPROCHE !', `Cible : ${tgtBldg.name}`, '#F97316', 1350);
+      }
+
+      // Dynamic waypoint: sleek S-curve cruise across valley -> sharp terminal dive lock-on!
+      let aimPt;
+      const isTerminal = distToTgt < 210;
+      if (isTerminal) {
+        aimPt = tgtPos.clone();
+      } else {
+        const sway = Math.sin(em.age * 1.45 + (em.swayPhase || 0)) * 28;
+        const midZ = em.pos.z + (tgtPos.z > em.pos.z ? 140 : -140);
+        const groundAhead = terrainHeight(em.laneX + sway, midZ);
+        aimPt = new THREE.Vector3(em.laneX + sway, Math.max(em.laneY, groundAhead + 18), midZ);
+      }
+
+      const desiredDir = aimPt.sub(em.pos).normalize();
+
+      // Predictive Obstacle Avoidance (checks 26m ahead against bridges, trees, houses & windmills!)
+      const probePos = em.pos.clone().addScaledVector(em.forward, 26);
+      for (let i = 0; i < this.solidBoxes.length; i++) {
+        const b = this.solidBoxes[i];
+        if (
+          probePos.x >= b.minX - 6 && probePos.x <= b.maxX + 6 &&
+          probePos.y >= b.minY - 5 && probePos.y <= b.maxY + 6 &&
+          probePos.z >= b.minZ - 6 && probePos.z <= b.maxZ + 6
+        ) {
+          const boxCx = (b.minX + b.maxX) * 0.5;
+          desiredDir.x += (em.pos.x >= boxCx ? 0.85 : -0.85);
+          desiredDir.y += 0.55;
+          desiredDir.normalize();
+          break;
+        }
+      }
+
+      // Subtle evasive jink if player's missile approaches head-on!
+      if (this.myMissile && this.myMissile.active) {
+        const dPlayer = em.pos.distanceTo(this.myMissile.pos);
+        if (dPlayer < 85 && dPlayer > 14 && !isTerminal) {
+          desiredDir.x += (em.pos.x >= this.myMissile.pos.x ? 0.45 : -0.45);
+          desiredDir.normalize();
+        }
+      }
+
+      const turnRate = isTerminal ? 5.2 : 3.1;
+      em.forward.lerp(desiredDir, Math.min(1, dt * turnRate)).normalize();
+
+      // Turbo boost on final dive & open valley cruise!
+      const curSpeed = isTerminal ? Math.min(88, em.speed * 1.24) : em.speed;
+      em.pos.addScaledVector(em.forward, curSpeed * dt);
+
+      const minY = terrainHeight(em.pos.x, em.pos.z) + (isTerminal ? 3.5 : 13);
+      if (em.pos.y < minY && distToTgt > 32) {
+        em.pos.y = minY;
+        if (em.forward.y < 0.05) { em.forward.y = 0.14; em.forward.normalize(); }
+      }
 
       this.enemyMissileMesh.position.copy(em.pos);
       this.enemyMissileMesh.lookAt(em.pos.clone().add(em.forward));
       this._enFireAccum += dt;
-      if (this._enFireAccum >= 0.04) {
+      if (this._enFireAccum >= 0.035) {
         this._enFireAccum = 0;
-        this._spawnFireCube(em.pos, em.forward, false);
+        this._spawnFireCube(em.pos, em.forward, isTerminal);
       }
 
-      if (distToTgt <= tgtBldg.hitR || (distToTgt < 36 && em.pos.y <= myBase.baseY + 5)) {
+      // Safety timeout so AI can NEVER get stuck orbiting indefinitely
+      if (em.age > 17) {
         em.active = false;
-        em.respawnTimer = 4.9;
+        em.respawnTimer = 1.6;
+        this.enemyMissileMesh.visible = false;
+        this._spawnExplosion(em.pos.clone(), 12, 0xf97316);
+        return;
+      }
+
+      const hitRadius = (tgtBldg.hitR || 16) + 2.5;
+      if (distToTgt <= hitRadius || (distToTgt < 28 && em.pos.y <= myBase.baseY + 6)) {
+        em.active = false;
+        em.respawnTimer = 1.9;
         this.enemyMissileMesh.visible = false;
 
-        let hitName = null;
-        if (!tgtBldg.destroyed && Math.random() < 0.72) {
-          tgtBldg.hp = Math.max(0, tgtBldg.hp - 125);
+        let destroyedName = null;
+        let damagedName = null;
+        if (!tgtBldg.destroyed) {
+          const dmg = 165; // Clean decisive direct hit just like a skilled human player!
+          tgtBldg.hp = Math.max(0, tgtBldg.hp - dmg);
           if (tgtBldg.hp <= 0) {
             this._markBuildingDestroyed(this.mySide, em.targetBldgIdx);
-            hitName = tgtBldg.name;
+            destroyedName = tgtBldg.name;
+          } else {
+            damagedName = tgtBldg.name;
           }
         }
-        this._spawnExplosion(em.pos.clone(), 22, 0xf97316);
-        this._spawnVoxelDebris(em.pos.clone(), 20, true);
-        if (hitName) {
-          if (this.audio) this.audio.playExplosion(true);
-          this._showCallout(`⚠️ ${hitName.toUpperCase()} DÉTRUIT !`, 'L\'ennemi a touché ton village', '#FF4655', 1650);
+        this._spawnExplosion(em.pos.clone(), 24, 0xf97316);
+        this._spawnVoxelDebris(em.pos.clone(), 24, true);
+        if (this.audio) this.audio.playExplosion(Boolean(destroyedName));
+        if (destroyedName) {
+          this._showCallout(`⚠️ ${destroyedName.toUpperCase()} DÉTRUIT !`, 'L\'IA ennemie a rasé un bâtiment', '#FF4655', 1650);
+        } else if (damagedName) {
+          this._showCallout(`💥 ${damagedName.toUpperCase()} TOUCHÉ !`, 'Ton village est sous le feu ennemi', '#F97316', 1200);
         }
         this._updateBuildingsHUD();
         this._checkVictory();
